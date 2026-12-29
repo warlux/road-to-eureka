@@ -1,0 +1,711 @@
+# Road to Eureka: plan de migración de JuegoWarlux a navegador
+
+Fecha: 2026-12-29. Base analizada: commit `3d45b64` (`master`). Incluye las decisiones del autor de la sección 10.
+
+**Road to Eureka** es el nombre del juego nuevo, por el túnel EUREKA que termina cada nivel. Su repositorio y su carpeta se llaman `road-to-eureka`. «JuegoWarlux» y «v1» se refieren siempre a la versión Java.
+
+Este documento está escrito para que lo ejecute un modelo menor, tarea por tarea, sin volver a analizar el código Java. Las secciones 4, 5 y 6 son **normativas**: si el código Java y este plan difieren, manda el plan (las diferencias son deliberadas y están marcadas).
+
+Archivos compañeros: la maqueta [`minimapa-n1.svg`](minimapa-n1.svg) y el prototipo [`prototipo-nucleo.mjs`](prototipo-nucleo.mjs). El prototipo es ejecutable (`node docs/prototipo-nucleo.mjs`) y demuestra las reglas de la sección 5 con los niveles reales.
+
+---
+
+## 0. Cómo usar este plan
+
+Una tarea (`T2.1`, `T7.3`…) = una sesión nueva. Prompt sugerido:
+
+```text
+Lee docs/PLAN_MIGRACION.md: secciones 0, 4, 5 y 6, y la tarea T2.1.
+Implementa SOLO esa tarea. Al terminar ejecuta sus criterios de aceptación,
+muéstrame el resultado y marca la casilla de la tarea en el plan.
+```
+
+Reglas para quien ejecute:
+
+1. El repositorio Java (`JuegoWarlux`) es **solo lectura**: es la referencia. Todo lo nuevo va en el repositorio `road-to-eureka`.
+2. Nada de mecánicas nuevas antes del hito de paridad (fin de la fase 6), con una sola excepción pedida por el autor: el minimapa (T4.5). La visión de cada item está en la sección 11 y se implementa en la etapa 2.
+3. `src/nucleo` no importa Phaser ni usa el DOM, `Date.now`, `Math.random`, `setTimeout` ni `setInterval`. Hay una prueba que lo vigila (T0.4).
+4. Una tarea termina cuando `npm run verificar` pasa y sus criterios se cumplen. Si algo no se pudo comprobar, se dice.
+5. Identificadores del dominio en español, como en el código original (`pista`, `bloque`, `puerta`).
+6. Si una tarea falla dos veces, no seguir probando: subir de esfuerzo o de modelo (sección 8).
+
+---
+
+## 1. Resumen de decisiones
+
+| Tema | Decisión |
+|---|---|
+| Lenguaje y motor | **TypeScript + Phaser 4**, con Vite. Phaser solo dibuja, suena y lee el teclado |
+| Física | **Ningún motor físico.** Colisión propia por ejes: pasillos rectos y cajas alineadas no necesitan más |
+| Concurrencia | Un solo hilo, paso fijo de 60 Hz, tiempos contados en pasos. Desaparecen los 9 `new Thread` |
+| Pistas | Las 56 clases `P*.java` (2.765 líneas) pasan a ser **datos**: `brazos` + `flechas` + `tipo` |
+| Dibujo de pistas | Generado por código a partir de esos datos. No se usan los 156 PNG de `assets/tracks` |
+| Aspecto | Dos estilos con contraste: overworld ilustrado (como hoy) y niveles sencillos y refinados, con textura y ambiente que nunca compiten con lo jugable |
+| Minimapa | Ventana fija que sigue al carro, desde la primera versión. Al abrirlo se ve el nivel entero. Dibuja solo lo descubierto |
+| Editor | HTML + canvas en la misma web, usando el mismo núcleo y el mismo pintor que el juego |
+| Dónde vive | **Repositorio nuevo** en la cuenta del autor. `JuegoJava` queda intacto como historia de la primera versión |
+| Orden | Núcleo → vista → mecánicas → combate → overworld → **paridad** → editor → arte → publicar |
+
+---
+
+## 2. Diagnóstico de la versión actual
+
+Todo lo marcado **medido** se reprodujo ejecutando las clases originales con JDK 25, sin ventana, fuera del repositorio.
+
+### 2.1 Colisiones y tiempos
+
+Tu sospecha era correcta a medias. Hay carreras entre hilos reales, pero **los fallos de colisión que más se notan son de lógica** y ocurren siempre que se dan las condiciones (C1, C2 y C3).
+
+| # | Fallo | Evidencia | Origen |
+|---|---|---|---|
+| C1 | **Una flecha de entrada queda tapiada tras el primer paso.** Al tocar el centro se añade un muro macizo que también frena a quien viene en el sentido permitido | Medido en n1: 12 de 12 brazos de este tipo bloqueados la segunda vez | `PistaController.cerrarPaseInterseccion*` |
+| C2 | **Muro invisible.** Al entrar a una intersección desde otro bloque, la línea roja se borra en el centro pero su colisión permanece | Medido en n1: 3 de 3 entradas | `Playing.java:130-132` |
+| C3 | **El carro se pega a las paredes.** Ante un choque se deshacen los dos ejes a la vez | Medido: empujando la pared, avanza 2 px de 80 | `Playing.java:92`, `Puntero.colisionLogic` |
+| C4 | **Listas dañadas por hilos.** Cada proyectil crea un hilo que modifica un `ArrayList` compartido sin protección | Medido, 3 corridas de 45 s en n0: entre 6 y 13 morteros de unos 100 nunca salen de la lista, y aparecen elementos `null` | `CampoProyectiles.java:35-68` |
+| C5 | **Explosión de hilos.** Mientras una TNT toca al jefe se crea un hilo por fotograma | Medido: de 3 a 293 hilos con una sola TNT | `Playing.java:221`, `Jefe.activarInvulnerable` |
+| C6 | **Proyectil sin caja de choque al nacer.** La imagen carga en segundo plano y mide −1×−1 hasta entonces | Medido | `LaserGuiado.getBounds` |
+| C7 | **Fuga en intersecciones.** Quieto en el centro, cada tick añade un muro y recarga las imágenes del bloque | Medido: de 3 a 303 muros en 300 ticks; 266 µs por tick frente a 7 µs | `Playing.java:130`, `BloqueController.activarBloque` |
+| C8 | **Orden peligroso al aterrizar.** El hilo del salto reanuda el juego antes de recolocar el carro | Por lectura | `Playing.java:379-380` |
+| C9 | **Velocidad atada al equipo.** Avanza 2 px por tick de un `Timer(10)` | Medido: 94 ticks/s en este equipo, no 100 | `Engine.java` |
+
+No reproducidos aunque el código los permite: `ConcurrentModificationException` (ninguna en unos 225 s de juego simulado) y daño al jefe ignorado por la carrera con `activarInvulnerable` (0 de 1.000).
+
+### 2.2 Otros fallos encontrados
+
+| # | Fallo | Origen |
+|---|---|---|
+| L1 | La llave S1 nunca se obtiene: comprueba la bolsa en vez del efecto (medido: 0 tras recogerla) | `ItemController.java:175` |
+| L2 | `robaObjetos` **regala** llaves S2 y S3: parte del número de llantas (medido: 4 y 4) | `ItemController.java:72-77` |
+| L3 | Un salto acortado por un muro no tiene animación: división entera, factor 0 (medido) | `PuntoDestino.java:20` |
+| L4 | GAME OVER no tiene salida: hay que cerrar el programa | `Engine.java` |
+| L5 | Un nivel repetido conserva items gastados; no hay reinicio ni pausa | `MapaOverworld` guarda el mismo `Nivel` |
+| L6 | Usar la llave normal no la consume | `Playing.usarItem` |
+| L7 | El puente fija su eje una vez por visita al bloque; volver por el otro eje queda cerrado. Latente: en los niveles actuales cada puente es su propio bloque | `Pista.ingresoPuente` |
+| L8 | Un brazo que da a un hueco provoca `NullPointerException` | `Playing.controlarActivacionPistas` |
+| L9 | La ruta del jefe no es la más corta (búsqueda en profundidad) e ignora las flechas | `JefeController.calcularRuta` |
+
+### 2.3 Editor
+
+| # | Problema |
+|---|---|
+| E1 | Asignar bloque exige un cuadro de diálogo **por pista** (n1 tiene 203) |
+| E2 | No se puede borrar una pista ni un item |
+| E3 | No hay deshacer |
+| E4 | Renombrar un nivel abierto y grabar **destruye el original**: es el mismo objeto en memoria |
+| E5 | Para abrir un nivel hay que escribir su nombre exacto |
+| E6 | Reemplazar una pista le borra el item y la devuelve al bloque 0 |
+| E7 | Sin validación: se puede grabar un nivel imposible |
+| E8 | Para probar un cambio hay que cerrar todo y reiniciar el juego |
+| E9 | Soltar un túnel junto al borde o hacer clic fuera de la rejilla lanza una excepción |
+
+### 2.4 Estado de los niveles
+
+Resultado de `docs/prototipo-nucleo.mjs`. Es un modelo de las reglas, no una partida real.
+
+| Nivel | Pistas | Alcanzables | Observaciones |
+|---|---|---|---|
+| `n0` | 40 | 40 | Sin callejones. Sirve de sandbox del jefe |
+| `n1` | 203 | 156 | Tiene solución. Bloques 0, 19 y 26 a 32 nunca se alcanzan. Los bloques 17 y 18 dejan sin salida a quien llega sin un salto. Llegar a la meta sin la llave también encierra al jugador. Hay una cuarta pista de túnel sobrante en (19,18). El bloque 40 está en dos trozos separados, (15,18)–(15,19) y (15,24)–(15,28): al entrar en uno se descubre también el otro |
+| `prueba` | 54 | 49 | **Nivel de desarrollo**: banco de pruebas de mecánicas. No está pensado para completarse ni aparece en el overworld, así que sus callejones no son defectos |
+| `n2` | — | — | El overworld lo referencia pero no existe |
+
+---
+
+## 3. Elección de tecnología
+
+| Opción | A favor | En contra | Veredicto |
+|---|---|---|---|
+| **TypeScript + Phaser 4** (4.3.0) | Nativo del navegador; recarga instantánea; el editor se hace en HTML; tipado cercano a Java; mucha documentación | Se abandona Java | **Elegida** |
+| Java con libGDX + gdx-teavm (1.7.1) | Se sigue en Java y es viable hoy | No hay código libGDX que aprovechar: 114 de los 130 archivos importan AWT o Swing, así que se reescribe igual. El editor sería más costoso que en HTML. El compilador a web es un proyecto comunitario aparte | Segunda opción |
+| CheerpJ 5 (ejecuta el Swing tal cual) | Casi sin cambios; gratuito para uso personal con su aviso | No corrige nada del diagnóstico y conserva hilos y editor. Dependencia de su CDN | Solo como curiosidad |
+| PixiJS | Ligero | Hay que construir escenas, entrada, sonido y carga | Descartada |
+| Excalibur (1.0) | TypeScript puro, API limpia | Comunidad y ejemplos mucho menores | Descartada |
+| Godot | Motor completo | Otro lenguaje, y un editor de escenas que no encaja con tu editor de niveles | Descartada |
+
+**¿Se pierde mucho al dejar Java?** Poco. Lo valioso de tu proyecto son las reglas del laberinto, los niveles y el diseño, y todo eso se conserva. TypeScript tiene clases, interfaces, enums y genéricos, así que te resultará familiar. Si seguir en Java es innegociable, usa libGDX + gdx-teavm: valen las secciones 5 y 6, y cambian las fases 0, 3 y 7.
+
+Fuentes: [Phaser 4.0](https://raw.githubusercontent.com/phaserjs/phaser/HEAD/changelog/v4/4.0/CHANGELOG-v4.0.0.md), [guía de migración a Phaser 4](https://github.com/phaserjs/phaser/blob/master/changelog/v4/4.0/MIGRATION-GUIDE.md), [gdx-teavm](https://github.com/xpenatan/gdx-teavm/blob/master/README.md), [licencia de CheerpJ](https://cheerpj.com/docs/licensing), [Vite 8](https://vite.dev/blog/announcing-vite8).
+
+### Versiones (consultadas en npm el 2026-12-29; fijarlas exactas)
+
+| Paquete | Versión | Nota |
+|---|---|---|
+| Node.js | **26 LTS** (sirven también 24 y 22.12+) | Este equipo tiene **20.14.0, que no sirve** para Vite 8 ni Vitest 5 |
+| phaser | 4.3.0 | |
+| vite | 8.4.6 | |
+| vitest | 5.1.2 | |
+| typescript | 7.1.2 | |
+
+No añadir más dependencias sin justificarlo en la tarea.
+
+### Phaser 4 no es Phaser 3
+
+Los modelos y los tutoriales tienden a escribir Phaser 3. Diferencias que afectan aquí:
+
+- `setTintFill(c)` no existe → `setTint(c).setTintMode(Phaser.TintModes.FILL)`.
+- `Geom.Point` no existe → `Phaser.Math.Vector2`.
+- `BitmapMask`, `preFX` y `postFX` no existen → `filters`.
+- `RenderTexture` y `DynamicTexture` necesitan llamar a `render()`.
+- `TextureManager.generate` no existe → usar `textures.createCanvas(...)`, dibujar con la API 2D y llamar a `refresh()`.
+- `roundPixels` ahora es `false` por defecto.
+- El renderizador Canvas está en desuso: usar WebGL.
+
+---
+
+## 4. Arquitectura
+
+```text
+road-to-eureka/                      repositorio nuevo, junto a JuegoWarlux en el disco
+├─ index.html                        juego
+├─ editor.html                       editor
+├─ docs/                             este plan y el prototipo
+├─ referencia/                       copia de v1: niveles.json, capturas e imágenes (no se publica)
+├─ herramientas/                     scripts de Node (convertir niveles)
+├─ src/
+│  ├─ nucleo/                        REGLAS. TypeScript puro
+│  │  ├─ geometria.ts                Caja, moverEje, contiene, intersecta
+│  │  ├─ pistas.ts                   brazos, flechas, solidosFijos, desdeModeloV1
+│  │  ├─ items.ts                    tabla de items (sección 6.2)
+│  │  ├─ vehiculos.ts                atributos de cada vehículo (sección 6.1)
+│  │  ├─ nivel.ts                    tipos, lectura y validación del JSON v2
+│  │  ├─ analisis.ts                 ruta a la meta, callejones, inalcanzables, llaves
+│  │  ├─ mapa.ts                     datos y encuadre del minimapa (5.8)
+│  │  ├─ constantes.ts               todas las medidas y tiempos (sección 6.1)
+│  │  ├─ azar.ts                     generador con semilla
+│  │  └─ sim/
+│  │     ├─ Simulacion.ts            paso(entrada): orquesta el orden de 5.2
+│  │     ├─ laberinto.ts             bloques, puerta, flechas, puentes, túneles
+│  │     ├─ vuelo.ts                 salto, rampa, cruce de puente roto
+│  │     ├─ recoger.ts               items y sierra
+│  │     ├─ danio.ts                 única vía para dañar al jugador (4.4)
+│  │     ├─ proyectiles.ts           TNT, mortero, láser, bola de fuego
+│  │     └─ jefe.ts                  movimiento, ataques, daño
+│  ├─ pintor/                        dibuja una pista en un canvas (juego y editor)
+│  ├─ juego/                         escenas de Phaser
+│  ├─ editor/                        interfaz del editor (DOM)
+│  └─ datos/                         niveles/*.json, overworld.json
+└─ pruebas/
+```
+
+### 4.1 Contrato entre núcleo y vista
+
+```ts
+interface Entrada { dx: -1 | 0 | 1; dy: -1 | 0 | 1; mira: Lado | null; usarItem: boolean; siguienteItem: boolean }
+
+class Simulacion {
+  constructor(nivel: Nivel, jugador: Jugador, semilla: number)
+  readonly estado: Readonly<EstadoSim>   // la vista lee, nunca escribe
+  paso(entrada: Entrada): Evento[]       // avanza exactamente 1/60 s
+}
+```
+
+- `usarItem` y `siguienteItem` valen `true` solo en el paso en que se pulsa la tecla.
+- `Evento` es una unión discriminada (`{tipo:'itemRecogido', item, x, y}`, `{tipo:'bloqueDescubierto', bloque}`, `{tipo:'explosion', x, y}`, `{tipo:'golpe'}`, `{tipo:'muerte'}`, `{tipo:'nivelCompleto'}`…). La vista los usa para sonido y animación.
+- Misma semilla y mismas entradas → mismo resultado. Permite pruebas exactas y reproducir fallos.
+
+### 4.2 Bucle de juego
+
+```ts
+acumulado += Math.min(deltaMs, 100);           // al volver de otra pestaña no hay avalancha de pasos
+while (acumulado >= PASO_MS) { eventos.push(...sim.paso(leerEntrada())); acumulado -= PASO_MS; }
+const alfa = acumulado / PASO_MS;              // dibujar interpolando entre posición previa y actual
+```
+
+### 4.3 Reglas de estado
+
+- Los tiempos son números de paso (`explotaEn: 480`), no temporizadores ni callbacks.
+- Recorrer y borrar: marcar `vivo = false` y filtrar una vez al final del paso.
+- El estado se puede serializar con `JSON.stringify` (sin funciones ni referencias cíclicas).
+
+### 4.4 Puntos de enganche para la etapa 2
+
+La visión completa de los items (sección 11) llega después. Para que entonces no haya que rehacer nada, la primera etapa deja preparado **solo esto**, sin efectos nuevos:
+
+| Punto único | En la primera etapa | En la etapa 2 |
+|---|---|---|
+| `recibirDanio(estado, unidades, origen)` | Escudo y energía | Coraza y estabilizadores |
+| `velocidadCarro(estado)` | Devuelve la constante | Penalización por llantas dañadas |
+| `Vehiculo` (datos) | Un vehículo, `v1` | Más vehículos, con otros valores |
+| Túnel con `llave: 'normal' \| 'fantasma'` | Solo `normal` | Túneles secretos |
+| `golpearFrente(estado)` de la sierra | Rompe obstáculos | Daña también a enemigos |
+
+---
+
+## 5. Reglas del laberinto (normativo)
+
+Unidades en píxeles de mundo. Una pista mide 100×100; el pasillo, 40; el carro, 20×20.
+
+### 5.1 Geometría
+
+- Una pista tiene `brazos` ⊆ {N, S, E, O}. Son sólidas las 4 esquinas de 30×30 y cada lado sin brazo.
+- Una casilla sin pista es sólida por completo (corrige L8).
+- Con esa regla, las 56 clases de v1 salen idénticas píxel a píxel (lo comprueba el prototipo).
+- **Flecha** en un brazo: por ahí solo se entra. Es un **muro direccional** en el borde interior del brazo que frena únicamente al que intenta salir. No tiene estado, así que no hay nada que abrir o cerrar (corrige C1 y C7).
+- Nombres v1: `1WayX` = flecha en X. `1WayXY` = única salida Y, flechas en los otros dos brazos.
+
+### 5.2 Orden de cada paso
+
+1. Si hay vuelo en curso (5.6), avanzarlo y saltar al punto 7.
+2. Acciones: cambiar de item y usar item.
+3. Mover en X y luego en Y con `moverEje`.
+4. Entrada a pista y a bloque (5.3), centro de la pista y puentes (5.4).
+5. Sierra, **antes** que recoger items, para que destruya el muro antes de chocar.
+6. Items de la pista y items sueltos.
+7. Jefes y proyectiles.
+8. Daño al jugador, muerte y victoria. Limpieza de entidades.
+
+### 5.3 Bloques, descubrimiento y puerta
+
+- `actual` cambia cuando el carro está entero dentro de la pista nueva y a 3 px o más de sus bordes. El lado de entrada se deduce de la posición relativa de la pista anterior.
+- Si la pista nueva es de otro bloque: el bloque anterior queda inactivo y se cierra una **puerta** (línea roja, sólida, 2 px) en el lado por el que se entró. Solo hay una puerta a la vez: la anterior se abre al cambiar de bloque.
+- Si se entró por un brazo **con flecha**, la fase es `entrando`: el bloque nuevo se descubre al llegar al centro (zona 30–70). Entonces la puerta desaparece, porque la flecha ya impide volver.
+- Si se entró por un brazo normal, el bloque se descubre al instante y la puerta **sigue visible y sólida** hasta salir del bloque (corrige C2).
+- Al activarse un bloque, sus items permanentes se rearman (6.2).
+- Colores: bloque activo encendido, bloque descubierto apagado, no descubierto oculto.
+- Un brazo con flecha que da a otro bloque se pinta con el estado de ese otro bloque.
+
+### 5.4 Puentes
+
+- Un puente es un cruce a dos alturas. `tablero: 'H' | 'V'` indica qué eje va por arriba.
+- El eje del carro se decide **cada vez que entra** (corrige L7) y pone barandas direccionales en los dos lados del otro eje.
+- Si el carro va por el eje inferior, el tablero se dibuja encima de él.
+- **Romper:** con la sierra activa, la caja de la sierra entera dentro del centro y circulando por el tablero. El puente queda `roto`, la sierra se apaga, y el carro cae al centro con el eje inferior.
+- **Puente roto por el eje del tablero:** al tocar la zona central cae al centro y pasa al eje inferior. Con un salto usado desde el brazo, mirando hacia el hueco, avanza 70 px y cruza.
+
+### 5.5 Túneles
+
+- Ocupan 3 pistas de tipo `tunel` en horizontal. La primera lleva el item `tunel` o `tunelMeta`; la tercera, `tunelSalida`.
+- Hay dos clases. `tunelMeta` es el que lleva el rótulo **EUREKA**: su pista central tiene `pasarNivel` y es el único que completa el nivel. `tunel` es un obstáculo que se abre con llave y lleva a otra parte del laberinto.
+- Cerrado: muro direccional hacia E en la primera pista y hacia O en la tercera, en el borde del centro.
+- Se abre usando la llave normal con el carro entero en el centro de la primera o la tercera pista. **Se gasta una llave**, se abren ambas bocas y el túnel queda abierto el resto del nivel. Usar la llave en otro sitio, o en un túnel ya abierto, no la gasta.
+- Una `tunelSalida` suelta, sin su entrada dos casillas a la izquierda, no tiene cierre (caso real: (19,18) en n1).
+- Tocar la zona central de `pasarNivel` completa el nivel.
+
+### 5.6 Vuelos (salto y rampas)
+
+Un vuelo es `{desde, hasta, inicio, duracion}`. Mientras dura, el carro no choca, no recoge items ni recibe daño. **Diferencia con v1:** el resto del mundo sigue en marcha (en v1 se congelaba por completo).
+
+| Vuelo | Disparo | Distancia | Duración |
+|---|---|---|---|
+| Rampa | Carro entero dentro de los últimos 25 px de la rampa | 65 px | 300 ms |
+| Rampa con salto | Usar `salto` con el carro entero en la zona de 65 px previa al borde (del 30 al 95 en una rampa E) | 200 px | 750 ms |
+| Salto normal | Usar `salto` en cualquier otro sitio | hasta 70 px, recortado por el primer muro, flecha, puerta o cambio de bloque | 750 ms × distancia / 70 |
+| Puente roto | Usar `salto` mirando al hueco | 70 px | 750 ms |
+
+- El salto normal pasa por encima de los items: es su utilidad. Si la distancia posible es 0, no se gasta.
+- Rampa sin salto hacia un abismo: se cae en él y se muere. Es intencional.
+- Aterrizar en otro bloque lo activa sin puerta. Aterrizar en una casilla vacía cuenta como caída (v1 lanzaba una excepción).
+
+### 5.7 Movimiento
+
+`moverEje` está en el prototipo, sección 3. Copiarlo tal cual a TypeScript. Garantías comprobadas con n0, n1 y `prueba`: el bot llega a la meta de n0 y n1 a 188, 600 y 1.500 px/s, y no hay penetraciones en 60.000 pasos aleatorios por nivel.
+
+- Se conserva el movimiento libre en 8 direcciones, sin normalizar la diagonal, como en v1.
+- `mira` es la última dirección pulsada que siga pulsada (en v1 soltar una tecla podía dejar la mira desfasada).
+
+### 5.8 Minimapa
+
+Maqueta con recorridos reales de n1 y n0: [`minimapa-n1.svg`](minimapa-n1.svg). Tiene dos vistas:
+
+| | Minimapa (siempre visible) | Mapa abierto (tecla `M`) |
+|---|---|---|
+| Tamaño | Fijo: 180×180 px en una esquina, semitransparente | Hasta el 80 % de la pantalla, centrado |
+| Encuadre | Los alrededores del carro, como un zoom lejano: 15×15 casillas de 12 px | El nivel entero, con la casilla más grande que quepa (máximo 32 px) y 1 casilla de margen |
+| Movimiento | Se desplaza con el carro en el centro; cerca de un borde del nivel se detiene y es el carro el que se acerca al borde | Fijo |
+| Juego | Sigue en marcha | En pausa; se cierra con `M` o Escape |
+
+- **Nivel pequeño.** Si el nivel cabe en 15×15, el minimapa no se desplaza: lo muestra entero y centrado, con la casilla ampliada hasta llenar el espacio (máximo 24 px). n0, de 7×8, queda a 22 px.
+- **El encuadre lo calcula el núcleo:** `limites(rejilla)`, una vez al cargar, mide lo que ocupan las pistas y no la rejilla del editor. `ventanaMapa(limites, cx, cy)` devuelve origen y tamaño de casilla. Ambas están en el prototipo, sección 4. Pasar la posición **interpolada** del carro (4.2) para que el desplazamiento sea suave.
+- **Solo lo descubierto, en las dos vistas.** `resumenMapa(estado)` devuelve únicamente casillas de bloques descubiertos. El mapa abierto enseña el tamaño total del nivel, pero lo no descubierto queda vacío.
+- **Qué muestra:** pasillos según sus brazos, con los colores de bloque activo y descubierto; carro; puerta cerrada en rojo; túneles cerrados o abiertos, con EUREKA distinguible; abismo y agua; y un punto en cada **salida por explorar** (brazo transitable que lleva a un bloque sin descubrir).
+- **Qué no muestra:** items ni enemigos. Encontrarlos es parte del juego.
+- **Duración:** se conserva al perder una vida y se borra al reiniciar o volver a entrar al nivel, igual que los bloques descubiertos.
+- **Rendimiento:** dibujar el nivel una vez en una textura y mover la ventana sobre ella. La textura se rehace solo cuando cambia lo descubierto, el bloque activo, la puerta o un túnel.
+
+---
+
+## 6. Datos de referencia (normativo)
+
+### 6.1 Constantes
+
+Velocidades en px/s, calculadas con los 94 ticks/s medidos en v1. Son el punto de partida: el tacto final lo decide el autor jugando (T3.4).
+
+| Constante | Valor | v1 |
+|---|---|---|
+| Carro | 188 | 2 px/tick |
+| Jefe | 94 | 1 px/tick |
+| Láser y bola de fuego | 282 | 3 px/tick por eje |
+| Carro en overworld | 470 | 5 px/tick |
+| Sierra activa | 1500 ms; caja de 20×20 desplazada 17 px hacia la mira | igual |
+| TNT | mecha 3000 ms, explosión 3000 ms, caja 40×40 en (x−10, y−10) del carro | igual |
+| Mortero | 5 proyectiles en ±100 px del carro; aviso 1500 ms, explosión 1500 ms, caja 40×40 | igual |
+| Láser del jefe | cada 2000 ms, en la dirección del jefe | igual |
+| Bola de fuego | espera aleatoria de 0 a 10 s, apuntada al carro | igual |
+| Ráfaga de mortero | espera aleatoria de 0 a 5 s | igual |
+| Jefe | 4 de vida, caja 40×40, invulnerable 3100 ms tras un golpe | igual |
+| Golpe por contacto con el jefe | 1 de energía, con 2000 ms de espera | igual |
+
+Cajas de proyectiles: en v1 el láser usaba la imagen completa (70×40) aunque el rayo visible es fino. **Cambio deliberado:** láser 70×12 y bola de fuego 30×30, centrados en su dibujo.
+
+Vehículo `v1`: `energiaMax` 3, `potenciaSalto` 0, `velocidad` 188, `coraza` 0, `estabilizadores` 0. Los dos últimos no tienen efecto en la primera etapa.
+
+Jugador inicial: 3 vidas, 3 de energía, 4 llantas, el resto en 0.
+
+### 6.2 Items
+
+**Cambio de nombres respecto a v1**, confirmado por el autor: el item que el código llama `coraza` es el *escudo*, y `llaveS1` es la *llave fantasma*. El conversor renombra: `coraza` → `escudo`, `llaveS1` → `llaveFantasma`.
+
+Zona de contacto: el centro de la pista (30–70). «Permanente» = se rearma al volver a activar el bloque.
+
+| Item | Efecto | Permanente | Sierra lo destruye |
+|---|---|---|---|
+| `moneda` | +10.000 de dinero | no | no |
+| `diamante` | +100.000 de dinero | no | no |
+| `salto`, `escudo`, `sierra`, `tnt`, `llanta`, `llaveN` | +1 del item | no | no |
+| `llaveFantasma` | +1 (corrige L1) | no | no |
+| `bomba` | −1 de energía | no | sí |
+| `muro` | −1 de energía | no | sí |
+| `muroGrande` | −2 de energía | no | sí |
+| `clavos` | −1 llanta, mínimo 0 | sí | sí |
+| `peaje` | Cobra 5.000; si no alcanza, cobra todo lo que haya y deja pasar. Cambia al dibujo de pagado | sí | sí |
+| `robaObjetos` | Quita lo ganado **en este nivel**, contador por contador, mínimo 0 (corrige L2) | no | no |
+| `abismo` | Muerte. El escudo no protege | sí | no |
+| `tunel`, `tunelMeta`, `tunelSalida` | Ver 5.5 | sí | no |
+| `pasarNivel` | Completa el nivel | sí | no |
+| `jefe1` | No se recoge: marca dónde aparece el jefe | no | no |
+
+Uso de items (orden del selector: salto, escudo, sierra, tnt, llaveN, llaveFantasma):
+
+- `escudo`: enciende o apaga. Encendido, absorbe un golpe completo, se gasta uno y se apaga.
+- `sierra`: gasta una y dura 1500 ms. No se puede encadenar mientras esté activa.
+- `tnt`: deja una carga. Daña al jefe (1 por explosión) y también al jugador.
+- `llaveN`: abre túneles y se gasta (5.5). **Diferencia con v1**, donde no se gastaba.
+- `llaveFantasma`: se recoge y se muestra, pero aún no abre nada. Su uso llega en la etapa 2.
+
+### 6.3 Daño, muerte y fin
+
+- Cada proyectil daña al jugador una sola vez.
+- Energía 0: si quedan vidas, −1 vida, energía 3, llantas 4, vuelta al inicio. Los items recogidos del nivel no reaparecen. Si no quedan, GAME OVER.
+- GAME OVER ofrece reintentar o volver al menú (corrige L4).
+- El jefe suelta `llaveN` donde muere, como item suelto con caja de 40×40.
+- Al reaparecer se activa el bloque de inicio, sin puerta.
+- Cada entrada a un nivel crea una `Simulacion` nueva (corrige L5). Reiniciar desde la pausa devuelve la bolsa a como estaba al entrar, para que no sirva para acumular items.
+
+### 6.4 Overworld
+
+Coordenadas de v1: esquina superior izquierda de una caja de 100×100 sobre `overworld.png` (1696×1985).
+
+| Nodo | Posición | Conexiones | Nota |
+|---|---|---|---|
+| `p0` | 669, 1608 | norte → n1 | Inicio. Nodo de paso: avanza solo |
+| `n1` | 669, 1377 | oeste → n0, norte → p1 **tras completar n1** | No se repite una vez completado, como en v1. No vuelve a `p0` |
+| `n0` | 269, 1377 | este → n1 | Rejugable siempre. Cruza el césped: es un nodo de pruebas |
+| `p1` | 669, 1268 | sur → n1, oeste → n2 | Nodo de paso |
+| `n2` | 269, 1268 | este → p1 | Aún sin nivel |
+
+### 6.5 Formato de nivel v2
+
+Un archivo por nivel en `src/datos/niveles/<id>.json`:
+
+```json
+{
+  "version": 2,
+  "id": "n1",
+  "ancho": 21, "alto": 40,
+  "inicio": { "x": 5, "y": 37 },
+  "pistas": [
+    { "x": 5, "y": 36, "bloque": "1", "brazos": "SEO" },
+    { "x": 5, "y": 31, "bloque": "20", "brazos": "NSO", "flechas": "SO" },
+    { "x": 7, "y": 31, "bloque": "18", "tipo": "rampa", "brazos": "NS", "rampa": "N" },
+    { "x": 17, "y": 34, "bloque": "13", "tipo": "puente", "brazos": "NSEO", "tablero": "H" }
+  ]
+}
+```
+
+- Coordenadas en casillas, no en píxeles. `x` e `y` son columna y fila. El ejemplo es un fragmento real de n1. El carro empieza en (+40, +40) dentro de la casilla de inicio.
+- `"desarrollo": true`, opcional y a nivel de archivo, marca un nivel que no está pensado para completarse. El analizador omite entonces los avisos sobre la meta, y el nivel no se incluye en la versión publicada.
+- `tipo` se omite si es `pista`. Otros: `rampa`, `puente`, `tunel`, `abismo`, `agua`.
+- `flechas` e `item` se omiten si están vacíos. Orden canónico de lados: `NSEO`.
+- Los items `puenteH` y `puenteV` de v1 desaparecen: eran solo el dibujo del tablero. En `abismo` y `agua` el efecto lo da el tipo, no un item.
+- Una pista por línea y ordenadas por `y`, `x`, para que los cambios en git se lean bien.
+
+---
+
+## 7. Fases y tareas
+
+Cada tarea indica modelo y esfuerzo recomendados. S = Sonnet 5.6, O = Opus 5.6.
+
+### Fase 0 — Preparación
+
+- [x] **T0.1 Actualizar Node (la hace el autor).** Instalar la LTS actual, Node 26: `winget install --id OpenJS.NodeJS.LTS --exact`. Aceptación: en una terminal nueva, `node -v` muestra v26 (sirven también v24 y v22.12 en adelante dentro de la 22; Vitest 5 no admite 23 ni 25).
+- [x] **T0.2 Repositorio (la hace el autor).** Crear en GitHub un repositorio **vacío** llamado `road-to-eureka`, sin README, licencia ni `.gitignore`. Público si se quiere usar GitHub Pages con una cuenta gratuita.
+  Aceptación: existe la dirección del repositorio y se le pasa a quien haga T0.3.
+- [x] **T0.3 Proyecto.** *(S, medium)* Crear la carpeta `road-to-eureka` junto a `JuegoWarlux`, con git (rama `main`) y el remoto de T0.2. Copiar desde `JuegoWarlux`: `docs/`, y en `referencia/` el `niveles.json`, `sample/v1`, `assets/objects`, `assets/backgrounds` y `assets/overworld`. No copiar `assets/tracks`. Montar Vite, TypeScript estricto, Phaser y Vitest en las versiones de la sección 3, con las páginas `index.html` y `editor.html`. Scripts: `dev`, `build`, `test`, `tipos` (`tsc --noEmit`) y `verificar` (tipos + pruebas + build). `.gitignore` con `node_modules` y `dist`. Crear `.claude/launch.json` con el servidor de desarrollo para ver el juego en el navegador integrado. README breve que enlace a `JuegoJava` como primera versión. Hacer `push` solo con el visto bueno del autor.
+  Aceptación: `npm run verificar` pasa y `npm run dev` muestra un canvas de Phaser con un texto.
+- [ ] **T0.4 Guardianes.** *(S, medium)* Prueba que falla si un archivo de `src/nucleo` importa `phaser` o contiene `Math.random`, `Date.now`, `setTimeout`, `setInterval`, `window` o `document`. Crear `CLAUDE.md` en la raíz, de menos de 40 líneas: qué es el proyecto, las reglas de la sección 0, los comandos y el enlace a este plan.
+  Aceptación: introducir una violación a propósito hace fallar la prueba; quitarla la arregla.
+
+### Fase 1 — Datos
+
+- [ ] **T1.1 Pistas.** *(S, medium)* `pistas.ts` y `geometria.ts`, a partir de las secciones 1 a 3 del prototipo.
+  Aceptación: un script de `herramientas/` lee los 56 `P*.java` de `../JuegoWarlux` y guarda sus sólidos y flechas como fixture JSON; la prueba compara contra ese fixture, así el repositorio nuevo no depende del Java.
+- [ ] **T1.2 Items y constantes.** *(S, medium)* `items.ts` y `constantes.ts` desde la sección 6, como tablas tipadas y sin clases.
+  Aceptación: una prueba verifica que todo item presente en `niveles.json` existe en la tabla, salvo `puenteH`, `puenteV` y `abismo`, que absorbe el tipo de pista, y con los dos renombrados de 6.2.
+- [ ] **T1.3 Formato v2 y conversor.** *(S, medium)* `nivel.ts` con lectura y validación escrita a mano, con mensajes claros. `herramientas/convertir-niveles.ts` genera los tres JSON desde `referencia/niveles.json`, con `prueba` marcado como `desarrollo`.
+  Aceptación: 40, 203 y 54 pistas; todas coinciden en posición, bloque, item y geometría con el original; leer y volver a escribir produce el mismo archivo.
+- [ ] **T1.4 Analizador.** *(S, high)* `analisis.ts` desde la sección 5 del prototipo. Devuelve una lista de avisos con importancia, mensaje y casillas. **Ninguno bloquea nada**: ni guardar, ni probar, ni compilar.
+  - Importante: sin inicio, sin meta, sin ruta a la meta, túnel incompleto, gastar la llave en un túnel deja sin meta.
+  - Leve: callejón sin salida, pista inalcanzable, bloque no conexo, brazo sin pareja o que da a un hueco (inofensivo: el hueco es sólido). No avisar por abismos, agua ni la boca final de un túnel.
+  - En un nivel con `desarrollo` se omiten los avisos de meta, llave y callejones; el resto se mantiene.
+  - Límite de 200.000 estados; al superarlo devuelve `parcial: true` con lo que tenga. Cada llave más su túnel multiplica el trabajo por 4: medido en una rejilla abierta de 20×20, 0,5 s con 2 llaves, 2,7 s con 3 y 19 s con 4.
+
+  Aceptación: reproduce las cifras de la tabla 2.4, las rutas mínimas de 14 (`prueba`), 36 (`n1`) y 25 (`n0`), y el caso `comprobarMalGasto()` del prototipo.
+
+### Fase 2 — Núcleo de movimiento
+
+La fase delicada: todo lo demás se apoya en ella.
+
+- [ ] **T2.1 Mundo, bloques y puerta.** *(O, medium)* `Simulacion.paso` con movimiento, entrada a pista, puerta, fase `entrando`, flechas y descubrimiento (5.1 a 5.3 y 5.7).
+  Aceptación: el bot completa n0 y n1 a 188, 600 y 1.500 px/s; 0 penetraciones en 60.000 pasos aleatorios por nivel; pruebas específicas de C1 (pasar dos veces por la misma flecha), C2 (la puerta visible y la sólida coinciden siempre), C3 (deslizar contra la pared avanza los 80 px completos en el eje libre) y C7 (el número de muros no crece estando quieto).
+- [ ] **T2.2 Vuelos.** *(O, medium)* `vuelo.ts` según 5.6.
+  Aceptación: una prueba por fila de la tabla, más: salto recortado por muro, por flecha y por puerta; salto con distancia 0 no gasta; rampa al abismo mata; rampa con salto lo cruza en `prueba` y en n1; los proyectiles y el jefe siguen moviéndose durante el vuelo.
+- [ ] **T2.3 Puentes y túneles.** *(O, medium)* Según 5.4 y 5.5.
+  Aceptación: cruzar el mismo puente por ambos ejes en la misma visita; romperlo y caer; cruzarlo roto con salto; no romperlo desde abajo; túnel cerrado sin llave y abierto por ambas bocas con ella; abrir gasta exactamente una llave; volver a cruzarlo no gasta otra.
+
+### Fase 3 — Primera versión jugable
+
+- [ ] **T3.1 Pintor de pistas.** *(S, medium)* `pintor/` dibuja una pista en un canvas 2D a partir de brazos, flechas, tipo y estado de cada brazo. Estilo v1: verde `#11fe00` activo, amarillo `#fef200` descubierto, borde negro de 3 px por fuera del pasillo (27–29 y 70–72), flechas, barrera y rampas. Es la base que se refina en la fase 8: colores, grosores y luces van en un objeto `Estilo`, no repartidos por el código.
+  Aceptación: página de muestra con todas las combinaciones, comparada a ojo con `sample/v1/editarNivel.png` y con los PNG de `assets/tracks`.
+- [ ] **T3.2 Escena de nivel.** *(S, medium)* Phaser dibuja n1 con el bucle de 4.2, cámara centrada en el carro, césped de `fondoV.png`, solo bloques descubiertos, puerta roja y carro. Texturas de pista cacheadas por combinación. En desarrollo, exponer `window.__juego = { sim }` y admitir `index.html?nivel=prueba` para abrir cualquier nivel sin pasar por el overworld.
+  Aceptación: captura del navegador comparable a `sample/v1/game.png`; recorrer varios bloques sin errores en consola; redimensionar la ventana escala bien.
+- [ ] **T3.3 Entrada.** *(S, medium)* Flechas y WASD para mover, Espacio para usar, Control o Q para cambiar de item, `M` para el mapa, Escape para pausa. Última dirección pulsada manda. Al perder el foco se sueltan todas las teclas. Evitar que las flechas y el espacio desplacen la página.
+  Aceptación: pruebas de la lógica de teclas sin Phaser; comprobación manual en el navegador.
+- [ ] **T3.4 Ajuste de tacto (con el autor).** *(S, low)* Panel de desarrollo para variar velocidades y zoom en vivo. El autor juega y decide; se anotan los valores en `constantes.ts`.
+  Aceptación: el autor confirma los valores y `constantes.ts` los recoge; las pruebas de la fase 2 siguen pasando con ellos.
+
+### Fase 4 — Mecánicas
+
+- [ ] **T4.1 Recoger y daño.** *(S, medium)* Tabla 6.2, energía, vidas, escudo, muerte y reaparición. Todo el daño pasa por `recibirDanio` (4.4).
+  Aceptación: una prueba por fila de la tabla, incluidas las correcciones L1 y L2, el rearme de permanentes y el peaje con 0, con 3.000 y con 20.000 de dinero.
+- [ ] **T4.2 Sierra.** *(S, medium)* Duración, destrucción y rotura de puente (usa T2.3).
+  Aceptación: destruye un muro sin perder energía; no destruye monedas.
+- [ ] **T4.3 HUD.** *(S, medium)* Vidas, energía, dinero, contadores e item seleccionado, a la vez que el juego. Reutilizar los PNG de `referencia/`. Sustituye a los paneles de `ScoreBoard` e `ItemBoard`.
+  Aceptación: captura del navegador; todos los contadores se actualizan al recoger y usar.
+- [ ] **T4.4 Pausa y fin.** *(S, medium)* Pausa con continuar, reiniciar nivel y salir al mapa. GAME OVER con reintentar y menú. Pantalla de nivel completo.
+  Aceptación: reiniciar deja el nivel como nuevo; no hay estado del que no se pueda salir.
+- [ ] **T4.5 Minimapa.** *(S, medium)* Según 5.8: `mapa.ts` en el núcleo, con sus pruebas, y su dibujo en la escena de nivel.
+  Aceptación: siguiendo en n1 la ruta sin rampas del prototipo, las casillas visibles pasan por 4, 6, 10, 18, 24, 34, 40, 47 y 51; en 60.000 pasos aleatorios por nivel el carro nunca sale de la ventana ni aparece una casilla de un bloque sin descubrir; pruebas del encuadre con niveles de 1×1, 7×8, 15×15, 16×4 y 60×60, incluidas las cuatro esquinas; capturas comparables a `minimapa-n1.svg`; `M` abre, pausa y cierra; se lee bien sobre césped y sobre fondo oscuro.
+
+### Fase 5 — Combate
+
+- [ ] **T5.1 Proyectiles.** *(S, medium)* TNT, mortero, láser y bola de fuego, sin temporizadores.
+  Aceptación: tras 10 minutos simulados en n0 no quedan entidades más allá de su tiempo de vida; cada proyectil daña una vez; tiempos exactos en pasos.
+- [ ] **T5.2 Jefe.** *(S, high)* Movimiento por el centro del pasillo; en cada centro de pista recalcula con búsqueda en anchura respetando brazos y flechas. Ataques, daño, barra de vida y recompensa.
+  Aceptación: persigue por la ruta más corta; una TNT quita exactamente 1; misma semilla, misma pelea; derrotarlo permite abrir la meta de n0.
+- [ ] **T5.3 Efectos.** *(S, medium)* Explosiones, aviso del mortero, parpadeo al recibir daño y animación de vuelo (escala y sombra) hechos con tweens y partículas. Phaser no reproduce GIF y no hace falta convertirlos.
+  Aceptación: el aviso visual coincide con el momento en que la caja de daño se activa.
+
+### Fase 6 — Juego completo
+
+- [ ] **T6.1 Overworld.** *(S, medium)* `overworld.json` como grafo (6.4) y movimiento por tramos entre nodos, no por coincidencia de rectángulos. Los nodos de paso avanzan solos.
+  Aceptación: se recorre como en v1; completar n1 abre el norte; `n2` muestra «próximamente» en lugar de no reaccionar.
+- [ ] **T6.2 Menú e intro.** *(S, medium)* Logo «Road to Eureka», con las letras del rótulo del túnel de meta como punto de partida; menú con Jugar, Continuar, Editor y Controles. Con teclado y con ratón.
+  Aceptación: se llega a cada opción y se vuelve al menú solo con teclado y solo con ratón; «Continuar» aparece desactivado si no hay partida.
+- [ ] **T6.3 Guardado.** *(S, medium)* Progreso en `localStorage` con versión: niveles completados, bolsa, vidas y posición. Datos corruptos o de otra versión no rompen el arranque.
+  Aceptación: pruebas de guardar y leer, de JSON corrupto y de versión desconocida; recargar la página conserva el progreso.
+- [ ] **T6.4 Revisión de paridad.** *(O, medium)* Comparar con la sección 2, 5 y 6 punto por punto; ejecutar `/code-review` sobre la rama; el autor juega n0 y n1 en ambas versiones.
+  Aceptación: tabla C1–C9 y L1–L9 con «corregido» y la prueba que lo demuestra. **Hito: paridad.** No seguir sin el visto bueno del autor.
+
+### Fase 7 — Editor
+
+Objetivo: conservar lo bueno (rejilla, paleta, arrastrar y soltar, simple) y quitar lo tedioso. Diseño en la sección 9.1.
+
+- [ ] **T7.1 Modelo de edición.** *(S, high)* Documento de nivel con comandos reversibles (poner, borrar, bloque, item, inicio, tamaño), deshacer y rehacer. Sin DOM.
+  Aceptación: una secuencia aleatoria de 500 comandos deshecha por completo devuelve el nivel original.
+- [ ] **T7.2 Lienzo y paleta.** *(S, medium)* Rejilla con zoom y desplazamiento, tres pestañas como hoy, arrastrar desde la paleta o seleccionar y hacer clic, borrar con clic derecho, copiar y pegar una selección.
+  Aceptación: reconstruir n0 desde cero en el navegador; captura comparable a `sample/v1/editarNivel.png`.
+- [ ] **T7.3 Trazar pistas.** *(S, high)* Arrastrar sobre la rejilla crea el camino y une los brazos solo. Clic en un brazo alterna su flecha.
+  Aceptación: pruebas de unión en los 4 sentidos, cruces y borrado; una pista reemplazada conserva item y bloque (corrige E6).
+- [ ] **T7.4 Bloques.** *(S, medium)* Pincel de bloque, relleno de zona y color distinto por bloque. Botón «siguiente bloque libre».
+  Aceptación: asignar un bloque a 20 pistas con un solo arrastre.
+- [ ] **T7.5 Validar y probar.** *(S, medium)* Botón **Validar nivel** que ejecuta T1.4 en un Web Worker, marca las casillas con un icono de aviso y las lista en un panel; al pulsar un aviso se centra su casilla. Son avisos: nunca impiden guardar ni probar. Un interruptor «validar al editar», apagado por defecto, y una casilla **Nivel de desarrollo** que fija `desarrollo` (6.5). Botón **Probar** que abre el nivel sin guardar en la escena real, desde el inicio o desde la casilla elegida, y vuelve al editor donde estaba.
+  Aceptación: abrir n1 y validar lista los hallazgos de 2.4; un nivel con avisos importantes se puede guardar y probar; la interfaz no se congela mientras valida.
+- [ ] **T7.6 Archivos.** *(S, medium)* Lista de niveles con miniatura, Guardar, **Guardar como** (corrige E4), exportar e importar. En desarrollo, un complemento de Vite escribe en `datos/niveles` (solo ids `[a-z0-9_-]+`, solo en esa carpeta y solo en modo desarrollo). Autoguardado en `localStorage` y aviso al cerrar con cambios.
+  Aceptación: guardar n0 sin tocarlo no produce diferencias en git.
+
+### Fase 8 — Arte
+
+Dirección en la sección 9.2.
+
+- [ ] **T8.1 Guía de estilo y muestra.** *(O, medium)* Según 9.2: paleta, luz, grosor de línea y 6 piezas (carro, jefe, muro, moneda, recta y cruce) montadas en una escena de nivel real, con **2 variantes de ambiente**. Presentarla junto a la captura de v1 y a la del overworld para juzgar el contraste. **No seguir sin la aprobación del autor.**
+  Aceptación: página con las piezas a tamaño real y a 4×; la escena supera las dos pruebas de legibilidad de 9.2; elección expresa del autor.
+- [ ] **T8.2 Trazo refinado.** *(S, medium)* Aplicar la guía al `Estilo` del pintor: mismas formas y colores base de v1, con esquinas suavizadas, borde limpio, luz interior en el bloque activo, textura leve y flechas nítidas. Añadir el decorado de fondo con las reglas de 9.2.
+  Aceptación: las uniones entre pistas no muestran cortes; se distinguen de un vistazo activo, descubierto y sentido de las flechas, también sin depender solo del color; la geometría de choque no cambia ni un píxel; el decorado no delata pistas sin descubrir.
+- [ ] **T8.3 Objetos.** *(S, medium; O si no convence)* Un SVG por objeto en `arte/`, exportado a un atlas a 4×. Lista en 9.2. Hacerlo en tandas de 5 o 6 con página de muestra.
+  Aceptación: cada objeto se reconoce a tamaño real sobre pista activa y apagada; no quedan referencias a los PNG antiguos en `src/`; el túnel de meta conserva su rótulo EUREKA.
+- [ ] **T8.4 Overworld y HUD.** *(S, medium)* Conservar el overworld ilustrado y pulir nodos, iconos, menús y minimapa. Animación del escudo al encenderse y al absorber un golpe.
+  Aceptación: capturas de menú, overworld y nivel; el paso del overworld a un nivel se nota como un cambio de mundo; el texto se lee a 1280×720.
+
+### Fase 9 — Cierre
+
+- [ ] **T9.1 Sonido.** *(S, medium)* Efectos generados por código y volumen con silencio persistente.
+  Aceptación: cada evento relevante del núcleo suena; el silencio se recuerda al recargar; no hay errores si el navegador bloquea el audio hasta la primera tecla.
+- [ ] **T9.2 Rendimiento.** *(S, medium)* Medir n1 y un nivel sintético de 40×40. Objetivo: 60 fps y menos de 2 ms por paso de simulación.
+  Aceptación: cifras medidas anotadas en el plan, con el equipo y el navegador usados.
+- [ ] **T9.3 Publicación.** *(S, low)* GitHub Pages en el repositorio nuevo, con un flujo de Actions que ejecute `verificar`. Pone el juego en internet: requiere el sí expreso del autor.
+  Aceptación: la dirección pública carga y permite completar n1; un fallo en `verificar` impide publicar; `referencia/` no se publica.
+- [ ] **T9.4 Cerrar la versión Java.** *(S, low)* En `JuegoJava`: etiqueta `v1-java` y una línea en el README que enlace al juego nuevo. No se borra ni se mueve nada. También requiere el sí del autor.
+  Aceptación: el README enlaza en ambos sentidos.
+
+---
+
+## 8. Con qué modelo y esfuerzo ejecutarlo
+
+**Recomendación: Claude Sonnet 5.6 con esfuerzo `medium`** para la mayor parte, y **Claude Opus 5.6 `medium`** en cinco tareas donde un error sutil sale caro.
+
+| Tareas | Modelo | Esfuerzo | Motivo |
+|---|---|---|---|
+| La mayoría | Sonnet 5.6 | medium | Tareas acotadas, con especificación y criterios comprobables |
+| T1.4, T5.2, T7.1, T7.3 | Sonnet 5.6 | high | Algoritmos con casos límite |
+| T2.1, T2.2, T2.3 | Opus 5.6 | medium | El núcleo; todo depende de él |
+| T6.4 | Opus 5.6 | medium | Revisión global antes de avanzar |
+| T8.1 | Opus 5.6 | medium | Criterio visual |
+| T3.4, T9.3, T9.4 | Sonnet 5.6 | low | Mecánicas |
+
+- Son también los puntos de partida de la documentación oficial: Sonnet 5.6 para programación bien delimitada, Opus 5.6 para la compleja, ambos con `medium` por defecto. A precio de API, Sonnet 5.6 cuesta la mitad por token (2/10 USD por millón frente a 4/20).
+- **Escalada:** si falla dos veces, Sonnet `high`; si vuelve a fallar, Opus `medium`. Evitar `max`: rara vez compensa.
+- **Haiku 5.5** serviría para T1.2 o tandas de T8.3, pero el ahorro no justifica cambiar de modelo a mitad de fase.
+- **Una sesión por tarea.** Repetir el contexto del plan cuesta menos que arrastrar una conversación larga.
+
+Fuentes: [elegir modelo](https://platform.claude.com/docs/en/about-claude/models/choosing-a-model), [esfuerzo](https://platform.claude.com/docs/en/build-with-claude/effort), [precios](https://platform.claude.com/docs/en/models/overview).
+
+---
+
+## 9. Diseño
+
+### 9.1 Editor
+
+```text
+┌ Nivel: [n1 ▾]  Guardar  Guardar como  Deshacer  Rehacer        ▶ Probar ┐
+├──────────┬──────────────────────────────────────────────┬───────────────┤
+│ Trazar   │                                              │ Pistas        │
+│ Borrar   │                                              │ Objetos       │
+│ Bloque 7 │            rejilla con zoom                  │ Especiales    │
+│ Inicio   │                                              │ ───────────── │
+│ Mover    │                                              │ Avisos (3)    │
+└──────────┴──────────────────────────────────────────────┴───────────────┘
+```
+
+- La paleta de 47 pistas se reduce a **trazar + clic para flechas**; quedan como piezas sueltas las rampas, puentes, túneles, abismo y agua.
+- Un solo color por bloque y el número en la esquina, como ahora.
+- Tamaño de nivel por botones en los bordes, con aviso si se recortan pistas.
+- Atajos: `B` bloque, `E` borrar, `Ctrl+Z`, `Ctrl+Y`, `Ctrl+S`, `F5` probar.
+
+### 9.2 Arte
+
+**Decisión del autor:** el overworld conserva su estilo ilustrado; los niveles conservan la sencillez original, algo más refinada. El contraste entre ambos es intencional: al entrar a un nivel se cambia de mundo. Los niveles pueden tener textura, ambientación y decorado, con una condición: **los elementos jugables se distinguen sin esfuerzo**.
+
+| | Overworld | Niveles |
+|---|---|---|
+| Idea | Paisaje ilustrado, a la luz del día | Plano limpio que se va encendiendo |
+| Pistas | Asfalto con bordillo rojo y blanco | Color base con textura leve, borde nítido, esquinas suavizadas |
+| Fondo | Césped, bosque, relieve | Con ambiente, pero apagado; dos variantes a elegir en T8.1: césped suave como hoy, u oscuro para que resalte lo descubierto |
+| Detalle | Alto y repartido | Concentrado en items, enemigos, flechas y puertas |
+
+Reglas para los niveles:
+
+- Verde = bloque activo y amarillo = descubierto, como en v1, con tonos menos saturados y una luz interior suave en el activo. La diferencia debe notarse también en brillo, no solo en color.
+- **Jerarquía en tres capas.** Jugable: contorno oscuro, color saturado y sombra. Pista: color medio, sin contorno interior. Decorado: poco contraste, sin contorno y sin animación llamativa.
+- Dentro del pasillo, solo textura (grano, desgaste). Los objetos decorativos van fuera: si algo con forma propia está en la pista, tiene efecto en el juego.
+- **El decorado no puede delatar pistas ocultas.** Se reparte con una semilla por todo el nivel, también encima de las pistas sin descubrir, y desaparece bajo ellas al revelarlas.
+- Dos pruebas de legibilidad para cualquier captura: en escala de grises y reducida al 50 %, los items, enemigos, flechas y puertas se siguen encontrando de un vistazo.
+- El movimiento se reserva a lo relevante: descubrir un bloque, puerta que se cierra, escudo, aviso de mortero.
+- El carro es el mismo en ambos mundos. Carro y jefe son **un solo dibujo que se rota**, no cuatro imágenes. Giro suavizado solo visual; la caja no rota.
+- SVG como fuente para poder exportar a cualquier resolución.
+
+Objetos (tamaño lógico): carro 20×20, sierra 20×20, jefe 40×40 (chasis y torreta separados, la torreta apunta al jugador), láser 70×12, bola de fuego 30×30, TNT 40×40, diana de mortero 40×40; y en cuadro de 40×40: bomba, clavos, escudo, diamante, llanta, llaveN, llaveFantasma, moneda, salto, sierra, TNT, ladrón, peaje, peaje pagado; muro 71×47, muro grande 79×55, tablero de puente 46×46, túnel y túnel meta 175×72 sobre 3 pistas, con variantes cerrada y abierta.
+
+Alternativa si el SVG no convence: paquetes CC0 de Kenney (carreras y tanques cenitales), comprobando la licencia al descargarlos.
+
+---
+
+## 10. Decisiones del autor
+
+### 10.1 Tomadas el 2026-12-29
+
+| # | Decisión | Efecto en el plan |
+|---|---|---|
+| D1 | TypeScript + Phaser, por ser lo más adecuado para el navegador | Sección 3 |
+| D2 | Overworld con su estilo actual. Niveles sencillos y refinados, con contraste; admiten textura y decorado si lo jugable se distingue sin esfuerzo | Sección 9.2, fase 8 |
+| D3 | La llave se gasta en el túnel | 5.5, T1.4, T2.3 |
+| D4 | El peaje sin dinero suficiente cobra todo lo que haya | 6.2. Es lo que ya hacía v1. Con 0 de dinero no hay más penalización |
+| D5 | El mundo sigue en marcha durante el salto | 5.6 |
+| D6 | Las inconsistencias de los niveles se admiten; el editor las señala con avisos que no bloquean | T1.4, T7.5 |
+| D7 | Repositorio nuevo en la cuenta del autor, llamado `road-to-eureka` | Sección 4, T0.2, T0.3, T9.3, T9.4 |
+| D8 | Los items que faltan van en una etapa posterior | Sección 11 |
+| D9 | Minimapa de tamaño fijo que sigue al carro en la primera versión; al abrirlo se ve el nivel entero; un nivel pequeño cabe completo | 5.8, T4.5 |
+| D10 | `prueba` es un nivel de desarrollo, no pensado para completarse. Solo el túnel EUREKA termina un nivel | 2.4, 5.5, 6.5, T1.4 |
+| D11 | El item `coraza` de v1 es el escudo; `llaveS1` es la llave fantasma | 6.2 |
+| D12 | El juego se llama **Road to Eureka** | Título, menú, página y repositorio |
+
+### 10.2 Pendientes
+
+| # | Pregunta | Por defecto | Se necesita antes de |
+|---|---|---|---|
+| P2 | ¿El túnel queda abierto tras gastar la llave, o se gasta una por cada cruce? | Queda abierto | T2.3 |
+| P3 | ¿Repositorio público o privado? | Público | T0.2 |
+| P4 | ¿Publicar el juego en GitHub Pages? | No, hasta que se diga | T9.3 |
+
+---
+
+## 11. Etapa 2: la visión completa
+
+No empezar hasta cerrar la fase 9. Cada fila será una o dos tareas, con su propio diseño corto antes de programar.
+
+### 11.1 Items y atributos
+
+«Visión» es del autor. «Propuesta» es una sugerencia para arrancar y falta confirmarla.
+
+| Elemento | Visión | Hoy (v1) | Propuesta para la etapa 2 |
+|---|---|---|---|
+| Salto | Saltar obstáculos o encontrar atajos | Funciona | Niveles con atajos pensados para él |
+| Escudo | Absorbe una instancia de daño, con animación | Funciona, llamado `coraza` | La animación se adelanta a T8.4 |
+| Sierra | Daña a enemigos frontales o rompe obstáculos | Solo rompe obstáculos y puentes | 1 de daño al enemigo tocado, una vez por uso |
+| TNT | Como la sierra, con efecto diferido | Solo daña al jefe y al jugador | Que rompa también los obstáculos de su zona |
+| Llave | Abre túneles | Funciona | — |
+| Llave fantasma | Abre túneles especiales o secretos | Se dibuja, pero no se puede obtener (L1) ni usar | Túnel que parece pared hasta llevar la llave |
+| Estabilizador | Energía adicional | Existe el contador, sin efecto | Capa que se pierde antes que la energía |
+| Llanta | Obstáculos que las pinchan y una penalización, quizá menos velocidad | Los clavos, pensados para esto, restan una, pero no tiene consecuencia | −10 % de velocidad por llanta perdida; con 0 llantas, 60 % |
+| Coraza (resistencia) | Cuántas unidades de daño se pierden ante obstáculos dañinos | No existe: el item `coraza` de v1 es el escudo | Atributo del vehículo que resta daño, con mínimo 1 por golpe. Confirmar antes si se quiere además del escudo |
+
+Orden de daño propuesto, dentro de `recibirDanio`: escudo encendido (anula el golpe) → coraza (reduce unidades) → estabilizadores → energía. El abismo ignora todo.
+
+La coraza solo se nota si hay golpes de más de 1 unidad: hoy únicamente `muroGrande` quita 2. Al implementarla hay que subir el daño de algunos obstáculos.
+
+### 11.2 Tiendas y vehículos
+
+- Tiendas en el overworld para comprar llantas, corazas y otros autos con más energía y estabilizadores. La clase `Tienda` está vacía en v1, y el dinero todavía no sirve para nada.
+- Da sentido al resto: conviene hacerla **después** de llantas, coraza y estabilizadores, para tener qué vender.
+- Los vehículos son filas de datos en `vehiculos.ts`.
+
+Orden sugerido: llantas → coraza y estabilizador → sierra y TNT → llave fantasma → tiendas → vehículos.
+
+### 11.3 Otras ideas
+
+- Al completar un nivel, enseñar el mapa con «descubierto 51 de 156». Contar solo casillas alcanzables, según el analizador: así el 100 % es posible.
+- Flechas en rectas, curvas y cruces: el formato v2 ya lo admite.
+- Invulnerabilidad breve al recibir daño, más jefes, controles táctiles y mando.
+
+---
+
+## 12. Riesgos
+
+| Riesgo | Mitigación |
+|---|---|
+| El tacto cambia respecto a v1 | T3.4 temprano y con el autor jugando |
+| Código escrito para Phaser 3 | Lista de la sección 3; Phaser aislado en `juego/` |
+| Gastar la llave cambia niveles ya hechos | Comprobado: `n0` y `n1` siguen teniendo solución |
+| Corregir C1 cambia la dificultad de n1 | Las flechas pasan a comportarse como están dibujadas. Rejugar n1 en T6.4 |
+| Phaser 4 es reciente | El núcleo no depende de él: cambiar de motor afectaría solo a `juego/` |
+| El editor crece demasiado | Alcance cerrado en la fase 7; lo demás va a la sección 11 |
+| Dos formatos de nivel y dos repositorios | Tras T1.3 la fuente es v2, en el repositorio nuevo. No editar niveles en el editor Java desde entonces, o repetir la conversión |
