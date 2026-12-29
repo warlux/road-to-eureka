@@ -12,8 +12,10 @@
     "noUncheckedIndexedAccess": true,
     "verbatimModuleSyntax": true,
     "isolatedModules": true,
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true,
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["src", "pruebas", "vite.config.ts"]
+  "include": ["src", "pruebas", "herramientas", "vite.config.ts"]
 }

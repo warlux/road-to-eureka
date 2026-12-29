@@ -447,7 +447,7 @@ Cada tarea indica modelo y esfuerzo recomendados. S = Sonnet 5.6, O = Opus 5.6.
 
 ### Fase 1 — Datos
 
-- [ ] **T1.1 Pistas.** *(S, medium)* `pistas.ts` y `geometria.ts`, a partir de las secciones 1 a 3 del prototipo.
+- [x] **T1.1 Pistas.** *(S, medium)* `pistas.ts` y `geometria.ts`, a partir de las secciones 1 a 3 del prototipo.
   Aceptación: un script de `herramientas/` lee los 56 `P*.java` de `../JuegoWarlux` y guarda sus sólidos y flechas como fixture JSON; la prueba compara contra ese fixture, así el repositorio nuevo no depende del Java.
 - [ ] **T1.2 Items y constantes.** *(S, medium)* `items.ts` y `constantes.ts` desde la sección 6, como tablas tipadas y sin clases.
   Aceptación: una prueba verifica que todo item presente en `niveles.json` existe en la tabla, salvo `puenteH`, `puenteV` y `abismo`, que absorbe el tipo de pista, y con los dos renombrados de 6.2.

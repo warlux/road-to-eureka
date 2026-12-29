@@ -20,7 +20,8 @@ son normativas: si el código Java y el plan difieren, manda el plan.
 4. Una tarea termina cuando `npm run verificar` pasa y se cumplen sus criterios.
    Si algo no se pudo comprobar, se dice.
 5. Identificadores del dominio en español, como en el original (`pista`, `bloque`, `puerta`).
-6. Si una tarea falla dos veces, no seguir probando: subir de esfuerzo o de modelo (sección 8).
+6. En `src/nucleo` y `herramientas/` se importa con la extensión `.ts` (así `node herramientas/x.ts` corre sin nada más).
+7. Si una tarea falla dos veces, no seguir probando: subir de esfuerzo o de modelo (sección 8).
 
 ## Comandos
 

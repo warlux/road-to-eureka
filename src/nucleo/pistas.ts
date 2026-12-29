@@ -1,0 +1,111 @@
+// Forma de las pistas (plan, 5.1). Sustituye a las 56 clases P*.java de v1.
+import type { Caja } from './geometria.ts';
+
+export type Lado = 'N' | 'S' | 'E' | 'O';
+
+export type TipoPista = 'pista' | 'rampa' | 'puente' | 'tunel' | 'abismo' | 'agua';
+
+/** Eje que va por arriba en un puente. */
+export type Tablero = 'H' | 'V';
+
+export interface FormaPista {
+  readonly tipo: TipoPista;
+  /** Lados abiertos, en orden `NSEO`. */
+  readonly brazos: readonly Lado[];
+  /** Brazos por los que solo se entra, en orden `NSEO`. */
+  readonly flechas: readonly Lado[];
+  /** Solo en `rampa`: lado hacia el que lanza. */
+  readonly rampa?: Lado;
+  /** Solo en `puente`. */
+  readonly tablero?: Tablero;
+}
+
+/** Orden canónico de los lados. */
+export const LADOS: readonly Lado[] = ['N', 'S', 'E', 'O'];
+export const OPUESTO: Readonly<Record<Lado, Lado>> = { N: 'S', S: 'N', E: 'O', O: 'E' };
+/** Desplazamiento en casillas `[columnas, filas]` hasta la pista vecina de cada lado. */
+export const VECINO: Readonly<Record<Lado, readonly [number, number]>> = { N: [0, -1], S: [0, 1], E: [1, 0], O: [-1, 0] };
+
+// Rectángulos en coordenadas locales de la pista (100×100).
+const ESQUINAS: readonly Readonly<Caja>[] = [
+  { x: 0, y: 0, w: 30, h: 30 },
+  { x: 70, y: 0, w: 30, h: 30 },
+  { x: 70, y: 70, w: 30, h: 30 },
+  { x: 0, y: 70, w: 30, h: 30 },
+];
+const BRAZO_CERRADO: Readonly<Record<Lado, Readonly<Caja>>> = {
+  N: { x: 30, y: 0, w: 40, h: 30 },
+  S: { x: 30, y: 70, w: 40, h: 30 },
+  E: { x: 70, y: 30, w: 30, h: 40 },
+  O: { x: 0, y: 30, w: 30, h: 40 },
+};
+/** Tope de 2 px en el extremo de una rampa. */
+const TAPA: Readonly<Record<Lado, Readonly<Caja>>> = {
+  N: { x: 30, y: 0, w: 40, h: 2 },
+  S: { x: 30, y: 98, w: 40, h: 2 },
+  E: { x: 98, y: 30, w: 2, h: 40 },
+  O: { x: 0, y: 30, w: 2, h: 40 },
+};
+
+/**
+ * Sólidos que una pista tiene siempre, en coordenadas locales: esquinas, lados sin brazo y tope de rampa.
+ * No incluye flechas, puertas, barandas ni túneles cerrados.
+ */
+export function solidosFijos(pista: Pick<FormaPista, 'brazos' | 'rampa'>): Caja[] {
+  const cajas = [...ESQUINAS, ...LADOS.filter((l) => !pista.brazos.includes(l)).map((l) => BRAZO_CERRADO[l])];
+  if (pista.rampa) cajas.push(TAPA[pista.rampa]);
+  return cajas.map((c) => ({ ...c }));
+}
+
+const enOrden = (lados: readonly Lado[]): Lado[] => LADOS.filter((l) => lados.includes(l));
+
+const forma = (
+  tipo: TipoPista,
+  brazos: readonly Lado[],
+  flechas: readonly Lado[] = [],
+  extra: Pick<FormaPista, 'rampa' | 'tablero'> = {},
+): FormaPista => ({ tipo, brazos: enOrden(brazos), flechas: enOrden(flechas), ...extra });
+
+function crearCatalogoV1(): Map<string, FormaPista> {
+  const catalogo = new Map<string, FormaPista>([
+    ['pRectaH', forma('pista', ['E', 'O'])],
+    ['pRectaV', forma('pista', ['N', 'S'])],
+    ['pRectaTunel', forma('tunel', ['E', 'O'])],
+    ['pCruce', forma('pista', LADOS)],
+    ['pAbismo', forma('abismo', LADOS)],
+    ['pAgua', forma('agua', LADOS)],
+    ['pPuenteH', forma('puente', LADOS, [], { tablero: 'H' })],
+    ['pPuenteV', forma('puente', LADOS, [], { tablero: 'V' })],
+  ]);
+  for (const [a, b] of [['N', 'E'], ['N', 'O'], ['S', 'E'], ['S', 'O']] as const) {
+    catalogo.set(`pCurva${a}${b}`, forma('pista', [a, b]));
+  }
+  for (const lado of LADOS) {
+    catalogo.set(`pSalto${lado}`, forma('rampa', [OPUESTO[lado], lado], [], { rampa: lado }));
+
+    // La T lleva el nombre de su brazo central: le falta el opuesto.
+    const brazos = LADOS.filter((l) => l !== OPUESTO[lado]);
+    const nombre = `pInterseccionT${lado}`;
+    catalogo.set(nombre, forma('pista', brazos));
+    for (const x of brazos) {
+      // `1WayX`: flecha en X. `1WayXY`: la única salida es Y.
+      catalogo.set(`${nombre}1Way${x}`, forma('pista', brazos, [x]));
+      for (const y of brazos) {
+        if (y !== x) catalogo.set(`${nombre}1Way${x}${y}`, forma('pista', brazos, brazos.filter((l) => l !== y)));
+      }
+    }
+  }
+  return catalogo;
+}
+
+const CATALOGO_V1 = crearCatalogoV1();
+
+/** Nombres de los 56 modelos de v1. */
+export const MODELOS_V1: readonly string[] = [...CATALOGO_V1.keys()];
+
+/** Forma de la pista que en v1 se llamaba `nombre` (el campo `modelo` de `niveles.json`). */
+export function desdeModeloV1(nombre: string): FormaPista {
+  const pista = CATALOGO_V1.get(nombre);
+  if (!pista) throw new Error(`Modelo de pista v1 desconocido: "${nombre}"`);
+  return pista;
+}
