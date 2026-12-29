@@ -1,0 +1,34 @@
+# Road to Eureka
+
+Juego de laberintos para navegador: un auto descubre el mapa bloque a bloque hasta el túnel EUREKA.
+Es la nueva versión de JuegoWarlux (Java Swing), con TypeScript, Phaser 4, Vite y Vitest.
+
+El plan, ya aprobado, está en [docs/PLAN_MIGRACION.md](docs/PLAN_MIGRACION.md). Sus secciones 4, 5 y 6
+son normativas: si el código Java y el plan difieren, manda el plan.
+
+## Cómo se trabaja
+
+- Una sesión = una sola tarea del plan. Leer las secciones 0, 4, 5 y 6 y la tarea.
+- Al terminar: ejecutar sus criterios de aceptación y marcar su casilla en el plan.
+
+## Reglas
+
+1. El repositorio Java `../JuegoWarlux` es **solo lectura**: es la referencia. Todo lo nuevo va aquí.
+2. Nada de mecánicas nuevas antes del hito de paridad (fin de la fase 6), salvo el minimapa (T4.5).
+3. `src/nucleo` es TypeScript puro y determinista: no importa Phaser ni usa `window`, `document`,
+   `Date.now`, `Math.random`, `setTimeout` ni `setInterval`. Lo vigila `pruebas/pureza.test.ts`.
+4. Una tarea termina cuando `npm run verificar` pasa y se cumplen sus criterios.
+   Si algo no se pudo comprobar, se dice.
+5. Identificadores del dominio en español, como en el original (`pista`, `bloque`, `puerta`).
+6. Si una tarea falla dos veces, no seguir probando: subir de esfuerzo o de modelo (sección 8).
+
+## Comandos
+
+| Comando | Qué hace |
+|---|---|
+| `npm install` | Instala las dependencias |
+| `npm run dev` | Servidor local: juego en http://localhost:5173 y `/editor.html` |
+| `npm test` | Pruebas |
+| `npm run tipos` | Revisión de tipos |
+| `npm run build` | Compilación |
+| `npm run verificar` | Tipos, pruebas y compilación |
