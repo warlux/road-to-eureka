@@ -24,7 +24,7 @@ Reglas para quien ejecute:
 
 1. El repositorio Java (`JuegoWarlux`) es **solo lectura**: es la referencia. Todo lo nuevo va en el repositorio `road-to-eureka`.
 2. Nada de mecánicas nuevas antes del hito de paridad (fin de la fase 6), con una sola excepción pedida por el autor: el minimapa (T4.5). La visión de cada item está en la sección 11 y se implementa en la etapa 2.
-3. `src/nucleo` no importa Phaser ni usa el DOM, `Date.now`, `Math.random`, `setTimeout` ni `setInterval`. Hay una prueba que lo vigila (T0.4).
+3. `src/nucleo` no importa Phaser ni usa el DOM, `Date`, `performance`, `Math.random`, `setTimeout` ni `setInterval`. Hay una prueba que lo vigila (T0.4).
 4. Una tarea termina cuando `npm run verificar` pasa y sus criterios se cumplen. Si algo no se pudo comprobar, se dice.
 5. Identificadores del dominio en español, como en el código original (`pista`, `bloque`, `puerta`).
 6. Si una tarea falla dos veces, no seguir probando: subir de esfuerzo o de modelo (sección 8).
@@ -442,7 +442,7 @@ Cada tarea indica modelo y esfuerzo recomendados. S = Sonnet 5.6, O = Opus 5.6.
   Aceptación: existe la dirección del repositorio y se le pasa a quien haga T0.3.
 - [x] **T0.3 Proyecto.** *(S, medium)* Crear la carpeta `road-to-eureka` junto a `JuegoWarlux`, con git (rama `main`) y el remoto de T0.2. Copiar desde `JuegoWarlux`: `docs/`, y en `referencia/` el `niveles.json`, `sample/v1`, `assets/objects`, `assets/backgrounds` y `assets/overworld`. No copiar `assets/tracks`. Montar Vite, TypeScript estricto, Phaser y Vitest en las versiones de la sección 3, con las páginas `index.html` y `editor.html`. Scripts: `dev`, `build`, `test`, `tipos` (`tsc --noEmit`) y `verificar` (tipos + pruebas + build). `.gitignore` con `node_modules` y `dist`. Crear `.claude/launch.json` con el servidor de desarrollo para ver el juego en el navegador integrado. README breve que enlace a `JuegoJava` como primera versión. Hacer `push` solo con el visto bueno del autor.
   Aceptación: `npm run verificar` pasa y `npm run dev` muestra un canvas de Phaser con un texto.
-- [x] **T0.4 Guardianes.** *(S, medium)* Prueba que falla si un archivo de `src/nucleo` importa `phaser` o contiene `Math.random`, `Date.now`, `setTimeout`, `setInterval`, `window` o `document`. Crear `CLAUDE.md` en la raíz, de menos de 40 líneas: qué es el proyecto, las reglas de la sección 0, los comandos y el enlace a este plan.
+- [x] **T0.4 Guardianes.** *(S, medium)* Prueba que falla si un archivo de `src/nucleo` importa `phaser` o contiene `Math.random`, `Date`, `performance`, `setTimeout`, `setInterval`, `window` o `document`. Crear `CLAUDE.md` en la raíz, de menos de 40 líneas: qué es el proyecto, las reglas de la sección 0, los comandos y el enlace a este plan.
   Aceptación: introducir una violación a propósito hace fallar la prueba; quitarla la arregla.
 
 ### Fase 1 — Datos

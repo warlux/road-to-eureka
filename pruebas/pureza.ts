@@ -97,8 +97,9 @@ function separar(texto: string): Pieza[] {
   return piezas;
 }
 
-const NOMBRES_PROHIBIDOS = new Set(['setTimeout', 'setInterval', 'window', 'document']);
-const MIEMBROS_PROHIBIDOS: Record<string, string> = { Math: 'random', Date: 'now' };
+// `Date` y `performance` enteros: cualquier lectura del reloj ata el juego a la velocidad del equipo.
+const NOMBRES_PROHIBIDOS = new Set(['setTimeout', 'setInterval', 'window', 'document', 'Date', 'performance']);
+const MIEMBROS_PROHIBIDOS: Record<string, string> = { Math: 'random' };
 
 export function revisarTexto(texto: string): Violacion[] {
   const piezas = separar(texto);

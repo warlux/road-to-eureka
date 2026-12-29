@@ -16,7 +16,7 @@ son normativas: si el código Java y el plan difieren, manda el plan.
 1. El repositorio Java `../JuegoWarlux` es **solo lectura**: es la referencia. Todo lo nuevo va aquí.
 2. Nada de mecánicas nuevas antes del hito de paridad (fin de la fase 6), salvo el minimapa (T4.5).
 3. `src/nucleo` es TypeScript puro y determinista: no importa Phaser ni usa `window`, `document`,
-   `Date.now`, `Math.random`, `setTimeout` ni `setInterval`. Lo vigila `pruebas/pureza.test.ts`.
+   `Date`, `performance`, `Math.random`, `setTimeout` ni `setInterval`. Lo vigila `pruebas/pureza.test.ts`.
 4. Una tarea termina cuando `npm run verificar` pasa y se cumplen sus criterios.
    Si algo no se pudo comprobar, se dice.
 5. Identificadores del dominio en español, como en el original (`pista`, `bloque`, `puerta`).
