@@ -36,7 +36,7 @@ Con `npm run dev`, en el botón **Editor** de la portada o en http://localhost:5
 ### Hacer un nivel y ponerlo en el mapa
 
 1. **Crear.** Pulsa el nombre del nivel, arriba (o `O`), y elige **Nuevo**. Si vas a hacer el del siguiente nodo del mapa, elige su tarjeta, por ejemplo **n2, Crearlo**.
-2. **Dibujar.** Arrastra para trazar. Pon el **Inicio** y el **Túnel EUREKA**, que están en Especiales, y una **Llave** para abrirlo.
+2. **Dibujar.** Elige **Trazo libre**, la primera pieza, y arrastra. Pon el **Inicio** y el **Túnel EUREKA**, que están en Especiales, y una **Llave** para abrirlo.
 3. **Probar.** `F5` lo juega sin guardarlo, y `F5` otra vez vuelve. **Validar** avisa de lo que falte.
 4. **Guardar.** `Ctrl + S`. La primera vez pide el nombre. Queda en `src/datos/niveles/<nombre>.json`.
 5. **Jugarlo desde el mapa.** Basta con que se llame como su nodo: guardado como `n2`, es el Nivel 2, y se llega a él tras completar el 1. Recarga el juego si ya lo tenías abierto. Con otro nombre se juega en `http://localhost:5173/?nivel=nombre`.
@@ -45,19 +45,36 @@ Si el nodo sigue en «Próximamente», el nivel no tiene inicio, está marcado c
 
 **Si se cierra sin guardar**, al volver al editor sale una barra para recuperarlo. Para guardarlo en Git hay que hacer un commit, como con cualquier archivo.
 
+### Moverse y cambiar cosas
+
+| Con Seleccionar | Qué hace |
+|---|---|
+| Arrastrar desde un hueco o una pista | Mover el mapa. También con las barras, la rueda y las flechas |
+| Los botones de abajo a la derecha | Zoom: acercar, alejar, elegir el tamaño o **Ver entero** |
+| Clic en un objeto | Elegirlo. Arrastrándolo se lleva a otra pista; si ya hay otro, se cambian el sitio |
+| Clic en una pista, fuera de su objeto | Elegirla. Se marca cuál es su bloque, y al lado salen sus avisos |
+| Doble clic en una pista | Elegir su bloque entero |
+| Arrastrar lo elegido | Moverlo |
+| Mayús y arrastrar | Elegir un rectángulo |
+
+El panel de la derecha enseña lo elegido y deja cambiarlo: número de bloque, brazos, flechas, compuertas y secretos. Sin nada elegido, enseña el nivel y su tamaño.
+
+- **Unir dos bloques:** doble clic en uno y, en el panel, clic en el color del otro.
+- **Secretos:** hay uno de la pista, que se encuentra al entrar, y otro del objeto, al recogerlo. Una casilla puede tener los dos, y cuentan dos.
+
 ### Teclas
 
 | Ratón o tecla | Qué hace |
 |---|---|
 | Arrastrar una pieza de la paleta, o elegirla y hacer clic | Ponerla. Elegida, también se pinta arrastrando; `Escape` la suelta |
 | Clic derecho | Borrar el objeto y, si no hay, la pista. También arrastrando |
-| T y arrastrar | Trazar un camino. Se une a las pistas por las que pasa; volver atrás lo corrige |
+| T, o **Trazo libre**, y arrastrar | Trazar un camino. Se une a las pistas por las que pasa; volver atrás lo corrige |
 | Con T: clic, Ctrl + clic, Mayús + clic en un brazo | Poner o quitar su flecha, su compuerta, o el propio brazo. Un clic donde no hay brazo lo pone |
-| B | Pincel de bloques: clic o arrastrar pone el elegido. Mayús + clic rellena un trozo y Ctrl + clic coge el de esa pista |
+| B | Elegir bloques enteros con un clic |
+| P | Pintar bloques: clic o arrastrar pone el elegido. Mayús + clic rellena un trozo y Ctrl + clic coge el de esa pista |
 | N, C | Siguiente bloque libre, y quitar o poner los colores |
-| Q | La pista seleccionada es, o deja de ser, un secreto |
-| S, E, I | Seleccionar, borrar, inicio |
-| Arrastrar con Seleccionar | Elegir una zona; desde dentro de ella, moverla |
+| Q | El objeto o la pista elegidos son, o dejan de ser, un secreto |
+| S, Z, E, I | Seleccionar, zona, borrar, inicio |
 | Ctrl + C, X, V, A y Supr | Copiar, cortar, pegar, seleccionar todo y borrar lo seleccionado |
 | Ctrl + Z, Ctrl + Y | Deshacer y rehacer |
 | Rueda, Ctrl + rueda | Desplazarse, zoom |
@@ -66,7 +83,7 @@ Si el nodo sigue en «Próximamente», el nivel no tiene inicio, está marcado c
 | F5, Mayús + F5 | Probar el nivel desde el inicio, o desde la pista seleccionada. F5 otra vez vuelve |
 | O | Niveles: abrir, crear, importar, exportar y recuperar |
 | Ctrl + S, Ctrl + Mayús + S | Guardar, y guardar con otro nombre |
-| 0, +, − | Ver el nivel entero, acercar, alejar |
+| 0, 1, +, − | Ver el nivel entero, al 100 %, acercar, alejar |
 | G | Ir a una casilla, por ejemplo `6,19` |
 
 ## Para probar, solo con `npm run dev`

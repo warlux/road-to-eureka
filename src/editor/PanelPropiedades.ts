@@ -52,12 +52,15 @@ const cuantas = (n: number): string => (n === 1 ? '1 pista' : `${n} pistas`);
 
 export class PanelPropiedades {
   readonly caja = elemento('section', 'propiedades');
+  /** Lo que se ve sin nada seleccionado: los datos del nivel. */
+  readonly #nivel: HTMLElement;
   readonly #oyentes: OyentesPropiedades;
   #firma = '';
 
-  constructor(oyentes: OyentesPropiedades) {
+  constructor(oyentes: OyentesPropiedades, nivel: HTMLElement) {
     this.#oyentes = oyentes;
-    this.caja.hidden = true;
+    this.#nivel = nivel;
+    this.caja.append(nivel);
     this.caja.setAttribute('aria-label', 'Propiedades');
   }
 
@@ -66,8 +69,8 @@ export class PanelPropiedades {
     const firma = datos ? JSON.stringify([datos.seleccion, datos.pistas, datos.nivel.inicio, datos.avisos, datos.seleccion.clase === 'bloque' && bloquesVecinos(datos.nivel, datos.seleccion.bloque)]) : '';
     if (firma === this.#firma) return;
     this.#firma = firma;
-    this.caja.hidden = !datos?.pistas.length;
-    this.caja.replaceChildren(...(datos?.pistas.length ? this.#partes(datos) : []));
+    this.caja.replaceChildren(...(datos?.pistas.length ? this.#partes(datos) : [this.#nivel]));
+    this.caja.scrollTop = 0;
   }
 
   #partes({ seleccion, pistas, nivel, avisos }: DatosPropiedades): Node[] {

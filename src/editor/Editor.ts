@@ -9,16 +9,19 @@ import type { ItemNivel } from './comandos.ts';
 import type { Lado } from '../nucleo/pistas.ts';
 import { bloqueVecino, coloresDe, siguienteLibre, trozo } from './bloques.ts';
 import { nombreItem } from './catalogo.ts';
-import { clave, dentro, type Comando } from './comandos.ts';
+import { clave, dentro, esDeTunel, type Comando } from './comandos.ts';
 import { Borradores, convertirEn, cuandoFue, nombreLibre, type Borrador } from './borradores.ts';
 import { boton, hayDialogo, pedirTexto, preguntar } from './Dialogo.ts';
 import { Imagenes } from './dibujo.ts';
+import { icono, type Icono } from './iconos.ts';
+import { pintarCaminoLogo, pintarPreludioLogo, pintarTechoLogo, pintarLucesLogo, LOGO } from '../pintor/logo.ts';
 import { guardarEnDisco, leerNiveles, PUEDE_GUARDAR, type Textos } from './disco.ts';
 import { Documento } from './documento.ts';
 import { Lienzo, type Encima, type Gesto, type MarcaObjeto, type Modificadores, type MoverVista } from './Lienzo.ts';
 import { elegirNivel } from './ListaNiveles.ts';
 import { Paleta } from './Paleta.ts';
 import { PanelPropiedades } from './PanelPropiedades.ts';
+import { contarSecretos } from '../nucleo/sim/secretos.ts';
 import { cajaObjeto, contiene, loQueHay, moverObjeto, pistasDe, revisar, seleccionarZona, tope, type Seleccion } from './seleccion.ts';
 import { PanelAvisos, type EstadoValidacion } from './PanelAvisos.ts';
 import { Prueba } from './Prueba.ts';
@@ -26,7 +29,7 @@ import { prepararPrueba } from './salida.ts';
 import { Validador, type Respuesta } from './Validador.ts';
 import { borrar, copiar, estampar, medidas, mover, porQueNo, queBorrar, sitio, tunelEntero, zonaDe, type Recorte, type Sello } from './sellos.ts';
 import { ayudaBrazo, borrarCamino, ladoBajo, seguirCamino, tocarBrazo, trazar, type ComoToca, type Trazo } from './trazo.ts';
-import { casillaDe, leerCasilla, type Vista } from './vista.ts';
+import { casillaDe, LADO_NORMAL, leerCasilla, type Vista } from './vista.ts';
 
 /** Un nivel abierto. Al pasar a otro se conserva entero, con su historia y donde se estaba mirando. */
 interface Abierto {
@@ -132,6 +135,10 @@ export class Editor {
     this.#ventana.inert = false;
     this.#lienzo.refrescar();
   });
+  /** Cuánto hay en el nivel: se ve sin nada seleccionado. */
+  readonly #cuentas = elemento('p', 'cuentas');
+  readonly #ancho = this.#campoTamano('Ancho', 'E');
+  readonly #alto = this.#campoTamano('Alto', 'S');
   readonly #propiedades = new PanelPropiedades({
     cambiar: (cambios) => void this.#doc.aplicar({ tipo: 'cambiar', casillas: this.#pistas(), cambios }),
     aplicar: (comando) => void this.#doc.aplicar(comando),
@@ -139,7 +146,7 @@ export class Editor {
     seleccionar: (s) => this.#elegir(s),
     probarDesde: () => this.#probar(true),
     borrar: () => this.#vaciar(),
-  });
+  }, this.#crearDatosNivel());
   /** Todo menos la prueba. */
   readonly #ventana = elemento('div', 'ventana');
   readonly #imagenes: Imagenes;
@@ -156,27 +163,24 @@ export class Editor {
   readonly #oferta = elemento('div', 'oferta');
   /** Los que dejaron páginas que ya no están. */
   #pendientes: readonly Borrador[] = [];
-  readonly #ancho = this.#campoTamano('Ancho', 'E');
-  readonly #alto = this.#campoTamano('Alto', 'S');
-  readonly #deshacer = this.#boton('↶', () => this.#historia('deshacer'), 'Ctrl+Z', 'Deshacer');
-  readonly #rehacer = this.#boton('↷', () => this.#historia('rehacer'), 'Ctrl+Y', 'Rehacer');
-  readonly #mandos: Readonly<Record<'seleccionar' | 'zona' | 'bloque' | 'pintar' | 'trazar' | 'borrar' | 'inicio', HTMLButtonElement>> = {
-    seleccionar: this.#boton('Seleccionar', () => this.#usar(SELECCIONAR), 'S'),
-    zona: this.#boton('Zona', () => this.#usar(ZONA), 'Z', 'Elegir un rectángulo'),
-    trazar: this.#boton('Trazar', () => this.#usar(TRAZAR), 'T', 'Trazar caminos'),
-    borrar: this.#boton('Borrar', () => this.#usar(BORRAR), 'E'),
-    bloque: this.#boton('Bloque', () => this.#usar(BLOQUE), 'B', 'Elegir un bloque entero'),
-    pintar: this.#boton('Pintar bloque', () => this.#usar(PINTAR), 'P', 'Pasar pistas al bloque elegido'),
-    inicio: this.#boton('Inicio', () => this.#usar({ clase: 'poner', sello: INICIO }), 'I'),
+  readonly #deshacer = this.#conIcono('deshacer', '', () => this.#historia('deshacer'), 'Ctrl+Z', 'Deshacer');
+  readonly #rehacer = this.#conIcono('rehacer', '', () => this.#historia('rehacer'), 'Ctrl+Y', 'Rehacer');
+  readonly #mandos: Readonly<Record<'seleccionar' | 'zona' | 'bloque' | 'pintar' | 'borrar', HTMLButtonElement>> = {
+    seleccionar: this.#conIcono('flecha', 'Seleccionar', () => this.#usar(SELECCIONAR), 'S', 'Elegir objetos y pistas, y mover el mapa'),
+    zona: this.#conIcono('zona', 'Zona', () => this.#usar(ZONA), 'Z', 'Elegir un rectángulo'),
+    bloque: this.#conIcono('bloque', 'Bloque', () => this.#usar(BLOQUE), 'B', 'Elegir un bloque entero'),
+    pintar: this.#conIcono('pincel', 'Pintar bloque', () => this.#usar(PINTAR), 'P', 'Pasar pistas al bloque elegido'),
+    borrar: this.#conIcono('borrar', 'Borrar', () => this.#usar(BORRAR), 'E', 'Borrar objetos y pistas'),
   };
   /** Número del bloque elegido, y una muestra de su color. */
   readonly #numero = elemento('input');
   readonly #muestra = elemento('i', 'muestra');
-  readonly #colores = this.#boton('Colores', () => this.#alternarColores(), 'C', 'Un color por bloque, o como en el juego');
+  readonly #colores = this.#conIcono('colores', 'Colores', () => this.#alternarColores(), 'C', 'Un color por bloque, o como en el juego');
   readonly #casilla = elemento('output', 'casilla');
   readonly #mensaje = elemento('output', 'mensaje');
   readonly #irA = elemento('input');
-  readonly #zoom = this.#boton('100 %', () => this.#lienzo.verEntero(), '0', 'Ver el nivel entero');
+  readonly #zoom = this.#boton('100 %', () => this.#abrirZoom(), '', 'Elegir el zoom');
+  readonly #menuZoom = elemento('div', 'menu-zoom');
 
   /** `sesion`: distinta en cada página abierta. */
   constructor(donde: HTMLElement, sesion: string) {
@@ -187,6 +191,7 @@ export class Editor {
       this.#paleta.repintar();
     }));
     this.#paleta = new Paleta(imagenes, {
+      trazar: () => this.#usar(TRAZAR),
       elegir: (sello) => this.#usar({ clase: 'poner', sello }),
       arrastrar: (sello, x, y) => {
         this.#enElAire = sello;
@@ -218,11 +223,12 @@ export class Editor {
       redimensionar: (lado, cuanto) => this.#redimensionar(lado, cuanto),
       encima: () => this.#encima(),
       alMoverVista: (vista) => {
-        this.#zoom.textContent = `${Math.round(vista.lado)} %`;
+        this.#zoom.textContent = `${Math.round((100 * vista.lado) / LADO_NORMAL)} % ▾`;
+        this.#menuZoom.hidden = true;
       },
     });
     this.#oferta.hidden = true;
-    this.#ventana.append(this.#crearBarra(), this.#oferta, this.#crearMandos(), this.#lienzo.caja, this.#crearLateral(), this.#crearPie());
+    this.#ventana.append(this.#crearBarra(), this.#oferta, this.#crearPiezas(), this.#crearCentro(), this.#crearLateral(), this.#crearPie());
     donde.append(this.#ventana, this.#prueba.raiz);
     window.addEventListener('keydown', (e) => this.#tecla(e));
     // Al pulsar Control o Mayúsculas cambia lo que hará el clic, aunque el ratón no se mueva.
@@ -583,11 +589,22 @@ export class Editor {
     this.#ancho.value = String(nivel.ancho);
     this.#alto.value = String(nivel.alto);
     this.#niveles.textContent = `${rotulo} ▾`;
+    this.#contar();
     document.title = `${rotulo} · Editor de Road to Eureka`;
     this.#anotar();
     this.#ponerBloque();
     this.#ponerAvisos();
     this.#describir();
+  }
+
+  #contar(): void {
+    const { pistas, inicio } = this.#doc.nivel;
+    const objetos = pistas.filter((p) => p.item && !esDeTunel(p.item)).length;
+    const secretos = contarSecretos(pistas);
+    const n = (cuantos: number, uno: string, varios: string): string => `${cuantos} ${cuantos === 1 ? uno : varios}`;
+    this.#cuentas.textContent = [
+      cuantas(pistas.length), n(new Set(pistas.map((p) => p.bloque)).size, 'bloque', 'bloques'), n(objetos, 'objeto', 'objetos'), n(secretos, 'secreto', 'secretos'), ...(inicio ? [] : ['falta el inicio']),
+    ].join(' · ');
   }
 
   // ---------- Validar y probar ----------
@@ -774,8 +791,10 @@ export class Editor {
     const donde = sitio(sello, doc.nivel, cursor);
     if (!donde) return;
     const motivo = porQueNo(sello, this.#en, donde);
-    if (motivo) this.#avisar(motivo);
-    else doc.aplicar(estampar(sello, donde, this.#actual.bloque, this.#en), gesto);
+    if (motivo) return this.#avisar(motivo);
+    if (!doc.aplicar(estampar(sello, donde, this.#actual.bloque, this.#en), gesto)) return;
+    const { ancho, alto } = medidas(sello);
+    this.#lienzo.destellar(Array.from({ length: ancho * alto }, (_, i) => ({ x: donde.x + (i % ancho), y: donde.y + Math.floor(i / ancho) })));
   }
 
   // ---------- Gestos del ratón ----------
@@ -857,7 +876,9 @@ export class Editor {
         camino = seguirCamino(camino, casillas);
         const hecho = trazar(antes, nivel, camino, bloque);
         this.#trazo = { camino, hecho };
+        const habia = new Set(casillas.filter((c) => doc.en(c)).map(clave));
         doc.sustituir(hecho.comandos, gesto);
+        this.#lienzo.destellar(casillas.filter((c) => doc.en(c) && !habia.has(clave(c))));
         this.#describir();
       },
       terminar: () => {
@@ -967,6 +988,7 @@ export class Editor {
         const motivo = porQueNo(sello, this.#en, a);
         if (motivo) return this.#avisar(motivo);
         doc.aplicar(moverObjeto(this.#en, de, a));
+        this.#lienzo.destellar([a]);
         this.#elegir({ clase: 'objeto', casilla: a });
       },
       cancelar: () => {
@@ -1072,13 +1094,13 @@ export class Editor {
     this.#lienzo.cancelar();
     this.#herramienta = herramienta;
     const sello = herramienta.clase === 'poner' ? herramienta.sello : null;
+    this.#lienzo.caja.dataset.usando = herramienta.clase;
     if (herramienta.clase !== 'seleccionar' && herramienta.clase !== 'bloque') {
       this.#seleccion = null;
       this.#ponerPropiedades();
     }
-    this.#paleta.marcar(sello);
-    const cual = sello?.clase === 'inicio' ? 'inicio' : herramienta.clase;
-    for (const [nombre, boton] of Object.entries(this.#mandos)) boton.setAttribute('aria-pressed', String(nombre === cual));
+    this.#paleta.marcar(herramienta.clase === 'trazar' ? 'trazo' : sello);
+    for (const [nombre, boton] of Object.entries(this.#mandos)) boton.setAttribute('aria-pressed', String(nombre === herramienta.clase));
     this.#avisoHasta = 0;
     this.#describir();
     this.#lienzo.refrescar();
@@ -1233,6 +1255,7 @@ export class Editor {
       '+': () => this.#lienzo.zoom(1),
       '-': () => this.#lienzo.zoom(-1),
       '0': () => this.#lienzo.verEntero(),
+      '1': () => this.#lienzo.ponerZoom(1),
       arrowleft: () => this.#lienzo.desplazar(-1, 0),
       arrowright: () => this.#lienzo.desplazar(1, 0),
       arrowup: () => this.#lienzo.desplazar(0, -1),
@@ -1243,7 +1266,8 @@ export class Editor {
 
   /** Deja lo último que se hubiera empezado, de una cosa en una. */
   #escapar(): void {
-    if (this.#paleta.arrastrando) this.#paleta.cancelar();
+    if (!this.#menuZoom.hidden) this.#menuZoom.hidden = true;
+    else if (this.#paleta.arrastrando) this.#paleta.cancelar();
     else if (this.#lienzo.ocupado) this.#lienzo.cancelar();
     else if (this.#herramienta.clase !== 'seleccionar') this.#usar(SELECCIONAR);
     else {
@@ -1262,6 +1286,15 @@ export class Editor {
     boton.disabled = !accion;
     boton.addEventListener('mousedown', (e) => e.preventDefault()); // el foco se queda donde estaba, y los atajos valen
     if (accion) boton.addEventListener('click', accion);
+    return boton;
+  }
+
+  /** Un botón con dibujo. Sin `texto`, solo el dibujo. */
+  #conIcono(cual: Icono, texto: string, accion: () => void, tecla: string, que: string): HTMLButtonElement {
+    const boton = this.#boton(texto, accion, tecla, que);
+    boton.classList.add('con-icono');
+    boton.setAttribute('aria-label', que);
+    boton.prepend(icono(cual));
     return boton;
   }
 
@@ -1285,15 +1318,13 @@ export class Editor {
   #crearBarra(): HTMLElement {
     const barra = elemento('header', 'barra');
     this.#niveles.classList.add('cual');
-    const rotulo = (texto: string, campo: HTMLElement): HTMLElement => {
-      const etiqueta = elemento('label', '', texto);
-      etiqueta.append(campo);
-      return etiqueta;
-    };
-    const probar = this.#boton('▶ Probar', () => this.#probar(), 'F5', 'Probar el nivel desde el inicio');
+    const probar = this.#conIcono('probar', 'Probar', () => this.#probar(), 'F5', 'Probar el nivel desde el inicio');
     probar.classList.add('probar');
+    const titulo = elemento('h1', 'titulo');
+    titulo.append(pintarTitulo(), elemento('span', '', 'Editor'));
     barra.append(
-      this.#boton('← Juego', () => location.assign('index.html'), '', 'Volver al juego'),
+      titulo,
+      this.#conIcono('volver', 'Juego', () => location.assign('index.html'), '', 'Volver al juego'),
       elemento('i'),
       this.#niveles,
       this.#boton('Guardar', () => void this.#guardar(), 'Ctrl+S', 'Guardar en el proyecto'),
@@ -1301,20 +1332,31 @@ export class Editor {
       elemento('i'),
       this.#deshacer,
       this.#rehacer,
-      elemento('i'),
-      rotulo('Ancho', this.#ancho),
-      rotulo('Alto', this.#alto),
+      this.#crearHerramientas(),
       probar,
     );
     return barra;
   }
 
-  #crearMandos(): HTMLElement {
-    const mandos = elemento('nav', 'mandos');
-    mandos.setAttribute('aria-label', 'Herramientas');
-    const { seleccionar, zona, bloque, pintar, trazar: camino, borrar: quitar, inicio } = this.#mandos;
-    this.#numero.setAttribute('aria-label', 'Bloque elegido');
-    this.#numero.title = 'Bloque elegido: el de las pistas nuevas y el del pincel';
+  /** Datos del nivel entero, para el panel de propiedades cuando no hay nada elegido. */
+  #crearDatosNivel(): HTMLElement {
+    const datos = elemento('div', 'datos-nivel');
+    const cabecera = elemento('header');
+    cabecera.append(elemento('h2', '', 'Nivel'));
+    const medidas = elemento('div', 'fila');
+    for (const [texto, campo] of [['Ancho', this.#ancho], ['Alto', this.#alto]] as const) {
+      const etiqueta = elemento('label', '', texto);
+      etiqueta.append(campo);
+      medidas.append(etiqueta);
+    }
+    datos.append(cabecera, this.#cuentas, medidas, this.#avisos.desarrollo, elemento('p', 'nota', 'Pulsa un objeto o una pista para ver y cambiar lo que tiene. Con doble clic, su bloque entero.'));
+    return datos;
+  }
+
+  /** A la izquierda, con qué se construye: las piezas y a qué bloque van. */
+  #crearPiezas(): HTMLElement {
+    const piezas = elemento('aside', 'construir');
+    this.#numero.setAttribute('aria-label', 'Bloque de las piezas nuevas');
     this.#numero.addEventListener('input', () => {
       const escrito = this.#numero.value.trim();
       if (escrito) this.#elegirBloque(escrito);
@@ -1324,18 +1366,52 @@ export class Editor {
       if (e.key === 'Enter' || e.key === 'Escape') this.#numero.blur();
     });
     const paso = (n: 1 | -1): HTMLButtonElement => this.#boton(n > 0 ? '+' : '−', () => this.#elegirBloque(bloqueVecino(this.#actual.bloque, n)), '', n > 0 ? 'Bloque siguiente' : 'Bloque anterior');
-    const numero = elemento('div', 'numero');
-    numero.title = 'Bloque de las pistas nuevas y del pincel';
-    numero.append(paso(-1), this.#muestra, this.#numero, paso(1));
-    const libre = this.#boton('Siguiente libre', () => this.#elegirBloque(siguienteLibre(this.#doc.nivel.pistas)), 'N', 'Siguiente bloque libre');
+    const bloque = elemento('div', 'bloque-nuevo');
+    bloque.title = 'Bloque de las piezas nuevas, y el que pone Pintar bloque';
+    bloque.append(this.#muestra, elemento('span', '', 'Bloque'), paso(-1), this.#numero, paso(1), this.#boton('Libre', () => this.#elegirBloque(siguienteLibre(this.#doc.nivel.pistas)), 'N', 'Siguiente bloque libre'));
+    piezas.append(this.#paleta.caja, bloque);
+    return piezas;
+  }
+
+  #crearHerramientas(): HTMLElement {
+    const herramientas = elemento('nav', 'herramientas');
+    herramientas.setAttribute('aria-label', 'Herramientas');
+    const { seleccionar, zona, bloque, pintar, borrar: quitar } = this.#mandos;
     this.#colores.setAttribute('aria-pressed', 'true');
-    mandos.append(seleccionar, zona, bloque, elemento('hr'), camino, quitar, inicio, elemento('hr'), numero, libre, pintar, this.#colores);
-    return mandos;
+    herramientas.append(seleccionar, zona, bloque, elemento('i'), pintar, quitar, elemento('i'), this.#colores);
+    return herramientas;
+  }
+
+  /** La rejilla, con el zoom encima. */
+  #crearCentro(): HTMLElement {
+    const centro = elemento('main', 'centro');
+    const zoom = elemento('div', 'zoom');
+    zoom.setAttribute('role', 'group');
+    zoom.setAttribute('aria-label', 'Zoom');
+    this.#menuZoom.hidden = true;
+    const opcion = (texto: string, tecla: string, accion: () => void): HTMLButtonElement => {
+      const b = this.#boton(texto, accion);
+      b.title = '';
+      if (tecla) b.append(elemento('kbd', '', tecla));
+      return b;
+    };
+    this.#menuZoom.append(opcion('Ver entero', '0', () => this.#lienzo.verEntero()), ...[0.5, 1, 1.5, 2, 3].map((z) => opcion(`${z * 100} %`, z === 1 ? '1' : '', () => this.#lienzo.ponerZoom(z))));
+    zoom.append(this.#menuZoom, this.#boton('−', () => this.#lienzo.zoom(-1), '-', 'Alejar'), this.#zoom, this.#boton('+', () => this.#lienzo.zoom(1), '+', 'Acercar'), this.#conIcono('entero', 'Ver entero', () => this.#lienzo.verEntero(), '0', 'Ver el nivel entero'));
+    // Un clic en cualquier otro sitio cierra el menú.
+    window.addEventListener('pointerdown', (e) => {
+      if (!(e.target instanceof Node && zoom.contains(e.target))) this.#menuZoom.hidden = true;
+    }, { capture: true });
+    centro.append(this.#lienzo.caja, zoom);
+    return centro;
+  }
+
+  #abrirZoom(): void {
+    this.#menuZoom.hidden = !this.#menuZoom.hidden;
   }
 
   #crearLateral(): HTMLElement {
     const lateral = elemento('aside', 'lateral');
-    lateral.append(this.#paleta.caja, this.#propiedades.caja, this.#avisos.caja);
+    lateral.append(this.#propiedades.caja, this.#avisos.caja);
     return lateral;
   }
 
@@ -1356,10 +1432,22 @@ export class Editor {
       e.preventDefault();
       this.#irACasilla();
     });
-    this.#zoom.classList.add('zoom');
-    pie.append(this.#casilla, this.#mensaje, formulario, this.#boton('−', () => this.#lienzo.zoom(-1), '-', 'Alejar'), this.#zoom, this.#boton('+', () => this.#lienzo.zoom(1), '+', 'Acercar'));
+    pie.append(this.#casilla, this.#mensaje, this.#avisos.nota, formulario);
     return pie;
   }
+}
+
+/** El logo del juego, en pequeño. */
+function pintarTitulo(): HTMLCanvasElement {
+  const lienzo = elemento('canvas');
+  const u = 2 * Math.max(1, Math.ceil(window.devicePixelRatio || 1));
+  Object.assign(lienzo, { width: LOGO.ancho * u, height: LOGO.alto * u });
+  Object.assign(lienzo.style, { width: `${LOGO.ancho * 2}px`, height: `${LOGO.alto * 2}px` });
+  lienzo.setAttribute('role', 'img');
+  lienzo.setAttribute('aria-label', 'Road to Eureka');
+  const ctx = lienzo.getContext('2d')!;
+  for (const pintar of [pintarCaminoLogo, pintarTechoLogo, pintarLucesLogo, pintarPreludioLogo]) pintar(ctx, u);
+  return lienzo;
 }
 
 const cuantas = (n: number): string => (n === 1 ? '1 pista' : `${n} pistas`);

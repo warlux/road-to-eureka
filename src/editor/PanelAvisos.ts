@@ -47,7 +47,17 @@ export class PanelAvisos {
     const botones = elemento('div', 'fila');
     botones.append(this.#validar, this.#ocultar);
     const automatico = this.#casilla('Validar al editar', 'Repetir la validación después de cada cambio', oyentes.automatico);
-    this.caja.append(botones, automatico.parentElement!, this.#desarrollo.parentElement!, this.#resumen, this.#lista, this.#nota);
+    this.caja.append(botones, automatico.parentElement!, this.#resumen, this.#lista);
+  }
+
+  /** Va con los datos del nivel. */
+  get desarrollo(): HTMLElement {
+    return this.#desarrollo.parentElement!;
+  }
+
+  /** Va en la barra de abajo. */
+  get nota(): HTMLElement {
+    return this.#nota;
   }
 
   /** Si lo que se está haciendo está a salvo. */

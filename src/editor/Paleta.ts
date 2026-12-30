@@ -1,15 +1,19 @@
 // Las piezas que se pueden poner, en tres pestañas. Se eligen con un clic o se arrastran a la rejilla (plan, 9.1).
 import { elemento } from '../juego/dom.ts';
+import { seGana } from '../nucleo/items.ts';
 import { CATALOGO, type Pestana, type Pieza } from './catalogo.ts';
 import { pintarSello, type Imagenes } from './dibujo.ts';
+import { desdeModeloV1 } from '../nucleo/pistas.ts';
 import { medidas, type Sello } from './sellos.ts';
 
 /** Lo que mide una casilla en la muestra, en px. */
-const LADO = 60;
+const LADO = 76;
 /** Lo que hay que mover el ratón para que un clic sea un arrastre, en px. */
 const UMBRAL = 5;
 
 export interface OyentesPaleta {
+  /** Se ha elegido «Trazo libre». */
+  readonly trazar: () => void;
   readonly elegir: (sello: Sello) => void;
   /** Se está arrastrando la pieza por ese punto de la página. */
   readonly arrastrar: (sello: Sello, x: number, y: number) => void;
@@ -24,6 +28,8 @@ export class Paleta {
   readonly #piezas = new Map<Sello, HTMLButtonElement>();
   readonly #muestras: (() => void)[] = [];
   #arrastre: { readonly sello: Sello; readonly puntero: number; readonly x: number; readonly y: number; movido: boolean } | null = null;
+  readonly #trazo = elemento('button', 'pieza trazo');
+  #abrir: (cual: number) => void = () => {};
   /** El clic que llega al soltar un arrastre no elige la pieza. */
   #ignorarClic = false;
 
@@ -45,6 +51,8 @@ export class Paleta {
       paneles.forEach((p, i) => (p.hidden = i !== cual));
       botones.forEach((b, i) => b.setAttribute('aria-selected', String(i === cual)));
     };
+    this.#abrir = abrir;
+    paneles[0]!.prepend(this.#crearTrazo());
     lista.append(...botones);
     this.caja.setAttribute('aria-label', 'Piezas');
     this.caja.append(lista, ...paneles);
@@ -53,7 +61,9 @@ export class Paleta {
   }
 
   /** Resalta la pieza con la que se está trabajando. */
-  marcar(sello: Sello | null): void {
+  marcar(sello: Sello | 'trazo' | null): void {
+    this.#trazo.setAttribute('aria-pressed', String(sello === 'trazo'));
+    if (sello === 'trazo') this.#abrir(0);
     for (const [s, boton] of this.#piezas) boton.setAttribute('aria-pressed', String(s === sello));
   }
 
@@ -74,6 +84,41 @@ export class Paleta {
     for (const pintar of this.#muestras) pintar();
   }
 
+  /** La primera de todas: no es una pieza, sino dibujar el camino a mano. */
+  #crearTrazo(): HTMLElement {
+    const boton = this.#trazo;
+    boton.type = 'button';
+    boton.title = 'Dibujar caminos arrastrando sobre la rejilla (T)';
+    const muestra = elemento('canvas');
+    const textos = elemento('span', '', 'Trazo libre');
+    textos.append(elemento('small', '', 'Arrastra y el camino se une solo'));
+    boton.append(muestra, textos);
+    boton.addEventListener('mousedown', (e) => e.preventDefault());
+    boton.addEventListener('click', () => this.#oyentes.trazar());
+    this.#muestras.push(() => {
+      const escala = window.devicePixelRatio || 1;
+      const l = 32 * escala;
+      Object.assign(muestra, { width: 3 * l, height: 2 * l });
+      Object.assign(muestra.style, { width: '96px', height: '64px' });
+      const ctx = muestra.getContext('2d')!;
+      const forma = (modelo: string, x: number, y: number): void => pintarSello(ctx, { clase: 'pieza', partes: [{ forma: desdeModeloV1(modelo) }] }, this.#imagenes, { x: 0, y: 0, lado: l, escala }, { x, y });
+      for (const [modelo, x, y] of [['pRectaH', 0, 1], ['pCurvaNO', 1, 1], ['pCurvaSE', 1, 0], ['pRectaH', 2, 0]] as const) forma(modelo, x, y);
+      // El trazo del lápiz por encima.
+      ctx.lineCap = ctx.lineJoin = 'round';
+      for (const [color, grosor] of [['#0b3a75', 6], ['#39a3ff', 3.4]] as const) {
+        ctx.strokeStyle = ctx.fillStyle = color;
+        ctx.lineWidth = grosor * escala;
+        ctx.beginPath();
+        for (const [x, y] of [[0.25, 1.5], [1.5, 1.5], [1.5, 0.5], [2.5, 0.5]] as const) ctx.lineTo(x * l, y * l);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(2.5 * l, 0.5 * l, (grosor + 1.5) * escala, 0, 2 * Math.PI);
+        ctx.fill();
+      }
+    });
+    return boton;
+  }
+
   #crearPanel({ nombre, piezas }: Pestana): HTMLElement {
     const panel = elemento('div', 'piezas');
     panel.setAttribute('role', 'tabpanel');
@@ -83,7 +128,7 @@ export class Paleta {
   }
 
   #crearPieza({ nombre, sello }: Pieza, conNombre: boolean): HTMLElement {
-    const boton = elemento('button', `pieza${medidas(sello).ancho > 1 ? ' larga' : ''}`);
+    const boton = elemento('button', `pieza${medidas(sello).ancho > 1 ? ' larga' : ''}${sello.clase === 'objeto' ? (seGana(sello.item) ? ' premio' : ' peligrosa') : ''}`);
     boton.type = 'button';
     boton.title = nombre;
     boton.setAttribute('aria-label', nombre);
@@ -96,7 +141,7 @@ export class Paleta {
       Object.assign(muestra, { width: Math.round(ancho * lado), height: Math.round(alto * lado) });
       Object.assign(muestra.style, { width: `${ancho * LADO}px`, height: `${alto * LADO}px` });
       // Los objetos ocupan solo el centro de su dibujo: se amplían para que se distingan.
-      const zoom = sello.clase === 'objeto' ? 1.5 : 1;
+      const zoom = sello.clase !== 'objeto' ? 1 : sello.item === 'muro' || sello.item === 'muroGrande' || sello.item === 'peaje' || sello.item === 'robaObjetos' ? 1.15 : 1.7;
       const margen = ((1 - zoom) / 2) * lado;
       pintarSello(muestra.getContext('2d')!, sello, this.#imagenes, { x: margen, y: margen, lado: lado * zoom, escala }, { x: 0, y: 0 });
     });

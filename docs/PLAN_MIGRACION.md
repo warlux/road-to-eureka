@@ -981,8 +981,15 @@ Objetivo: conservar lo bueno (rejilla, paleta, arrastrar y soltar, simple) y qui
   - **Unir bloques en dos gestos:** doble clic y pulsar el color del vecino. También escribiendo su número. Un bloque se puede mover entero aunque esté en varios trozos.
   - `B` elige bloques enteros, y el pincel pasa a `P`. `Q` marca como secreto el objeto o la pista, según lo que se haya elegido.
   - Los avisos de lo elegido salen en su panel, junto a la pista y resaltados en la lista. Ir a una casilla, también desde un aviso, la deja elegida.
-- [ ] **T7.8 Una ventana más clara.** *(O, high)* Según 9.1: tema claro y vivo, título, zoom a la vista, barras de desplazamiento, mover el mapa arrastrando, «Trazo libre» como primera pieza y avisos junto a la pista. Se diseña para 1920 × 900.
+- [x] **T7.8 Una ventana más clara.** *(O, high)* Según 9.1: tema claro y vivo, título, zoom a la vista, barras de desplazamiento, mover el mapa arrastrando, «Trazo libre» como primera pieza y avisos junto a la pista. Se diseña para 1920 × 900.
   Aceptación: captura a 1920 × 900 y a 1366 × 650 con `n1`; alguien que no lo conoce encuentra el zoom sin buscarlo.
+  **Hecho.** `editor.css` nuevo e `iconos.ts`; las cuentas de la vista y de las barras, en `vista.ts`. Decisiones:
+  - **Tres columnas:** piezas a la izquierda, mapa en el centro, y a la derecha lo elegido con los avisos debajo. Sin nada elegido, ese sitio enseña los datos del nivel. Las herramientas van en la barra superior: flotando sobre el mapa tapaban dos filas.
+  - **El 100 % son casillas de 64 px.** Un nivel que no cabe a ese tamaño se abre así, en torno al inicio; «Ver entero» está a un clic, sobre el lienzo, con el resto del zoom.
+  - **Claro y vivo:** papel crema, barra amarilla con el bordillo rojo y blanco del juego, césped a cuadros y piezas con sombra. En la paleta, lo que se gana va sobre crema y lo que estorba, sobre rosa. Un color de bloque era del verde del césped y se cambió por blanco.
+  - Lo que se pone o se traza destella un instante. **Sin sonidos:** no se han podido escuchar para juzgar si molestan.
+  - Por debajo de 1660 px de ancho las herramientas quedan en iconos con su nombre al pasar el ratón, y por debajo de 760 px de alto todo se compacta. Eso cubre 1366 × 650 y el zoom del navegador al 125 %.
+  - **Para T7.9:** la lista de niveles es una sola ventana, donde se separarán «Mis niveles» y, solo con `?dev`, los del juego. Hoy se ven todos.
 - [ ] **T7.9 Mis niveles.** *(O, high)* 5.22 y los dos modos del editor.
   Aceptación: en una ventana sin `?dev` no aparece ningún nivel del juego; crear, jugar, completar, editar, exportar, borrar e importar uno, y que la partida no cambie ni un byte; lo mismo en la versión compilada.
 
@@ -1076,7 +1083,7 @@ Fuentes: [elegir modelo](https://platform.claude.com/docs/en/about-claude/models
 - Un solo color por bloque y el número en la esquina, como ahora.
 - **Coordenadas siempre a la vista:** números de columna arriba y de fila a la izquierda, fijos al desplazarse; en la barra inferior, la casilla bajo el cursor con su bloque, pieza e item, por ejemplo `(6, 19) · bloque 25 · rampa N`. Un campo «Ir a» centra y resalta una casilla. Los avisos y los mensajes usan ese mismo formato, `(columna, fila)`, empezando en 0.
 - Tamaño de nivel por botones en los bordes, con aviso si se recortan pistas.
-- Atajos: `B` bloque, `E` borrar, `Ctrl+Z`, `Ctrl+Y`, `Ctrl+S`, `F5` probar.
+- Atajos: `S` seleccionar, `B` bloque, `P` pintar, `T` trazar, `E` borrar, `Ctrl+Z`, `Ctrl+Y`, `Ctrl+S`, `F5` probar.
 
 ### 9.2 Arte
 

@@ -9,7 +9,7 @@ import type { En } from './sellos.ts';
  * parecen poco, porque los bloques vecinos suelen tener números seguidos.
  */
 export const COLORES_BLOQUE: readonly string[] = [
-  '#fef200', '#7fc8ff', '#ff9ec4', '#8ee88a', '#ffb45e', '#bda6ff', '#5fe3d0', '#ff7d7d', '#d3e86a', '#b8c7d9', '#e8c39a', '#ea7bf5',
+  '#fef200', '#7fc8ff', '#ff9ec4', '#f4f6ff', '#ffb45e', '#bda6ff', '#5fe3d0', '#ff7d7d', '#d3e86a', '#b8c7d9', '#e8c39a', '#ea7bf5',
 ];
 
 const NUMERO = /^\d{1,9}$/;

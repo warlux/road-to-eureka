@@ -3,7 +3,7 @@ import { CATALOGO, nombreItem } from '../src/editor/catalogo.ts';
 import { dentro } from '../src/editor/comandos.ts';
 import { Documento } from '../src/editor/documento.ts';
 import { borrar, copiar, estampar, medidas, mover, porQueNo, queBorrar, sinPartirTuneles, sitio, type Sello } from '../src/editor/sellos.ts';
-import { ajustar, ampliar, casillaDe, casillasEntre, centrar, enRejilla, LADO_MAX, LADO_MIN, leerCasilla, limitar, pasoRegla, REGLA, zonaEntre, type Vista } from '../src/editor/vista.ts';
+import { ajustar, alAbrir, ampliar, barra, casillaDe, casillasEntre, centrar, desdeBarra, enRejilla, LADO_MAX, LADO_MIN, LADO_NORMAL, leerCasilla, limitar, pasoRegla, REGLA, zonaEntre, type Vista } from '../src/editor/vista.ts';
 import { siguienteAzar } from '../src/nucleo/azar.ts';
 import { describirPista } from '../src/nucleo/descripcion.ts';
 import { ITEMS, type ItemId } from '../src/nucleo/items.ts';
@@ -15,6 +15,32 @@ const LIENZO = { ancho: 626, alto: 794 };
 const N1 = { ancho: 21, alto: 40 };
 
 describe('vista', () => {
+  test('al abrir, un nivel que cabe se ve entero y uno grande se lee, con el inicio a la vista', () => {
+    const lienzo = { ancho: 1294, alto: 790 };
+    expect(alAbrir({ ancho: 5, alto: 4 }, lienzo, { x: 0, y: 0 })).toEqual(ajustar({ ancho: 5, alto: 4 }, lienzo));
+    for (const foco of [{ x: 5, y: 37 }, { x: 0, y: 0 }, { x: 20, y: 39 }, { x: 10, y: 20 }]) {
+      const v = alAbrir({ ancho: 21, alto: 40 }, lienzo, foco);
+      expect(v.lado).toBe(LADO_NORMAL);
+      const [px, py] = [(foco.x - v.x) * v.lado, (foco.y - v.y) * v.lado];
+      expect(px).toBeGreaterThanOrEqual(REGLA);
+      expect(py).toBeGreaterThanOrEqual(REGLA);
+      expect(px + v.lado).toBeLessThanOrEqual(lienzo.ancho);
+      expect(py + v.lado).toBeLessThanOrEqual(lienzo.alto);
+    }
+  });
+
+  test('las barras salen solo si el nivel no cabe, recorren todo lo que se puede ver y se pueden arrastrar', () => {
+    const lienzo = { ancho: 800, alto: 600 };
+    const nivel = { ancho: 21, alto: 40 };
+    expect(barra(0, 5, 800, 64)).toBeNull();
+    for (const [y, extremo] of [[-1e6, 0], [1e6, 1]] as const) {
+      const v = limitar({ x: 0, y, lado: 64 }, nivel, lienzo);
+      const b = barra(v.y, nivel.alto, lienzo.alto, 64)!;
+      expect(b.inicio + (extremo ? b.parte : 0)).toBeCloseTo(extremo);
+    }
+    for (const y of [-3, 0, 12.5, 30]) expect(desdeBarra(barra(y, 40, 600, 64)!.inicio, 40, 600, 64)).toBeCloseTo(y);
+  });
+
   test('n1 entero cabe en una ventana de 980 × 890, y cada casilla se lee', () => {
     const v = ajustar(N1, LIENZO);
     const [a, b] = [en(-v.x * v.lado, -v.y * v.lado), en((21 - v.x) * v.lado, (40 - v.y) * v.lado)];

@@ -19,9 +19,11 @@ export const LADO_MAX = 200;
 /** Lo que ocupan los números de columna y de fila, arriba y a la izquierda. */
 export const REGLA = 24;
 /** Hueco alrededor de un nivel que se ve entero: ahí van los botones de los bordes. */
-const MARGEN = 30;
+const MARGEN = 52;
 /** Un nivel pequeño no se amplía más al ajustarlo a la ventana. */
 const LADO_AJUSTADO_MAX = 100;
+/** Tamaño de una casilla al 100 %: pistas, flechas y números se leen de un vistazo. */
+export const LADO_NORMAL = 64;
 /** Separación mínima entre dos números de una regla. */
 const HUECO_NUMEROS = 22;
 
@@ -56,6 +58,35 @@ export function ajustar(nivel: Medidas, lienzo: Medidas): Vista {
 export function centrar(v: Vista, { x, y }: Casilla, lienzo: Medidas, ladoMin = 0): Vista {
   const lado = Math.max(v.lado, ladoMin);
   return { x: x + 0.5 - (lienzo.ancho + REGLA) / 2 / lado, y: y + 0.5 - (lienzo.alto + REGLA) / 2 / lado, lado };
+}
+
+/** Al abrir un nivel: entero, si así se lee bien, o a tamaño normal alrededor de `foco`, sin enseñar de más por fuera. */
+export function alAbrir(nivel: Medidas, lienzo: Medidas, foco: Casilla): Vista {
+  const entero = ajustar(nivel, lienzo);
+  if (entero.lado >= LADO_NORMAL) return entero;
+  const v = centrar({ x: 0, y: 0, lado: LADO_NORMAL }, foco, lienzo);
+  const eje = (desde: number, cuantas: number, px: number): number => {
+    const caben = (px - REGLA - 2 * MARGEN) / LADO_NORMAL;
+    const hueco = (REGLA + MARGEN) / LADO_NORMAL;
+    if (cuantas <= caben) return (cuantas - (px + REGLA) / LADO_NORMAL) / 2;
+    return entre(desde, -hueco, cuantas - px / LADO_NORMAL + MARGEN / LADO_NORMAL);
+  };
+  return { x: eje(v.x, nivel.ancho, lienzo.ancho), y: eje(v.y, nivel.alto, lienzo.alto), lado: LADO_NORMAL };
+}
+
+/** Barra de desplazamiento de un eje: dónde empieza y cuánto ocupa el tirador, de 0 a 1. `null` si el nivel cabe. */
+export function barra(desde: number, cuantas: number, px: number, lado: number): { readonly inicio: number; readonly parte: number } | null {
+  const visible = (px - REGLA) / lado;
+  if (cuantas <= visible) return null;
+  // El centro puede llegar a los dos bordes: se recorre el nivel y media ventana por cada lado.
+  const total = cuantas + visible;
+  return { inicio: (desde + REGLA / lado + visible / 2) / total, parte: visible / total };
+}
+
+/** Lo contrario: dónde queda la vista con el tirador en `inicio`. */
+export function desdeBarra(inicio: number, cuantas: number, px: number, lado: number): number {
+  const visible = (px - REGLA) / lado;
+  return inicio * (cuantas + visible) - REGLA / lado - visible / 2;
 }
 
 /** Cada cuántas casillas lleva número la regla: 1, 2, 5, 10, 20… */

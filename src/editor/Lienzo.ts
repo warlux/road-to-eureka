@@ -8,7 +8,7 @@ import { dentro } from './comandos.ts';
 import { destino, pintarNivel, pintarSello, trazarPlano, type Aspecto, type Ctx, type Encuadre, type Imagenes, type Plano } from './dibujo.ts';
 import { medidas, type Sello } from './sellos.ts';
 import type { Corte } from './trazo.ts';
-import { ajustar, ampliar, casillaDe, casillasEntre, centrar, enRejilla, limitar, pasoRegla, REGLA, type Medidas, type Vista, type Zona } from './vista.ts';
+import { ajustar, alAbrir, ampliar, barra, casillaDe, casillasEntre, centrar, desdeBarra, enRejilla, LADO_NORMAL, limitar, pasoRegla, REGLA, type Medidas, type Vista, type Zona } from './vista.ts';
 
 /** Lo que hace el botón del ratón mientras está pulsado. */
 export interface Gesto {
@@ -72,12 +72,13 @@ export interface Oyentes {
 }
 
 const COLOR = {
-  regla: '#16201b',
-  numero: '#aab5ad',
-  aqui: '#ffd21f',
-  sobreAqui: '#16201b',
+  regla: '#fff8e6',
+  filo: '#d9c9a0',
+  numero: '#6d5b3c',
+  aqui: '#ffb800',
+  sobreAqui: '#3b2500',
   cursor: '#ffffff',
-  seleccion: '#19b7ff',
+  seleccion: '#1487ff',
   /** Alrededor del bloque de la pista seleccionada. */
   bloque: '#ffffff',
   no: '#ff4a36',
@@ -90,6 +91,8 @@ const PASO_ZOOM = 1.2;
 /** «Ir a» deja la casilla al menos de este tamaño. */
 const LADO_IR_A = 48;
 const LATIDO_MS = 1400;
+/** Lo que tarda en irse el destello de lo que se acaba de poner. */
+const DESTELLO_MS = 320;
 const NOMBRE_LADO: Readonly<Record<Lado, string>> = { N: 'una fila arriba', S: 'una fila abajo', E: 'una columna a la derecha', O: 'una columna a la izquierda' };
 
 export class Lienzo {
@@ -103,7 +106,7 @@ export class Lienzo {
   #vista: Vista = { x: 0, y: 0, lado: 1 };
   #tamano: Medidas = { ancho: 0, alto: 0 };
   /** Se está viendo el nivel entero: sigue así aunque la ventana cambie de tamaño, hasta que se mueva la vista. */
-  #entero = true;
+  #entero = false;
   #pendiente = { fondo: false, frente: false };
   #fotograma = 0;
   /** Último punto del cursor, en px desde la esquina del lienzo. */
@@ -111,6 +114,11 @@ export class Lienzo {
   #teclas: Modificadores = { control: false, mayusculas: false };
   #gesto: { readonly gesto: Gesto; readonly puntero: number; punto: Casilla } | null = null;
   #arrastreVista: { readonly puntero: number; px: number; py: number; movido: boolean; readonly clic: (() => void) | null } | null = null;
+  readonly #barras: Readonly<Record<'x' | 'y', { readonly carril: HTMLElement; readonly tirador: HTMLElement }>>;
+  /** Un nivel recién abierto se encuadra cuando se sepa cuánto mide el lienzo. */
+  #porEncuadrar = true;
+  /** Casillas que se acaban de poner, con el momento. */
+  #destellos: { readonly casilla: Casilla; readonly desde: number }[] = [];
   /** Lo que se dice junto a una pista: sus avisos. */
   readonly #comentario = elemento('div', 'comentario');
   #comentada: Casilla | null = null;
@@ -125,8 +133,9 @@ export class Lienzo {
     this.#frente.setAttribute('aria-label', 'Rejilla del nivel');
     this.#frente.setAttribute('role', 'img');
     this.#bordes = Object.fromEntries(LADOS.map((l) => [l, this.#crearBorde(l)])) as Record<Lado, HTMLElement>;
+    this.#barras = { x: this.#crearBarra('x'), y: this.#crearBarra('y') };
     this.#comentario.hidden = true;
-    this.caja.append(this.#fondo, this.#frente, ...Object.values(this.#bordes), this.#comentario);
+    this.caja.append(this.#fondo, this.#frente, ...Object.values(this.#bordes), this.#comentario, this.#barras.x.carril, this.#barras.y.carril);
     new ResizeObserver(() => this.#medir()).observe(this.caja);
 
     const f = this.#frente;
@@ -176,12 +185,37 @@ export class Lienzo {
     this.#entero = entero;
   }
 
-  /** Se abre otro nivel: con la vista que tenía o, si es la primera vez, entero. */
+  /** Se abre otro nivel: con la vista que tenía o, si es la primera vez, a un tamaño que se lea y alrededor de su inicio. */
   abrir(nivel: Nivel, vista: Vista | null): void {
     this.cancelar();
     this.#plano = trazarPlano(nivel);
+    this.#destellos = [];
     if (vista) this.#fijarVista(vista);
-    else this.verEntero();
+    else this.#encuadrarInicio();
+  }
+
+  #encuadrarInicio(): void {
+    this.#porEncuadrar = !this.#tamano.ancho;
+    if (this.#porEncuadrar) return;
+    const { nivel } = this.#plano;
+    const { inicio, pistas, ancho, alto } = nivel;
+    const vista = alAbrir(nivel, this.#tamano, inicio ?? pistas[0] ?? { x: (ancho - 1) / 2, y: (alto - 1) / 2 });
+    this.#fijarVista(vista);
+    this.#entero = vista.lado === ajustar(nivel, this.#tamano).lado;
+  }
+
+  /** Un destello en lo que se acaba de poner: se nota que ha entrado. */
+  destellar(casillas: readonly Casilla[]): void {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const desde = performance.now();
+    this.#destellos.push(...casillas.map((casilla) => ({ casilla, desde })));
+    this.refrescar();
+  }
+
+  /** Pone un zoom concreto, sin mover el centro. 1 es el tamaño normal. */
+  ponerZoom(cuanto: number): void {
+    const { ancho, alto } = this.#tamano;
+    this.#fijarVista(ampliar(this.#vista, (cuanto * LADO_NORMAL) / this.#vista.lado, (ancho + REGLA) / 2, (alto + REGLA) / 2));
   }
 
   verEntero(): void {
@@ -259,7 +293,8 @@ export class Lienzo {
     const { x, y, lado } = this.#vista;
     const vista = { x: x + (this.#tamano.ancho - ancho) / 2 / lado, y: y + (this.#tamano.alto - alto) / 2 / lado, lado };
     this.#tamano = { ancho, alto };
-    if (this.#entero) this.verEntero();
+    if (this.#porEncuadrar) this.#encuadrarInicio();
+    else if (this.#entero) this.verEntero();
     else this.#fijarVista(vista);
   }
 
@@ -363,6 +398,53 @@ export class Lienzo {
     this.#frente.style.cursor = this.#arrastreVista?.movido ? 'grabbing' : this.#espacio ? 'grab' : this.#oyentes.encima().puntero;
   }
 
+  // ---------- Barras de desplazamiento ----------
+
+  #crearBarra(eje: 'x' | 'y'): { readonly carril: HTMLElement; readonly tirador: HTMLElement } {
+    const carril = elemento('div', `barra-${eje}`);
+    const tirador = elemento('div', 'tirador');
+    carril.append(tirador);
+    const [largo, inicio] = eje === 'x' ? (['width', 'left'] as const) : (['height', 'top'] as const);
+    /** Dónde se ha cogido el tirador, en px desde su principio. */
+    let cogido: number | null = null;
+    const llevar = (e: PointerEvent): void => {
+      if (cogido === null) return;
+      const caja = carril.getBoundingClientRect();
+      const donde = ((eje === 'x' ? e.clientX : e.clientY) - caja[inicio] - cogido) / caja[largo];
+      const { nivel } = this.#plano;
+      const { ancho, alto } = this.#tamano;
+      const v = this.#vista;
+      this.#fijarVista(eje === 'x' ? { ...v, x: desdeBarra(donde, nivel.ancho, ancho, v.lado) } : { ...v, y: desdeBarra(donde, nivel.alto, alto, v.lado) });
+    };
+    carril.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      const caja = tirador.getBoundingClientRect();
+      const punto = (eje === 'x' ? e.clientX : e.clientY) - caja[inicio];
+      // Pulsando fuera del tirador, salta hasta ahí y se queda cogido por el centro.
+      cogido = punto >= 0 && punto <= caja[largo] ? punto : caja[largo] / 2;
+      carril.setPointerCapture(e.pointerId);
+      llevar(e);
+    });
+    carril.addEventListener('pointermove', llevar);
+    for (const fin of ['pointerup', 'pointercancel'] as const) carril.addEventListener(fin, () => (cogido = null));
+    return { carril, tirador };
+  }
+
+  #colocarBarras(): void {
+    const { x, y, lado } = this.#vista;
+    const { ancho, alto } = this.#tamano;
+    const { nivel } = this.#plano;
+    for (const [eje, b] of [['x', barra(x, nivel.ancho, ancho, lado)], ['y', barra(y, nivel.alto, alto, lado)]] as const) {
+      const { carril, tirador } = this.#barras[eje];
+      carril.hidden = !b;
+      if (!b) continue;
+      const [largo, inicio] = eje === 'x' ? (['width', 'left'] as const) : (['height', 'top'] as const);
+      tirador.style[largo] = `${b.parte * 100}%`;
+      tirador.style[inicio] = `${b.inicio * 100}%`;
+    }
+  }
+
   // ---------- Botones de los bordes ----------
 
   #crearBorde(lado: Lado): HTMLElement {
@@ -387,7 +469,7 @@ export class Lienzo {
     const [x0, y0, x1, y1] = [-x * lado, -y * lado, (nivel.ancho - x) * lado, (nivel.alto - y) * lado];
     const medio = (a: number, b: number, fin: number): number => (Math.max(a, REGLA) + Math.min(b, fin)) / 2;
     const [cx, cy] = [medio(x0, x1, ancho), medio(y0, y1, alto)];
-    const SEPARACION = 15;
+    const SEPARACION = 23;
     const sitios: Record<Lado, [number, number]> = { N: [cx, y0 - SEPARACION], S: [cx, y1 + SEPARACION], E: [x1 + SEPARACION, cy], O: [x0 - SEPARACION, cy] };
     for (const l of LADOS) {
       const [bx, by] = sitios[l];
@@ -444,6 +526,7 @@ export class Lienzo {
       const ctx = this.#preparar(this.#fondo, e.escala);
       pintarNivel(ctx, this.#plano, this.#imagenes, e, { ancho: ctx.canvas.width, alto: ctx.canvas.height }, this.#aspecto);
       this.#colocarBordes();
+      this.#colocarBarras();
       this.#colocarComentario();
     }
     this.#pendiente = { fondo: false, frente: false };
@@ -476,12 +559,13 @@ export class Lienzo {
     };
     const una = (c: Casilla): Zona => ({ x: c.x, y: c.y, ancho: 1, alto: 1 });
 
+    this.#pintarDestellos(ctx, e);
     if (senaladas.length) this.#rodear(ctx, e, senaladas, { color: COLOR.cursor, relleno: 0.28 });
     if (suBloque.length) this.#rodear(ctx, e, suBloque, { color: COLOR.bloque, grosor: 2, rayas: true });
     if (seleccion) {
       if (seleccion.zona) marco(seleccion.zona, COLOR.seleccion, { relleno: 0.16, rayas: corrida !== null });
       else if (seleccion.objeto) this.#pintarObjeto(ctx, e, seleccion.objeto, COLOR.seleccion, 0.22);
-      else this.#rodear(ctx, e, seleccion.casillas, { color: COLOR.seleccion, relleno: 0.13, grosor: 3, rayas: corrida !== null });
+      else this.#rodear(ctx, e, seleccion.casillas, { color: COLOR.seleccion, relleno: 0.13, grosor: 4, halo: '#ffffff', rayas: corrida !== null });
     }
     if (sello) {
       ctx.save();
@@ -509,6 +593,29 @@ export class Lienzo {
     this.#pintarReglas(ctx, e, cursor);
   }
 
+  #pintarDestellos(ctx: Ctx, e: Encuadre): void {
+    const ahora = performance.now();
+    this.#destellos = this.#destellos.filter(({ desde }) => ahora - desde < DESTELLO_MS);
+    if (!this.#destellos.length) return;
+    ctx.save();
+    for (const { casilla, desde } of this.#destellos) {
+      const t = (ahora - desde) / DESTELLO_MS;
+      const { x, y, lado } = destino(e, casilla);
+      const crece = lado * 0.16 * (1 - (1 - t) ** 3);
+      ctx.beginPath();
+      ctx.roundRect(x - crece, y - crece, lado + 2 * crece, lado + 2 * crece, lado * 0.16);
+      ctx.globalAlpha = 0.5 * (1 - t);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+      ctx.globalAlpha = 1 - t;
+      ctx.lineWidth = 3 * e.escala;
+      ctx.strokeStyle = '#fff3a0';
+      ctx.stroke();
+    }
+    ctx.restore();
+    this.refrescar();
+  }
+
   /** Un marco redondeado alrededor de un objeto. */
   #pintarObjeto(ctx: Ctx, e: Encuadre, { casilla, caja }: MarcaObjeto, color: string, relleno: number): void {
     const { x, y, lado } = destino(e, casilla);
@@ -529,7 +636,7 @@ export class Lienzo {
   }
 
   /** Una raya por fuera de un conjunto de casillas y, si se pide, un velo encima. */
-  #rodear(ctx: Ctx, e: Encuadre, casillas: readonly Casilla[], { color, relleno = 0, grosor = 2, rayas = false }: { readonly color: string; readonly relleno?: number; readonly grosor?: number; readonly rayas?: boolean }): void {
+  #rodear(ctx: Ctx, e: Encuadre, casillas: readonly Casilla[], { color, relleno = 0, grosor = 2, rayas = false, halo = 'rgb(0 0 0 / 0.55)' }: { readonly color: string; readonly relleno?: number; readonly grosor?: number; readonly rayas?: boolean; readonly halo?: string }): void {
     const hay = new Set(casillas.map((c) => `${c.x},${c.y}`));
     ctx.save();
     ctx.fillStyle = color;
@@ -548,7 +655,7 @@ export class Lienzo {
     }
     ctx.globalAlpha = 1;
     ctx.lineCap = 'square';
-    for (const [c, ancho] of [['rgb(0 0 0 / 0.55)', grosor + 2], [color, grosor]] as const) {
+    for (const [c, ancho] of [[halo, grosor + 3], [color, grosor]] as const) {
       ctx.strokeStyle = c;
       ctx.lineWidth = ancho * e.escala;
       if (rayas && c === color) {
@@ -617,6 +724,9 @@ export class Lienzo {
     ctx.fillStyle = COLOR.regla;
     ctx.fillRect(0, 0, width, g);
     ctx.fillRect(0, 0, g, height);
+    ctx.fillStyle = COLOR.filo;
+    ctx.fillRect(g, g - e.escala, width, e.escala);
+    ctx.fillRect(g - e.escala, g, e.escala, height);
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     const paso = pasoRegla(e.lado / e.escala);
@@ -630,7 +740,7 @@ export class Lienzo {
       if (marcada !== undefined) poner(marcada, Math.max(centro(marcada), g + 10 * e.escala), true);
     };
     const numero = (n: number, x: number, y: number, fuerte: boolean): void => {
-      ctx.font = `${fuerte ? 700 : 500} ${LETRA_REGLA * e.escala}px system-ui, sans-serif`;
+      ctx.font = `${fuerte ? 800 : 600} ${LETRA_REGLA * e.escala}px system-ui, sans-serif`;
       if (fuerte) {
         ctx.fillStyle = COLOR.aqui;
         const ancho = Math.max(18 * e.escala, ctx.measureText(String(n)).width + 6 * e.escala);

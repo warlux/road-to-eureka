@@ -18,11 +18,14 @@ import type { Medidas } from './vista.ts';
 export type Ctx = CanvasRenderingContext2D;
 
 export const COLORES = {
-  fuera: '#101614',
-  fondo: '#8fa889',
-  linea: '#6f8a69',
-  borde: '#ffd21f',
-  bloque: '#22301f',
+  /** Alrededor del nivel: el mismo césped, a la sombra. */
+  fuera: '#4a9152',
+  /** Césped segado a cuadros, uno por casilla: hace de rejilla sin rayas encima. */
+  cesped: ['#7ccb62', '#70c057'],
+  /** Bordillo de circuito que rodea el nivel. */
+  bordillo: ['#e3342b', '#ffffff'],
+  sombra: '#4f9a42',
+  bloque: '#143d14',
   /** El del aviso de secreto del juego. */
   secreto: '#8b35e0',
 } as const;
@@ -146,6 +149,37 @@ function visibles({ x, y, lado }: Encuadre, { ancho, alto }: Medidas): (c: Casil
   return (c) => c.x > x0 && c.y > y0 && c.x < x1 && c.y < y1;
 }
 
+/** Franjas rojas y blancas por fuera del nivel. */
+function pintarBordillo(ctx: Ctx, x0: number, y0: number, x1: number, y1: number, escala: number): void {
+  const g = 7 * escala;
+  const [rojo, blanco] = COLORES.bordillo;
+  ctx.save();
+  ctx.strokeStyle = '#1f3d1f';
+  ctx.lineWidth = g + 3 * escala;
+  ctx.strokeRect(x0 - g / 2, y0 - g / 2, x1 - x0 + g, y1 - y0 + g);
+  ctx.lineWidth = g;
+  ctx.strokeStyle = blanco;
+  ctx.strokeRect(x0 - g / 2, y0 - g / 2, x1 - x0 + g, y1 - y0 + g);
+  ctx.strokeStyle = rojo;
+  ctx.setLineDash([18 * escala, 18 * escala]);
+  ctx.strokeRect(x0 - g / 2, y0 - g / 2, x1 - x0 + g, y1 - y0 + g);
+  ctx.restore();
+}
+
+/** Silueta de una pista: el mismo dibujo, todo de un color. */
+const SOMBRA: Estilo = ((c) => ({
+  pasillo: { activo: c, descubierto: c },
+  borde: { color: c, grosor: ESTILO_V1.borde.grosor },
+  flecha: { ...ESTILO_V1.flecha, color: c, barrera: c },
+  rampa: { ...ESTILO_V1.rampa, color: c, brillo: c },
+  tablero: { color: c, borde: c, rotura: c },
+  tunel: { techo: c, luz: c, borde: c, boca: c, reja: c, rotulo: c },
+  abismo: [c],
+  agua: { fondo: c, anillos: [c], olas: c },
+  velo: c,
+  puerta: c,
+}))(COLORES.sombra);
+
 const estilos = new Map<string, Estilo>();
 /** El del juego con otro color de pasillo. */
 function estiloDe(color: string): Estilo {
@@ -170,22 +204,25 @@ export interface Aspecto {
 /** Dibuja el nivel entero en un canvas de `lienzo` px. */
 export function pintarNivel(ctx: Ctx, plano: Plano, imagenes: Imagenes, e: Encuadre, lienzo: Medidas, { colores: conColores, marcas, sinRejilla = false }: Aspecto): void {
   const { nivel, cerrados } = plano;
-  ctx.fillStyle = sinRejilla ? COLORES.fondo : COLORES.fuera;
+  ctx.fillStyle = sinRejilla ? COLORES.cesped[0] : COLORES.fuera;
   ctx.fillRect(0, 0, lienzo.ancho, lienzo.alto);
   const px = (v: number, origen: number): number => Math.round(origen + v * e.lado);
   const [x0, y0, x1, y1] = [px(0, e.x), px(0, e.y), px(nivel.ancho, e.x), px(nivel.alto, e.y)];
-  ctx.fillStyle = COLORES.fondo;
+  ctx.fillStyle = COLORES.cesped[0];
   ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
-  ctx.fillStyle = COLORES.linea;
-  const fino = Math.max(1, Math.round(e.escala));
-  if (!sinRejilla) for (let i = 1; i < nivel.ancho; i++) ctx.fillRect(px(i, e.x), y0, fino, y1 - y0);
-  if (!sinRejilla) for (let i = 1; i < nivel.alto; i++) ctx.fillRect(x0, px(i, e.y), x1 - x0, fino);
-  ctx.strokeStyle = COLORES.borde;
-  ctx.lineWidth = 2 * fino;
-  if (!sinRejilla) ctx.strokeRect(x0 - fino, y0 - fino, x1 - x0 + 2 * fino, y1 - y0 + 2 * fino);
+  if (!sinRejilla) {
+    ctx.fillStyle = COLORES.cesped[1];
+    const [c0, c1] = [Math.max(0, Math.floor(-e.x / e.lado)), Math.min(nivel.ancho, Math.ceil((lienzo.ancho - e.x) / e.lado))];
+    const [f0, f1] = [Math.max(0, Math.floor(-e.y / e.lado)), Math.min(nivel.alto, Math.ceil((lienzo.alto - e.y) / e.lado))];
+    for (let y = f0; y < f1; y++) for (let x = c0 + ((c0 + y) % 2); x < c1; x += 2) ctx.fillRect(px(x, e.x), px(y, e.y), px(x + 1, e.x) - px(x, e.x), px(y + 1, e.y) - px(y, e.y));
+    pintarBordillo(ctx, x0, y0, x1, y1, e.escala);
+  }
 
   const seVe = visibles(e, lienzo);
   const pistas = nivel.pistas.filter(seVe);
+  // Una sombra corta levanta las pistas del césped. Todas antes que ninguna pista, para que no caiga sobre otra.
+  const caida = 0.055 * e.lado;
+  if (!sinRejilla) for (const p of pistas) pintarPista(ctx, p, uniforme('descubierto'), { x: destino(e, p).x + caida, y: destino(e, p).y + caida, lado: e.lado }, SOMBRA, { cerrados: cerrados.get(p) ?? [] });
   for (const p of pistas) pintarForma(ctx, p, destino(e, p), cerrados.get(p), conColores ? estiloDe(plano.colores.get(p.bloque)!) : undefined);
   for (const p of pistas) for (const l of p.compuertas ?? []) pintarCompuerta(ctx, l, destino(e, p));
   // Como en v1, el inicio se ve en su casilla aunque aún no tenga pista. Va debajo de los objetos.
@@ -256,7 +293,7 @@ function pintarForma(ctx: Ctx, forma: FormaPista, d: Destino, cerrados: readonly
 /** En la esquina, que en todas las pistas queda fuera del pasillo. */
 function pintarBloque(ctx: Ctx, { bloque, tipo }: PistaNivel, { x, y, lado }: Destino, escala: number): void {
   const alto = Math.min(14 * escala, Math.max(10 * escala, lado * 0.15));
-  ctx.font = `600 ${alto}px ${TIPO_LETRA}`;
+  ctx.font = `700 ${alto}px ${TIPO_LETRA}`;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'top';
   ctx.fillStyle = tipo === 'agua' ? '#ffffff' : COLORES.bloque;
