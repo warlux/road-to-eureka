@@ -60,27 +60,13 @@ describe('hallazgos de n1 (tabla 2.4)', () => {
     expect(afectadas(a, 'inalcanzable')).toEqual([[5, 38]]);
   });
 
-  test('callejón siempre en (16,18), y solo sin salto en (7,31) y de (8,30) a (12,30)', () => {
-    expect(afectadas(a, 'callejon')).toEqual([[16, 18]]);
-    expect(afectadas(a, 'callejonSinSalto')).toEqual([
-      [8, 30],
-      [9, 30],
-      [10, 30],
-      [11, 30],
-      [12, 30],
-      [7, 31],
-    ]);
+  test('el único encierro es (16,18): la zona de (8,30) no lo es, porque tiene un abismo al lado', () => {
+    expect(afectadas(a, 'encierro')).toEqual([[16, 18]]);
+    expect(afectadas(a, 'encierroSinSalto')).toBeUndefined();
   });
 
-  test('bloques partidos: 0, 16 y 40; el 17 y el 18 se unen saltando un abismo', () => {
-    const partidos = a.avisos.filter((v) => v.codigo === 'bloquePartido');
-
-    expect(partidos.map((v) => bloqueDe(n1, v.casillas[0]!))).toEqual(['0', '16', '40']);
-    expect(xy(partidos.at(-1)!.casillas)).toEqual([18, 19, 24, 25, 26, 27, 28].map((y) => [15, y]));
-  });
-
-  test('salida de túnel suelta en (19,18)', () => {
-    expect(afectadas(a, 'salidaSuelta')).toEqual([[19, 18]]);
+  test('no avisa de lo que puede ser a propósito: bloques en varios trozos, brazos sueltos ni salidas sin túnel', () => {
+    expect(codigos(a)).toEqual(['encierro', 'inalcanzable']);
   });
 
   test('ningún aviso es importante', () => {
@@ -92,8 +78,8 @@ test('n0 no tiene ningún aviso', () => {
   expect(analizar(original('n0')).avisos).toEqual([]);
 });
 
-test('prueba es de desarrollo: sin avisos de meta, llave ni callejones', () => {
-  expect(codigos(analizar(original('prueba')))).toEqual(['bloquePartido', 'bloquePartido', 'brazoSinPareja']);
+test('prueba es de desarrollo: sin avisos de meta, llave ni encierros', () => {
+  expect(analizar(original('prueba')).avisos).toEqual([]);
 });
 
 // ---------------------------------------------------------------------------
@@ -136,12 +122,29 @@ test('sinMeta: sin túnel EUREKA', () => {
 });
 
 describe('sinRuta', () => {
-  test('el túnel de meta sin llave', () => {
+  test('el túnel de meta sin llave: dice que falta, y nada más', () => {
     const a = analizar(nivel(con(BASE, pista(1, 0, 'EO'))));
 
-    // Lo que hay detrás del túnel cerrado tampoco se alcanza.
-    expect(codigos(a)).toEqual(['sinRuta', 'inalcanzable']);
+    // Lo que hay detrás del túnel cerrado no es otro problema.
+    expect(codigos(a)).toEqual(['sinRuta']);
     expect(afectadas(a, 'sinRuta')).toEqual([[3, 0]]);
+    expect(a.avisos[0]?.mensaje).toContain('Falta una llave');
+  });
+
+  test('sin camino, con llave o sin ella', () => {
+    const a = analizar(nivel(sin(BASE, 1, 0)));
+
+    expect(codigos(a)).toEqual(['sinRuta', 'inalcanzable']);
+    expect(a.avisos[0]?.mensaje).toContain('ningún camino');
+  });
+
+  test('si solo se llega perdiendo una vida, se llega: se reaparece en el inicio con la llave', () => {
+    // La llave está tras una puerta que se cierra, junto a un abismo.
+    const pistas = [pista(0, 0, 'SE'), pista(1, 0, 'EO'), ...eureka(2, 0), pista(0, 1, 'NS', { bloque: '2', item: 'llaveN' }), pista(0, 2, 'NSEO', { bloque: '2', tipo: 'abismo' })];
+    const a = analizar(nivel(pistas));
+
+    expect(a.avisos).toEqual([]);
+    expect(a.ruta).toBeUndefined();
   });
 
   test('la llave bajo el inicio también cuenta', () => {
@@ -209,7 +212,8 @@ describe('llaveMalGastada', () => {
 
     expect(a.ruta).toBeDefined();
     expect(afectadas(a, 'llaveMalGastada')).toEqual([[2, 1]]);
-    expect(codigos(a)).not.toContain('callejon');
+    expect(codigos(a)).not.toContain('encierro');
+    expect(a.avisos.find((v) => v.codigo === 'llaveMalGastada')?.importancia).toBe('leve');
   });
 
   test('con dos llaves no avisa', () => {
@@ -226,12 +230,36 @@ describe('llaveMalGastada', () => {
 const DESVIO = (bloque: string): PistaNivel[] =>
   con(BASE, pista(1, 0, 'SEO', { item: 'llaveN' }), pista(1, 1, 'N', { bloque }));
 
-describe('callejon', () => {
+describe('encierro', () => {
   test('la puerta se cierra detrás', () => {
     const a = analizar(nivel(DESVIO('2')));
 
-    expect(codigos(a)).toEqual(['callejon']);
-    expect(afectadas(a, 'callejon')).toEqual([[1, 1]]);
+    expect(codigos(a)).toEqual(['encierro']);
+    expect(afectadas(a, 'encierro')).toEqual([[1, 1]]);
+  });
+
+  const conFondo = (...fondo: PistaNivel[]) => analizar(nivel([...con(DESVIO('2'), pista(1, 1, 'NS', { bloque: '2' })), ...fondo]));
+
+  test.each<[string, PistaNivel[]]>([
+    ['un abismo', [pista(1, 2, 'NSEO', { bloque: '2', tipo: 'abismo' })]],
+    ['agua', [pista(1, 2, 'NSEO', { bloque: '2', tipo: 'agua' })]],
+    ['una rampa que lanza fuera de las pistas', [pista(1, 2, 'NS', { bloque: '2', tipo: 'rampa', rampa: 'S' })]],
+  ])('no lo es si se puede perder: %s', (_, fondo) => {
+    expect(conFondo(...fondo).avisos).toEqual([]);
+  });
+
+  test('un jefe solo elimina mientras vive: vencido, quien se queda dentro con su llave está encerrado', () => {
+    const pistas = [pista(0, 0, 'SE'), pista(1, 0, 'EO'), ...eureka(2, 0), pista(0, 1, 'NS', { bloque: '2' }), pista(0, 2, 'N', { bloque: '2', item: 'jefe1' })];
+
+    expect(codigos(analizar(nivel(pistas)))).toContain('sinRuta');
+    expect(codigos(analizar(nivel([...con(pistas, pista(0, 1, 'NSE', { bloque: '2' })), pista(1, 1, 'NSEO', { bloque: '2', tipo: 'abismo' })])))).not.toContain('sinRuta');
+  });
+
+  test('un abismo al que no se puede ir no ayuda', () => {
+    const trasFlecha = analizar(nivel([...con(DESVIO('2'), pista(1, 1, 'NS', { bloque: '2', flechas: ['S'] })), pista(1, 2, 'NSEO', { bloque: '2', tipo: 'abismo' })]));
+
+    expect(afectadas(trasFlecha, 'encierro')).toEqual([[1, 1]]);
+    expect(afectadas(conFondo(pista(1, 2, '', { bloque: '2', tipo: 'abismo' })), 'encierro')).toEqual([[1, 1]]);
   });
 
   test('dentro del mismo bloque se puede volver', () => {
@@ -241,7 +269,7 @@ describe('callejon', () => {
   test('una flecha impide volver aunque sea el mismo bloque', () => {
     const pistas = con(DESVIO('1'), pista(1, 1, 'N', { flechas: ['N'] }));
 
-    expect(afectadas(analizar(nivel(pistas)), 'callejon')).toEqual([[1, 1]]);
+    expect(afectadas(analizar(nivel(pistas)), 'encierro')).toEqual([[1, 1]]);
   });
 
   test('lo que hay más allá de la meta no cuenta: allí el nivel ya ha terminado', () => {
@@ -290,15 +318,20 @@ describe('salto largo desde una rampa', () => {
   });
 });
 
-describe('callejonSinSalto', () => {
-  test('sin un salto no se sale del desvío', () => {
-    const a = analizar(nivel(ATAJO('2')));
+describe('encierroSinSalto', () => {
+  test('sin un salto se cae en un islote del que no se sale', () => {
+    const a = analizar(nivel(con(ATAJO('2'), pista(3, 1, ''))));
 
-    expect(codigos(a)).toEqual(['callejonSinSalto']);
-    expect(afectadas(a, 'callejonSinSalto')).toEqual([
+    expect(codigos(a)).toEqual(['encierro', 'encierroSinSalto']);
+    expect(afectadas(a, 'encierro')).toEqual([[3, 1]]);
+    expect(afectadas(a, 'encierroSinSalto')).toEqual([
       [1, 1],
       [2, 1],
     ]);
+  });
+
+  test('con un abismo delante de la rampa, quien no tiene salto pierde y vuelve a empezar', () => {
+    expect(analizar(nivel(ATAJO('2'))).avisos).toEqual([]);
   });
 
   test('si se puede volver atrás no avisa', () => {
@@ -333,70 +366,25 @@ describe('inalcanzable', () => {
   });
 });
 
-describe('bloquePartido', () => {
-  const con2Bloques = (llave: string, meta: string) =>
-    nivel([pista(0, 0, 'E', { bloque: 'a' }), pista(1, 0, 'EO', { item: 'llaveN', bloque: llave }), ...eureka(2, 0, { bloque: meta })]);
-
-  test('el mismo bloque en dos trozos', () => {
-    const a = analizar(con2Bloques('b', 'a'));
-
-    expect(codigos(a)).toEqual(['bloquePartido']);
-    expect(afectadas(a, 'bloquePartido')).toEqual([
-      [0, 0],
-      [2, 0],
-      [3, 0],
-      [4, 0],
-    ]);
-  });
-
-  test('dos bloques seguidos no avisan', () => {
-    expect(analizar(con2Bloques('a', 'b')).avisos).toEqual([]);
-  });
-});
-
-describe('brazos', () => {
+describe('no avisa de lo que puede ser a propósito', () => {
   const abajo = (p?: PistaNivel) => analizar(nivel([...con(BASE, pista(1, 0, 'SEO', { item: 'llaveN' })), ...(p ? [p] : [])]));
 
-  test('brazoSinPareja: la vecina no tiene el brazo opuesto', () => {
-    const a = abajo(pista(1, 1, ''));
+  test('el mismo bloque en dos trozos', () => {
+    const pistas = [pista(0, 0, 'E', { bloque: 'a' }), pista(1, 0, 'EO', { item: 'llaveN', bloque: 'b' }), ...eureka(2, 0, { bloque: 'a' })];
 
-    expect(afectadas(a, 'brazoSinPareja')).toEqual([[1, 0]]);
-    expect(codigos(a)).not.toContain('brazoAHueco');
+    expect(analizar(nivel(pistas)).avisos).toEqual([]);
   });
 
-  test('brazoAHueco: no hay pista al otro lado', () => {
-    const a = abajo();
-
-    expect(codigos(a)).toEqual(['brazoAHueco']);
-    expect(afectadas(a, 'brazoAHueco')).toEqual([[1, 0]]);
+  test('un brazo que no da a ninguna pista: se dibuja cerrado', () => {
+    expect(abajo().avisos).toEqual([]);
   });
 
-  test.each([
-    ['con pareja', pista(1, 1, 'N')],
-    ['hacia un abismo, tenga o no el brazo', pista(1, 1, '', { tipo: 'abismo' })],
-    ['un abismo con brazos sueltos', pista(1, 1, 'NSEO', { tipo: 'abismo' })],
-  ])('no avisa %s', (_, p) => {
-    expect(abajo(p).avisos).toEqual([]);
+  test('una vecina sin el brazo opuesto solo cuenta porque no se llega a ella', () => {
+    expect(codigos(abajo(pista(1, 1, '')))).toEqual(['inalcanzable']);
   });
 
-  test('el extremo de salida de una rampa no necesita pareja', () => {
-    const pistas = [...ATAJO('1'), pista(2, 2, 'E', { tipo: 'rampa', rampa: 'E' }), pista(3, 2, '')];
-
-    expect(codigos(analizar(nivel(pistas)))).not.toContain('brazoSinPareja');
-  });
-});
-
-describe('salidaSuelta', () => {
-  test('una salida sin su entrada dos casillas a la izquierda', () => {
-    const a = analizar(nivel([...BASE, tunel(5, 0, 'tunelSalida')]));
-
-    expect(codigos(a)).toEqual(['salidaSuelta']);
-    expect(afectadas(a, 'salidaSuelta')).toEqual([[5, 0]]);
-    expect(a.avisos[0]?.importancia).toBe('leve');
-  });
-
-  test('una pista de túnel sin item no avisa', () => {
-    expect(analizar(nivel([...BASE, tunel(5, 0, undefined, { brazos: ['O'] })])).avisos).toEqual([]);
+  test('una salida de túnel suelta', () => {
+    expect(analizar(nivel([...BASE, tunel(5, 0, 'tunelSalida')])).avisos).toEqual([]);
   });
 });
 
@@ -406,17 +394,16 @@ test('los importantes van primero', () => {
   expect(a.avisos.map((v) => [v.importancia, v.codigo])).toEqual([
     ['importante', 'sinMeta'],
     ['leve', 'inalcanzable'],
-    ['leve', 'brazoAHueco'],
   ]);
 });
 
-test('con desarrollo se omiten meta, llave y callejones, y se mantiene lo demás', () => {
+test('con desarrollo se omiten meta, llave y encierros, y se mantiene lo demás', () => {
   const desarrollo = { desarrollo: true };
   const roto = [...DESVIO('2'), pista(9, 9, '', { item: 'pasarNivel', bloque: '5' }), tunel(5, 0, 'tunelSalida')];
 
-  expect(codigos(analizar(nivel(roto, desarrollo)))).toEqual(['tunelIncompleto', 'inalcanzable', 'salidaSuelta']);
+  expect(codigos(analizar(nivel(roto, desarrollo)))).toEqual(['tunelIncompleto', 'inalcanzable']);
   expect(analizar(nivel([pista(0, 0, '')], desarrollo)).avisos).toEqual([]);
-  expect(codigos(analizar(nivel(con(BASE, pista(1, 0, 'EO')), desarrollo)))).toEqual(['inalcanzable']);
+  expect(analizar(nivel(con(BASE, pista(1, 0, 'EO')), desarrollo)).avisos).toEqual([]);
 });
 
 // ---------------------------------------------------------------------------
@@ -461,14 +448,7 @@ describe('límite de estados', () => {
 
     expect(a.parcial).toBe(true);
     expect(a.ruta).toBeUndefined();
-    expect(codigos(a)).toEqual([
-      'bloquePartido',
-      'bloquePartido',
-      'bloquePartido',
-      'brazoSinPareja',
-      'brazoAHueco',
-      'salidaSuelta',
-    ]);
+    expect(a.avisos).toEqual([]);
   });
 });
 

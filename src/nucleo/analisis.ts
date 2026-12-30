@@ -3,7 +3,11 @@
 //
 // Recorre los estados posibles de una partida: casilla, puerta cerrada detrás, llaves recogidas,
 // túneles abiertos y lado de entrada en un puente. Da por hecho que siempre hay un `salto` para usar
-// en una rampa, salvo al buscar callejones que solo lo son sin él.
+// en una rampa, salvo al buscar encierros que solo lo son sin él.
+//
+// Avisa de lo que estropea la partida, no de lo que puede ser a propósito (decisión del autor): bloques en varios trozos,
+// brazos que no llevan a nada y sitios sin salida en los que se puede perder no son un problema. Perder cuenta como salida,
+// porque se reaparece en el inicio con lo recogido y lo abierto (6.3).
 //
 // Como el prototipo, simplifica las reglas de 5.4: en un puente sigue siempre de frente y no lo rompe
 // con la sierra.
@@ -19,13 +23,9 @@ export type CodigoAviso =
   | 'sinRuta'
   | 'tunelIncompleto'
   | 'llaveMalGastada'
-  | 'callejon'
-  | 'callejonSinSalto'
+  | 'encierro'
+  | 'encierroSinSalto'
   | 'inalcanzable'
-  | 'bloquePartido'
-  | 'brazoSinPareja'
-  | 'brazoAHueco'
-  | 'salidaSuelta'
   | 'jefeSinArmas'
   | 'compuertaSinJefe'
   | 'secretoInalcanzable';
@@ -64,15 +64,14 @@ const IMPORTANTES: ReadonlySet<CodigoAviso> = new Set<CodigoAviso>([
   'sinMeta',
   'sinRuta',
   'tunelIncompleto',
-  'llaveMalGastada',
 ]);
-/** Avisos sobre la meta, la llave y los callejones: no se dan en un nivel de desarrollo. */
+/** Avisos sobre la meta, la llave y los encierros: no se dan en un nivel de desarrollo. */
 const SOBRE_LA_META: ReadonlySet<CodigoAviso> = new Set<CodigoAviso>([
   'sinMeta',
   'sinRuta',
   'llaveMalGastada',
-  'callejon',
-  'callejonSinSalto',
+  'encierro',
+  'encierroSinSalto',
 ]);
 
 /** Movimiento de una pista a otra que la forma del nivel permite. Puertas y túneles dependen del estado. */
@@ -97,6 +96,13 @@ interface Estado {
   readonly llaves: number;
   /** Lado por el que entró, solo en un puente. */
   readonly por: Lado | '';
+}
+
+interface Reglas {
+  /** Se puede perder una vida y volver al inicio. */
+  readonly morir: boolean;
+  /** Como si sobraran llaves. */
+  readonly tunelesAbiertos: boolean;
 }
 
 interface Arista {
@@ -137,14 +143,14 @@ interface Exploracion {
 }
 
 /** Búsqueda en anchura desde el inicio. Abrir un túnel no suma pistas a la ruta. */
-function explorar(pistas: readonly PistaNivel[], en: Buscar, inicio: number, limite: number): Exploracion {
+function explorar(pistas: readonly PistaNivel[], en: Buscar, inicio: number, limite: number, { morir, tunelesAbiertos }: Reglas): Exploracion {
   const bitsLlave = new Map<number, bigint>();
   /** Túnel de cada boca: el índice de su entrada. */
   const bocas = new Map<number, number>();
   const bitsTunel = new Map<number, bigint>();
   pistas.forEach((p, i) => {
     if (daLlave(p.item)) bitsLlave.set(i, 1n << BigInt(bitsLlave.size));
-    const entrada = tunelDe(pistas, en, p);
+    const entrada = tunelesAbiertos ? undefined : tunelDe(pistas, en, p);
     if (entrada === undefined) return;
     bocas.set(i, entrada);
     if (!bitsTunel.has(entrada)) bitsTunel.set(entrada, 1n << BigInt(bitsTunel.size));
@@ -179,6 +185,22 @@ function explorar(pistas: readonly PistaNivel[], en: Buscar, inicio: number, lim
     });
   });
 
+  /** Lados por los que se puede ir a caer: a un abismo o al agua, o volando desde una rampa a donde no hay nada. */
+  const caidas = pistas.map((p): Lado[] =>
+    esHueco(p)
+      ? []
+      : p.brazos.filter((lado) => {
+          if (p.flechas.includes(lado)) return false;
+          const q = pistas[en(p.x + VECINO[lado][0], p.y + VECINO[lado][1]) ?? -1];
+          return p.rampa === lado ? !q || esHueco(q) : q !== undefined && esHueco(q) && q.brazos.includes(OPUESTO[lado]);
+        }),
+  );
+  /** Jefes de cada bloque, por el bit de la llave que sueltan: mientras quede uno vivo, allí se puede perder. */
+  const jefes = new Map<string, bigint[]>();
+  pistas.forEach((p, i) => {
+    if (p.item === 'jefe1') jefes.set(p.bloque, [...(jefes.get(p.bloque) ?? []), bitsLlave.get(i) ?? 0n]);
+  });
+
   const clave = (s: Estado): string => `${s.pista},${s.puerta},${s.recogidas},${s.abiertos},${s.por}`;
 
   function sucesores(s: Estado): { estado: Estado; abre: boolean; necesitaSalto: boolean }[] {
@@ -192,10 +214,13 @@ function explorar(pistas: readonly PistaNivel[], en: Buscar, inicio: number, lim
       out.push({ estado, abre: true, necesitaSalto: false });
     }
     const ladoCerrado = interiorDe(p);
+    const pasa = (lado: Lado): boolean =>
+      s.puerta !== s.pista * 4 + LADOS.indexOf(lado) && !(p.tipo === 'puente' && s.por && s.por !== OPUESTO[lado]) && !(cerrada && lado === ladoCerrado);
+    if (morir && (jefes.get(p.bloque)?.some((bit) => (s.recogidas & bit) === 0n) || caidas[s.pista]!.some(pasa))) {
+      out.push({ estado: { ...s, pista: inicio, puerta: -1, por: '' }, abre: false, necesitaSalto: false });
+    }
     for (const { lado, destino, vuelo, necesitaSalto } of salidas[s.pista]!) {
-      if (s.puerta === s.pista * 4 + LADOS.indexOf(lado)) continue;
-      if (p.tipo === 'puente' && s.por && s.por !== OPUESTO[lado]) continue;
-      if (cerrada && lado === ladoCerrado) continue;
+      if (!pasa(lado)) continue;
       const q = pistas[destino]!;
       const bitLlave = bitsLlave.get(destino) ?? 0n;
       // Vencido el jefe, una compuerta no deja puerta en ningún sentido.
@@ -285,7 +310,7 @@ function explorar(pistas: readonly PistaNivel[], en: Buscar, inicio: number, lim
 }
 
 // ---------------------------------------------------------------------------
-// Callejones y llave mal gastada
+// Encierros y llave mal gastada
 // ---------------------------------------------------------------------------
 
 /** Estados desde los que todavía se puede llegar a la meta usando las aristas permitidas. */
@@ -309,7 +334,7 @@ function conSalida({ estados, aristas, esMeta }: Exploracion, permitida: (a: Ari
 
 /**
  * Recorre la partida desde el inicio y junta las pistas en las que se puede quedar sin salida y las
- * bocas donde gastar la llave deja sin meta. Lo que hay tras ese mal gasto no se cuenta como callejón,
+ * bocas donde gastar la llave deja sin meta. Lo que hay tras ese mal gasto no se cuenta como encierro,
  * ni tampoco lo que hay más allá de la meta, porque allí el nivel ya ha terminado.
  */
 function recorrer(
@@ -346,7 +371,7 @@ function buscarTrampas(exploracion: Exploracion) {
   const esMalGasto = (i: number, a: Arista): boolean => a.abre && buenos[i]! && !buenos[a.destino];
   const conTodo = recorrer(exploracion, buenos, todas, esMalGasto);
 
-  // Si sin salto no hay ninguna ruta, todo sería «callejón sin salto»: no se distingue.
+  // Si sin salto no hay ninguna ruta, todo sería «encierro sin salto»: no se distingue.
   const buenosAPie = conSalida(exploracion, sinSalto);
   const aPie = buenosAPie[0] ? recorrer(exploracion, buenosAPie, sinSalto, esMalGasto) : undefined;
 
@@ -372,57 +397,6 @@ function tunelesIncompletos(pistas: readonly PistaNivel[], en: Buscar): PistaNiv
     const enteras = [p, centro, salida].every((q) => q?.tipo === 'tunel');
     return !enteras || salida?.item !== 'tunelSalida' || (p.item === 'tunelMeta' && centro?.item !== 'pasarNivel');
   });
-}
-
-/**
- * Pistas de cada bloque que no forma una sola zona. Cuentan como unidas las casillas contiguas y las
- * que enlaza el salto largo de una rampa: un bloque a los dos lados de un abismo no está partido.
- */
-function bloquesPartidos(pistas: readonly PistaNivel[], en: Buscar): { bloque: string; trozos: number; pistas: PistaNivel[] }[] {
-  return ordenarBloques(new Set(pistas.map((p) => p.bloque))).flatMap((bloque) => {
-    const suyas = pistas.filter((p) => p.bloque === bloque);
-    const vistas = new Set<PistaNivel>();
-    let trozos = 0;
-    for (const primera of suyas) {
-      if (vistas.has(primera)) continue;
-      trozos++;
-      vistas.add(primera);
-      for (const pila = [primera]; pila.length; ) {
-        const p = pila.pop()!;
-        for (const lado of LADOS) {
-          const [dx, dy] = VECINO[lado];
-          const q = pistas[en(p.x + dx, p.y + dy) ?? -1];
-          const lejos = pistas[en(p.x + 2 * dx, p.y + 2 * dy) ?? -1];
-          const unidas = lejos && (p.rampa === lado || lejos.rampa === OPUESTO[lado]) ? [q, lejos] : [q];
-          for (const u of unidas) {
-            if (!u || u.bloque !== bloque || vistas.has(u)) continue;
-            vistas.add(u);
-            pila.push(u);
-          }
-        }
-      }
-    }
-    return trozos > 1 ? [{ bloque, trozos, pistas: suyas }] : [];
-  });
-}
-
-/**
- * Brazos que no enlazan. No se miran los de abismos y agua ni los que dan a ellos, ni la boca final
- * de un túnel. El extremo de salida de una rampa no necesita pareja: el carro llega volando.
- */
-function brazosSueltos(pistas: readonly PistaNivel[], en: Buscar): { sinPareja: PistaNivel[]; aHueco: PistaNivel[] } {
-  const sinPareja = new Set<PistaNivel>();
-  const aHueco = new Set<PistaNivel>();
-  for (const p of pistas) {
-    if (esHueco(p)) continue;
-    for (const lado of p.brazos) {
-      if (p.item === 'tunelSalida' && lado === 'E') continue;
-      const q = pistas[en(p.x + VECINO[lado][0], p.y + VECINO[lado][1]) ?? -1];
-      if (!q) aHueco.add(p);
-      else if (!esHueco(q) && p.rampa !== lado && !q.brazos.includes(OPUESTO[lado])) sinPareja.add(p);
-    }
-  }
-  return { sinPareja: [...sinPareja], aHueco: [...aHueco] };
 }
 
 // ---------------------------------------------------------------------------
@@ -460,12 +434,28 @@ export function analizar(nivel: Nivel, { limiteEstados = LIMITE_ESTADOS }: Opcio
       'con la entrada a la izquierda y la salida a la derecha; en el EUREKA, la meta va en el centro.',
   );
 
-  const exploracion = partida === undefined ? undefined : explorar(pistas, en, partida, limiteEstados);
-  const alcanzadas = new Set(exploracion?.estados.map((s) => pistas[s.pista]!));
+  const con = (reglas: Partial<Reglas>): Exploracion | undefined =>
+    partida === undefined ? undefined : explorar(pistas, en, partida, limiteEstados, { morir: false, tunelesAbiertos: false, ...reglas });
+  const pisadas = (e: Exploracion | undefined): Set<PistaNivel> => new Set(e?.estados.map((s) => pistas[s.pista]!));
+  /** La ruta que se da no pierde ninguna vida. */
+  const viva = con({});
+  const exploracion = con({ morir: true });
+  const alcanzadas = pisadas(exploracion);
   const parcial = exploracion?.parcial ?? false;
 
   if (exploracion && !parcial) {
-    if (metas.length && !exploracion.ruta) avisar('sinRuta', 'No se puede llegar a la meta desde el inicio.', metas);
+    // Sin meta por falta de llaves, lo que hay tras los túneles cerrados no es otro problema.
+    const sinLlave = exploracion.ruta || !metas.length ? undefined : con({ morir: true, tunelesAbiertos: true });
+    const faltaLlave = sinLlave?.ruta !== undefined;
+    if (metas.length && !exploracion.ruta) {
+      avisar(
+        'sinRuta',
+        faltaLlave
+          ? 'Falta una llave: hay camino hasta la meta, pero el jugador no puede conseguir en este nivel las llaves que necesita.'
+          : 'No hay ningún camino del inicio a la meta.',
+        metas,
+      );
+    }
 
     if (exploracion.ruta && !nivel.desarrollo) {
       const { siempre, soloSinSalto, malGasto } = buscarTrampas(exploracion);
@@ -473,22 +463,23 @@ export function analizar(nivel: Nivel, { limiteEstados = LIMITE_ESTADOS }: Opcio
       avisarSiHay(
         'llaveMalGastada',
         deIndices(malGasto),
-        (n) => `Gastar la llave en ${cuantas(n, 'esta boca', 'estas bocas')} puede dejar la meta fuera de alcance.`,
+        (n) => `Quien gaste su llave en ${n === 1 ? 'esta boca' : 'una de estas bocas'} ya no podrá llegar a la meta en ese intento.`,
       );
       avisarSiHay(
-        'callejon',
+        'encierro',
         deIndices(siempre),
-        (n) => `Callejón sin salida: desde ${cuantas(n, 'casilla', 'casillas')} ya no se puede llegar a la meta.`,
+        (n) => `El jugador se puede quedar encerrado en ${cuantas(n, 'pista', 'pistas')}: ni llega a la meta ni puede perder. Dale una salida o algo que lo elimine, como un abismo.`,
       );
       avisarSiHay(
-        'callejonSinSalto',
+        'encierroSinSalto',
         deIndices(soloSinSalto),
-        (n) => `Callejón sin salida para quien llega sin un salto: ${cuantas(n, 'casilla', 'casillas')}.`,
+        (n) => `Quien llegue sin un salto se queda encerrado en ${cuantas(n, 'pista', 'pistas')}: ni llega a la meta ni puede perder.`,
       );
     }
 
-    const perdidas = pistas.filter((p) => !alcanzadas.has(p) && !esHueco(p));
-    const bloquesVisitados = new Set([...alcanzadas].map((p) => p.bloque));
+    const abiertas = faltaLlave ? pisadas(sinLlave) : alcanzadas;
+    const perdidas = pistas.filter((p) => !abiertas.has(p) && !esHueco(p));
+    const bloquesVisitados = new Set([...abiertas].map((p) => p.bloque));
     const enteros = ordenarBloques(new Set(perdidas.map((p) => p.bloque).filter((b) => !bloquesVisitados.has(b))));
     avisarSiHay(
       'inalcanzable',
@@ -509,35 +500,6 @@ export function analizar(nivel: Nivel, { limiteEstados = LIMITE_ESTADOS }: Opcio
     );
   }
 
-  // Uno por bloque: cada uno es un problema distinto.
-  for (const { bloque, trozos, pistas: suyas } of bloquesPartidos(pistas, en)) {
-    avisar(
-      'bloquePartido',
-      `El bloque ${nombreBloque(bloque)} está en ${trozos} trozos separados: al descubrir uno se descubren todos.`,
-      suyas,
-    );
-  }
-
-  const { sinPareja, aHueco } = brazosSueltos(pistas, en);
-  avisarSiHay(
-    'brazoSinPareja',
-    sinPareja,
-    (n) => `${cuantas(n, 'pista tiene', 'pistas tienen')} un brazo que no enlaza con la pista vecina.`,
-  );
-  avisarSiHay(
-    'brazoAHueco',
-    aHueco,
-    (n) => `${cuantas(n, 'pista tiene', 'pistas tienen')} un brazo que da a una casilla sin pista.`,
-  );
-
-  avisarSiHay(
-    'salidaSuelta',
-    pistas.filter((p) => p.item === 'tunelSalida' && !esEntrada(pistas[en(p.x - 2, p.y) ?? -1]?.item)),
-    (n) =>
-      `${cuantas(n, 'salida de túnel', 'salidas de túnel')} sin su entrada dos casillas a la izquierda: ` +
-      'no tiene cierre (es inofensiva).',
-  );
-
   const conArmas = new Set(pistas.filter((p) => esArma(p.item)).map((p) => p.bloque));
   avisarSiHay(
     'jefeSinArmas',
@@ -556,7 +518,7 @@ export function analizar(nivel: Nivel, { limiteEstados = LIMITE_ESTADOS }: Opcio
   avisos.sort((a, b) => Number(b.importancia === 'importante') - Number(a.importancia === 'importante'));
 
   return {
-    ...(exploracion?.ruta && { ruta: exploracion.ruta }),
+    ...(viva?.ruta && { ruta: viva.ruta }),
     alcanzables: casillas(alcanzadas),
     parcial,
     avisos,
