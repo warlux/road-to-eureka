@@ -73,6 +73,30 @@ describe('persecución', () => {
     expect(jefe(c)).toMatchObject({ x: 30, mira: 'N' });
   });
 
+  test('para volver por donde venía da media vuelta parado, 300 ms, y no dispara hasta terminarla', () => {
+    const c = callar(conductor([pista(0, 0, 'E'), pista(1, 0, 'EO'), pista(2, 0, 'EO', { item: 'jefe1' }), pista(3, 0, 'EO'), pista(4, 0, 'O')], {}, { inicio: { x: 0, y: 0 } }));
+    Object.assign(c.estado.carro, { x: 440, y: 40 });
+    c.mundo.estado.actual = 4;
+    c.mover('', 40);
+    expect(jefe(c).mira).toBe('E');
+    // El carro aparece al otro lado: llega al centro de la pista siguiente y se vuelve.
+    Object.assign(c.estado.carro, { x: 40, y: 40 });
+    c.mundo.estado.actual = 0;
+    c.hasta('', () => jefe(c).mira === 'O');
+    const { x } = jefe(c);
+    expect(x).toBe(330);
+    jefe(c).laserEn = c.estado.paso;
+    const antes = c.eventos.length;
+    c.mover('', 17);
+    expect(jefe(c).x).toBe(x);
+    expect(c.eventos.slice(antes)).toEqual([]);
+    c.paso();
+
+    expect(jefe(c).x).toBeLessThan(x);
+    expect(de(c, 'disparo')).toHaveLength(1);
+    expect(c.estado.proyectiles[0]).toMatchObject({ tipo: 'laser', vx: -282 / 60 });
+  });
+
   /** Distancia en pistas entre todas, calculada aparte con las reglas de 5.1 a 5.6. Solo sin puentes. */
   const distanciasA = ({ pistas }: Nivel, meta: PistaNivel): Map<string, number> => {
     const en = (x: number, y: number) => pistas.find((p) => p.x === x && p.y === y);

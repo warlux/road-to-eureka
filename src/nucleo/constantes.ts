@@ -47,6 +47,8 @@ export const SALTO_MS = 750;
 // Velocidades (6.1). La del carro es la del vehículo: ver `vehiculos.ts`.
 export const VELOCIDAD_CARRO = 188;
 export const VELOCIDAD_JEFE = 94;
+/** Lo que tarda un jefe en dar media vuelta, sin moverse. */
+export const MEDIA_VUELTA_JEFE_MS = 300;
 /** Láser y bola de fuego, por cada eje. */
 export const VELOCIDAD_PROYECTIL = 282;
 export const VELOCIDAD_CARRO_OVERWORLD = 470;
@@ -76,7 +78,7 @@ export const MORTERO_DISPERSION = 100;
 export const MORTERO_AVISO_MS = 1500;
 export const MORTERO_EXPLOSION_MS = 700;
 
-/** Lo que tarda en deshacerse, ya sin dañar, lo que hubiera en el aire o ardiendo al caer el último jefe (5.14). */
+/** Lo que tarda en deshacerse, ya sin dañar, lo que los jefes tuvieran en el aire o ardiendo al caer el último (5.14). */
 export const APAGAR_MS = 700;
 /** Mientras, un disparo se queda en esta parte de su velocidad cada paso. */
 export const APAGAR_FRENO = 0.93;

@@ -149,7 +149,7 @@ describe('al caer el último jefe', () => {
     return c;
   };
 
-  test('lo que quede en el aire o ardiendo ya no estalla ni daña, y se deshace en 700 ms', () => {
+  test('lo que quede suyo en el aire o ardiendo ya no estalla ni daña, y se deshace en 700 ms; la TNT del jugador sigue su curso', () => {
     const c = enPelea();
     explotar(c);
     llenar(c);
@@ -157,15 +157,19 @@ describe('al caer el último jefe', () => {
     c.paso();
     expect(c.eventos.slice(antes).map((e) => e.tipo)).toEqual(['jefeDerrotado', 'proyectilesApagados']);
     expect(c.estado.proyectiles).toHaveLength(6);
-    expect(c.estado.proyectiles.every((p) => p.apagadoEn === c.estado.paso)).toBe(true);
-    expect(hayMecha(c.estado)).toBe(false);
+    for (const p of c.estado.proyectiles) expect(p.apagadoEn).toBe(p.tipo === 'tnt' ? null : c.estado.paso);
+    expect(hayMecha(c.estado)).toBe(true);
+    const suyos = (): number => c.estado.proyectiles.filter((p) => p.tipo !== 'tnt').length;
     c.mover('', 41);
-    expect(c.estado.proyectiles).toHaveLength(6);
+    expect(suyos()).toBe(4);
     c.paso();
+    expect(suyos()).toBe(0);
+    c.mover('', 60);
 
+    // La que encendió el jugador estalla y le quita lo suyo: es cosa de él.
     expect(c.estado.proyectiles).toEqual([]);
-    expect(c.eventos.slice(antes + 2)).toEqual([]);
-    expect(c.estado.jugador.energia).toBe(9);
+    expect(c.eventos.slice(antes + 2).map((e) => (e.tipo === 'explosion' ? e.arma : e.tipo === 'golpe' ? `golpe ${e.origen}` : e.tipo))).toEqual(['tnt', 'golpe tnt']);
+    expect(c.estado.jugador.energia).toBe(8);
   });
 
   test('mientras quede otro jefe despierto, todo sigue igual', () => {

@@ -1,7 +1,7 @@
 // El jefe (plan, 5.14, 6.1 y 6.3): duerme hasta que el carro entra en su bloque. Entonces va por el centro del pasillo hacia
 // él, sin salir de ese bloque, y dispara cada vez más deprisa. Al morir suelta una llave.
 import {
-  CONTACTO_JEFE_DANIO, CONTACTO_JEFE_ESPERA_MS, DESPERTAR_MS, ESPERA_MINIMA, FASES_JEFE, ITEM_SUELTO_CAJA, JEFE_ATURDIDO_MS, JEFE_CAJA, JEFE_INVULNERABLE_MS, JEFE_VIDA,
+  CONTACTO_JEFE_DANIO, CONTACTO_JEFE_ESPERA_MS, DESPERTAR_MS, ESPERA_MINIMA, FASES_JEFE, ITEM_SUELTO_CAJA, JEFE_ATURDIDO_MS, JEFE_CAJA, JEFE_INVULNERABLE_MS, JEFE_VIDA, MEDIA_VUELTA_JEFE_MS,
   PASOS_POR_SEGUNDO, PISTA, PRESENTACION_MS, SIERRA_CHISPAS_MS, SIERRA_DANIO_JEFE, SIERRA_TREGUA_MS, TNT_DANIO_JEFE, VELOCIDAD_JEFE, ZONA_CENTRAL, pasos,
 } from '../constantes.ts';
 import { siguienteAzar } from '../azar.ts';
@@ -28,7 +28,7 @@ function enCasa(pistas: readonly PistaNivel[], { casa, vida, presentado }: Pick<
   const { x, y } = esquinaEn(pistas[casa]!);
   return {
     casa, vida, presentado, modo: 'dormido', despiertaEn: 0, x, y, ...JEFE_CAJA, previa: { x, y }, mira: 'N', pista: casa, destino: null, avance: 0,
-    aturdidoHasta: 0, invulnerableHasta: 0, contactoDesde: 0, laserEn: 0, bolaFuegoEn: 0, morteroEn: 0, vivo: true,
+    giraHasta: 0, aturdidoHasta: 0, invulnerableHasta: 0, contactoDesde: 0, laserEn: 0, bolaFuegoEn: 0, morteroEn: 0, vivo: true,
   };
 }
 
@@ -87,6 +87,9 @@ export const invulnerable = ({ invulnerableHasta }: SoloLectura<Jefe>, paso: num
 /** Acaban de herirlo: durante un instante no se mueve, no ataca ni golpea a quien lo toca. */
 export const tocado = ({ aturdidoHasta }: SoloLectura<Jefe>, paso: number): boolean => paso < aturdidoHasta;
 
+/** Pivota en el sitio hacia el lado contrario: lo que le toque disparar espera. */
+export const dandoLaVuelta = ({ giraHasta }: SoloLectura<Jefe>, paso: number): boolean => paso < giraHasta;
+
 /** Los despiertos se mueven y disparan. Con el jugador muerto se quedan quietos. */
 export function avanzarJefes(mundo: Mundo): void {
   const { estado } = mundo;
@@ -98,10 +101,13 @@ export function avanzarJefes(mundo: Mundo): void {
       jefe.laserEn++;
       jefe.bolaFuegoEn++;
       jefe.morteroEn++;
+      if (dandoLaVuelta(jefe, estado.paso)) jefe.giraHasta++;
       continue;
     }
+    if (dandoLaVuelta(jefe, estado.paso)) continue;
     mover(mundo, jefe);
-    atacar(mundo, jefe);
+    // Si acaba de empezar a darse la vuelta, dispara al terminarla.
+    if (!dandoLaVuelta(jefe, estado.paso)) atacar(mundo, jefe);
   }
 }
 
@@ -122,6 +128,11 @@ function mover(mundo: Mundo, jefe: Jefe): void {
     if (!lado) {
       jefe.destino = null;
       jefe.avance = 0;
+      break;
+    }
+    if (lado === OPUESTO[jefe.mira]) {
+      // Sin esto, echaría a andar de espaldas.
+      Object.assign(jefe, { mira: lado, destino: null, avance: 0, giraHasta: mundo.estado.paso + pasos(MEDIA_VUELTA_JEFE_MS) });
       break;
     }
     jefe.mira = lado;

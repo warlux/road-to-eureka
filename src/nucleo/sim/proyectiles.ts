@@ -29,7 +29,7 @@ export const estallando = ({ explotaEn, acabaEn, apagadoEn }: SoloLectura<Carga>
 
 /** Hay alguna TNT a punto de estallar. */
 export const hayMecha = ({ proyectiles, paso }: Pick<SoloLectura<EstadoSim>, 'proyectiles' | 'paso'>): boolean =>
-  proyectiles.some((p) => p.tipo === 'tnt' && p.apagadoEn === null && paso < p.explotaEn);
+  proyectiles.some((p) => p.tipo === 'tnt' && paso < p.explotaEn);
 
 /** Deja una carga encendida bajo el carro. Siempre se gasta. */
 export function ponerTnt({ estado }: Mundo): boolean {
@@ -81,9 +81,9 @@ function lanzar({ estado, eventos }: Mundo, tipo: Disparo['tipo'], desde: Punto,
   eventos.push({ tipo: 'disparo', arma: tipo, ...centro });
 }
 
-/** Nada de lo que hay en el aire, encendido o ardiendo vuelve a hacer daño: se deshace donde está. También la TNT del jugador. */
+/** Nada de lo que han lanzado los jefes vuelve a hacer daño: se deshace donde está. La TNT es del jugador, y sigue su curso. */
 export function apagarProyectiles({ estado, eventos }: Mundo): void {
-  const vivos = estado.proyectiles.filter((p) => p.vivo && p.apagadoEn === null);
+  const vivos = estado.proyectiles.filter((p) => esDeJefe(p.tipo) && p.vivo && p.apagadoEn === null);
   for (const p of vivos) p.apagadoEn = estado.paso;
   if (vivos.length) eventos.push({ tipo: 'proyectilesApagados' });
 }

@@ -112,14 +112,14 @@ export interface Fundido {
   readonly largo: number;
 }
 
-/** Pista a ras de suelo. El tablero de un puente y el techo de un túnel van aparte, porque tapan al carro. Los `fundidos` borran lo que hubiera debajo. */
+/** Pista a ras de suelo. El tablero de un puente y el techo de un túnel van aparte, porque tapan al carro. Los `fundidos` borran lo que hubiera debajo. `cerrados`: brazos que no llevan a ninguna parte, con su borde también al final. */
 export function pintarPista(
   ctx: Ctx,
   forma: FormaPista,
   estado: EstadoPista,
   d: Destino,
   estilo: Estilo = ESTILO_V1,
-  { rampa = RAMPA_QUIETA, fundidos = [] }: { readonly rampa?: AspectoRampa; readonly fundidos?: readonly Fundido[] } = {},
+  { rampa = RAMPA_QUIETA, fundidos = [], cerrados = [] }: { readonly rampa?: AspectoRampa; readonly fundidos?: readonly Fundido[]; readonly cerrados?: readonly Lado[] } = {},
 ): void {
   const p = new Pincel(ctx, d);
   if (forma.tipo === 'abismo' || forma.tipo === 'agua') {
@@ -140,6 +140,11 @@ export function pintarPista(
   const color = (e: EstadoBloque): string => (e === 'activo' ? estilo.pasillo.activo : estilo.pasillo.descubierto);
   if (estado.centro !== 'oculto') p.caja({ x: M, y: M, w: F - M, h: F - M }, color(estado.centro));
   for (const l of visibles) p.caja(BRAZO[l], color(estado.brazos[l]));
+  for (const l of cerrados) {
+    if (!visibles.includes(l)) continue;
+    const fin = l === 'N' || l === 'O' ? 0 : PISTA - g;
+    p.caja(l === 'N' || l === 'S' ? { x: M - g, y: fin, w: ancho, h: g } : { x: fin, y: M - g, w: g, h: ancho }, estilo.borde.color);
+  }
 
   for (const { lado, extremo, largo } of fundidos) if (largo > 0) p.hacia(lado, (c) => fundir(c, extremo, largo, g + 1));
   for (const l of forma.flechas) if (visibles.includes(l)) p.hacia(l, (c) => pintarFlechas(c, estilo));

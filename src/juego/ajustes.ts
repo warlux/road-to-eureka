@@ -93,8 +93,8 @@ export const COMPUERTA_VISTA = {
 export const PARPADEO = { opacidad: 0.22, ms: 85 } as const;
 /** El jefe en su última fase va quemado: cada cuántos pasos deja una nube de humo y cuántos dura. */
 export const QUEMADO = { cada: 9, dura: 62 } as const;
-/** Giro del jefe, solo visual, en rad/s. Pesa más que el carro. */
-export const GIRO_JEFE = 9;
+/** Giro del jefe, solo visual, en rad/s. Pesa más que el carro, y le da tiempo a dar media vuelta en `MEDIA_VUELTA_JEFE_MS`. */
+export const GIRO_JEFE = 11;
 /** Brillo en el cañón antes de disparar. */
 export const AVISO_ATAQUE = { ms: 420, radio: 9 } as const;
 /** Dormido, se ve apagado. Despierto, su color se calienta en cada fase. */

@@ -31,6 +31,21 @@ test.each([7.3, 23.7, 33.35, 100, 137.5, 181.55])('dos rectas vecinas de %d px e
   }
 });
 
+test('un brazo cerrado lleva borde también al final, dentro de su pista; el resto queda igual', () => {
+  const forma = desdeModeloV1('pRectaV');
+  const [abierta, cerrada] = [lienzo(), lienzo()];
+  pintarPista(abierta.ctx, forma, uniforme('activo'), { x: 0, y: 0, lado: 100 });
+  pintarPista(cerrada.ctx, forma, uniforme('activo'), { x: 0, y: 0, lado: 100 }, ESTILO_V1, { cerrados: ['S'] });
+  const { color, grosor } = ESTILO_V1.borde;
+  const [tapa] = cerrada.del(color).slice(abierta.del(color).length);
+
+  expect(cerrada.del(activo)).toEqual(abierta.del(activo));
+  expect(tapa!.y + tapa!.h).toBe(100);
+  expect(tapa!.h).toBe(Math.round(grosor + 1e-6));
+  expect(tapa!.x).toBeLessThanOrEqual(30);
+  expect(tapa!.x + tapa!.w).toBeGreaterThanOrEqual(70);
+});
+
 describe('brazo con flecha de otro bloque', () => {
   const forma = desdeModeloV1('pInterseccionTN1WayN');
   const pintar = (centro: EstadoPista['centro'], norte: EstadoPista['centro']) => {

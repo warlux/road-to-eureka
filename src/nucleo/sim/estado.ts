@@ -115,6 +115,8 @@ export interface Jefe extends Caja {
   destino: number | null;
   /** Px recorridos entre las dos. */
   avance: number;
+  /** Primer paso en el que termina de darse la vuelta. Hasta entonces ni avanza ni dispara. */
+  giraHasta: number;
   /** Primer paso en el que se recupera de una herida. */
   aturdidoHasta: number;
   /** Primer paso en el que se le puede volver a herir. */
@@ -248,7 +250,7 @@ export type Evento =
   | { readonly tipo: 'jefeHerido'; readonly con: Arma; readonly casa: number; readonly vida: number; readonly x: number; readonly y: number }
   /** Deja su llave en ese sitio. */
   | { readonly tipo: 'jefeDerrotado'; readonly con: Arma; readonly casa: number; readonly x: number; readonly y: number }
-  /** Al caer el último jefe quedaba algo en el aire o ardiendo, y se apaga. */
+  /** Al caer el último jefe quedaba algo suyo en el aire o ardiendo, y se apaga. */
   | { readonly tipo: 'proyectilesApagados' }
   /** Empieza o sigue el modo jefe. `primera`: con su presentación entera. */
   | { readonly tipo: 'jefeDespierta'; readonly casa: number; readonly primera: boolean; readonly x: number; readonly y: number }

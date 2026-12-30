@@ -11,7 +11,7 @@ import { COMPUERTA_VISTA } from './ajustes.ts';
 import { GIRO, pintarPista } from '../pintor/pintor.ts';
 import { EN_PRUEBA, FLECHA_CRUZADA, INICIO, ITEM_APAGADO, RAMPA_VIVA, TOPE } from './ajustes.ts';
 import imagenInicio from './imagenes/inicio.png';
-import { brazosCruzados, estadoBloque, estadoPista, fundidosDe, queFrena, rampaPisada, type Freno } from './vision.ts';
+import { brazosCruzados, brazosSinSalida, estadoBloque, estadoPista, fundidosDe, queFrena, rampaPisada, type Freno } from './vision.ts';
 
 const color = (css: string): number => Phaser.Display.Color.HexStringToColor(css).color;
 
@@ -170,7 +170,7 @@ export class CapaSenales {
     ctx.clearRect(0, 0, lado, lado);
     const fundidos = fundidosDe(this.#laberinto, estado, m.pista, EN_PRUEBA.degradado);
     const aspecto = { fase: m.t / RAMPA_VIVA.cicloMs, brillo: m.brillo };
-    pintarPista(ctx, p, estadoPista(pistas, en, estado, m.pista), { x: 0, y: 0, lado }, ESTILO_V1, { rampa: aspecto, fundidos });
+    pintarPista(ctx, p, estadoPista(pistas, en, estado, m.pista), { x: 0, y: 0, lado }, ESTILO_V1, { rampa: aspecto, fundidos, cerrados: brazosSinSalida(pistas, en, p) });
     this.#lienzoRampa.refresh();
     this.#rampa.setTexture('rampa-viva').setPosition(p.x * lado, p.y * lado);
   }

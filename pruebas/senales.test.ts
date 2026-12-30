@@ -1,7 +1,7 @@
 // Señales del camino (plan, 5.9): topes, brazos con flecha que se cruzan y llave fantasma.
 import { describe, expect, test } from 'vitest';
 import { atraviesa } from '../src/juego/CapaNiebla.ts';
-import { brazosCruzados, casillaDeMuerte, fundidosDe, queFrena, rampaPisada, salidasConNiebla } from '../src/juego/vision.ts';
+import { brazosCruzados, brazosSinSalida, casillaDeMuerte, fundidosDe, queFrena, rampaPisada, salidasConNiebla } from '../src/juego/vision.ts';
 import { resumenMapa } from '../src/nucleo/mapa.ts';
 import { indexar } from '../src/nucleo/nivel.ts';
 import type { PistaNivel } from '../src/nucleo/nivel.ts';
@@ -101,6 +101,24 @@ test('brazos con flecha que se están cruzando', () => {
   // Apoyarse en su espalda no es cruzarla.
   c.mover('O', 30);
   expect(cruzados()).toEqual([]);
+});
+
+describe('brazos sin salida', () => {
+  test('sin pista al lado, con una que no da a ellos o contra la salida de una rampa; no la salida propia ni lo que enlaza', () => {
+    const pistas = [pista(1, 1, 'NSEO'), pista(1, 0, 'S'), pista(2, 1, 'E'), pista(1, 2, 'NS', { tipo: 'rampa', rampa: 'S' }), pista(1, 3, 'NS'), pista(1, 4, 'N')];
+    const en = indexar(pistas);
+    expect(brazosSinSalida(pistas, en, pistas[0]!)).toEqual(['E', 'O']);
+    expect(brazosSinSalida(pistas, en, pistas[1]!)).toEqual([]);
+    expect(brazosSinSalida(pistas, en, pistas[3]!)).toEqual([]);
+    expect(brazosSinSalida(pistas, en, pistas[4]!)).toEqual(['N']);
+  });
+
+  test('el inicio de n1 no lleva a ninguna parte por el sur', () => {
+    const { pistas, inicio: desde } = original('n1');
+    const inicio = pistas.find((p) => p.x === desde!.x && p.y === desde!.y)!;
+
+    expect(brazosSinSalida(pistas, indexar(pistas), inicio)).toEqual(['S']);
+  });
 });
 
 describe('la llave fantasma es un secreto', () => {

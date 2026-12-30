@@ -42,6 +42,14 @@ export function estadoPista(pistas: readonly PistaNivel[], en: Buscar, v: Vista,
   return { centro: p.tablero ? brazos[p.tablero === 'H' ? 'N' : 'E'] : propio, brazos };
 }
 
+/** Brazos por los que no se puede salir nunca: sin pista al lado, con una que no da a este, o contra la salida de una rampa. Por la suya propia se sale volando. */
+export function brazosSinSalida(pistas: readonly PistaNivel[], en: Buscar, { x, y, brazos, rampa }: PistaNivel): Lado[] {
+  return brazos.filter((l) => {
+    const q = pistas[en(x + VECINO[l][0], y + VECINO[l][1]) ?? -1];
+    return l !== rampa && (!q?.brazos.includes(OPUESTO[l]) || q.rampa === OPUESTO[l]);
+  });
+}
+
 /** Brazos con flecha que el carro está cruzando ahora mismo, rodando. */
 export function brazosCruzados(
   pistas: readonly PistaNivel[],

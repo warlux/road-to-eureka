@@ -131,7 +131,7 @@ export class CapaCombate {
         if (p.apagadoEn !== null) this.#ahogar(p, ahora, escala, s);
         if (p.tipo === 'tnt' && !arde) {
           vivas.add(p);
-          this.#pintarTnt(p, Math.min(ahora, p.apagadoEn ?? ahora), escala, s);
+          this.#pintarTnt(p, ahora, escala);
         }
         continue;
       }
@@ -252,22 +252,20 @@ export class CapaCombate {
     }
   }
 
-  /** La caja de TNT late cada vez más deprisa y su mecha chisporrotea. Apagada, solo humea y se desvanece. */
-  #pintarTnt(p: SoloLectura<Carga>, ahora: number, e: number, s: number): void {
+  /** La caja de TNT late cada vez más deprisa y su mecha chisporrotea. */
+  #pintarTnt(p: SoloLectura<Carga>, ahora: number, e: number): void {
     const t = Math.min(1, Math.max(0, (ahora - p.puestoEn) / (p.explotaEn - p.puestoEn)));
     const [x, y] = [p.x * e, p.y * e];
-    const latido = p.apagadoEn === null ? Math.max(0, Math.sin(2 * Math.PI * (2 * t + 7 * t ** 3))) : 0;
-    const visible = Math.min(1, 2.2 * (1 - s));
+    const latido = Math.max(0, Math.sin(2 * Math.PI * (2 * t + 7 * t ** 3)));
     const imagen = this.#imagen(p, () => this.#item('tnt').setDepth(this.#capas.zona + 0.1));
-    imagen.setPosition(x, y).setScale((1 + 0.12 * latido) * (1 - 0.2 * s ** 2)).setAlpha(visible);
+    imagen.setPosition(x, y).setScale(1 + 0.12 * latido);
     if (latido > 0.75 && t > 0.35) imagen.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
     else imagen.clearTint().setTintMode(Phaser.TintModes.MULTIPLY);
     // La mecha, que se acorta, y su chispa.
     const [bx, by] = [x + 6 * e, y - 13 * e];
     const largo = mezcla(15, 2, t);
     const [cx, cy] = [bx + largo * 0.75 * e, by - largo * 0.65 * e];
-    this.#fuego.lineStyle(2 * e, 0x241a10, visible).lineBetween(bx, by, cx, cy);
-    if (p.apagadoEn !== null) return;
+    this.#fuego.lineStyle(2 * e, 0x241a10).lineBetween(bx, by, cx, cy);
     const cuadro = Math.floor(ahora / 2);
     for (let i = 0; i < 6; i++) {
       const a = 2 * Math.PI * ruido(i, cuadro);

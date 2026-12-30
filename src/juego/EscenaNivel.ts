@@ -46,7 +46,7 @@ import { IMAGENES_ITEMS, type DibujoItem } from './imagenesItems.ts';
 import imagenCarro from './imagenes/carro.png';
 import imagenCesped from './imagenes/cesped.png';
 import imagenSierra from './imagenes/sierra.png';
-import { casillaDeMuerte, estadoBloque, estadoPista, rampaPisada, fundidosDe, salidasConNiebla, sobreHueco } from './vision.ts';
+import { brazosSinSalida, casillaDeMuerte, estadoBloque, estadoPista, rampaPisada, fundidosDe, salidasConNiebla, sobreHueco } from './vision.ts';
 
 export interface OpcionesNivel {
   readonly nivel: Nivel;
@@ -367,8 +367,9 @@ export class EscenaNivel extends Phaser.Scene {
       const visible = [e.centro, ...p.brazos.map((l) => e.brazos[l])].some((b) => b !== 'oculto');
       if (visible) {
         const fundidos = fundidosDe(this.#laberinto, estado, i, EN_PRUEBA.degradado, salidas);
-        const clave = [p.tipo, p.brazos.join(''), p.flechas.join(''), p.rampa ?? '', e.centro, ...LADOS.map((l) => e.brazos[l]), JSON.stringify(fundidos)];
-        imagen.setTexture(this.#textura(clave.join(':'), 1, (ctx, d) => pintarPista(ctx, p, e, d, ESTILO_V1, { fundidos })));
+        const cerrados = brazosSinSalida(pistas, this.#en, p);
+        const clave = [p.tipo, cerrados.join(''), p.brazos.join(''), p.flechas.join(''), p.rampa ?? '', e.centro, ...LADOS.map((l) => e.brazos[l]), JSON.stringify(fundidos)];
+        imagen.setTexture(this.#textura(clave.join(':'), 1, (ctx, d) => pintarPista(ctx, p, e, d, ESTILO_V1, { fundidos, cerrados })));
         imagen.setPosition(p.x * lado, p.y * lado);
         if (aparecer && !imagen.visible) this.tweens.add({ targets: imagen.setAlpha(0), alpha: 1, duration: DESCUBRIR_MS });
         else if (!imagen.visible) imagen.setAlpha(1);

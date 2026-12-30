@@ -23,7 +23,7 @@ commit ejecuta sus criterios de aceptación y marca su casilla en el plan.
 Reglas para quien ejecute:
 
 1. El repositorio Java (`JuegoWarlux`) es **solo lectura**: es la referencia. Todo lo nuevo va en el repositorio `road-to-eureka`.
-2. Nada de mecánicas nuevas antes del hito de paridad (fin de la fase 6), con las excepciones pedidas por el autor: el minimapa (T4.5) y lo que describen 5.9 a 5.14 (T4.6 a T4.9, T9.1 y T5.4 a T5.6). La visión de cada item está en la sección 11 y se implementa en la etapa 2.
+2. Nada de mecánicas nuevas antes del hito de paridad (fin de la fase 6), con las excepciones pedidas por el autor: el minimapa (T4.5) y lo que describen 5.9 a 5.19 (T4.6 a T4.9, T9.1, T5.4 a T5.6, T6.5 y T6.6). La visión de cada item está en la sección 11 y se implementa en la etapa 2.
 3. `src/nucleo` no importa Phaser ni usa el DOM, `Date`, `performance`, `Math.random`, `setTimeout` ni `setInterval`. Hay una prueba que lo vigila (T0.4).
 4. Una tarea termina cuando `npm run verificar` pasa y sus criterios se cumplen. Si algo no se pudo comprobar, se dice.
 5. Identificadores del dominio en español, como en el código original (`pista`, `bloque`, `puerta`).
@@ -268,6 +268,7 @@ Unidades en píxeles de mundo. Una pista mide 100×100; el pasillo, 40; el carro
 - Si se entró por un brazo normal, el bloque se descubre al instante y la puerta **sigue visible y sólida** hasta salir del bloque (corrige C2).
 - Al activarse un bloque, sus items permanentes se rearman (6.2).
 - Colores: bloque activo encendido, bloque descubierto apagado, no descubierto oculto.
+- **Brazos sin salida.** El que no lleva a ninguna parte (sin pista al lado, con una que no da a él, o contra la salida de una rampa) se dibuja cerrado, con su borde también al final. Es automático: vale para todos los niveles y para el editor.
 - Un brazo con flecha que da a otro bloque se pinta con el estado de ese otro bloque. Si ese bloque está oculto, el brazo se ve apagado, como en v1: el jugador sabe que por ahí se llega, pero no se sale. Si es la pista la oculta y el otro bloque está descubierto, se dibuja solo el brazo, y la flecha avisa antes de cruzarla.
 
 ### 5.4 Puentes
@@ -471,7 +472,8 @@ Visión del autor: un nivel puede tener un bloque con un jefe. Antes de llegar, 
 - **Nunca sin armas.** Si en la arena no queda ninguna TNT ni sierra por coger, el jugador tampoco lleva, y no hay ninguna encendida, empieza una cuenta de 5 s. Al acabar aparece una de las dos, al azar con semilla, en una casilla de la arena que tuviera originalmente TNT o sierra, y nunca en la que está el carro. La cuenta se ve arriba, bajo la vida del jefe: el dibujo de lo que va a salir dentro de un círculo que se llena, se resalta un poco al completarse y desaparece. El item surge con su propio efecto, para que se vea dónde. La cuenta se cancela si el modo se suspende.
 - **Detalles de la primera versión (T5.5).** La presentación dura 1200 ms, y 500 al volver o tras perder una vida; mientras dura tampoco se le puede herir. Al cambiar de fase, los ataques pendientes se adelantan a su nuevo ritmo. Lo que ya estaba en el aire al irse el carro sigue su curso. Cada jefe despierta solo en su arena, así que un nivel puede tener varias. El arma se decide al empezar la cuenta, para poder enseñarla; si el único sitio es el del carro, espera a que se aparte. En la guía, el aro brilla azul o naranja cuando el jefe va a disparar, como su cañón. Si un marcador estorba, se corre por el borde. Dormido, el jefe se ve apagado y con unas zetas, si su bloque ya se conoce.
 - **Herido, el jefe se aturde** 500 ms: no se mueve, no ataca, sus esperas se paran y tocarlo no golpea. Después parpadea hasta completar los 3100 ms en los que no se le puede volver a herir.
-- **La victoria no se estropea.** Al caer el último jefe despierto de la arena, todo lo que hubiera en el aire, encendido o ardiendo, también la TNT del jugador, deja de dañar al instante y se consume durante 700 ms, sin estallar: la brasa se ahoga en humo, el fuego se encoge, la bola frena y se apaga, el láser se deshace en chispas. Cada cosa a su ritmo, para que no parezca un corte. Si queda otro jefe despierto, la pelea sigue igual.
+- **La victoria no se estropea.** Al caer el último jefe despierto de la arena, todo lo que los jefes tuvieran en el aire, encendido o ardiendo, deja de dañar al instante y se consume durante 700 ms, sin estallar: la brasa se ahoga en humo, el fuego se encoge, la bola frena y se apaga, el láser se deshace en chispas. Cada cosa a su ritmo, para que no parezca un corte. Si queda otro jefe despierto, la pelea sigue igual. **La TNT del jugador no se toca**: estalla y daña como siempre, porque es responsabilidad suya.
+- **Media vuelta.** Para volver por donde venía, el jefe pivota 300 ms en el sitio, sin avanzar ni disparar: lo que le tocara lanzar sale al terminar. Antes echaba a andar mientras el dibujo giraba, y parecía ir de espaldas.
 - **Herido por un jefe, el carro también.** Al chocar con él se aturde 200 ms y rebota; con uno de sus disparos, 100 ms sin rebote. Después parpadea y durante 1500 ms ni los jefes ni sus disparos le hacen nada, tampoco si el golpe se lo llevó el escudo, que evita el aturdimiento. No protege de abismos, obstáculos ni de la TNT propia. Un fuego que siga ahí al acabarse, daña.
 - **En las últimas, el jefe va quemado.** Con un cuarto de vida o menos deja humo por donde pasa, le arde algo por detrás y suelta alguna chispa. Es solo dibujo, pequeño y sin tocar el suelo, para no confundirlo con el fuego que daña. El fondo de su guía también se enciende. Sin sonido.
 - El analizador avisa, como leve, si hay una compuerta en un bloque sin jefe: no se cerraría nunca. Para la ruta las da por cruzables, porque al jefe se le puede derrotar.
@@ -501,6 +503,33 @@ Visión del autor: un nivel puede tener un bloque con un jefe. Antes de llegar, 
 - **Menú.** Jugar, Continuar, Opciones, Editor y Controles. Sale elegido Continuar si hay partida. Escape vuelve siempre un paso atrás: de un submenú al menú, y del mapa a la portada. En un nivel abre y cierra la pausa. Salir de un nivel a medias pide confirmación.
 - **Opciones.** El mismo submenú en la portada y en la pausa (`Opciones.ts`): volumen, sacudida de la cámara y estilo visual. Un valor no lleva fondo ni marco de botón. La sacudida ocurre solo si está encendida **y** el sistema no pide movimiento reducido; si lo pide, se avisa debajo.
 - **Desarrollo.** `?nivel=`, o cualquiera de sus ayudas, abre el nivel sin portada. Lo que pase en él no cuenta para la partida. Al salir se va al mapa.
+
+### 5.17 Mensajes sobre el carro
+
+Pedido por el autor tras jugar la fase 6. Un texto corto que sube desde el carro y se desvanece en algo más de un segundo, con contorno para leerse sobre cualquier color. No detiene el juego ni tapa el camino, y dos seguidos no se pisan.
+
+- **Llave sin uso.** Al usarla donde no abre nada: «Necesitas un túnel». Si ya está en la boca de uno pero mal colocado, «Entra en la boca del túnel»; si está abierto, «Ya está abierto». La llave no se gasta, y suena como usar algo vacío.
+- **Salto sin sitio.** Lo mismo con «No hay sitio para saltar». Hoy no pasa nada, y parece que la tecla falla.
+- **Peaje.** Lo que ha cobrado de verdad, en rojo y con degradado: «−5.000 monedas». Sin dinero: «Sin monedas».
+- **Ladrón.** Igual, con el dinero perdido y los items que se lleva.
+
+### 5.18 Final del nivel
+
+El autor lo ve frío y descuadrado. Es el momento del premio: debe celebrarlo.
+
+- **Lo encontrado**, con su dibujo y su cantidad: diamantes, monedas, saltos, escudos, sierras, TNT, llantas y llaves. Solo lo bueno, solo lo que se haya encontrado, sin decir cuánto había, y cuenta aunque ya se haya gastado, perdido o robado. Aparece de uno en uno, con su sonido.
+- El dinero con el que se sale, que sube contando, y los secretos (5.11). Los bloques descubiertos ya no se dicen.
+- **Un solo botón, Continuar**, que lleva al mapa. No se ofrece repetir el nivel: quien llega a EUREKA sabe que termina.
+- Con el estilo del túnel de meta y bien alineado: columnas parejas y números a la misma altura. Aceptar mientras se anima lo enseña todo de golpe; otra vez, continúa.
+- Pausa, GAME OVER y las confirmaciones siguen la misma alineación.
+
+### 5.19 Ventana pequeña
+
+Hoy los marcadores y los menús cambian de sitio, pero no de tamaño: en una ventana de 400 × 360 tapan casi todo el juego.
+
+- **Todo lo que va encima del juego se mide en partes del área de juego**, no en px fijos. A 980 × 890, la ventana del autor, se queda como está; en una más pequeña encoge en proporción, y en una más grande no crece sin límite.
+- Los marcadores juntos no tapan más del 30 % del área, y el centro, donde va el carro, queda libre. Si encoger no basta para que se lea, se compactan: icono y número, sin rótulos.
+- Los menús, el mapa abierto, el final del nivel, la barra del jefe, su guía y los avisos caben enteros, sin cortes ni barras de desplazamiento.
 
 ---
 
@@ -598,6 +627,8 @@ Coordenadas de v1: esquina superior izquierda de una caja de 100×100 sobre `ove
 - **Estado de cada nodo.** Oro: se puede jugar. Gris: no. Una marca verde dice que está completado, un candado que aún no se llega, y tres puntos que está por venir. El norte de `n1` lo cierra una valla; al volver de completarlo, la valla se aparta y una luz recorre el camino nuevo.
 - **Secretos en el mapa.** El total solo se dice con el nivel completado, por 5.11. Antes, si se ha encontrado alguno: «Secretos: 1 de ?».
 - Con el ratón, pulsar un nodo lleva hasta él, y pulsar el nodo en el que se está entra en su nivel.
+- **Explorar el mapa**, como en Super Mario World. Arrastrando con el ratón, o con `M` y las flechas, la vista se separa del carro, sin salir de la imagen. Un botón «Volver al coche», Escape, o conducir la devuelven con suavidad. Un clic sin arrastrar sigue llevando a un nodo.
+- **Nodos de desarrollo.** `n0` es un banco de pruebas: lleva `"desarrollo": true` y no aparece, ni él ni sus caminos, salvo con `?dev` en la dirección. Ese modo usa su propia partida, para no mezclarla con la de jugar.
 
 ### 6.5 Formato de nivel v2
 
@@ -752,6 +783,10 @@ Las pruebas de las reglas no leen `src/datos/niveles`, que el autor irá editand
   Aceptación: se llega a cada opción y se vuelve al menú solo con teclado y solo con ratón; «Continuar» aparece desactivado si no hay partida.
 - [x] **T6.3 Guardado.** *(S, medium)* Progreso en `localStorage` con versión: niveles completados, secretos encontrados en cada uno, bolsa, vidas y posición. Las opciones se guardan aparte, para que borrar la partida no las pierda. Datos corruptos o de otra versión no rompen el arranque.
   Aceptación: pruebas de guardar y leer, de JSON corrupto y de versión desconocida; recargar la página conserva el progreso.
+- [ ] **T6.5 Mensajes y final del nivel.** *(O, medium)* 5.17 y 5.18. Antes que T6.4.
+  Aceptación: una prueba por mensaje, con la cantidad cobrada con 0, con 3.000 y con 20.000 de dinero; lo encontrado coincide con lo recogido en partidas al azar con ladrones, muertes y reinicios; capturas del final con mucho, con poco y sin nada.
+- [ ] **T6.6 Ventana pequeña y mapa.** *(O, medium)* 5.19, y de 6.4 explorar el mapa y los nodos de desarrollo. Antes que T6.4.
+  Aceptación: capturas de cada pantalla a 400×360, 640×480, 980×890 y 1920×1080, sin nada cortado; el mapa se recorre entero con ratón y con teclado; sin `?dev` no hay rastro de `n0`, y una partida que estuviera en él continúa desde el inicio.
 - [ ] **T6.4 Revisión de paridad.** *(O, high)* Comparar con la sección 2, 5 y 6 punto por punto; ejecutar `/code-review` sobre la rama; el autor juega n0 y n1 en ambas versiones.
   Aceptación: tabla C1–C9 y L1–L9 con «corregido» y la prueba que lo demuestra. **Hito: paridad.** No seguir sin el visto bueno del autor.
 
@@ -763,7 +798,7 @@ Objetivo: conservar lo bueno (rejilla, paleta, arrastrar y soltar, simple) y qui
   Aceptación: una secuencia aleatoria de 500 comandos deshecha por completo devuelve el nivel original.
 - [ ] **T7.2 Lienzo y paleta.** *(O, medium)* Rejilla con zoom y desplazamiento, tres pestañas como hoy, arrastrar desde la paleta o seleccionar y hacer clic, borrar con clic derecho, copiar y pegar una selección. **Coordenadas** según 9.1.
   Aceptación: reconstruir n0 desde cero en el navegador; captura comparable a `sample/v1/editarNivel.png`; con cualquier zoom se puede leer la columna y la fila de una casilla, y «ir a 6,19» en n1 centra y resalta la rampa.
-- [ ] **T7.3 Trazar pistas.** *(O, medium)* Arrastrar sobre la rejilla crea el camino y une los brazos solo. Clic en un brazo alterna su flecha; con un modificador, su **compuerta** (5.14), que se ve distinta.
+- [ ] **T7.3 Trazar pistas.** *(O, medium)* Arrastrar sobre la rejilla crea el camino y une los brazos solo. Clic en un brazo alterna su flecha; con un modificador, su **compuerta** (5.14), que se ve distinta. Un brazo se puede quitar y poner, y el que no lleva a ninguna parte se ve cerrado (5.3).
   Aceptación: pruebas de unión en los 4 sentidos, cruces y borrado; una pista reemplazada conserva item y bloque (corrige E6).
 - [ ] **T7.4 Bloques.** *(O, medium)* Pincel de bloque, relleno de zona y color distinto por bloque. Botón «siguiente bloque libre». Un interruptor **Secreto** para la pista o el item seleccionado (5.11), con una marca que solo se ve en el editor.
   Aceptación: asignar un bloque a 20 pistas con un solo arrastre.
@@ -813,6 +848,7 @@ Dirección en la sección 9.2.
 | 6 | T5.1, T5.2, T5.3 | Opus 5.6 | medium | Combate |
 | 6b | T5.4, T5.5, T5.6 | Opus 5.6 | medium | Modo jefe. Sigue la misma sesión de la fase 5 |
 | 7 | T6.1, T6.2, T6.3 | Opus 5.6 | medium | Mapa, menús y guardado. Se subió de Sonnet: hay mucho de aspecto y es la cara del juego |
+| 7b | T6.5, T6.6 | Opus 5.6 | medium | Observaciones del autor. Sigue la misma sesión de la fase 6 |
 | 8 | T6.4 | Opus 5.6 | high | Revisión de paridad. En sesión aparte, para que no se revise a sí misma |
 | 9 | T7.1, T7.2 | Opus 5.6 | medium | Base del editor |
 | 10 | T7.3, T7.4, T7.5 | Opus 5.6 | medium | Lo que hace cómodo el editor |
@@ -908,6 +944,8 @@ Alternativa si el SVG no convence: paquetes CC0 de Kenney (carreras y tanques ce
 | D19 | Efectos de sonido antes del jefe, generados por código | 5.12, T9.1 |
 | D20 | Modo jefe: dormido hasta llegar a su bloque, tres fases, vida arriba, guía hacia él y armas que reaparecen | 5.14, T5.5 |
 | D21 | Solo se elige lo que se tiene; la sierra daña a enemigos ya en la primera versión | 5.13, 5.14, T5.4 |
+| D22 | Un nivel completado no se repite; al terminar solo se continúa | 5.18, 6.4 |
+| D23 | `n0` solo se ve con `?dev` | 6.4, T6.6 |
 
 ### 10.2 Pendientes
 
@@ -916,8 +954,6 @@ Alternativa si el SVG no convence: paquetes CC0 de Kenney (carreras y tanques ce
 | P2 | ¿El túnel queda abierto tras gastar la llave, o se gasta una por cada cruce? | Queda abierto (así se hizo en T2.3) | T2.3 |
 | P3 | ¿Repositorio público o privado? | Público | T0.2 |
 | P4 | ¿Publicar el juego en GitHub Pages? | No, hasta que se diga | T9.3 |
-| P5 | ¿`n1` se puede repetir desde el mapa? Con secretos que se cuentan, quien sale con 1 de 2 ya no puede buscar el otro. Es `"repetible": true` en `overworld.json` | No, como en v1 (6.4). Al completarlo se avisa, y ahí sí se puede jugar otra vez | T6.4 |
-| P6 | Nombres de los niveles que se leen en el mapa | «Nivel 1», «Arena del jefe» y «Nivel 2» | T6.4 |
 
 ---
 
