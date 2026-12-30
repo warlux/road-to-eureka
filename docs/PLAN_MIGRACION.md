@@ -23,7 +23,7 @@ commit ejecuta sus criterios de aceptación y marca su casilla en el plan.
 Reglas para quien ejecute:
 
 1. El repositorio Java (`JuegoWarlux`) es **solo lectura**: es la referencia. Todo lo nuevo va en el repositorio `road-to-eureka`.
-2. Nada de mecánicas nuevas antes del hito de paridad (fin de la fase 6), con las excepciones pedidas por el autor: el minimapa (T4.5) y las señales y sensaciones de 5.9 (T4.6 y T4.7). La visión de cada item está en la sección 11 y se implementa en la etapa 2.
+2. Nada de mecánicas nuevas antes del hito de paridad (fin de la fase 6), con las excepciones pedidas por el autor: el minimapa (T4.5) y lo que describen 5.9 a 5.11 (T4.6 a T4.9). La visión de cada item está en la sección 11 y se implementa en la etapa 2.
 3. `src/nucleo` no importa Phaser ni usa el DOM, `Date`, `performance`, `Math.random`, `setTimeout` ni `setInterval`. Hay una prueba que lo vigila (T0.4).
 4. Una tarea termina cuando `npm run verificar` pasa y sus criterios se cumplen. Si algo no se pudo comprobar, se dice.
 5. Identificadores del dominio en español, como en el código original (`pista`, `bloque`, `puerta`).
@@ -349,6 +349,32 @@ Pedidas por el autor tras jugar la fase 4. Dos ideas las ordenan: que el jugador
 - **Momentos especiales.** Con una llave, un diamante o la primera llave fantasma, el juego se detiene un instante (unos 350 ms) mientras el item brilla. Es una pausa de la vista, que deja de dar pasos: la simulación no cambia y sigue siendo determinista.
 - **Detalles de la primera versión.** Aturdido se puede cambiar de item, pero no usarlo. El rebote mide hasta 8 px y no sale de la pista ni entra en la zona que lanza de una rampa. Con el escudo encendido, los `clavos` no aturden pero quitan la llanta sin gastar el escudo, como hasta ahora. Los `clavos` se quedan en su sitio, porque son permanentes. El aviso acompaña al carro; lo recogido seguido del mismo item se suma en un solo aviso, y uno distinto despide al anterior.
 
+**Segunda ronda, tras volver a jugar.** Donde difiera de lo anterior, manda esto.
+
+- **Inicio, más pequeño y apagado (T4.8).** El «Start» cabe entero dentro del pasillo, sin tocar sus bordes, y se ve claramente como pintura gastada en el suelo.
+- **Tope, con el color de lo que frena (T4.8).** El rojo resultó demasiado fuerte. En su lugar se realza el propio límite: un degradado suave del color de esa línea, negro junto a una pared, rojo junto a una puerta y marrón junto a una flecha, en el trozo que toca el carro. Al deslizarse por una pared, casi imperceptible.
+- **Lo desconocido es niebla (T4.8).** Al asomarse a un bloque sin descubrir, el carro parecía flotar sobre el césped. En cada salida transitable hacia un bloque sin descubrir (las mismas que marca el minimapa), el camino continúa unos 45 px y se pierde en una niebla que se mueve despacio y se abre un poco cuando el carro se acerca. Invita a entrar. No enseña ni la forma ni el contenido de lo que hay detrás, y no cambia cuándo se descubre. Al descubrirse el bloque, la niebla se disipa.
+- **Rampas vivas (T4.8).** Con el carro en una rampa, sus galones avanzan hacia delante, y brillan más en la zona donde usar un salto lanza lejos (5.6). Quieta, la rampa se ve como hasta ahora.
+- **Casilla de llaves (T4.8).** Cuadrada y del mismo tamaño que las demás, también con las dos llaves. Si la diagonal no queda bien a ese tamaño, se parte de otra forma: importa que se lean las dos cantidades.
+- **Última muerte en el mapa (T4.8).** Una marca pequeña donde se perdió la última vida, en el minimapa y en el mapa abierto. Solo si esa casilla se ha descubierto o se ha caído en ella. Se conserva al reintentar el nivel.
+- **Morir, con más drama (T4.9).** Dura unos 2,2 s (`MUERTE_MS`). La causa se entiende: caer en un abismo es girar y encoger hasta desaparecer; quedarse sin energía, estallar. La escena se oscurece y se cierra en círculo sobre el carro, se ve perder la vida en el marcador, y vuelve a abrirse en el inicio. Pasado el primer segundo se puede saltar con la tecla de usar item, porque quien muere mucho no quiere esperar siempre lo mismo.
+
+### 5.10 Vista fija
+
+Todos los jugadores ven el mismo trozo de nivel, tengan la pantalla que tengan: **5,5 × 5 casillas**, la medida de la ventana del autor cuando lo dio por bueno. Enseñar más sería una ventaja y cambiaría el juego.
+
+- El área de juego tiene siempre esa proporción (11:10) y se amplía hasta donde quepa, con la casilla en px enteros. Lo que sobra es un marco oscuro y tranquilo.
+- **En pantallas anchas, los marcadores van en ese marco**, a los lados: vidas, energía y dinero a la izquierda, y mapa a la derecha. La barra de items puede ir debajo o a un lado. Así dejan de tapar el camino.
+- Si no hay sitio a los lados, se quedan encima del juego, como ahora.
+- El panel de `F4` conserva el zoom, solo para pruebas.
+
+### 5.11 Secretos
+
+- Una pista se marca con `"secreto": true` (6.5). Si lleva un item que se recoge, el secreto se encuentra **al recogerlo**; si no, **al entrar en la pista**, también aterrizando en ella. Cuenta una vez, y no se pierde al morir ni por un ladrón.
+- Al encontrar uno hay un momento propio, distinto de cualquier otra recogida: un aviso de «¡Secreto encontrado!» con una animación que no se confunda con la de una llave o un diamante. Si coincide con recoger un item, se ven los dos, primero el item.
+- Durante la partida nada dice cuántos hay ni dónde. Al completar el nivel se muestra **«Secretos encontrados: 1 de 2»**. Si el nivel no tiene, esa línea no aparece.
+- `n1` tiene dos: la llave fantasma de (9,24) y el aterrizaje de (6,17), al que solo se llega con un salto desde la rampa (6,19).
+
 ---
 
 ## 6. Datos de referencia (normativo)
@@ -453,6 +479,7 @@ Un archivo por nivel en `src/datos/niveles/<id>.json`:
 - Coordenadas en casillas, no en píxeles. `x` e `y` son columna y fila. El ejemplo es un fragmento real de n1. El carro empieza en (+40, +40) dentro de la casilla de inicio.
 - `"desarrollo": true`, opcional y a nivel de archivo, marca un nivel que no está pensado para completarse. El analizador omite entonces los avisos sobre la meta, y el nivel no se incluye en la versión publicada.
 - `tipo` se omite si es `pista`. Otros: `rampa`, `puente`, `tunel`, `abismo`, `agua`.
+- `"secreto": true` marca una pista como secreto (5.11); se omite si no lo es.
 - `flechas` e `item` se omiten si están vacíos. Orden canónico de lados: `NSEO`.
 - Los items `puenteH` y `puenteV` de v1 desaparecen: eran solo el dibujo del tablero. En `abismo` y `agua` el efecto lo da el tipo, no un item.
 - Una pista por línea y ordenadas por `y`, `x`, para que los cambios en git se lean bien.
@@ -510,7 +537,7 @@ Las pruebas de las reglas no leen `src/datos/niveles`, que el autor irá editand
   Aceptación: captura del navegador comparable a `sample/v1/game.png`; recorrer varios bloques sin errores en consola; redimensionar la ventana escala bien. Mientras no haya menú (T6.2), la compilación abre siempre n1.
 - [x] **T3.3 Entrada.** *(O, medium)* Flechas y WASD para mover, Espacio para usar, Control o Q para cambiar de item, `M` para el mapa, Escape para pausa. Última dirección pulsada manda, también entre dos opuestas. Al perder el foco se sueltan todas las teclas. Evitar que las flechas y el espacio desplacen la página.
   Aceptación: pruebas de la lógica de teclas sin Phaser; comprobación manual en el navegador.
-- [x] **T3.4 Ajuste de tacto (con el autor).** *(S, low)* Panel de desarrollo para variar velocidades y zoom en vivo (se ve al arrancar y `F4` lo oculta). Valores elegidos por el autor: 188 px/s, los de v1, y 5 casillas en el lado corto de la ventana. El autor juega y decide; se anotan los valores en `constantes.ts`.
+- [x] **T3.4 Ajuste de tacto (con el autor).** *(S, low)* Panel de desarrollo para variar velocidades y zoom en vivo (se ve al arrancar y `F4` lo oculta). Valores elegidos por el autor: 188 px/s, los de v1, y 5 casillas en el lado corto de la ventana (después, vista fija de 5,5 × 5: ver 5.10). El autor juega y decide; se anotan los valores en `constantes.ts`.
   Aceptación: el autor confirma los valores y `constantes.ts` los recoge; las pruebas de la fase 2 siguen pasando con ellos.
 
 ### Fase 4 — Mecánicas
@@ -529,6 +556,10 @@ Las pruebas de las reglas no leen `src/datos/niveles`, que el autor irá editand
   Aceptación: `estado.topes` probado contra pared, puerta, flecha y túnel cerrado, y vacío al avanzar o en vuelo; una captura por señal; antes de coger la llave fantasma de n1, en (9,24), una búsqueda de «fantasma» en la página no encuentra nada; después, la casilla partida muestra las dos cantidades.
 - [x] **T4.7 Choques y recogidas.** *(O, medium)* Segunda mitad de 5.9.
   Aceptación: el aturdimiento dura exactamente sus pasos, no atraviesa muros ni saca al carro de su pista, no encadena un segundo golpe con el mismo obstáculo y no ocurre con el escudo; secuencia de capturas de un choque con cada obstáculo y de una recogida que coincide con descubrir un bloque, como la llave (11,19) de n1; las partidas al azar siguen cumpliendo todo.
+- [ ] **T4.8 Vista fija y segunda ronda de señales.** *(O, medium)* 5.10 y lo que 5.9 marca como T4.8.
+  Aceptación: a 1280×720, 1920×1080, 2560×1080, 850×890 y 980×890 se ven exactamente 5,5 × 5 casillas; a 1920×1080 ningún marcador tapa el área de juego; una captura de cada señal nueva, incluida la niebla con el carro asomado; la niebla solo aparece en las salidas de `resumenMapa`; la casilla de llaves mide lo mismo que las demás en los dos casos.
+- [ ] **T4.9 Muerte y secretos.** *(O, medium)* 5.11 y lo que 5.9 marca como T4.9. Incluye el campo `secreto` en `nivel.ts` y en el conversor, con los dos de n1.
+  Aceptación: secuencia de capturas de las dos muertes; saltarla no se puede antes de un segundo y sí después; n1 completado con 0, 1 y 2 secretos muestra la cifra correcta, y n0 no muestra la línea; antes de completar, la página no contiene la palabra «secreto» salvo durante su aviso.
 
 ### Fase 5 — Combate
 
@@ -545,7 +576,7 @@ Las pruebas de las reglas no leen `src/datos/niveles`, que el autor irá editand
   Aceptación: se recorre como en v1; completar n1 abre el norte; `n2` muestra «próximamente» en lugar de no reaccionar.
 - [ ] **T6.2 Menú e intro.** *(S, medium)* Logo «Road to Eureka», con las letras del rótulo del túnel de meta como punto de partida; menú con Jugar, Continuar, Opciones, Editor y Controles. Con teclado y con ratón. **Opciones**, también desde la pausa: estilo visual (solo «Clásico» hasta la fase 8), sacudida de la cámara y volumen (sin efecto hasta T9.1).
   Aceptación: se llega a cada opción y se vuelve al menú solo con teclado y solo con ratón; «Continuar» aparece desactivado si no hay partida.
-- [ ] **T6.3 Guardado.** *(S, medium)* Progreso en `localStorage` con versión: niveles completados, bolsa, vidas y posición. Las opciones se guardan aparte, para que borrar la partida no las pierda. Datos corruptos o de otra versión no rompen el arranque.
+- [ ] **T6.3 Guardado.** *(S, medium)* Progreso en `localStorage` con versión: niveles completados, secretos encontrados en cada uno, bolsa, vidas y posición. Las opciones se guardan aparte, para que borrar la partida no las pierda. Datos corruptos o de otra versión no rompen el arranque.
   Aceptación: pruebas de guardar y leer, de JSON corrupto y de versión desconocida; recargar la página conserva el progreso.
 - [ ] **T6.4 Revisión de paridad.** *(O, high)* Comparar con la sección 2, 5 y 6 punto por punto; ejecutar `/code-review` sobre la rama; el autor juega n0 y n1 en ambas versiones.
   Aceptación: tabla C1–C9 y L1–L9 con «corregido» y la prueba que lo demuestra. **Hito: paridad.** No seguir sin el visto bueno del autor.
@@ -560,9 +591,9 @@ Objetivo: conservar lo bueno (rejilla, paleta, arrastrar y soltar, simple) y qui
   Aceptación: reconstruir n0 desde cero en el navegador; captura comparable a `sample/v1/editarNivel.png`; con cualquier zoom se puede leer la columna y la fila de una casilla, y «ir a 6,19» en n1 centra y resalta la rampa.
 - [ ] **T7.3 Trazar pistas.** *(O, medium)* Arrastrar sobre la rejilla crea el camino y une los brazos solo. Clic en un brazo alterna su flecha.
   Aceptación: pruebas de unión en los 4 sentidos, cruces y borrado; una pista reemplazada conserva item y bloque (corrige E6).
-- [ ] **T7.4 Bloques.** *(O, medium)* Pincel de bloque, relleno de zona y color distinto por bloque. Botón «siguiente bloque libre».
+- [ ] **T7.4 Bloques.** *(O, medium)* Pincel de bloque, relleno de zona y color distinto por bloque. Botón «siguiente bloque libre». Un interruptor **Secreto** para la pista o el item seleccionado (5.11), con una marca que solo se ve en el editor.
   Aceptación: asignar un bloque a 20 pistas con un solo arrastre.
-- [ ] **T7.5 Validar y probar.** *(O, medium)* Botón **Validar nivel** que ejecuta T1.4 en un Web Worker, marca las casillas con un icono de aviso y las lista en un panel; al pulsar un aviso se centra su casilla. Son avisos: nunca impiden guardar ni probar. Un interruptor «validar al editar», apagado por defecto, y una casilla **Nivel de desarrollo** que fija `desarrollo` (6.5). Botón **Probar** que abre el nivel sin guardar en la escena real, desde el inicio o desde la casilla elegida, y vuelve al editor donde estaba.
+- [ ] **T7.5 Validar y probar.** *(O, medium)* Botón **Validar nivel** que ejecuta T1.4 en un Web Worker, marca las casillas con un icono de aviso y las lista en un panel; al pulsar un aviso se centra su casilla. Son avisos: nunca impiden guardar ni probar. Un interruptor «validar al editar», apagado por defecto, y una casilla **Nivel de desarrollo** que fija `desarrollo` (6.5). Botón **Probar** que abre el nivel sin guardar en la escena real, desde el inicio o desde la casilla elegida, y vuelve al editor donde estaba. Aviso leve si una pista marcada como secreto no se puede alcanzar.
   Aceptación: abrir n1 y validar lista los hallazgos de 2.4; un nivel con avisos importantes se puede guardar y probar; la interfaz no se congela mientras valida.
 - [ ] **T7.6 Archivos.** *(S, medium)* Lista de niveles con miniatura, Guardar, **Guardar como** (corrige E4), exportar e importar. En desarrollo, un complemento de Vite escribe en `datos/niveles` (solo ids `[a-z0-9_-]+`, solo en esa carpeta y solo en modo desarrollo). Autoguardado en `localStorage` y aviso al cerrar con cambios.
   Retirar entonces de `pruebas/nivel.test.ts` la comparación de `src/datos/niveles` con v1: deja de tener sentido en cuanto el autor edite un nivel. En su lugar, comprobar que todos los niveles se leen y se vuelven a escribir igual.
@@ -605,6 +636,7 @@ Dirección en la sección 9.2.
 | 3 | T3.4 | Sonnet 5.6 | low | Ajuste de valores con el autor jugando |
 | 4 y 5 | T4.1 a T4.5 | Opus 5.6 | medium | Items, daño, interfaz del nivel y minimapa |
 | 5b | T4.6, T4.7 | Opus 5.6 | medium | Señales y sensaciones, antes del jefe: su pelea las hereda |
+| 5c | T4.8, T4.9 | Opus 5.6 | medium | Segunda ronda: vista fija, niebla, muerte y secretos |
 | 6 | T5.1, T5.2, T5.3 | Opus 5.6 | medium | Combate |
 | 7 | T6.1, T6.2, T6.3 | Sonnet 5.6 | medium | Piezas sueltas y bien definidas |
 | 8 | T6.4 | Opus 5.6 | high | Revisión de paridad. En sesión aparte, para que no se revise a sí misma |
@@ -697,6 +729,8 @@ Alternativa si el SVG no convence: paquetes CC0 de Kenney (carreras y tanques ce
 | D14 | Usar Opus 5.6 donde mejore el resultado, con el esfuerzo que haga falta | Sección 8 |
 | D15 | 188 px/s y 5 casillas a la vista | T3.4 |
 | D16 | Señales y sensaciones: inicio marcado, topes, flecha atenuada, llave fantasma secreta, aturdimiento y recogidas con su momento | 5.9, T4.6, T4.7 |
+| D17 | Todos ven 5,5 × 5 casillas; los marcadores salen del área de juego si hay sitio | 5.10, T4.8 |
+| D18 | Secretos marcados en el nivel, con su aviso y su recuento al terminar | 5.11, T4.9, T6.3, T7.4 |
 
 ### 10.2 Pendientes
 
