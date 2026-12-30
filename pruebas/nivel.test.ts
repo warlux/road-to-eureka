@@ -177,6 +177,9 @@ describe('leerNivel', () => {
       conPista({ tipo: 'abismo', item: 'abismo' }),
       `${EN}item: "abismo" no es un item de nivel: ese efecto lo da el tipo de pista`,
     ],
+    ['clave de pista mal escrita', conPista({ flecha: 'E' }), `${EN}flecha: clave desconocida`],
+    ['clave de nivel desconocida', { ...BASE, nombre: 'Uno' }, 'nombre: clave desconocida'],
+    ['clave de inicio desconocida', { ...BASE, inicio: { x: 0, y: 0, z: 0 } }, 'inicio, z: clave desconocida'],
     ['raíz no objeto', [], 'el nivel: se esperaba un objeto y hay []'],
   ])('rechaza: %s', (_, json, mensaje) => {
     expect(errores(json)).toEqual([mensaje]);

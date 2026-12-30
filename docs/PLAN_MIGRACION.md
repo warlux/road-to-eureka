@@ -466,6 +466,8 @@ Cada tarea indica modelo y esfuerzo recomendados. S = Sonnet 5.6, O = Opus 5.6.
 
 La fase delicada: todo lo demás se apoya en ella.
 
+Las pruebas de las reglas no leen `src/datos/niveles`, que el autor irá editando. Usan niveles propios pequeños o los de v1 convertidos al vuelo con `herramientas/niveles-v1.ts` desde `referencia/`, que no cambian.
+
 - [ ] **T2.1 Mundo, bloques y puerta.** *(O, medium)* `Simulacion.paso` con movimiento, entrada a pista, puerta, fase `entrando`, flechas y descubrimiento (5.1 a 5.3 y 5.7).
   Aceptación: el bot completa n0 y n1 a 188, 600 y 1.500 px/s; 0 penetraciones en 60.000 pasos aleatorios por nivel; pruebas específicas de C1 (pasar dos veces por la misma flecha), C2 (la puerta visible y la sólida coinciden siempre), C3 (deslizar contra la pared avanza los 80 px completos en el eje libre) y C7 (el número de muros no crece estando quieto).
 - [ ] **T2.2 Vuelos.** *(O, medium)* `vuelo.ts` según 5.6.
@@ -532,6 +534,7 @@ Objetivo: conservar lo bueno (rejilla, paleta, arrastrar y soltar, simple) y qui
 - [ ] **T7.5 Validar y probar.** *(S, medium)* Botón **Validar nivel** que ejecuta T1.4 en un Web Worker, marca las casillas con un icono de aviso y las lista en un panel; al pulsar un aviso se centra su casilla. Son avisos: nunca impiden guardar ni probar. Un interruptor «validar al editar», apagado por defecto, y una casilla **Nivel de desarrollo** que fija `desarrollo` (6.5). Botón **Probar** que abre el nivel sin guardar en la escena real, desde el inicio o desde la casilla elegida, y vuelve al editor donde estaba.
   Aceptación: abrir n1 y validar lista los hallazgos de 2.4; un nivel con avisos importantes se puede guardar y probar; la interfaz no se congela mientras valida.
 - [ ] **T7.6 Archivos.** *(S, medium)* Lista de niveles con miniatura, Guardar, **Guardar como** (corrige E4), exportar e importar. En desarrollo, un complemento de Vite escribe en `datos/niveles` (solo ids `[a-z0-9_-]+`, solo en esa carpeta y solo en modo desarrollo). Autoguardado en `localStorage` y aviso al cerrar con cambios.
+  Retirar entonces de `pruebas/nivel.test.ts` la comparación de `src/datos/niveles` con v1: deja de tener sentido en cuanto el autor edite un nivel. En su lugar, comprobar que todos los niveles se leen y se vuelven a escribir igual.
   Aceptación: guardar n0 sin tocarlo no produce diferencias en git.
 
 ### Fase 8 — Arte

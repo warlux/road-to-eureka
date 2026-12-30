@@ -41,6 +41,9 @@ export class ErrorNivel extends Error {
 const TIPOS: readonly TipoPista[] = ['pista', 'rampa', 'puente', 'tunel', 'abismo', 'agua'];
 const TABLEROS: readonly Tablero[] = ['H', 'V'];
 const ID_VALIDO = /^[a-z0-9_-]+$/;
+const CLAVES_NIVEL = ['version', 'id', 'desarrollo', 'ancho', 'alto', 'inicio', 'pistas'];
+const CLAVES_CASILLA = ['x', 'y'];
+const CLAVES_PISTA = [...CLAVES_CASILLA, 'bloque', 'tipo', 'brazos', 'flechas', 'rampa', 'tablero', 'item'];
 
 type Objeto = Record<string, unknown>;
 type Anotar = (campo: string, problema: string) => void;
@@ -48,6 +51,9 @@ type Anotar = (campo: string, problema: string) => void;
 const esObjeto = (v: unknown): v is Objeto => typeof v === 'object' && v !== null && !Array.isArray(v);
 const texto = (v: unknown): string => (v === undefined ? 'nada' : JSON.stringify(v));
 const esLado = (v: unknown): v is Lado => LADOS.includes(v as Lado);
+/** Una clave desconocida (`flecha` por `flechas`) se perdería sin aviso al volver a guardar. */
+const clavesDesconocidas = (o: Objeto, conocidas: readonly string[]): string[] =>
+  Object.keys(o).filter((clave) => !conocidas.includes(clave));
 
 /** Columna y fila dentro de la rejilla. Sin medidas válidas (`0`) solo se exige que no sean negativas. */
 function leerCasilla(o: Objeto, ancho: number, alto: number, anotar: Anotar): Casilla | undefined {
@@ -97,6 +103,7 @@ function leerPista(
   const antes = errores.length;
   const anotar: Anotar = (campo, problema) => errores.push(`${donde}, ${campo}: ${problema}`);
 
+  for (const clave of clavesDesconocidas(v, CLAVES_PISTA)) anotar(clave, 'clave desconocida');
   const casilla = leerCasilla(v, ancho, alto, anotar);
 
   const { bloque, item } = v;
@@ -161,6 +168,7 @@ export function leerNivel(json: unknown): Nivel {
   const errores: string[] = [];
   const { version, id, desarrollo, inicio, pistas } = datos;
 
+  for (const clave of clavesDesconocidas(datos, CLAVES_NIVEL)) errores.push(`${clave}: clave desconocida`);
   if (version !== VERSION_NIVEL) errores.push(`version: se esperaba ${VERSION_NIVEL} y hay ${texto(version)}`);
   if (typeof id !== 'string' || !ID_VALIDO.test(id)) {
     errores.push(`id: solo admite a-z, 0-9, "_" y "-", y hay ${texto(id)}`);
@@ -180,6 +188,7 @@ export function leerNivel(json: unknown): Nivel {
   let casillaInicio: Casilla | undefined;
   if (inicio !== undefined) {
     if (esObjeto(inicio)) {
+      for (const clave of clavesDesconocidas(inicio, CLAVES_CASILLA)) errores.push(`inicio, ${clave}: clave desconocida`);
       casillaInicio = leerCasilla(inicio, ancho, alto, (campo, problema) =>
         errores.push(`inicio, ${campo}: ${problema}`),
       );
