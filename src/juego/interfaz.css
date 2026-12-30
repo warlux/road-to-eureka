@@ -640,3 +640,17 @@ kbd {
 .cerrar:hover {
   border-color: #ffd21f;
 }
+
+/* Sobre el círculo que se cierra al morir. */
+.saltar {
+  position: absolute;
+  top: calc(var(--area-y) + var(--area-alto) * 0.74);
+  left: calc(var(--area-x) + var(--area-ancho) / 2);
+  translate: -50% 0;
+  color: #d5ddd8;
+  font-size: 14px;
+  animation: aparecer 300ms ease-out;
+}
+.saltar[hidden] {
+  display: none;
+}

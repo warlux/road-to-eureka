@@ -1,7 +1,8 @@
 // Une el HUD, los menús, el mapa y sus teclas con la escena del nivel (plan, T4.3 a T4.5).
+import { pasosMuerto } from '../nucleo/sim/danio.ts';
 import type { Fin } from '../nucleo/sim/estado.ts';
 import { recuentoSecretos } from '../nucleo/sim/secretos.ts';
-import { PISTA } from '../nucleo/constantes.ts';
+import { MUERTE_SALTABLE_MS, pasos, PISTA } from '../nucleo/constantes.ts';
 import { MARCO_PARA_MARCADORES } from './ajustes.ts';
 import { elemento } from './dom.ts';
 import { CapaAvisos } from './CapaAvisos.ts';
@@ -28,6 +29,8 @@ export class Interfaz {
   /** Partida a la que pertenecen los avisos. */
   #sim: EscenaNivel['sim'] | null = null;
   readonly #capa = elemento('div', 'interfaz');
+  /** Recuerda que la muerte se puede saltar, cuando ya se puede. */
+  readonly #saltar = elemento('div', 'saltar');
   /** Esquina del canvas del juego, en px de la página respecto al contenedor. */
   #esquina = { x: 0, y: 0 };
   /** Donde se ve el mapa abierto. */
@@ -44,7 +47,8 @@ export class Interfaz {
     accesos.append(this.#boton('Mapa · M', 'mapa'), this.#boton('Pausa · Esc', 'pausa'));
     this.#velo.hidden = true;
     this.#avisos = new CapaAvisos((item) => this.#hud.destino(item), (item) => this.#hud.iluminar(item));
-    this.#capa.append(accesos, this.#avisos.raiz, this.#velo);
+    this.#saltar.append(elemento('kbd', '', 'Espacio'), ' seguir');
+    this.#capa.append(accesos, this.#avisos.raiz, this.#saltar, this.#velo);
     this.#capa.prepend(this.#hallazgo.raiz); // su resplandor no tiñe los marcadores
     this.#menu = new Menu(this.#capa);
     const sinFoco = (): void => this.#avisar('sinFoco');
@@ -88,6 +92,7 @@ export class Interfaz {
     if (this.#sim !== escena.sim) this.#hud.olvidar();
     this.#sim = escena.sim;
     this.#hud.mostrar(estado);
+    this.#saltar.hidden = estado.fin !== null || (pasosMuerto(estado) ?? 0) < pasos(MUERTE_SALTABLE_MS);
     for (const e of estado.fin ? [] : eventos) {
       if (e.tipo === 'secretoEncontrado') this.#hallazgo.encontrado();
       if (e.tipo === 'itemRecogido') this.#avisos.recogido(e.item, this.#enPagina(escena, { x: e.x / PISTA, y: e.y / PISTA }));
