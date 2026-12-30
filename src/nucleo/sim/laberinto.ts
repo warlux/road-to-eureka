@@ -190,6 +190,7 @@ export function caerDelTablero(mundo: Mundo): boolean {
   carro.x = p.x * PISTA + INICIO_CARRO;
   carro.y = p.y * PISTA + INICIO_CARRO;
   estado.ejePuente = otroEje(p.tablero);
+  estado.topes = [];
   eventos.push({ tipo: 'caidaPuente', pista: actual });
   return true;
 }
