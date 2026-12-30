@@ -876,7 +876,9 @@ Objetivo: conservar lo bueno (rejilla, paleta, arrastrar y soltar, simple) y qui
   Aceptación: reconstruir n0 desde cero en el navegador; captura comparable a `sample/v1/editarNivel.png`; con cualquier zoom se puede leer la columna y la fila de una casilla, y «ir a 6,19» en n1 centra y resalta la rampa.
   **Hecho.** `Lienzo.ts` (rejilla y ratón), `Paleta.ts`, `Editor.ts` (la ventana), `dibujo.ts` (pinta con `src/pintor`) y, sin DOM, `vista.ts` (zoom y coordenadas), `sellos.ts` (poner, copiar, mover y borrar) y `catalogo.ts`. Decisiones:
   - **Elegir o arrastrar.** Una pieza elegida con un clic se queda puesta hasta `Esc`, y arrastrándola por la rejilla se pinta con ella. La que se trae arrastrando desde la paleta se pone una vez.
-  - **Clic derecho** borra el objeto y, si no hay, la pista. Un arrastre sigue quitando lo mismo que quitó al empezar. Un túnel se pone y se borra entero.
+  - **Clic derecho** borra el objeto y, si no hay, la pista. Un arrastre sigue quitando lo mismo que quitó al empezar. Un túnel se pone y se borra entero: poner, pegar o mover otra cosa sobre una de sus pistas se lleva las tres en el mismo paso, y una selección que lo parta se ensancha hasta abarcarlo.
+  - **Un objeto no quita ninguna parte de un túnel.** En el centro del que lleva llave sí cabe, porque el juego lo recoge al pasar, pero su techo lo tapa: solo el editor lo enseña, a media tinta.
+  - Los items se nombran como en la paleta, nunca como en el código. `F3`, en el juego, sigue igual.
   - **Junto al borde**, lo que ocupa varias casillas se corre lo justo para caber (E9). Fuera de la rejilla no pasa nada.
   - **«Mover»** de 9.1 es la herramienta Seleccionar: se arrastra una zona y, desde dentro, se mueve con su inicio. Pegar enseña antes dónde va a quedar, también en otro nivel.
   - **Ver.** Rueda para desplazarse, `Control` + rueda para el zoom, y botón central o `Espacio` y arrastrar para mover la vista. El centro de la ventana nunca sale del nivel. Con mucho zoom hacia fuera, las reglas llevan un número de cada 2, 5 o 10, y el de la casilla del cursor sale siempre.

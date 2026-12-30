@@ -1,5 +1,6 @@
 // Piezas de la paleta, en sus tres pestañas (plan, 9.1). Sin DOM.
 import type { DibujoItem } from '../juego/imagenesItems.ts';
+import type { ItemId } from '../nucleo/items.ts';
 import { desdeModeloV1 } from '../nucleo/pistas.ts';
 import type { ItemNivel } from './comandos.ts';
 import type { Sello } from './sellos.ts';
@@ -20,6 +21,12 @@ const tunel = (nombre: string, items: readonly (ItemNivel | null)[]): Pieza => (
   nombre,
   sello: { clase: 'pieza', partes: items.map((item) => ({ forma: desdeModeloV1('pRectaTunel'), item })) },
 });
+
+/** Las piezas de un túnel no están sueltas en la paleta. */
+const PARTES_TUNEL: Partial<Record<ItemId, string>> = { tunel: 'entrada con llave', tunelMeta: 'entrada EUREKA', pasarNivel: 'meta EUREKA', tunelSalida: 'salida' };
+
+/** Nombre de un item para el autor: el de la paleta, nunca el interno. */
+export const nombreItem = (item: ItemId): string => PARTES_TUNEL[item] ?? NOMBRES.get(item) ?? item;
 
 export const CATALOGO: readonly Pestana[] = [
   {
@@ -76,3 +83,7 @@ export const CATALOGO: readonly Pestana[] = [
     ],
   },
 ];
+
+const NOMBRES: ReadonlyMap<ItemId, string> = new Map(
+  CATALOGO.flatMap(({ piezas }) => piezas.flatMap(({ nombre, sello }) => (sello.clase === 'objeto' ? [[sello.item, nombre] as const] : []))),
+);

@@ -1,11 +1,12 @@
 import { describe, expect, test } from 'vitest';
-import { CATALOGO } from '../src/editor/catalogo.ts';
+import { CATALOGO, nombreItem } from '../src/editor/catalogo.ts';
 import { dentro } from '../src/editor/comandos.ts';
 import { Documento } from '../src/editor/documento.ts';
-import { borrar, cabe, copiar, estampar, medidas, mover, queBorrar, sitio, type Sello } from '../src/editor/sellos.ts';
+import { borrar, copiar, estampar, medidas, mover, porQueNo, queBorrar, sinPartirTuneles, sitio, type Sello } from '../src/editor/sellos.ts';
 import { ajustar, ampliar, casillaDe, casillasEntre, centrar, enRejilla, LADO_MAX, LADO_MIN, leerCasilla, limitar, pasoRegla, REGLA, zonaEntre, type Vista } from '../src/editor/vista.ts';
 import { siguienteAzar } from '../src/nucleo/azar.ts';
-import { ITEMS } from '../src/nucleo/items.ts';
+import { describirPista } from '../src/nucleo/descripcion.ts';
+import { ITEMS, type ItemId } from '../src/nucleo/items.ts';
 import { escribirNivel, leerNivel, type Casilla } from '../src/nucleo/nivel.ts';
 import { eureka, nivel, original, pista, tunel } from './niveles.ts';
 
@@ -117,7 +118,7 @@ describe('paleta', () => {
           const donde = sitio(sello, doc.nivel, en(x, y));
           expect(donde !== null).toBe(dentro(doc.nivel, en(x, y)));
           if (!donde) continue;
-          doc.aplicar(estampar(sello, donde, '0'));
+          doc.aplicar(estampar(sello, donde, '0', (c) => doc.en(c)));
           expect(escribirNivel(leerNivel(doc.texto))).toBe(doc.texto);
           if (sello.clase === 'pieza') expect(doc.nivel.pistas).toHaveLength(Math.min(medidas(sello).ancho, tamano.ancho));
         }
@@ -125,12 +126,57 @@ describe('paleta', () => {
     }
   });
 
+  test('ningún item se nombra como en el código', () => {
+    for (const item of Object.keys(ITEMS).filter((i) => i !== 'abismo') as ItemId[]) expect(nombreItem(item)).not.toBe(item);
+    expect(describirPista(eureka(1, 1)[1]!, nombreItem)).toBe('(2, 1) · bloque 1 · túnel · meta EUREKA');
+    expect(describirPista(pista(1, 1, 'NS', { item: 'robaObjetos' }), nombreItem)).toBe('(1, 1) · bloque 1 · pista NS · Ladrón');
+    expect(describirPista(pista(1, 1, 'NS', { item: 'robaObjetos' }))).toContain('robaObjetos'); // el del juego no cambia
+  });
+
+  test('un objeto no quita ninguna parte de un túnel; en el centro del que lleva llave sí cabe', () => {
+    const doc = new Documento(nivel([...eureka(1, 1), tunel(1, 3, 'tunel'), tunel(2, 3), tunel(3, 3, 'tunelSalida')]));
+    const cabe = (x: number, y: number) => porQueNo({ clase: 'objeto', item: 'moneda' }, (d) => doc.en(d), en(x, y)) === null;
+    expect([1, 2, 3].map((x) => cabe(x, 1))).toEqual([false, false, false]);
+    expect([1, 2, 3].map((x) => cabe(x, 3))).toEqual([false, true, false]);
+  });
+
+  test('poner otra pista, pegar o mover sobre parte de un túnel se lo lleva entero, en un paso', () => {
+    const curva = CATALOGO[0]!.piezas[3]!.sello;
+    const otro = CATALOGO[2]!.piezas.at(-1)!.sello;
+    for (const x of [1, 2, 3]) {
+      const inicial = nivel([...eureka(1, 1, { bloque: '8' }), pista(4, 1, 'EO'), pista(9, 9, 'NS')]);
+      const doc = new Documento(inicial);
+      const buscar = (c: Casilla) => doc.en(c);
+      doc.aplicar(estampar(curva, en(x, 1), '0', buscar));
+      expect(doc.nivel.pistas).toHaveLength(3);
+      expect(doc.en(en(x, 1))).toStrictEqual(pista(x, 1, 'NE', { bloque: '8' }));
+      doc.deshacer();
+      expect(doc.texto).toBe(escribirNivel(inicial));
+
+      doc.aplicar(mover(doc.nivel, { x: 9, y: 9, ancho: 1, alto: 1 }, en(x, 1), buscar));
+      expect(doc.nivel.pistas).toHaveLength(2);
+      doc.deshacer();
+      doc.aplicar(estampar(otro, en(x, 1), '0', buscar)); // otro túnel, corrido o en su sitio
+      expect(doc.nivel.pistas.filter((p) => p.tipo === 'tunel')).toHaveLength(3);
+    }
+  });
+
+  test('un túnel se puede mover encima de sí mismo, y una selección nunca lo parte', () => {
+    const doc = new Documento(nivel([...eureka(1, 1), ...eureka(4, 1), pista(8, 1, 'EO')]));
+    const buscar = (c: Casilla) => doc.en(c);
+    expect(sinPartirTuneles(buscar, { x: 3, y: 0, ancho: 2, alto: 3 })).toEqual({ x: 1, y: 0, ancho: 6, alto: 3 });
+    expect(sinPartirTuneles(buscar, { x: 7, y: 0, ancho: 2, alto: 3 })).toEqual({ x: 7, y: 0, ancho: 2, alto: 3 });
+    doc.aplicar(mover(doc.nivel, { x: 4, y: 1, ancho: 3, alto: 1 }, en(5, 1), buscar));
+    expect(doc.nivel.pistas.map((p) => [p.x, p.item])).toEqual(expect.arrayContaining([[5, 'tunelMeta'], [6, 'pasarNivel'], [7, 'tunelSalida']]));
+    expect(doc.nivel.pistas).toHaveLength(7);
+  });
+
   test('un objeto solo cabe sobre una pista, y no le cambia nada más', () => {
     const doc = new Documento(nivel([pista(1, 1, 'NS', { bloque: '4', secreto: true })]));
     const sello: Sello = { clase: 'objeto', item: 'tnt' };
-    expect([en(1, 1), en(2, 1)].map((c) => cabe(sello, (d) => doc.en(d), c))).toEqual([true, false]);
+    expect([en(1, 1), en(2, 1)].map((c) => porQueNo(sello, (d) => doc.en(d), c) === null)).toEqual([true, false]);
 
-    doc.aplicar(estampar(sello, en(1, 1), '0'));
+    doc.aplicar(estampar(sello, en(1, 1), '0', (c) => doc.en(c)));
     expect(doc.nivel.pistas).toStrictEqual([pista(1, 1, 'NS', { bloque: '4', secreto: true, item: 'tnt' })]);
   });
 });
@@ -139,7 +185,7 @@ describe('copiar, mover y borrar', () => {
   test('una zona se copia con todo y se pega en otro nivel', () => {
     const recorte = copiar(original('n1'), { x: 4, y: 16, ancho: 6, alto: 6 })!;
     const doc = new Documento(nivel([], { inicio: undefined }));
-    doc.aplicar(estampar(recorte, en(10, 2), '0'));
+    doc.aplicar(estampar(recorte, en(10, 2), '0', (c) => doc.en(c)));
 
     const esperado = original('n1').pistas.filter((p) => p.x >= 4 && p.x < 10 && p.y >= 16 && p.y < 22);
     expect(doc.texto).toBe(escribirNivel(nivel(esperado.map((p) => ({ ...p, x: p.x + 6, y: p.y - 14 })), { inicio: undefined })));
@@ -149,7 +195,7 @@ describe('copiar, mover y borrar', () => {
   test('al mover se va también el inicio, y vale pisarse a sí mismo', () => {
     const inicial = nivel([pista(1, 1, 'E', { item: 'tnt' }), pista(2, 1, 'EO', { bloque: '2' }), pista(3, 1, 'O')], { inicio: en(2, 1) });
     const doc = new Documento(inicial);
-    doc.aplicar(mover(doc.nivel, { x: 1, y: 1, ancho: 2, alto: 1 }, en(2, 1)));
+    doc.aplicar(mover(doc.nivel, { x: 1, y: 1, ancho: 2, alto: 1 }, en(2, 1), (c) => doc.en(c)));
 
     expect(doc.texto).toBe(escribirNivel(nivel([pista(2, 1, 'E', { item: 'tnt' }), pista(3, 1, 'EO', { bloque: '2' })], { inicio: en(3, 1) })));
     doc.deshacer();

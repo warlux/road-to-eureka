@@ -167,6 +167,10 @@ export function pintarNivel(ctx: Ctx, plano: Plano, imagenes: Imagenes, e: Encua
   for (const { pista, ciego } of plano.techos) {
     if (seVe(pista)) pintarTunel(ctx, { meta: pista.item === 'tunelMeta', abierto: false, ciego }, destino(e, pista));
   }
+  // Lo que hay dentro de un túnel, el juego no lo enseña; el editor sí, a media tinta.
+  ctx.globalAlpha = 0.7;
+  for (const { pista: t } of plano.techos) for (const p of pistas) if (p.y === t.y && p.x === t.x + 1 && p.item) imagenes.pintar(ctx, p.item, destino(e, p));
+  ctx.globalAlpha = 1;
   if (e.lado / e.escala >= LADO_CON_BLOQUE) for (const p of pistas) pintarBloque(ctx, p, destino(e, p), e.escala);
 }
 

@@ -1,15 +1,16 @@
 // Ventana del editor: une el documento, la rejilla, la paleta y los mandos (plan, 9.1).
 import { elemento } from '../juego/dom.ts';
 import { describirPista, textoCasilla } from '../nucleo/descripcion.ts';
-import type { Casilla, Nivel } from '../nucleo/nivel.ts';
+import type { Casilla, Nivel, PistaNivel } from '../nucleo/nivel.ts';
 import type { Lado } from '../nucleo/pistas.ts';
+import { nombreItem } from './catalogo.ts';
 import { dentro } from './comandos.ts';
 import { Imagenes } from './dibujo.ts';
 import { Documento } from './documento.ts';
 import { Lienzo, type Encima, type Gesto } from './Lienzo.ts';
 import { ABRIBLES } from './niveles.ts';
 import { Paleta } from './Paleta.ts';
-import { borrar, cabe, copiar, estampar, medidas, mover, queBorrar, sitio, type Recorte, type Sello } from './sellos.ts';
+import { borrar, copiar, estampar, medidas, mover, porQueNo, queBorrar, sinPartirTuneles, sitio, type Recorte, type Sello } from './sellos.ts';
 import { casillaDe, enZona, leerCasilla, zonaEntre, type Vista, type Zona } from './vista.ts';
 
 /** Un nivel abierto. Al pasar a otro se conserva entero, con su historia y donde se estaba mirando. */
@@ -119,6 +120,8 @@ export class Editor {
     });
     this.#usar(SELECCIONAR);
   }
+
+  readonly #en = (c: Casilla): PistaNivel | undefined => this.#actual.doc.en(c);
 
   get #doc(): Documento {
     return this.#actual.doc;
@@ -240,8 +243,9 @@ export class Editor {
     const { doc } = this.#actual;
     const donde = sitio(sello, doc.nivel, cursor);
     if (!donde) return;
-    if (cabe(sello, (c) => doc.en(c), donde)) doc.aplicar(estampar(sello, donde, BLOQUE_NUEVO), gesto);
-    else this.#avisar('Un objeto se pone sobre una pista.');
+    const motivo = porQueNo(sello, this.#en, donde);
+    if (motivo) this.#avisar(motivo);
+    else doc.aplicar(estampar(sello, donde, BLOQUE_NUEVO, this.#en), gesto);
   }
 
   // ---------- Gestos del ratón ----------
@@ -257,11 +261,10 @@ export class Editor {
   #gestoBorrar(primera: Casilla, derecho: boolean): Gesto {
     const { doc } = this.#actual;
     const gesto = Symbol('borrar');
-    const en = (c: Casilla) => doc.en(c);
     // Un arrastre sigue quitando lo mismo que quitó al empezar: objetos o pistas.
-    const que = queBorrar(en(primera));
+    const que = queBorrar(doc.en(primera));
     const quitar = (casillas: readonly Casilla[]): void => {
-      for (const c of casillas) doc.aplicar(borrar(en, c, que), gesto);
+      for (const c of casillas) doc.aplicar(borrar(this.#en, c, que), gesto);
     };
     this.#borrandoConDerecho = derecho;
     quitar([primera]);
@@ -286,7 +289,7 @@ export class Editor {
     return {
       // Lo que ocupa varias casillas se pisaría a sí mismo.
       seguir: (casillas) => {
-        if (ancho * alto === 1) for (const c of casillas) if (sello.clase !== 'objeto' || doc.en(c)) this.#poner(sello, c, gesto);
+        if (ancho * alto === 1) for (const c of casillas) if (!porQueNo(sello, this.#en, c)) this.#poner(sello, c, gesto);
       },
       terminar: () => {},
       cancelar: () => doc.cancelar(gesto),
@@ -295,14 +298,14 @@ export class Editor {
 
   #gestoSeleccionar(primera: Casilla): Gesto {
     const antes = this.#seleccion;
-    const { nivel } = this.#doc;
-    this.#seleccion = zonaEntre(primera, primera, nivel);
-    this.#describir();
+    const hasta = (c: Casilla): void => {
+      const zona = zonaEntre(primera, c, this.#doc.nivel);
+      this.#seleccion = zona && sinPartirTuneles(this.#en, zona);
+      this.#describir();
+    };
+    hasta(primera);
     return {
-      seguir: (_, punto) => {
-        this.#seleccion = zonaEntre(primera, casillaDe(punto), nivel);
-        this.#describir();
-      },
+      seguir: (_, punto) => hasta(casillaDe(punto)),
       terminar: () => {},
       cancelar: () => {
         this.#seleccion = antes;
@@ -334,9 +337,9 @@ export class Editor {
       terminar: () => {
         const destino = fin();
         if (destino && (destino.x !== zona.x || destino.y !== zona.y)) {
-          doc.aplicar(mover(doc.nivel, zona, destino));
+          doc.aplicar(mover(doc.nivel, zona, destino, this.#en));
           this.#seleccion = destino;
-        } else if (!movido) this.#seleccion = unaZona(primera); // un clic dentro elige solo esa casilla
+        } else if (!movido) this.#seleccion = sinPartirTuneles(this.#en, unaZona(primera)); // un clic dentro elige solo esa casilla
         this.#describir();
       },
       cancelar: () => void fin(),
@@ -350,7 +353,7 @@ export class Editor {
     const donde = moviendo ? this.#destino : sello && this.#cursor && sitio(sello, doc.nivel, this.#cursor);
     return {
       cursor: this.#cursor,
-      sello: sello && donde ? { sello, donde: { x: donde.x, y: donde.y }, vale: cabe(sello, (c) => doc.en(c), donde) } : null,
+      sello: sello && donde ? { sello, donde: { x: donde.x, y: donde.y }, vale: !porQueNo(sello, this.#en, donde) } : null,
       seleccion: this.#seleccion,
       destino: this.#destino,
       resaltada: this.#resaltada,
@@ -424,7 +427,7 @@ export class Editor {
     if (!dentro(nivel, casilla)) return 'Fuera del nivel';
     const p = this.#doc.en(casilla);
     const esInicio = nivel.inicio?.x === casilla.x && nivel.inicio.y === casilla.y;
-    return [p ? describirPista(p) : `${textoCasilla(casilla)} · vacía`, ...(p?.secreto ? ['secreto'] : []), ...(esInicio ? ['inicio'] : [])].join(' · ');
+    return [p ? describirPista(p, nombreItem) : `${textoCasilla(casilla)} · vacía`, ...(p?.secreto ? ['secreto'] : []), ...(esInicio ? ['inicio'] : [])].join(' · ');
   }
 
   /** Pone al día la barra inferior. */
