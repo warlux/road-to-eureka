@@ -3,7 +3,7 @@ import type { PasoRuta } from '../src/nucleo/analisis.ts';
 import type { ItemContable } from '../src/nucleo/items.ts';
 import type { Casilla, Nivel } from '../src/nucleo/nivel.ts';
 import { LADOS, VECINO, type Lado } from '../src/nucleo/pistas.ts';
-import { jugadorInicial, type Entrada, type Evento, type Jugador } from '../src/nucleo/sim/estado.ts';
+import { jugadorInicial, type Entrada, type EstadoSim, type Evento, type Jugador, type Mundo } from '../src/nucleo/sim/estado.ts';
 import { crearLaberinto, murosCerca, type Laberinto } from '../src/nucleo/sim/laberinto.ts';
 import { Simulacion } from '../src/nucleo/sim/Simulacion.ts';
 import { VEHICULO_V1 } from '../src/nucleo/vehiculos.ts';
@@ -83,6 +83,11 @@ export class Conductor {
   /** Hasta entrar en la pista `(x, y)`. */
   hastaPista(lados: string, x: number, y: number): this {
     return this.hasta(lados, () => this.casilla[0] === x && this.casilla[1] === y);
+  }
+
+  /** Para llamar a una regla suelta, como disparar sin que haya jefe. Sus eventos se suman a los de la partida. */
+  get mundo(): Mundo {
+    return { laberinto: this.laberinto, estado: this.estado as EstadoSim, eventos: this.eventos };
   }
 
   tipos(): Evento['tipo'][] {

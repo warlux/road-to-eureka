@@ -61,6 +61,37 @@ export interface Vuelo {
   duracion: number;
 }
 
+/** Lo que explota en su sitio. Daña desde el paso `explotaEn` hasta el anterior a `acabaEn`. */
+export interface Carga extends Caja {
+  tipo: 'tnt' | 'mortero';
+  puestoEn: number;
+  explotaEn: number;
+  acabaEn: number;
+  /** Ya ha dañado al jugador: no lo hará más. */
+  haDaniado: boolean;
+  /** Jefes a los que ya ha quitado vida, por su `casa`. */
+  jefesHeridos: number[];
+  /** Los que dejan de estarlo se quitan al final del paso (4.3). */
+  vivo: boolean;
+}
+
+/** Lo que vuela en línea recta. */
+export interface Disparo extends Caja {
+  tipo: 'laser' | 'bolaFuego';
+  /** Posición al empezar el paso, para dibujar interpolando. */
+  previa: { x: number; y: number };
+  /** Px por paso. */
+  vx: number;
+  vy: number;
+  haDaniado: boolean;
+  vivo: boolean;
+}
+
+export type Proyectil = Carga | Disparo;
+
+/** Lo que puede dañar al jugador. */
+export type Origen = ItemId | Proyectil['tipo'];
+
 /** Cómo ha terminado la partida. */
 export type Fin = 'gameOver' | 'nivelCompleto';
 
@@ -118,6 +149,7 @@ export interface EstadoSim {
   huecosVistos: number[];
   /** Secretos encontrados, por su pista (5.11). Ni la muerte ni un ladrón los quitan. */
   secretos: number[];
+  proyectiles: Proyectil[];
 }
 
 export type Evento =
@@ -140,8 +172,13 @@ export type Evento =
   /** `x`, `y`: su casilla. */
   | { readonly tipo: 'secretoEncontrado'; readonly pista: number; readonly x: number; readonly y: number }
   | { readonly tipo: 'escudo'; readonly encendido: boolean }
-  | { readonly tipo: 'escudoGastado'; readonly origen: ItemId }
-  | { readonly tipo: 'golpe'; readonly origen: ItemId; readonly unidades: number }
+  | { readonly tipo: 'escudoGastado'; readonly origen: Origen }
+  | { readonly tipo: 'golpe'; readonly origen: Origen; readonly unidades: number }
+  /** `x`, `y` en estos tres: el centro, en px de mundo. */
+  | { readonly tipo: 'disparo'; readonly arma: Disparo['tipo']; readonly x: number; readonly y: number }
+  /** Una ráfaga va a caer alrededor de ese punto. */
+  | { readonly tipo: 'morteroAviso'; readonly x: number; readonly y: number }
+  | { readonly tipo: 'explosion'; readonly arma: Carga['tipo']; readonly x: number; readonly y: number }
   | { readonly tipo: 'muerte' }
   | { readonly tipo: 'reaparicion' }
   | { readonly tipo: 'gameOver' }

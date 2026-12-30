@@ -60,6 +60,10 @@ export const SONIDO_DE_EVENTO: TablaEventos = {
   escudoGastado: 'escudoGolpe',
   // Un obstáculo ya suena al tocarlo. Los proyectiles y el jefe (fase 5) sonarán aquí, según su origen.
   golpe: MUDO,
+  // Sus sonidos llegan con sus efectos (T5.3).
+  disparo: MUDO,
+  morteroAviso: MUDO,
+  explosion: MUDO,
   muerte: (_, { cae }) => (cae ? 'caer' : 'estallar'),
   reaparicion: 'reaparecer',
   gameOver: 'gameOver',

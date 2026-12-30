@@ -1,7 +1,6 @@
 // Daño, muerte y reaparición (plan, 4.4 y 6.3).
 import { LLANTAS_INICIALES, MUERTE_MS, MUERTE_SALTABLE_MS, pasos } from '../constantes.ts';
-import type { ItemId } from '../items.ts';
-import { terminar, type Entrada, type EstadoSim, type Mundo, type SoloLectura } from './estado.ts';
+import { terminar, type Entrada, type EstadoSim, type Mundo, type Origen, type SoloLectura } from './estado.ts';
 import { activarBloque, posicionInicial } from './laberinto.ts';
 
 /** `true` desde que muere hasta que reaparece, y también en GAME OVER. */
@@ -12,7 +11,7 @@ export const pasosMuerto = ({ paso, reapareceEn }: SoloLectura<EstadoSim>): numb
   reapareceEn === null ? null : paso - (reapareceEn - pasos(MUERTE_MS));
 
 /** Única vía para dañar al jugador. El escudo encendido absorbe el golpe entero, sea de las unidades que sea. */
-export function recibirDanio(mundo: Mundo, unidades: number, origen: ItemId): void {
+export function recibirDanio(mundo: Mundo, unidades: number, origen: Origen): void {
   const { estado, eventos } = mundo;
   const { jugador } = estado;
   if (estado.fin || estado.vuelo || muerto(estado)) return;

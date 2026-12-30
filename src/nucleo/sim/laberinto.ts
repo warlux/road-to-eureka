@@ -17,9 +17,11 @@ export interface Laberinto {
   readonly muros: readonly (readonly Muro[])[];
   /** Por pista: entrada del túnel, si es una de sus dos bocas. */
   readonly tuneles: readonly (number | undefined)[];
+  /** La rejilla entera. Un disparo que sale de ella desaparece. */
+  readonly zona: Caja;
 }
 
-export function crearLaberinto({ id, inicio: casillaInicio, pistas }: Nivel): Laberinto {
+export function crearLaberinto({ id, ancho, alto, inicio: casillaInicio, pistas }: Nivel): Laberinto {
   const en = indexar(pistas);
   const inicio = casillaInicio && en(casillaInicio.x, casillaInicio.y);
   if (inicio === undefined) throw new Error(`El nivel "${id}" no tiene una pista de inicio`);
@@ -32,6 +34,7 @@ export function crearLaberinto({ id, inicio: casillaInicio, pistas }: Nivel): La
       ...p.flechas.map((lado) => soloHacia(p, lado)),
     ]),
     tuneles: pistas.map((p) => tunelDe(pistas, en, p)),
+    zona: { x: 0, y: 0, w: ancho * PISTA, h: alto * PISTA },
   };
 }
 

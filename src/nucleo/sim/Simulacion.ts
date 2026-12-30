@@ -7,6 +7,7 @@ import { aturdido, rebotar } from './choque.ts';
 import { avanzarMuerte, muerto } from './danio.ts';
 import type { Entrada, EstadoSim, Evento, Jugador, Mundo, SoloLectura } from './estado.ts';
 import { actualizarPista, caerDelTablero, crearLaberinto, murosCerca, posicionInicial, type Laberinto } from './laberinto.ts';
+import { avanzarProyectiles, daniarJugador, limpiarProyectiles } from './proyectiles.ts';
 import { golpearFrente, siguienteItem, tocarCentro, usarItem } from './recoger.ts';
 import { avanzarVuelo, lanzarDesdeRampa } from './vuelo.ts';
 
@@ -44,7 +45,12 @@ export class Simulacion {
     const { carro } = estado;
     estado.paso++;
     carro.previa = { x: carro.x, y: carro.y };
+    const estabaMuerto = muerto(estado);
     if (!avanzarMuerte(mundo, entrada) && !avanzarVuelo(mundo)) this.#porTierra(entrada);
+    // Para que reaparecer sea justo, nada de lo que había en el aire sigue ahí (6.3).
+    if (estabaMuerto && !muerto(estado)) estado.proyectiles = [];
+    if (!estado.fin) combatir(mundo);
+    if (estado.fin || muerto(estado) || aturdido(estado)) estado.topes = [];
     return mundo.eventos;
   }
 
@@ -62,8 +68,14 @@ export class Simulacion {
     }
     golpearFrente(mundo);
     tocarCentro(mundo);
-    if (estado.fin || muerto(estado) || aturdido(estado)) estado.topes = [];
   }
+}
+
+/** Puntos 7 y 8 de 5.2. También con el carro en vuelo o muerto: el resto del mundo sigue. */
+function combatir(mundo: Mundo): void {
+  avanzarProyectiles(mundo);
+  daniarJugador(mundo);
+  limpiarProyectiles(mundo.estado);
 }
 
 function estadoInicial(laberinto: Laberinto, jugador: Jugador, semilla: number): EstadoSim {
@@ -96,6 +108,7 @@ function estadoInicial(laberinto: Laberinto, jugador: Jugador, semilla: number):
     reapareceEn: null,
     huecosVistos: [],
     secretos: [],
+    proyectiles: [],
   };
 }
 

@@ -447,6 +447,8 @@ Velocidades en px/s, calculadas con los 94 ticks/s medidos en v1. Son el punto d
 
 Cajas de proyectiles: en v1 el láser usaba la imagen completa (70×40) aunque el rayo visible es fino. **Cambio deliberado:** láser 70×12 y bola de fuego 30×30, centrados en su dibujo.
 
+**Detalles de la primera versión (T5.1).** El láser nace con su centro a 45 px del centro del jefe, y la bola de fuego a 30, como en v1. La bola apunta exactamente al carro (v1 redondeaba a 24 direcciones), y 282 px/s es su velocidad en el eje por el que más avanza. Los ±100 px del mortero van del centro del carro al centro de cada caja; en v1 quedaban 10 px descentrados. Un disparo desaparece cuando su caja sale entera de la rejilla del nivel.
+
 Vehículo `v1`: `energiaMax` 3, `potenciaSalto` 0, `velocidad` 188, `coraza` 0, `estabilizadores` 0. Los dos últimos no tienen efecto en la primera etapa.
 
 Jugador inicial: 3 vidas, 3 de energía, 4 llantas, el resto en 0.
@@ -484,7 +486,9 @@ Uso de items (orden del selector: salto, escudo, sierra, tnt, llaves; la llave f
 
 ### 6.3 Daño, muerte y fin
 
-- Cada proyectil daña al jugador una sola vez.
+- Cada proyectil daña al jugador una sola vez, en cualquier momento de su explosión o de su vuelo. El carro que vuela no recibe daño, pero puede recibirlo al aterrizar en una explosión que siga activa.
+- **Los proyectiles dañan sin aturdir**, para no encadenar golpes. El escudo absorbe uno entero.
+- **Al reaparecer se borran todos los proyectiles**, también la TNT propia, para que sea justo. **Diferencia con v1**, donde seguían.
 - Energía 0: si quedan vidas, −1 vida, energía 3, llantas 4, vuelta al inicio. Los items recogidos del nivel no reaparecen. Si no quedan, GAME OVER.
 - GAME OVER ofrece reintentar o volver al menú (corrige L4).
 - El jefe suelta `llaveN` donde muere, como item suelto con caja de 40×40.
@@ -612,7 +616,7 @@ Las pruebas de las reglas no leen `src/datos/niveles`, que el autor irá editand
 
 ### Fase 5 — Combate
 
-- [ ] **T5.1 Proyectiles.** *(O, medium)* TNT, mortero, láser y bola de fuego, sin temporizadores.
+- [x] **T5.1 Proyectiles.** *(O, medium)* TNT, mortero, láser y bola de fuego, sin temporizadores.
   Aceptación: tras 10 minutos simulados en n0 no quedan entidades más allá de su tiempo de vida; cada proyectil daña una vez; tiempos exactos en pasos.
 - [ ] **T5.2 Jefe.** *(O, medium)* Movimiento por el centro del pasillo; en cada centro de pista recalcula con búsqueda en anchura respetando brazos y flechas. Ataques, daño, barra de vida y recompensa.
   Aceptación: persigue por la ruta más corta; una TNT quita exactamente 1; misma semilla, misma pelea; derrotarlo permite abrir la meta de n0.

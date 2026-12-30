@@ -8,6 +8,7 @@ import { aturdir } from './choque.ts';
 import { caerEnHueco, morir, recibirDanio } from './danio.ts';
 import { terminar, type EstadoSim, type Ganable, type Mundo, type SoloLectura } from './estado.ts';
 import { caerDelTablero, enMundo, enTablero, tunelCerrado } from './laberinto.ts';
+import { ponerTnt } from './proyectiles.ts';
 import { buscarSecreto } from './secretos.ts';
 import { saltar } from './vuelo.ts';
 
@@ -17,6 +18,7 @@ const USOS: Partial<Record<ItemContable, (mundo: Mundo) => boolean>> = {
   escudo: alternarEscudo,
   sierra: encenderSierra,
   llaveN: abrirTunel,
+  tnt: ponerTnt,
 };
 
 export function siguienteItem({ estado }: Mundo): void {

@@ -83,6 +83,9 @@ export const RAFAGA_MORTERO_ESPERA_MAX_MS = 5000;
 // Cajas de proyectiles, centradas en su dibujo. Cambio deliberado: en v1 el láser usaba la imagen entera (70×40).
 export const LASER_CAJA = { w: 70, h: 12 } as const;
 export const BOLA_FUEGO_CAJA = { w: 30, h: 30 } as const;
+/** Del centro del jefe al del disparo al salir, en el eje por el que más avanza. Como en v1. */
+export const LASER_SALIDA = 45;
+export const BOLA_FUEGO_SALIDA = 30;
 
 // Jefe.
 export const JEFE_VIDA = 4;
