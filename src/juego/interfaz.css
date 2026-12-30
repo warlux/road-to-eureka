@@ -1193,7 +1193,7 @@ kbd {
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(#060a09c0, #060a0970 34%, #060a0900 50%),
+    linear-gradient(#060a09e0, #060a09b8 34%, #060a0900 52%),
     linear-gradient(90deg, #060a0900 40%, #060a0999 75%);
 }
 .logo {
