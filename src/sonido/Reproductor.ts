@@ -14,6 +14,7 @@ interface Voz {
   /** Los de los menús siguen con el juego en pausa. */
   readonly deMenu: boolean;
   readonly ganancia: GainNode;
+  readonly volumen: number;
   readonly fuentes: readonly AudioScheduledSourceNode[];
   /** En segundos del contexto. */
   readonly fin: number;
@@ -54,7 +55,8 @@ export class Reproductor {
     this.#cambiar(conFraccion(fraccion));
   }
 
-  sonar(sonido: Sonido, { retraso = 0, deMenu = false } = {}): void {
+  /** `volumen`: de 0 a 1, respecto al suyo. */
+  sonar(sonido: Sonido, { retraso = 0, deMenu = false, volumen = 1 } = {}): void {
     const ctx = this.#ctx;
     if (!ctx || ctx.state !== 'running' || this.#opciones.silencio) return;
     const { varia = 0, cadena, cadaMs = 0 } = CATALOGO[sonido];
@@ -67,11 +69,12 @@ export class Reproductor {
     this.#voces = this.#voces.filter((v) => v.fin > ahora);
     while (this.#voces.length >= VOCES_MAX) this.#cortar(this.#voces[0]!);
     const ganancia = ctx.createGain();
+    ganancia.gain.value = volumen;
     ganancia.connect(this.#entrada!);
     const tono = 2 ** (seguidos / 12) * (1 + varia * (Math.random() * 2 - 1));
     const cuando = ahora + retraso / 1000;
     const fuentes = tocar(ctx, ganancia, CATALOGO[sonido], cuando, tono);
-    this.#voces.push({ sonido, deMenu, ganancia, fuentes, fin: cuando + duracion(CATALOGO[sonido]) / 1000 });
+    this.#voces.push({ sonido, deMenu, ganancia, volumen, fuentes, fin: cuando + duracion(CATALOGO[sonido]) / 1000 });
   }
 
   /** Para lo que suena mientras dura algo: lo empieza si no está sonando, y lo corta en cuanto `activo` deja de serlo. */
@@ -89,7 +92,7 @@ export class Reproductor {
 
   #cortar(voz: Voz): void {
     const t = this.#ctx!.currentTime;
-    voz.ganancia.gain.setValueAtTime(1, t);
+    voz.ganancia.gain.setValueAtTime(voz.volumen, t);
     voz.ganancia.gain.linearRampToValueAtTime(0, t + CORTE_S);
     for (const f of voz.fuentes) f.stop(t + CORTE_S);
     this.#voces = this.#voces.filter((v) => v !== voz);

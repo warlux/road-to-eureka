@@ -1,7 +1,7 @@
 // Catálogo de sonidos (plan, 5.12). Solo datos: cada sonido es una receta de capas que `sintetizador.ts` convierte en audio.
 //
-// Para cambiar uno, basta con tocar su receta y escucharla en http://localhost:5173/sonidos.html. Para añadir uno (los del
-// jefe y los proyectiles llegan en la fase 5): su receta aquí y su evento en `eventos.ts`.
+// Para cambiar uno, basta con tocar su receta y escucharla en http://localhost:5173/sonidos.html. Para añadir uno: su
+// receta aquí y su evento en `eventos.ts`.
 
 export interface Capa {
   /** `ruido`: áspero; con `tono` bajo, más grave y granulado. */
@@ -168,6 +168,82 @@ const RECETAS = {
   },
   cambiar: { que: 'Cambiar de item', varia: 0.02, capas: [{ onda: 'square', tono: 940, vol: 0.055, dura: 32 }] },
   vacio: { que: 'Usar algo sin tenerlo', capas: [{ onda: 'square', tono: 150, vol: 0.11, dura: 70 }, { onda: 'square', tono: 125, vol: 0.11, desde: 95, dura: 95 }] },
+
+  // ---------- Combate: lo del jefe avisa antes de doler; lo que más se repite, más flojo ----------
+  laser: {
+    que: 'El jefe dispara un láser',
+    varia: 0.05,
+    capas: [{ onda: 'sawtooth', tono: [1250, 260], vol: 0.07, dura: 190 }, { onda: 'sine', tono: [880, 190], vol: 0.12, dura: 210 }],
+  },
+  bolaFuego: {
+    que: 'El jefe lanza una bola de fuego',
+    varia: 0.05,
+    capas: [
+      { onda: 'ruido', tono: 0.8, vol: 0.24, dura: 520, ataque: 50, filtro: { tipo: 'bandpass', hz: [1500, 380], q: 0.8 } },
+      { onda: 'sine', tono: [210, 80], vol: 0.18, dura: 320 },
+    ],
+  },
+  morteroAviso: {
+    que: 'Va a caer una ráfaga de mortero: silba mientras baja',
+    varia: 0.03,
+    capas: [
+      { onda: 'sine', tono: [240, 90], vol: 0.17, dura: 130 },
+      { onda: 'sine', tono: [1500, 480], vol: 0.06, desde: 260, dura: 1200, ataque: 260, aguanta: 0.75, vibrato: { hz: 7, cents: 18 } },
+    ],
+  },
+  mortero: {
+    que: 'Estalla el mortero. Los cinco a la vez cuentan como uno',
+    varia: 0.06,
+    cadaMs: 80,
+    capas: [estruendo(0.26, 480, 2200), { onda: 'sine', tono: [120, 40], vol: 0.2, dura: 360 }, estruendo(0.09, 260, 1400, 170)],
+  },
+  tntPoner: { que: 'Dejar una TNT', capas: [{ onda: 'sine', tono: [190, 85], vol: 0.24, dura: 100 }, { onda: 'square', tono: [720, 520], vol: 0.06, desde: 70, dura: 45 }] },
+  mecha: {
+    que: 'La mecha de la TNT, mientras arde',
+    capas: [
+      { onda: 'ruido', tono: 1, vol: 0.05, dura: 1800, ataque: 40, aguanta: 0.97, filtro: { tipo: 'highpass', hz: 4200 } },
+      { onda: 'ruido', tono: 0.05, vol: 0.09, dura: 1800, ataque: 40, aguanta: 0.97, filtro: { tipo: 'bandpass', hz: 2600, q: 1.5 } },
+    ],
+  },
+  tntExplota: {
+    que: 'Estalla la TNT',
+    varia: 0.04,
+    capas: [estruendo(0.58, 950, 3600), { onda: 'sine', tono: [150, 30], vol: 0.46, dura: 650 }, estruendo(0.16, 420, 1500, 380)],
+  },
+  impacto: {
+    que: 'Un proyectil le da al carro',
+    varia: 0.05,
+    capas: [{ onda: 'square', tono: [420, 95], vol: 0.13, dura: 150 }, { onda: 'ruido', tono: [0.9, 0.3], vol: 0.26, dura: 170, filtro: { tipo: 'bandpass', hz: [2400, 700] } }],
+  },
+  contacto: {
+    que: 'Chocar contra el jefe: chapa contra chapa',
+    varia: 0.05,
+    capas: [
+      { onda: 'square', tono: [120, 48], vol: 0.24, dura: 190 },
+      estruendo(0.42, 210, 2000),
+      { onda: 'triangle', tono: [610, 540], vol: 0.13, desde: 20, dura: 300 },
+      { onda: 'triangle', tono: [905, 860], vol: 0.07, desde: 20, dura: 220 },
+    ],
+  },
+  jefeHerido: {
+    que: 'El jefe pierde una vida',
+    capas: [
+      { onda: 'triangle', tono: [980, 930], vol: 0.18, desde: 60, dura: 380 },
+      { onda: 'square', tono: [660, 220], vol: 0.12, desde: 60, dura: 240 },
+      ...notas([64, 71], 90, 110, { onda: 'square', vol: 0.09 }, { desde: 260, ultima: 240 }),
+    ],
+  },
+  jefeDerrotado: {
+    que: 'El jefe cae: estallidos, el grande, y la victoria',
+    capas: [
+      ...[0, 180, 360, 540].map((t) => estruendo(0.24, 200, 2400, t)),
+      { onda: 'sawtooth', tono: [330, 60], vol: 0.1, dura: 720 },
+      estruendo(0.55, 850, 3800, 720),
+      { onda: 'sine', tono: [160, 28], vol: 0.44, desde: 720, dura: 650 },
+      ...notas([67, 72, 76, 84], 95, 130, { onda: 'square', vol: 0.12, aguanta: 0.3 }, { desde: 1080, ultima: 520 }),
+      ...notas([48, 60], 190, 220, { onda: 'triangle', vol: 0.2, aguanta: 0.4 }, { desde: 1080, ultima: 600 }),
+    ],
+  },
 
   // ---------- Camino ----------
   bloque: { que: 'Descubrir un bloque: un soplo, sin notas', varia: 0.06, capas: [{ onda: 'ruido', tono: 0.8, vol: 0.19, dura: 340, ataque: 130, filtro: { tipo: 'bandpass', hz: [420, 1300], q: 0.8 } }] },

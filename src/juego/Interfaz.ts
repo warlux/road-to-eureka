@@ -3,6 +3,7 @@ import { pasosMuerto } from '../nucleo/sim/danio.ts';
 import type { Fin } from '../nucleo/sim/estado.ts';
 import { recuentoSecretos } from '../nucleo/sim/secretos.ts';
 import { MUERTE_SALTABLE_MS, pasos, PISTA } from '../nucleo/constantes.ts';
+import { hayMecha } from '../nucleo/sim/proyectiles.ts';
 import { sierraActiva } from '../nucleo/sim/recoger.ts';
 import { Cambios, sonidosDe } from '../sonido/eventos.ts';
 import type { Reproductor } from '../sonido/Reproductor.ts';
@@ -121,16 +122,17 @@ export class Interfaz {
   }
 
   /** Tras decidir la pantalla: en pausa y con el mapa no suena nada del juego; con un final, sí, que acaba de ocurrir. */
-  #sonar({ sim, sobreHueco, enRampa }: EscenaNivel, eventos: Fotograma['eventos'], otraPartida: boolean): void {
+  #sonar({ sim, sobreHueco, enRampa, centroCarro }: EscenaNivel, eventos: Fotograma['eventos'], otraPartida: boolean): void {
     if (otraPartida) {
       this.#cambios.olvidar();
       this.#sonido.callarJuego();
     }
     const parado = this.#pantalla === 'pausa' || this.#pantalla === 'mapa';
-    for (const { sonido, retraso } of parado ? [] : sonidosDe(eventos, { cae: sobreHueco }, MUERTE.estallaMs)) this.#sonido.sonar(sonido, { retraso });
+    for (const { sonido, ...como } of parado ? [] : sonidosDe(eventos, { cae: sobreHueco, carro: centroCarro }, MUERTE.estallaMs)) this.#sonido.sonar(sonido, como);
     for (const sonido of this.#cambios.leer(sim.estado)) this.#sonido.sonar(sonido);
     this.#sonido.mantener('sierra', !this.enPausa && sierraActiva(sim.estado));
     this.#sonido.mantener('galones', !this.enPausa && enRampa);
+    this.#sonido.mantener('mecha', !this.enPausa && hayMecha(sim.estado));
   }
 
   #mostrarSilencio(): void {

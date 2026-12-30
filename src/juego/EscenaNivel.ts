@@ -11,6 +11,7 @@ import { LADOS, OPUESTO, PUERTA } from '../nucleo/pistas.ts';
 import { muerto, pasosMuerto } from '../nucleo/sim/danio.ts';
 import type { Entrada, Evento, Jugador } from '../nucleo/sim/estado.ts';
 import { aturdido } from '../nucleo/sim/choque.ts';
+import { esCarga } from '../nucleo/sim/proyectiles.ts';
 import { cajaSierra, sierraActiva } from '../nucleo/sim/recoger.ts';
 import { crearLaberinto, type Laberinto } from '../nucleo/sim/laberinto.ts';
 import { Simulacion } from '../nucleo/sim/Simulacion.ts';
@@ -32,6 +33,7 @@ import {
 } from './ajustes.ts';
 import { Bucle, DELTA_MAX_MS } from './bucle.ts';
 import { esMomento } from './avisos.ts';
+import { CapaCombate } from './CapaCombate.ts';
 import { CapaItems } from './CapaItems.ts';
 import { CapaMuerte } from './CapaMuerte.ts';
 import { CapaNiebla } from './CapaNiebla.ts';
@@ -62,7 +64,7 @@ export interface Fotograma {
   readonly delta: number;
 }
 
-const CAPA = { cesped: 0, niebla: 0.5, pista: 1, senal: 1.5, nieblaEncima: 1.6, puerta: 2, tablero: 3, item: 4, tope: 4.9, carro: 5, efecto: 6, tableroEncima: 7, techo: 8, sombraVuelo: 9, carroVuelo: 10, velo: 11, carroMuerto: 12, efectoMuerte: 13, iris: 14 };
+const CAPA = { cesped: 0, niebla: 0.5, pista: 1, senal: 1.5, nieblaEncima: 1.6, puerta: 2, jefeBajoPuente: 2.5, tablero: 3, item: 4, zona: 4.3, jefe: 4.8, tope: 4.9, carro: 5, efecto: 6, tableroEncima: 7, techo: 8, disparo: 8.4, combate: 8.6, sombraVuelo: 9, carroVuelo: 10, velo: 11, carroMuerto: 12, efectoMuerte: 13, iris: 14 };
 
 type Imagen = Phaser.GameObjects.Image;
 
@@ -89,6 +91,7 @@ export class EscenaNivel extends Phaser.Scene {
   #senales!: CapaSenales;
   #niebla!: CapaNiebla;
   #efectos!: Efectos;
+  #combate!: CapaCombate;
   /** Ms que quedan de un momento especial: la simulación espera y lo demás sigue. */
   #momento = 0;
   #puerta!: Phaser.GameObjects.Rectangle;
@@ -120,6 +123,7 @@ export class EscenaNivel extends Phaser.Scene {
     this.load.image('cesped', imagenCesped);
     CapaItems.cargar(this);
     CapaSenales.cargar(this);
+    CapaCombate.cargar(this);
   }
 
   create(): void {
@@ -133,7 +137,8 @@ export class EscenaNivel extends Phaser.Scene {
       if (esEntrada(p.item)) this.#techos.set(i, imagen(CAPA.techo));
     });
     this.#items = new CapaItems(this, pistas, this.#textura.bind(this), CAPA.item);
-    this.#efectos = new Efectos(this, { lado: () => this.#lado, imagen: (dibujo) => this.#items.imagen(dibujo), capa: () => (muerto(this.sim.estado) ? CAPA.efectoMuerte : CAPA.efecto), capaObstaculo: CAPA.item + 0.1 });
+    this.#efectos = new Efectos(this, { lado: () => this.#lado, imagen: (dibujo) => this.#items.imagen(dibujo), capa: () => (muerto(this.sim.estado) ? CAPA.efectoMuerte : CAPA.efecto), capaCombate: CAPA.combate, capaObstaculo: CAPA.item + 0.1 });
+    this.#combate = new CapaCombate(this, this.#laberinto, (dibujo) => this.#items.imagen(dibujo), { zona: CAPA.zona, jefe: CAPA.jefe, bajoPuente: CAPA.jefeBajoPuente, disparo: CAPA.disparo });
     this.#senales = new CapaSenales(this, this.nivel, this.#laberinto, { suelo: CAPA.senal, topes: CAPA.tope });
     this.#niebla = new CapaNiebla(this, this.#laberinto, { bajo: CAPA.niebla, sobre: CAPA.nieblaEncima });
     this.#muerte = new CapaMuerte(this, { velo: CAPA.velo, iris: CAPA.iris });
@@ -170,6 +175,7 @@ export class EscenaNivel extends Phaser.Scene {
     this.#senales.limpiar();
     this.#niebla.limpiar();
     this.#efectos.limpiar();
+    this.#combate.limpiar();
     this.#giro = GIRO[this.sim.estado.carro.mira];
     this.#firma = '';
     this.#pintarLaberinto(false);
@@ -197,6 +203,7 @@ export class EscenaNivel extends Phaser.Scene {
     for (const e of eventos) this.#animar(e);
     this.#efectos.avanzar(delta);
     this.#colocarCarro(delta);
+    this.#combate.pintar(this.sim.estado, this.sim.estado.fin ? 1 : this.#bucle.alfa, this.#lado, this.centroCarro, delta);
     this.#opciones.alDibujar?.(this, { eventos, delta });
   }
 
@@ -239,8 +246,16 @@ export class EscenaNivel extends Phaser.Scene {
   #animar(e: Evento): void {
     if (e.tipo === 'muerte') this.ultimaMuerte = casillaDeMuerte(this.#laberinto, this.sim.estado);
     if (e.tipo === 'reaparicion') this.#muerte.reaparecer();
-    if (e.tipo === 'golpe') this.#efectos.golpe(e.unidades);
-    else if (e.tipo === 'escudoGastado') this.#efectos.escudoRoto(this.centroCarro.x, this.centroCarro.y);
+    if (e.tipo === 'golpe') {
+      this.#efectos.golpe(e.origen === 'jefe' ? 2 : e.unidades); // la embestida se siente como un muro grande
+      if (!(e.origen in ITEMS) || e.origen === 'tnt') this.#efectos.impacto(this.centroCarro.x, this.centroCarro.y);
+    } else if (e.tipo === 'escudoGastado') this.#efectos.escudoRoto(this.centroCarro.x, this.centroCarro.y);
+    else if (e.tipo === 'explosion') this.#efectos.estallido(e.arma, e.x / PISTA, e.y / PISTA);
+    else if (e.tipo === 'jefeHerido') this.#efectos.impacto(e.x / PISTA, e.y / PISTA);
+    else if (e.tipo === 'jefeDerrotado') {
+      const restos = this.#combate.restos(e.casa);
+      if (restos) this.#efectos.derrota(restos, e.x / PISTA, e.y / PISTA);
+    }
     if (e.tipo !== 'itemRecogido' && e.tipo !== 'itemDestruido') return;
     if (!(e.item in IMAGENES_ITEMS)) return;
     const [dibujo, x, y] = [e.item as DibujoItem, e.x / PISTA, e.y / PISTA];
@@ -268,6 +283,7 @@ export class EscenaNivel extends Phaser.Scene {
     const lado = Math.max(1, Math.floor(this.scale.height / this.#casillas));
     if (lado === this.#lado) return;
     this.#efectos.limpiar(); // sus texturas y posiciones son del tamaño anterior
+    this.#combate.limpiar();
     const anterior = this.#lado;
     this.#lado = lado;
     const { ancho, alto } = this.#opciones.nivel;
@@ -427,12 +443,14 @@ export class EscenaNivel extends Phaser.Scene {
         .setScale(escala)
         .setDepth(vuelo ? CAPA.carroVuelo : CAPA.carro);
     }
-    // El techo del túnel deja ver al carro que pasa por dentro.
+    // El techo del túnel deja ver al carro que pasa por dentro, y también a un jefe o lo que vaya a estallar.
+    const { jefes, proyectiles } = estado;
+    const bajoTecho = [...(vuelo ? [] : [carro]), ...jefes, ...proyectiles.filter(esCarga)];
     for (const [i, techo] of this.#techos) {
       const p = this.#opciones.nivel.pistas[i]!;
       // Asomar menos de 1 px no cuenta: es lo que ocurre al apoyarse en una boca cerrada.
       const interior = { x: (p.x + 0.7) * PISTA + 1, y: p.y * PISTA, w: (LARGO_TUNEL - 1.4) * PISTA - 2, h: PISTA };
-      const dentro = !vuelo && intersecta(interior, carro);
+      const dentro = bajoTecho.some((c) => intersecta(interior, c));
       techo.setAlpha(dentro ? 0.6 : 1);
     }
   }

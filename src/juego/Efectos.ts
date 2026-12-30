@@ -2,7 +2,7 @@
 // Las posiciones van en casillas y los tamaños de `explosion`, también. Todo se detiene con la pausa.
 import type * as Phaser from 'phaser';
 import { OPUESTO, VECINO, type Lado } from '../nucleo/pistas.ts';
-import { DESTELLO, ESCUDO, OBSTACULO, SACUDIDA } from './ajustes.ts';
+import { DERROTA, DESTELLO, ESCUDO, ESTALLIDO, OBSTACULO, SACUDIDA } from './ajustes.ts';
 import type { DibujoItem } from './imagenesItems.ts';
 
 /** Lo que necesita de la escena. */
@@ -13,6 +13,8 @@ export interface Lienzo {
   readonly imagen: (dibujo: DibujoItem) => Phaser.GameObjects.Image;
   /** Para lo que va por encima del carro. */
   readonly capa: () => number;
+  /** Para los estallidos del combate: por debajo del velo de la muerte. */
+  readonly capaCombate: number;
   /** Para un obstáculo aún entero: por debajo del carro. */
   readonly capaObstaculo: number;
 }
@@ -96,8 +98,44 @@ export class Efectos {
     else this.#derrumbar(dibujo, x, y, empuje);
   }
 
+  /** Algo le ha dado al carro o al jefe: chispas en ese punto. */
+  impacto(x: number, y: number): void {
+    this.#chispas(x, y, 9, 0.42, [0xffffff, 0xffe27a, 0xff8a2b], this.#lienzo.capaCombate);
+  }
+
+  /** Estalla una TNT o un mortero. La sacudida, solo con la TNT: las ráfagas son muchas. */
+  estallido(que: 'tnt' | 'mortero', x: number, y: number): void {
+    this.explosion(x, y, ESTALLIDO[que], this.#lienzo.capaCombate);
+    if (que === 'tnt') this.sacudir(SACUDIDA.golpe);
+  }
+
+  /** El jefe tiembla entre estallidos pequeños y vuela en pedazos. `restos`: su imagen, que se destruye al final. */
+  derrota(restos: Phaser.GameObjects.Image, x: number, y: number): void {
+    const lado = this.#lienzo.lado();
+    const capa = this.#lienzo.capaCombate;
+    const cada = DERROTA.estallaMs / DERROTA.estallidos;
+    this.#animar(restos, { x: `+=${0.03 * lado}`, angle: '+=5', yoyo: true, repeat: Math.floor(DERROTA.estallaMs / 90) - 1, duration: 45 }, {
+      capa: capa - 0.01,
+      alTerminar: () => {
+        this.explosion(x, y, ESTALLIDO.derrota, capa);
+        this.#chispas(x, y, 18, 1.3, [0x6fbf82, 0x2f5d3c, 0x111111, 0xffb52e], capa);
+        this.#humareda(x, y, capa);
+        this.sacudir(SACUDIDA.golpe * SACUDIDA.muerte);
+      },
+    });
+    for (let i = 0; i < DERROTA.estallidos; i++) {
+      this.#luego(i * cada, () => this.explosion(x + entre(-0.17, 0.17), y + entre(-0.17, 0.17), 0.2, capa));
+    }
+  }
+
+  /** Espera con un tween, que se detiene con la pausa y se olvida al limpiar. */
+  #luego(ms: number, hacer: () => void): void {
+    if (ms <= 0) return hacer();
+    this.#animar(this.#escena.add.rectangle(0, 0, 1, 1).setVisible(false), { alpha: 0, duration: ms }, { alTerminar: hacer });
+  }
+
   /** Explosión de `radio` casillas. */
-  explosion(x: number, y: number, radio: number): void {
+  explosion(x: number, y: number, radio: number, capa?: number): void {
     const lado = this.#lienzo.lado();
     const circulo = (r: number, color: number, alfa: number): Phaser.GameObjects.Arc =>
       this.#escena.add.circle(x * lado, y * lado, r * lado, color, alfa).setScale(0.25);
@@ -108,12 +146,12 @@ export class Efectos {
       this.#animar(humo, {
         x: humo.x + Math.cos(a) * radio * 0.8 * lado, y: humo.y + Math.sin(a) * radio * 0.8 * lado,
         scale: 1, alpha: { value: 0, ease: 'Quad.easeIn' }, ease: 'Quad.easeOut', duration: ms,
-      });
+      }, { capa });
     }
     for (const [r, color, parte] of [[radio, 0xff5a1f, 0.8], [radio * 0.75, 0xffb52e, 0.65], [radio * 0.5, 0xfffbe0, 0.45]] as const) {
-      this.#animar(circulo(r, color, 1), { scale: 1, alpha: { value: 0, ease: 'Cubic.easeIn' }, ease: 'Cubic.easeOut', duration: ms * parte });
+      this.#animar(circulo(r, color, 1), { scale: 1, alpha: { value: 0, ease: 'Cubic.easeIn' }, ease: 'Cubic.easeOut', duration: ms * parte }, { capa });
     }
-    this.#chispas(x, y, 12, radio * 1.5, [0xffe27a, 0xff8a2b, 0x2a2320]);
+    this.#chispas(x, y, 12, radio * 1.5, [0xffe27a, 0xff8a2b, 0x2a2320], capa);
   }
 
   /** El carro, sin energía, vuela en pedazos: explosión grande, restos de su color, humo y una mancha en el suelo. */
@@ -121,16 +159,22 @@ export class Efectos {
     const lado = this.#lienzo.lado();
     const mancha = this.#escena.add.circle(x * lado, y * lado, 0.2 * lado, 0x1a1410, 0.75);
     this.#animar(mancha, { alpha: 0, ease: 'Expo.easeIn', duration: OBSTACULO.manchaMs });
+    this.#humareda(x, y);
+    this.explosion(x, y, 0.62);
+    this.#chispas(x, y, 14, 1.15, [0xd01818, 0x7a0c0c, 0x111111, 0xffb52e]);
+    this.sacudir(SACUDIDA.golpe * SACUDIDA.muerte);
+  }
+
+  /** Columna de humo que sube despacio. */
+  #humareda(x: number, y: number, capa?: number): void {
+    const lado = this.#lienzo.lado();
     for (let i = 0; i < 8; i++) {
       const humo = this.#escena.add.circle((x + entre(-0.1, 0.1)) * lado, (y + entre(-0.1, 0.1)) * lado, entre(0.09, 0.16) * lado, 0x4a433d, 0.7);
       this.#animar(humo, {
         x: humo.x + entre(-0.15, 0.15) * lado, y: humo.y - entre(0.35, 0.75) * lado, scale: 1.8, alpha: { value: 0, ease: 'Quad.easeIn' },
         ease: 'Quad.easeOut', delay: i * 130, duration: OBSTACULO.humoMs * entre(0.6, 0.85),
-      });
+      }, { capa });
     }
-    this.explosion(x, y, 0.62);
-    this.#chispas(x, y, 14, 1.15, [0xd01818, 0x7a0c0c, 0x111111, 0xffb52e]);
-    this.sacudir(SACUDIDA.golpe * SACUDIDA.muerte);
   }
 
   /** El dibujo salta en pedazos. Es lo que hace la sierra. */
@@ -218,7 +262,7 @@ export class Efectos {
     }
   }
 
-  #chispas(x: number, y: number, cuantas: number, alcance: number, colores: readonly number[]): void {
+  #chispas(x: number, y: number, cuantas: number, alcance: number, colores: readonly number[], capa?: number): void {
     const lado = this.#lienzo.lado();
     for (let i = 0; i < cuantas; i++) {
       const a = (i / cuantas) * 2 * Math.PI + entre(-0.2, 0.2);
@@ -228,7 +272,7 @@ export class Efectos {
       this.#animar(chispa, {
         x: chispa.x + Math.cos(a) * d, y: chispa.y + Math.sin(a) * d, rotation: entre(-3, 3), alpha: { value: 0, ease: 'Cubic.easeIn' },
         ease: 'Cubic.easeOut', duration: OBSTACULO.explosionMs * entre(0.6, 0.9),
-      });
+      }, { capa });
     }
   }
 
@@ -258,9 +302,9 @@ export class Efectos {
   }
 
   /** Anima la pieza y la quita al terminar. */
-  #animar(pieza: Pieza, animacion: Animacion, { entero = false, alTerminar }: { entero?: boolean; alTerminar?: () => void } = {}): void {
+  #animar(pieza: Pieza, animacion: Animacion, { entero = false, capa, alTerminar }: { entero?: boolean; capa?: number | undefined; alTerminar?: () => void } = {}): void {
     this.#vivos.add(pieza);
-    pieza.setDepth(entero ? this.#lienzo.capaObstaculo : this.#lienzo.capa());
+    pieza.setDepth(capa ?? (entero ? this.#lienzo.capaObstaculo : this.#lienzo.capa()));
     this.#escena.tweens.add({
       ...animacion,
       targets: pieza,

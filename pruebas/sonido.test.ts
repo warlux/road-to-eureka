@@ -1,7 +1,8 @@
 // Sonido (plan, 5.12): qué suena con qué, y volumen y silencio. Los niveles se miden en el navegador, en `sonidos.html`.
 import { describe, expect, test } from 'vitest';
 import { ITEMS } from '../src/nucleo/items.ts';
-import type { Evento } from '../src/nucleo/sim/estado.ts';
+import { hayMecha } from '../src/nucleo/sim/proyectiles.ts';
+import type { Evento, Origen } from '../src/nucleo/sim/estado.ts';
 import { CATALOGO, duracion } from '../src/sonido/catalogo.ts';
 import { Cambios, MUDO, SONIDO_DE_EVENTO, SONIDO_DE_ITEM, sonidosDe } from '../src/sonido/eventos.ts';
 import { CLAVE_SONIDO, conFraccion, conVolumen, guardarOpciones, leerOpciones, SONIDO_DE_FABRICA } from '../src/sonido/opciones.ts';
@@ -32,12 +33,40 @@ describe('cada evento tiene su sonido o es mudo a propósito', () => {
 });
 
 describe('qué suena', () => {
-  const de = (eventos: Evento[], cae = false) => sonidosDe(eventos, { cae }, 420);
+  const de = (eventos: Evento[], cae = false) => sonidosDe(eventos, { cae, carro: { x: 5, y: 5 } }, 420);
   const recogido = (item: 'llaveFantasma' | 'muro'): Evento => ({ tipo: 'itemRecogido', item, x: 0, y: 0 });
   const secreto: Evento = { tipo: 'secretoEncontrado', pista: 0, x: 0, y: 0 };
 
   test('un choque suena una vez, no también por el daño', () => {
     expect(de([recogido('muro'), { tipo: 'golpe', origen: 'muro', unidades: 1 }])).toEqual([{ sonido: 'muro', retraso: 0 }]);
+  });
+
+  test('cada golpe del combate suena según de qué es', () => {
+    const golpe = (origen: Origen): Evento => ({ tipo: 'golpe', origen, unidades: 1 });
+    expect(de([golpe('jefe')])).toEqual([{ sonido: 'contacto', retraso: 0 }]);
+    for (const origen of ['laser', 'bolaFuego', 'mortero', 'tnt'] as const) expect(de([golpe(origen)])).toEqual([{ sonido: 'impacto', retraso: 0 }]);
+    expect(de([{ tipo: 'itemUsado', item: 'tnt' }])).toEqual([{ sonido: 'tntPoner', retraso: 0 }]);
+    expect(de([{ tipo: 'itemUsado', item: 'salto' }])).toEqual([]);
+  });
+
+  test('lo que ocurre lejos del carro se oye menos, y muy lejos, nada', () => {
+    const disparo = (casillas: number): Evento => ({ tipo: 'disparo', arma: 'laser', x: 500 + casillas * 100, y: 500 });
+    expect(de([disparo(2.5)])).toEqual([{ sonido: 'laser', retraso: 0 }]);
+    const { volumen } = de([disparo(5)])[0]!;
+    expect(volumen).toBeGreaterThan(0.2);
+    expect(volumen).toBeLessThan(0.8);
+    expect(de([disparo(8)])).toEqual([]);
+  });
+
+  test('la mecha suena desde que se deja la TNT hasta que estalla', () => {
+    const c = new Conductor(nivel([pista(0, 0, '')]), jugadorInicial({ tnt: 1 }));
+    expect(hayMecha(c.estado)).toBe(false);
+    c.usarItem('tnt');
+    let n = 0;
+    for (; hayMecha(c.estado); n++) c.paso();
+
+    expect(n).toBe(180);
+    expect(c.tipos()).toContain('explosion');
   });
 
   test('caer y estallar son distintos, y estallar espera al estallido', () => {

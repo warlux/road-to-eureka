@@ -382,6 +382,14 @@ Pedidas por el autor tras jugar la fase 4. Dos ideas las ordenan: que el jugador
 
 - **Humo definitivo, elegido por el autor.** Un banco bajo y ancho a caballo del borde: tapa la costura entre lo conocido y lo desconocido, un poco más visible y la mitad de alto que el anterior. Va por encima de las pistas pero por debajo de items y carro, y al descubrirse el bloque pasa debajo.
 
+**Combate (T5.3).** Con las mismas dos ideas: que se entienda qué va a doler, dónde y cuándo, y que se sienta.
+
+- **Una zona que daña se dibuja con la medida exacta de su caja.** Mortero y TNT comparten señal: un cuadro con un cuadrado dentro que crece y, cuando lo llena, estalla. En los últimos 0,4 s parpadea, y el proyectil del mortero se ve caer. Mientras daña, la caja está llena de fuego hasta el último paso. La TNT, que la pone uno mismo, es más discreta al principio; además late y se le acorta la mecha.
+- **El jefe** es un solo dibujo que se rota, con el contorno oscuro de los items para que no se pierda en el verde. Antes de disparar le brilla el cañón, azul para el láser y naranja para la bola. Herido, destella en blanco y luego parpadea mientras no se le puede volver a herir. Su barra tiene un tramo por vida.
+- **Derrotarlo** es un momento: tiembla entre estallidos, vuela en pedazos y de los restos sale la llave.
+- **No delata pistas ocultas.** El jefe y su llave solo se ven si tocan una pista descubierta, o si el jefe está a punto de tocar al carro. Un disparo se ve según lo lejos que esté de lo descubierto, igual sobre una pista oculta que sobre el césped.
+- **Detalles de la primera versión.** Los carros van por encima de las zonas y del jefe; los disparos, por encima de todo, también del techo de los túneles, que se aclara si hay debajo un jefe o algo a punto de estallar. Un disparo que ya ha dado se ve tenue. La cámara no se sacude con el mortero, porque las ráfagas son muchas.
+
 ### 5.10 Vista fija
 
 Todos los jugadores ven el mismo trozo de nivel, tengan la pantalla que tengan: **5,5 × 5 casillas**, la medida de la ventana del autor cuando lo dio por bueno. Enseñar más sería una ventaja y cambiaría el juego.
@@ -413,6 +421,7 @@ Pedido por el autor; se adelanta desde la fase 9. Efectos cortos con carácter d
 | Chocar | bomba, muro, muro grande, clavos, y un toque muy leve al topar con una pared, solo al empezar a tocarla |
 | Perder | peaje, ladrón, golpe absorbido por el escudo, caer al abismo, estallar, GAME OVER |
 | Usar | salto, rampa, salto largo, aterrizar, sierra mientras corta, romper con ella, escudo encendido y apagado, abrir un túnel, cambiar de item, usar algo sin tenerlo |
+| Combate | láser, bola de fuego, mortero al avisar y al estallar, dejar una TNT, su mecha y su explosión, recibir un proyectil, chocar con el jefe, jefe herido y jefe derrotado |
 | Camino | descubrir un bloque, puerta que se cierra, romper un puente, reaparecer, nivel completo |
 | Menús | moverse, aceptar, abrir y cerrar el mapa y la pausa |
 
@@ -421,6 +430,7 @@ Pedido por el autor; se adelanta desde la fase 9. Efectos cortos con carácter d
 - El navegador no permite sonar hasta la primera tecla o clic: hasta entonces se calla sin dar errores.
 - **Página de prueba**, solo en desarrollo, con un botón por sonido, para que el autor los escuche y diga cuáles cambiar.
 - **Detalles de la primera versión.** Está en `/sonidos.html`. Las recetas van en `src/sonido/catalogo.ts` y qué suena con cada evento, en `src/sonido/eventos.ts`. El núcleo tiene un evento más, `usoVacio`, que no cambia ninguna regla. Suenan 10 voces como mucho; con más, se corta la más antigua. El volumen empieza al 80 %, y moverlo quita el silencio. Si un secreto coincide con un item, su sonido entra 0,42 s después para que se oigan los dos; su aviso, no. La pausa corta lo que esté sonando.
+- **Combate (T5.3).** Los disparos, los estallidos y las heridas del jefe se oyen enteros dentro de la vista y se apagan con la distancia hasta callarse a 7 casillas, para que un jefe lejano ni canse ni se delate. Los cinco morteros de una ráfaga suenan como uno.
 
 ---
 
@@ -624,7 +634,7 @@ Las pruebas de las reglas no leen `src/datos/niveles`, que el autor irá editand
   Aceptación: tras 10 minutos simulados en n0 no quedan entidades más allá de su tiempo de vida; cada proyectil daña una vez; tiempos exactos en pasos.
 - [x] **T5.2 Jefe.** *(O, medium)* Movimiento por el centro del pasillo; en cada centro de pista recalcula con búsqueda en anchura respetando brazos y flechas. Ataques, daño, barra de vida y recompensa.
   Aceptación: persigue por la ruta más corta; una TNT quita exactamente 1; misma semilla, misma pelea; derrotarlo permite abrir la meta de n0.
-- [ ] **T5.3 Efectos.** *(O, medium)* Reutiliza los de T4.7. Explosiones, aviso del mortero, parpadeo al recibir daño y animación de vuelo (escala y sombra) hechos con tweens y partículas. Phaser no reproduce GIF y no hace falta convertirlos.
+- [x] **T5.3 Efectos.** *(O, medium)* Reutiliza los de T4.7. Explosiones, aviso del mortero, parpadeo al recibir daño y animación de vuelo (escala y sombra) hechos con tweens y partículas. Phaser no reproduce GIF y no hace falta convertirlos.
   Aceptación: el aviso visual coincide con el momento en que la caja de daño se activa.
 
 ### Fase 6 — Juego completo

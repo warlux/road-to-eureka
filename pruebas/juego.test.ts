@@ -4,7 +4,8 @@ import { describirPista } from '../src/nucleo/descripcion.ts';
 import { indexar } from '../src/nucleo/nivel.ts';
 import { areaDeJuego } from '../src/juego/ajustes.ts';
 import { Bucle } from '../src/juego/bucle.ts';
-import { estadoPista } from '../src/juego/vision.ts';
+import { claridad, estadoPista, jefeALaVista } from '../src/juego/vision.ts';
+import { resumenMapa } from '../src/nucleo/mapa.ts';
 import { pantallaSegun, siguientePantalla, type Aviso, type Pantalla } from '../src/juego/pantallas.ts';
 import { resumenHud, textoDinero } from '../src/juego/resumenHud.ts';
 import { jugadorInicial } from '../src/nucleo/sim/estado.ts';
@@ -193,4 +194,31 @@ test('reiniciar deja el nivel como nuevo y la bolsa como al entrar', () => {
 
   // Es lo que hace `EscenaNivel.empezar`: otra simulación con el mismo jugador.
   expect(JSON.stringify(new Conductor(n1, jugador).estado)).toBe(nuevo);
+});
+
+describe('lo que se ve del combate sin delatar pistas ocultas', () => {
+  // El bloque 2 está sin descubrir; en (0, 3) no hay nada.
+  const pistas = [pista(0, 0, 'E'), pista(1, 0, 'EO'), pista(2, 0, 'EO', { bloque: '2' }), pista(3, 0, 'O', { bloque: '2', item: 'jefe1' })];
+  const c = new Conductor(nivel(pistas));
+  const lejos = { x: -9, y: -9 };
+
+  test('un disparo se ve según lo lejos que esté de lo descubierto, haya debajo una pista oculta o césped', () => {
+    const ver = (x: number, y: number, carro = lejos) => claridad(c.laberinto, c.estado, x, y, carro);
+    expect(ver(1.5, 0.5)).toBe(1);
+    expect(ver(2.9, 0.5)).toBe(1);
+    expect(ver(3.6, 0.5)).toBe(0);
+    for (const d of [0.2, 0.9, 1.1, 1.3, 1.6]) expect(ver(2 + d, 0.5)).toBeCloseTo(ver(0.5, 1 + d)); // oculta y césped, igual
+    expect(ver(3.6, 0.5, { x: 3.4, y: 0.5 })).toBe(1); // junto al carro, siempre
+  });
+
+  test('un jefe solo se ve si toca una pista descubierta o está a punto de tocar al carro', () => {
+    const ver = (x: number, carro = c.estado.carro) => jefeALaVista(c.laberinto, { ...c.estado, carro }, { x, y: 30, w: 40, h: 40 });
+    expect([330, 230, 200].map((x) => ver(x))).toEqual([false, false, false]);
+    expect([199, 130].map((x) => ver(x))).toEqual([true, true]);
+    expect(ver(230, { ...c.estado.carro, x: 195 })).toBe(true);
+  });
+
+  test('el minimapa no dice nada de jefes, proyectiles ni llaves sueltas', () => {
+    expect(JSON.stringify(resumenMapa(c.laberinto, c.estado))).not.toMatch(/jefe|proyectil|suelto|llave/i);
+  });
 });

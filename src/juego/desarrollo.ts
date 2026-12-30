@@ -1,6 +1,6 @@
 // Ayudas para probar el juego. Solo en desarrollo: la compilación final no incluye este archivo.
 //
-// Parámetros de la URL: ?nivel=prueba&saltos=9&escudos=2&sierras=5&llaves=3
+// Parámetros de la URL: ?nivel=n0&saltos=9&escudos=2&sierras=5&tnts=8&llaves=3&llantas=9&fantasmas=1&vidas=9
 // Sin ellos se empieza como en una partida real, con la bolsa vacía.
 import { describirPista } from '../nucleo/descripcion.ts';
 import { leerNivel, type Nivel } from '../nucleo/nivel.ts';
@@ -124,7 +124,10 @@ export function conAyudas(base: OpcionesNivel): OpcionesNivel {
     const n = Number.parseInt(parametros.get(nombre) ?? '', 10);
     return n >= 0 ? n : 0;
   };
-  const bolsa = { salto: cantidad('saltos'), escudo: cantidad('escudos'), sierra: cantidad('sierras'), llaveN: cantidad('llaves') };
+  const bolsa = {
+    salto: cantidad('saltos'), escudo: cantidad('escudos'), sierra: cantidad('sierras'), tnt: cantidad('tnts'), llaveN: cantidad('llaves'),
+    llaveFantasma: cantidad('fantasmas'), ...(parametros.has('llantas') && { llanta: cantidad('llantas') }),
+  };
 
   let nivel: Nivel = base.nivel;
   const pedido = parametros.get('nivel');
@@ -142,6 +145,7 @@ export function conAyudas(base: OpcionesNivel): OpcionesNivel {
 
   const ajustes = leerAjustes();
   const jugador = jugadorInicial(bolsa, { ...VEHICULO_V1, velocidad: ajustes.velocidad });
+  if (parametros.has('vidas')) jugador.vidas = cantidad('vidas');
   const aplicarAjustes = (): void => {
     for (const clave of Object.keys(EN_PRUEBA) as (keyof typeof EN_PRUEBA)[]) EN_PRUEBA[clave] = ajustes[clave];
     jugador.vehiculo = { ...jugador.vehiculo, velocidad: ajustes.velocidad };

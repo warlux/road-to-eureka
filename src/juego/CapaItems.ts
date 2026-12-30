@@ -23,25 +23,26 @@ export function dibujoDe(pistas: readonly PistaNivel[], estado: SoloLectura<Esta
   return item in IMAGENES_ITEMS ? (item as DibujoItem) : null;
 }
 
-/** Imagen ampliada con un contorno oscuro: así se distingue sobre el verde y sobre el amarillo. */
-function conContorno(imagen: CanvasImageSource): HTMLCanvasElement {
+/** Imagen ampliada con un contorno oscuro: así se distingue sobre el verde y sobre el amarillo. `lado`: el total, con su `margen`, en px de mundo. */
+export function conContorno(imagen: CanvasImageSource, lado = 100, margen = 0): HTMLCanvasElement {
   const AMPLIACION = 4; // sin suavizar, para que los píxeles sigan nítidos al ajustarla luego a la casilla
   const lienzo = (): [HTMLCanvasElement, CanvasRenderingContext2D] => {
     const canvas = document.createElement('canvas');
-    canvas.width = canvas.height = 100 * AMPLIACION;
+    canvas.width = canvas.height = lado * AMPLIACION;
     const ctx = canvas.getContext('2d')!;
     ctx.imageSmoothingEnabled = false;
     return [canvas, ctx];
   };
   const [silueta, s] = lienzo();
-  s.drawImage(imagen, 0, 0, silueta.width, silueta.height);
+  const [m, ancho] = [margen * AMPLIACION, (lado - 2 * margen) * AMPLIACION];
+  s.drawImage(imagen, m, m, ancho, ancho);
   s.globalCompositeOperation = 'source-in';
   s.fillStyle = CONTORNO_ITEM.color;
   s.fillRect(0, 0, silueta.width, silueta.height);
   const [salida, ctx] = lienzo();
   const r = CONTORNO_ITEM.grosor * AMPLIACION;
   for (let a = 0; a < 16; a++) ctx.drawImage(silueta, r * Math.cos((a * Math.PI) / 8), r * Math.sin((a * Math.PI) / 8));
-  ctx.drawImage(imagen, 0, 0, salida.width, salida.height);
+  ctx.drawImage(imagen, m, m, ancho, ancho);
   return salida;
 }
 

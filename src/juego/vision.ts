@@ -8,6 +8,7 @@ import type { EstadoSim, SoloLectura } from '../nucleo/sim/estado.ts';
 import { casillasEn, enMundo, murosCerca, pistaBajo, type Laberinto } from '../nucleo/sim/laberinto.ts';
 import { zonaSaltoLargo } from '../nucleo/sim/vuelo.ts';
 import type { EstadoBloque, EstadoPista, Fundido } from '../pintor/pintor.ts';
+import { A_LA_VISTA } from './ajustes.ts';
 
 type Vista = Pick<SoloLectura<EstadoSim>, 'bloqueActivo' | 'fase' | 'descubiertos' | 'actual' | 'ejePuente' | 'huecosVistos'>;
 
@@ -102,6 +103,34 @@ export function rampaPisada(laberinto: Laberinto, { carro, vuelo }: Pick<SoloLec
   const p = laberinto.pistas[i ?? -1];
   if (vuelo || i === undefined || !p?.rampa) return null;
   return { pista: i, saltoLargo: contiene(zonaSaltoLargo(p, p.rampa), carro) };
+}
+
+const distanciaACasilla = (p: Casilla, x: number, y: number): number => Math.hypot(Math.max(p.x - x, 0, x - p.x - 1), Math.max(p.y - y, 0, y - p.y - 1));
+
+/**
+ * De 0 a 1: cuánto se ve algo que vuela por `(x, y)`, en casillas. Depende solo de lo lejos que esté de lo descubierto o del
+ * carro, sin distinguir una pista oculta del césped: así no delata ninguna.
+ */
+export function claridad({ pistas, en }: Laberinto, { descubiertos }: Pick<SoloLectura<EstadoSim>, 'descubiertos'>, x: number, y: number, carro: { readonly x: number; readonly y: number }): number {
+  const limite = A_LA_VISTA.hasta + A_LA_VISTA.fundido;
+  let d = Math.hypot(x - carro.x, y - carro.y);
+  for (let cy = Math.floor(y - limite); cy <= y + limite; cy++) {
+    for (let cx = Math.floor(x - limite); cx <= x + limite; cx++) {
+      const p = pistas[en(cx, cy) ?? -1];
+      if (p && descubiertos.includes(p.bloque)) d = Math.min(d, distanciaACasilla(p, x, y));
+    }
+  }
+  return Math.min(1, Math.max(0, (limite - d) / A_LA_VISTA.fundido));
+}
+
+/** Un jefe, o lo que suelta, se ve si toca una pista descubierta. También si está a punto de tocar al carro: nada invisible lo golpea. */
+export function jefeALaVista({ pistas, en }: Laberinto, { descubiertos, carro }: Pick<SoloLectura<EstadoSim>, 'descubiertos' | 'carro'>, caja: Caja): boolean {
+  const cerca = A_LA_VISTA.cercaDelCarro * PISTA;
+  if (intersecta({ x: carro.x - cerca, y: carro.y - cerca, w: CARRO + 2 * cerca, h: CARRO + 2 * cerca }, caja)) return true;
+  return casillasEn(caja).some(({ x, y }) => {
+    const p = pistas[en(x, y) ?? -1];
+    return p !== undefined && descubiertos.includes(p.bloque) && intersecta({ x: x * PISTA, y: y * PISTA, w: PISTA, h: PISTA }, caja);
+  });
 }
 
 /** `true` si el carro está sobre un abismo, el agua o la nada: si muere ahí, es que ha caído. */

@@ -2,7 +2,8 @@
 import type { ItemId } from '../nucleo/items.ts';
 import { ITEMS } from '../nucleo/items.ts';
 import type { Lado } from '../nucleo/pistas.ts';
-import type { EstadoSim, Evento, SoloLectura } from '../nucleo/sim/estado.ts';
+import { PISTA } from '../nucleo/constantes.ts';
+import type { EstadoSim, Evento, Origen, SoloLectura } from '../nucleo/sim/estado.ts';
 import type { Sonido } from './catalogo.ts';
 
 /** Callado a propósito. Todo lo que puede ocurrir está en estas tablas: con un sonido o con esto. */
@@ -34,6 +35,8 @@ export const SONIDO_DE_ITEM: Readonly<Record<ItemId, Eleccion>> = {
   jefe1: MUDO,
 };
 
+const SONIDO_DE_GOLPE: Readonly<Partial<Record<Origen, Sonido>>> = { laser: 'impacto', bolaFuego: 'impacto', mortero: 'impacto', tnt: 'impacto', jefe: 'contacto' };
+
 const DESPEGUES = { salto: 'salto', rampa: 'rampa', rampaConSalto: 'saltoLargo' } as const;
 
 export type TablaEventos = { readonly [T in Evento['tipo']]: Eleccion | ((e: Extract<Evento, { tipo: T }>, contexto: Contexto) => Eleccion) };
@@ -41,12 +44,15 @@ export type TablaEventos = { readonly [T in Evento['tipo']]: Eleccion | ((e: Ext
 export interface Contexto {
   /** Ha muerto por caer, no por quedarse sin energía. */
   readonly cae: boolean;
+  /** Centro del carro, en casillas. */
+  readonly carro: { readonly x: number; readonly y: number };
 }
 
 export const SONIDO_DE_EVENTO: TablaEventos = {
   bloqueDescubierto: 'bloque',
   puertaCerrada: 'puerta',
-  itemUsado: MUDO, // suena su efecto: el despegue, el túnel que se abre o la sierra, que va aparte
+  // Los demás suenan por su efecto: el despegue, el túnel que se abre o la sierra, que va aparte. La TNT tarda en tenerlo.
+  itemUsado: (e) => (e.item === 'tnt' ? 'tntPoner' : MUDO),
   usoVacio: 'vacio',
   despegue: (e) => DESPEGUES[e.vuelo],
   aterrizaje: 'aterrizar',
@@ -58,14 +64,12 @@ export const SONIDO_DE_EVENTO: TablaEventos = {
   secretoEncontrado: 'secreto',
   escudo: (e) => (e.encendido ? 'escudoSi' : 'escudoNo'),
   escudoGastado: 'escudoGolpe',
-  // Un obstáculo ya suena al tocarlo. Los proyectiles y el jefe (fase 5) sonarán aquí, según su origen.
-  golpe: MUDO,
-  // Sus sonidos llegan con sus efectos (T5.3).
-  disparo: MUDO,
-  morteroAviso: MUDO,
-  explosion: MUDO,
-  jefeHerido: MUDO,
-  jefeDerrotado: MUDO,
+  golpe: (e) => SONIDO_DE_GOLPE[e.origen] ?? MUDO, // un obstáculo ya suena al tocarlo
+  disparo: (e) => e.arma,
+  morteroAviso: 'morteroAviso',
+  explosion: (e) => (e.arma === 'tnt' ? 'tntExplota' : 'mortero'),
+  jefeHerido: 'jefeHerido',
+  jefeDerrotado: 'jefeDerrotado',
   muerte: (_, { cae }) => (cae ? 'caer' : 'estallar'),
   reaparicion: 'reaparecer',
   gameOver: 'gameOver',
@@ -76,6 +80,19 @@ export interface Peticion {
   readonly sonido: Sonido;
   /** Ms hasta que empiece. */
   readonly retraso: number;
+  /** De 0 a 1, si suena más flojo por estar lejos. */
+  readonly volumen?: number;
+}
+
+/** Hasta aquí, en casillas, suena entero: es lo que se ve. Más allá se va apagando, para que un jefe lejano no canse ni se delate. */
+const CERCA = 2.75;
+const LEJOS = 7;
+
+/** Lo del combate se oye según dónde ocurre; lo demás le pasa siempre al carro. */
+function volumenDe(e: Evento, { x, y }: Contexto['carro']): number {
+  if (e.tipo !== 'disparo' && e.tipo !== 'explosion' && e.tipo !== 'jefeHerido' && e.tipo !== 'jefeDerrotado') return 1;
+  const d = Math.hypot(e.x / PISTA - x, e.y / PISTA - y);
+  return Math.min(1, Math.max(0, (LEJOS - d) / (LEJOS - CERCA)));
 }
 
 /** Con un item a la vez, el secreto deja oír primero el suyo. */
@@ -87,8 +104,9 @@ export function sonidosDe(eventos: readonly Evento[], contexto: Contexto, estall
     // La tabla está bien tipada entrada a entrada; TypeScript no puede seguirlo al indexarla con la unión.
     const eleccion = SONIDO_DE_EVENTO[e.tipo] as Eleccion | ((e: Evento, contexto: Contexto) => Eleccion);
     const sonido = typeof eleccion === 'function' ? eleccion(e, contexto) : eleccion;
-    if (sonido === MUDO) return [];
-    return [{ sonido, retraso: sonido === 'secreto' && conItem ? RETRASO_SECRETO_MS : sonido === 'estallar' ? estallaMs : 0 }];
+    const volumen = volumenDe(e, contexto.carro);
+    if (sonido === MUDO || volumen === 0) return [];
+    return [{ sonido, ...(volumen < 1 && { volumen }), retraso: sonido === 'secreto' && conItem ? RETRASO_SECRETO_MS : sonido === 'estallar' ? estallaMs : 0 }];
   });
 }
 

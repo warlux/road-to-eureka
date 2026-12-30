@@ -26,6 +26,10 @@ export const esCarga = (p: SoloLectura<Proyectil>): p is SoloLectura<Carga> => p
 /** La carga ya ha estallado y su caja daña a quien la toque. */
 export const estallando = ({ explotaEn, acabaEn }: SoloLectura<Carga>, paso: number): boolean => paso >= explotaEn && paso < acabaEn;
 
+/** Hay alguna TNT a punto de estallar. */
+export const hayMecha = ({ proyectiles, paso }: Pick<SoloLectura<EstadoSim>, 'proyectiles' | 'paso'>): boolean =>
+  proyectiles.some((p) => p.tipo === 'tnt' && paso < p.explotaEn);
+
 /** Deja una carga encendida bajo el carro. Siempre se gasta. */
 export function ponerTnt({ estado }: Mundo): boolean {
   const { carro, paso } = estado;
