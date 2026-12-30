@@ -6,9 +6,9 @@ import type { Lado } from '../src/nucleo/pistas.ts';
 import { aturdido } from '../src/nucleo/sim/choque.ts';
 import { muerto } from '../src/nucleo/sim/danio.ts';
 import { jugadorInicial, type Carga, type Disparo, type Jugador } from '../src/nucleo/sim/estado.ts';
-import { centroDe, dispararBolaFuego, dispararLaser, dispararMortero } from '../src/nucleo/sim/proyectiles.ts';
+import { centroDe, daniarJugador, dispararBolaFuego, dispararLaser, dispararMortero } from '../src/nucleo/sim/proyectiles.ts';
 import { Conductor, hacia } from './conductor.ts';
-import { nivel, original, pista } from './niveles.ts';
+import { nivel, original, pista, sinJefes } from './niveles.ts';
 
 const V = 282 / 60;
 const RECTA = [pista(0, 0, 'E'), pista(1, 0, 'EO'), pista(2, 0, 'EO'), pista(3, 0, 'O')];
@@ -20,16 +20,16 @@ const disparos = (c: Conductor) => c.estado.proyectiles as readonly Disparo[];
 describe('TNT', () => {
   test('gasta una y la deja centrada en el carro', () => {
     const c = conductor({ tnt: 2 });
-    const { x, y } = c.estado.carro;
+    const { x, y } = centroDe(c.estado.carro);
     c.usarItem('tnt');
 
     expect(c.estado.jugador.bolsa.tnt).toBe(1);
     expect(c.estado.proyectiles).toHaveLength(1);
-    expect(cargas(c)[0]).toMatchObject({ tipo: 'tnt', x: x - 10, y: y - 10, w: 40, h: 40 });
+    expect(cargas(c)[0]).toMatchObject({ tipo: 'tnt', x, y, radio: 22 });
     expect(c.tipos()).toEqual(['itemUsado']);
   });
 
-  test('estalla a los 180 pasos justos, dura 180 y desaparece', () => {
+  test('estalla a los 180 pasos justos, dura 90 y desaparece', () => {
     const c = conductor({ tnt: 1 });
     c.usarItem('tnt');
     const { paso } = c.estado;
@@ -38,7 +38,7 @@ describe('TNT', () => {
     expect(c.estado.jugador.energia).toBe(2); // daña en ese mismo paso
     c.hasta('', () => c.estado.proyectiles.length === 0);
 
-    expect(c.estado.paso - paso).toBe(360);
+    expect(c.estado.paso - paso).toBe(270);
     expect(golpes(c)).toEqual([{ tipo: 'golpe', origen: 'tnt', unidades: 1 }]);
   });
 
@@ -46,9 +46,9 @@ describe('TNT', () => {
     const c = conductor({ tnt: 1 });
     c.usarItem('tnt');
     c.hastaPista('E', 1, 0).hasta('', () => c.tipos().includes('explosion'));
-    c.mover('', 100);
+    c.mover('', 40);
     expect(c.estado.jugador.energia).toBe(3);
-    c.hastaPista('O', 0, 0).mover('O', 40);
+    c.hastaPista('O', 0, 0).mover('O', 20);
 
     expect(golpes(c)).toHaveLength(1);
   });
@@ -62,8 +62,23 @@ describe('TNT', () => {
   });
 });
 
+test('las explosiones dañan en su círculo: ni en las esquinas del cuadrado ni un px más allá', () => {
+  /** Energía perdida con el carro en `(x, y)` y una explosión activa en el origen. */
+  const danio = (x: number, y: number): number => {
+    const c = conductor();
+    Object.assign(c.estado.carro, { x, y });
+    const { paso } = c.estado;
+    const carga: Carga = { tipo: 'mortero', x: 0, y: 0, radio: 22, puestoEn: paso, explotaEn: paso, acabaEn: paso + 9, haDaniado: false, jefesHeridos: [], vivo: true };
+    c.mundo.estado.proyectiles.push(carga);
+    daniarJugador(c.mundo);
+    return 3 - c.estado.jugador.energia;
+  };
+  expect([danio(21.9, -10), danio(22.1, -10), danio(-10, -41.9), danio(-10, -42.1)]).toEqual([1, 0, 1, 0]);
+  expect([danio(15.5, 15.5), danio(15.7, 15.7)]).toEqual([1, 0]); // en diagonal, a 22 px, no a 31
+});
+
 describe('mortero', () => {
-  test('cinco a ±100 px del carro; avisa 90 pasos y dura 90', () => {
+  test('cinco a ±100 px del carro; avisa 90 pasos y dura 42', () => {
     const c = conductor();
     const carro = centroDe(c.estado.carro);
     const { paso } = c.estado;
@@ -71,15 +86,15 @@ describe('mortero', () => {
     expect(c.eventos).toEqual([{ tipo: 'morteroAviso', ...carro }]);
     expect(c.estado.proyectiles).toHaveLength(5);
     for (const p of cargas(c)) {
-      expect(p).toMatchObject({ tipo: 'mortero', w: 40, h: 40, explotaEn: paso + 90, acabaEn: paso + 180 });
-      expect(Math.abs(centroDe(p).x - carro.x)).toBeLessThanOrEqual(100);
-      expect(Math.abs(centroDe(p).y - carro.y)).toBeLessThanOrEqual(100);
+      expect(p).toMatchObject({ tipo: 'mortero', radio: 22, explotaEn: paso + 90, acabaEn: paso + 132 });
+      expect(Math.abs(p.x - carro.x)).toBeLessThanOrEqual(100);
+      expect(Math.abs(p.y - carro.y)).toBeLessThanOrEqual(100);
     }
     c.mover('', 89);
     expect(c.tipos()).not.toContain('explosion');
     c.paso();
     expect(c.tipos().filter((t) => t === 'explosion')).toHaveLength(5);
-    c.mover('', 89);
+    c.mover('', 41);
     expect(c.estado.proyectiles).toHaveLength(5);
     c.paso();
 
@@ -91,7 +106,7 @@ describe('mortero', () => {
     const carro = centroDe(c.estado.carro);
     for (let i = 0; i < 200; i++) dispararMortero(c.mundo);
     const cuadrantes = [0, 0, 0, 0];
-    for (const p of cargas(c)) cuadrantes[(centroDe(p).x > carro.x ? 1 : 0) + (centroDe(p).y > carro.y ? 2 : 0)]!++;
+    for (const p of cargas(c)) cuadrantes[(p.x > carro.x ? 1 : 0) + (p.y > carro.y ? 2 : 0)]!++;
 
     for (const n of cuadrantes) expect(n).toBeGreaterThan(200);
   });
@@ -104,7 +119,7 @@ describe('láser y bola de fuego', () => {
     dispararLaser(c.mundo, { x: 1000, y: 1000 }, 'N');
     dispararBolaFuego(c.mundo, { x: 1000, y: 1000 }, 'N');
 
-    expect(c.estado.proyectiles.map(({ w, h }) => [w, h])).toEqual([[70, 12], [12, 70], [30, 30]]);
+    expect(disparos(c).map(({ w, h }) => [w, h])).toEqual([[70, 12], [12, 70], [30, 30]]);
     // Uno que nace encima del carro daña en ese mismo paso.
     const { x, y } = centroDe(c.estado.carro);
     dispararLaser(c.mundo, { x: x - 45, y }, 'E');
@@ -160,7 +175,7 @@ describe('daño al jugador (6.3)', () => {
     for (let n = 0; n < 60; n++) {
       c.paso(hacia('E'));
       expect(aturdido(c.estado)).toBe(false);
-      if (c.estado.proyectiles.some((p) => p.x < c.estado.carro.x + 20 && p.x + p.w > c.estado.carro.x)) encima++;
+      if (disparos(c).some((p) => p.x < c.estado.carro.x + 20 && p.x + p.w > c.estado.carro.x)) encima++;
     }
 
     expect(encima).toBeGreaterThan(20);
@@ -218,7 +233,7 @@ describe('daño al jugador (6.3)', () => {
 });
 
 test('C4: tras 10 minutos de fuego constante en n0 no queda nada más allá de su tiempo', () => {
-  const c = new Conductor(original('n0'), { ...jugadorInicial({ tnt: 200 }), vidas: 1000 });
+  const c = new Conductor(sinJefes(original('n0')), { ...jugadorInicial({ tnt: 200 }), vidas: 1000 });
   const serie = { azar: 5 };
   const nacidos = new Map<object, number>();
   let maximo = 0;
@@ -233,7 +248,7 @@ test('C4: tras 10 minutos de fuego constante en n0 no queda nada más allá de s
     const { paso, proyectiles } = c.estado;
     for (const p of proyectiles) {
       if (!nacidos.has(p)) nacidos.set(p, paso);
-      const vida = p.tipo === 'tnt' ? 360 : p.tipo === 'mortero' ? 180 : Math.ceil(1100 / V);
+      const vida = p.tipo === 'tnt' ? 270 : p.tipo === 'mortero' ? 132 : Math.ceil(1100 / V);
       expect(paso - nacidos.get(p)!).toBeLessThanOrEqual(vida);
     }
     maximo = Math.max(maximo, proyectiles.length);

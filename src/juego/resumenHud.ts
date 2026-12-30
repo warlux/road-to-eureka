@@ -12,7 +12,7 @@ export interface ResumenHud {
   readonly dinero: number;
   readonly llantas: number;
   readonly escudoActivo: boolean;
-  readonly elegido: ItemContable;
+  readonly elegido: ItemContable | null;
   /** `null` hasta que consigue la primera: es un secreto (5.9). */
   readonly fantasmas: number | null;
   /** En el orden del selector. */

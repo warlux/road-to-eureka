@@ -198,7 +198,7 @@ describe('salto normal', () => {
   test('sin saltos no hay vuelo', () => {
     const c = conductor([recta(0), recta(1)], {});
 
-    expect(c.usar('E')).toEqual([{ tipo: 'usoVacio', item: 'salto' }]);
+    expect(c.usar('E')).toEqual([{ tipo: 'usoVacio', item: null }]);
     expect(c.estado.vuelo).toBeNull();
   });
 
@@ -324,7 +324,7 @@ test('conduciendo, el abismo y el agua matan al tocar su centro, no su borde', (
 });
 
 test('el selector recorre los items en orden y vuelve a empezar', () => {
-  const c = conductor([recta(0)]);
+  const c = conductor([recta(0)], { salto: 1, escudo: 1, sierra: 1, tnt: 1, llaveN: 1 });
   const vistos = Array.from({ length: 7 }, () => {
     const { seleccionado } = c.estado;
     c.paso({ siguienteItem: true });

@@ -22,7 +22,8 @@ Requiere Node 26 (sirven también 24 y 22.12+).
 |---|---|
 | Flechas o WASD | Mover |
 | Espacio | Usar el item elegido. Tras perder una vida, pasado un segundo, seguir sin esperar |
-| Q o Control | Cambiar de item. Con WASD, mejor Q: Control+W cierra la pestaña del navegador |
+| 1 a 5 | Elegir directamente una casilla de items |
+| Q o Control | Pasar al siguiente item que se tenga. Con WASD, mejor Q: Control+W cierra la pestaña del navegador |
 | N | Silenciar y volver a oír. El volumen está en la pausa |
 | M | Abrir y cerrar el mapa del nivel, con el juego en pausa |
 | Escape | Pausa. En los menús, flechas y Enter, o el ratón |

@@ -126,7 +126,7 @@ describe('HUD', () => {
     ];
     const c = new Conductor(nivel(pistas), { ...jugadorInicial(), dinero: 500 });
     const cantidades = () => Object.fromEntries(resumenHud(c.estado).items.map((i) => [i.item, i.cantidad]));
-    expect(resumenHud(c.estado)).toMatchObject({ vidas: 3, energia: 3, energiaMax: 3, dinero: 500, llantas: 4, elegido: 'salto' });
+    expect(resumenHud(c.estado)).toMatchObject({ vidas: 3, energia: 3, energiaMax: 3, dinero: 500, llantas: 4, elegido: null });
     expect(cantidades()).toEqual({ salto: 0, escudo: 0, sierra: 0, tnt: 0, llaveN: 0 });
     expect(resumenHud(c.estado).fantasmas).toBeNull();
 

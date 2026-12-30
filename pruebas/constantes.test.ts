@@ -8,6 +8,8 @@ const TIEMPOS: [number, number][] = [
   [100, 6],
   [300, 18],
   [1000, 60],
+  [200, 12],
+  [700, 42],
   [750, 45],
   [1500, 90],
   [2000, 120],
@@ -61,13 +63,11 @@ describe('valores del plan', () => {
 
   test('armas y jefe', () => {
     expect([c.SIERRA_MS, c.SIERRA_CAJA, c.SIERRA_DESPLAZAMIENTO]).toEqual([1500, { w: 20, h: 20 }, 17]);
-    expect([c.TNT_MECHA_MS, c.TNT_EXPLOSION_MS, c.TNT_CAJA, c.TNT_DESPLAZAMIENTO, c.TNT_DANIO_JEFE]).toEqual([
-      3000, 3000, { w: 40, h: 40 }, -10, 1,
-    ]);
+    expect([c.SIERRA_DANIO_JEFE, c.SIERRA_TREGUA_MS]).toEqual([1, 1000]);
+    expect([c.TNT_MECHA_MS, c.TNT_EXPLOSION_MS, c.EXPLOSION_RADIO, c.TNT_DANIO_JEFE]).toEqual([3000, 1500, 22, 1]);
     expect([c.MORTERO_PROYECTILES, c.MORTERO_DISPERSION, c.MORTERO_AVISO_MS, c.MORTERO_EXPLOSION_MS]).toEqual([
-      5, 100, 1500, 1500,
+      5, 100, 1500, 700,
     ]);
-    expect(c.MORTERO_CAJA).toEqual({ w: 40, h: 40 });
     expect([c.LASER_CADA_MS, c.BOLA_FUEGO_ESPERA_MAX_MS, c.RAFAGA_MORTERO_ESPERA_MAX_MS]).toEqual([2000, 10000, 5000]);
     expect(c.LASER_CAJA).toEqual({ w: 70, h: 12 });
     expect(c.BOLA_FUEGO_CAJA).toEqual({ w: 30, h: 30 });

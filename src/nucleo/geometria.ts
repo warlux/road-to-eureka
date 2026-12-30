@@ -13,6 +13,19 @@ export interface Muro extends Caja {
   solo?: Lado;
 }
 
+/** Centro y radio, en px. */
+export interface Circulo {
+  x: number;
+  y: number;
+  radio: number;
+}
+
+/** `true` si el círculo y la caja se solapan. Tocarse no cuenta. */
+export function tocaCirculo({ x, y, radio }: Circulo, c: Caja): boolean {
+  const [dx, dy] = [x - Math.min(Math.max(x, c.x), c.x + c.w), y - Math.min(Math.max(y, c.y), c.y + c.h)];
+  return dx * dx + dy * dy < radio * radio - EPS;
+}
+
 export type EjeMovimiento = 'x' | 'y';
 
 // Holgura para los errores de redondeo de las posiciones con decimales.

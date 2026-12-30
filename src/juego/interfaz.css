@@ -179,6 +179,22 @@ kbd {
   font-weight: 700;
   text-align: center;
 }
+/** La tecla que la elige. */
+.numero {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 3px;
+  color: #10160f;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
+  opacity: 0.75;
+}
+.casilla.sin .numero,
+.casilla.encendido .numero {
+  color: #dfe8e2;
+}
 .casilla.sin .cantidad {
   color: #aab5ad;
 }

@@ -233,6 +233,22 @@ const RECETAS = {
       ...notas([64, 71], 90, 110, { onda: 'square', vol: 0.09 }, { desde: 260, ultima: 240 }),
     ],
   },
+  corte: {
+    que: 'La sierra corta al jefe: metal que chirría y cede',
+    varia: 0.03,
+    capas: [
+      { onda: 'sawtooth', tono: [1050, 1500], vol: 0.09, dura: 230, aguanta: 0.6, vibrato: { hz: 38, cents: 120 } },
+      { onda: 'ruido', tono: 1, vol: 0.2, dura: 260, aguanta: 0.4, filtro: { tipo: 'bandpass', hz: [3800, 2200], q: 2.5 } },
+      { onda: 'triangle', tono: [1180, 1120], vol: 0.17, desde: 200, dura: 360 },
+      { onda: 'square', tono: [300, 110], vol: 0.12, desde: 200, dura: 170 },
+    ],
+  },
+  chispas: {
+    que: 'La sierra no puede con el jefe, que acaba de ser herido: solo chispas',
+    varia: 0.08,
+    cadaMs: 150,
+    capas: [{ onda: 'ruido', tono: 1, vol: 0.13, dura: 90, filtro: { tipo: 'highpass', hz: 4500 } }, { onda: 'triangle', tono: [2100, 1900], vol: 0.07, dura: 80 }],
+  },
   jefeDerrotado: {
     que: 'El jefe cae: estallidos, el grande, y la victoria',
     capas: [

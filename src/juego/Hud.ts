@@ -79,13 +79,14 @@ export class Hud {
     this.#llantas.textContent = `× ${r.llantas}`;
 
     this.#barra.replaceChildren(
-      ...r.items.map(({ item, cantidad }) => {
+      ...r.items.map(({ item, cantidad }, i) => {
         const encendido = item === 'escudo' && r.escudoActivo;
         const casilla = elemento('div', 'casilla');
         casilla.classList.toggle('activa', item === r.elegido);
         casilla.classList.toggle('sin', cantidad === 0);
         casilla.classList.toggle('encendido', encendido);
         casilla.title = NOMBRES[item];
+        casilla.append(elemento('span', 'numero', String(i + 1)));
         if (item === 'llaveN' && r.fantasmas !== null) {
           partirCasilla(casilla, cantidad, r.fantasmas);
           return casilla;
@@ -94,9 +95,7 @@ export class Hud {
         return casilla;
       }),
     );
-    const { cantidad } = r.items.find((i) => i.item === r.elegido)!;
-    const nombre = r.elegido === 'llaveN' && r.fantasmas !== null ? 'Llaves' : `${NOMBRES[r.elegido]} × ${cantidad}`;
-    this.#elegido.replaceChildren(elemento('strong', '', nombre), ...ayudas(r, cantidad));
+    this.#elegido.replaceChildren(...rotulo(r));
 
     if (this.#anterior) this.#avisar(this.#anterior, r);
     this.#anterior = r;
@@ -109,6 +108,8 @@ export class Hud {
     if (r.llantas < antes.llantas) destello(this.#llantas, 'baja');
   }
 }
+
+const casillasLlenas = (r: ResumenHud): number => r.items.filter(({ item, cantidad }) => cantidad || (item === 'llaveN' && r.fantasmas)).length;
 
 /** La casilla de llaves cuando ya se conocen las dos: la normal arriba y la fantasma abajo. */
 function partirCasilla(casilla: HTMLElement, normales: number, fantasmas: number): void {
@@ -123,6 +124,14 @@ function partirCasilla(casilla: HTMLElement, normales: number, fantasmas: number
   }
 }
 
+/** Nombre del item elegido y sus teclas. Con la bolsa vacía no hay nada que decir. */
+function rotulo(r: ResumenHud): HTMLElement[] {
+  if (!r.elegido) return [elemento('span', 'ayuda', 'Sin items')];
+  const { cantidad } = r.items.find((i) => i.item === r.elegido)!;
+  const nombre = r.elegido === 'llaveN' && r.fantasmas !== null ? 'Llaves' : `${NOMBRES[r.elegido]} × ${cantidad}`;
+  return [elemento('strong', '', nombre), ...ayudas(r, cantidad)];
+}
+
 /** Las teclas, junto al item elegido. */
 function ayudas(r: ResumenHud, cantidad: number): HTMLElement[] {
   const usar = r.elegido === 'escudo' ? (r.escudoActivo ? 'apagar' : 'encender') : 'usar';
@@ -131,7 +140,7 @@ function ayudas(r: ResumenHud, cantidad: number): HTMLElement[] {
     span.append(elemento('kbd', '', nombre), ` ${que}`);
     return span;
   };
-  return [...(cantidad ? [tecla('Espacio', usar)] : []), tecla('Q', 'cambiar')];
+  return [...(cantidad ? [tecla('Espacio', usar)] : []), ...(casillasLlenas(r) > 1 ? [tecla('Q', 'cambiar')] : [])];
 }
 
 function destello(donde: HTMLElement, clase: string): void {

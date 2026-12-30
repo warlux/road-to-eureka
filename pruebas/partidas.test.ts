@@ -4,12 +4,13 @@ import { describe, expect, test } from 'vitest';
 import { analizar, type PasoRuta } from '../src/nucleo/analisis.ts';
 import { siguienteAzar } from '../src/nucleo/azar.ts';
 import { contiene, intersecta, type Caja } from '../src/nucleo/geometria.ts';
-import { ITEMS, type ItemId } from '../src/nucleo/items.ts';
+import { ITEMS, SELECTOR, type ItemId } from '../src/nucleo/items.ts';
 import { limites, resumenMapa, ventanaMapa, type Limites } from '../src/nucleo/mapa.ts';
 import type { Nivel, PistaNivel } from '../src/nucleo/nivel.ts';
 import { LADOS, OPUESTO, solidosFijos, VECINO, type Lado } from '../src/nucleo/pistas.ts';
 import { ATURDIDO_MS, MUERTE_MS, MUERTE_SALTABLE_MS, pasos as enPasos, REBOTE_PX } from '../src/nucleo/constantes.ts';
-import { aturdido } from '../src/nucleo/sim/choque.ts';
+import { aturdido, rebotando } from '../src/nucleo/sim/choque.ts';
+import { sierraActiva } from '../src/nucleo/sim/recoger.ts';
 import { muerto, pasosMuerto } from '../src/nucleo/sim/danio.ts';
 import { jugadorInicial, type Entrada, type Evento, type Origen } from '../src/nucleo/sim/estado.ts';
 import { aVelocidad, Conductor, murosMoviles, seguirRuta } from './conductor.ts';
@@ -91,6 +92,7 @@ function vigilarTopes(
   fallo: (motivo: string) => never,
 ): void {
   const { carro, topes, vuelo, fin } = estado;
+  if (rebotando(estado)) return;
   if (vuelo || muerto(estado) || fin || aturdido(estado)) {
     if (topes.length) fallo('Tope sin estar conduciendo');
     return;
@@ -118,6 +120,8 @@ function vigilarChoque(c: Conductor, nuevos: readonly Evento[], fallo: (motivo: 
     return;
   }
   if (!aturdido(estado) || !antes) return void CHOQUES.delete(c);
+  // Aturdido, su sierra aún puede cortar a un jefe, y eso lo empuja de nuevo.
+  if (nuevos.some((e) => (e.tipo === 'jefeHerido' || e.tipo === 'jefeDerrotado') && e.con === 'sierra')) return void CHOQUES.set(c, { ...antes, x: carro.x, y: carro.y });
   if (estado.vuelo || nuevos.some((e) => ['despegue', 'itemRecogido', 'bloqueDescubierto'].includes(e.tipo) || (e.tipo === 'golpe' && !DE_PROYECTIL.has(e.origen)))) fallo('Actúa aturdido');
   const p = nivel.pistas[actual]!;
   // Con un jefe puede chocar a medio cruzar: entonces no se aleja más de su pista.
@@ -155,6 +159,7 @@ const DEL_COMBATE: ReadonlySet<Evento['tipo']> = new Set<Evento['tipo']>(['explo
 /** Ninguno vive más de lo suyo ni daña dos veces. Lo que ha dañado cada uno se apunta aparte de su `haDaniado`. */
 function vigilarProyectiles(c: Conductor, nuevos: readonly Evento[], fallo: (motivo: string) => never): void {
   const { estado, nivel } = c;
+  if (estado.fin) return; // en el último paso ya no hay combate
   const antes = VISTOS.get(c) ?? new Map<object, { desde: number; haDaniado: boolean }>();
   const ahora: typeof antes = new Map();
   let daniados = 0;
@@ -176,6 +181,27 @@ function vigilarProyectiles(c: Conductor, nuevos: readonly Evento[], fallo: (mot
   VISTOS.set(c, ahora);
 }
 const VISTOS = new WeakMap<Conductor, Map<object, { desde: number; haDaniado: boolean }>>();
+
+/** Nunca hay elegido algo que no se tiene, y solo no hay nada elegido con la bolsa vacía (5.13). */
+function vigilarEleccion({ estado }: Conductor, fallo: (motivo: string) => never): void {
+  const { bolsa } = estado.jugador;
+  const cuantos = { salto: bolsa.salto, escudo: bolsa.escudo, sierra: bolsa.sierra, tnt: bolsa.tnt, llaveN: bolsa.llaveN + bolsa.llaveFantasma };
+  const elegido = estado.seleccionado as keyof typeof cuantos | null;
+  if (elegido ? !cuantos[elegido] : Object.values(cuantos).some((n) => n > 0)) fallo(`Elegido ${elegido}`);
+}
+
+/** Cada sierra gastada hace como mucho un daño: a un jefe, a un obstáculo o a un puente. */
+function vigilarSierra(c: Conductor, nuevos: readonly Evento[], fallo: (motivo: string) => never): void {
+  let quedan = SIERRAS.get(c) ?? 0;
+  for (const e of nuevos) {
+    if (e.tipo === 'itemUsado' && e.item === 'sierra') quedan = 1;
+    const corta = e.tipo === 'itemDestruido' || e.tipo === 'puenteRoto' || ((e.tipo === 'jefeHerido' || e.tipo === 'jefeDerrotado') && e.con === 'sierra');
+    if (corta && --quedan < 0) fallo('La sierra daña dos veces');
+    if (corta && sierraActiva(c.estado)) fallo('La sierra sigue tras dañar');
+  }
+  SIERRAS.set(c, quedan);
+}
+const SIERRAS = new WeakMap<Conductor, number>();
 
 interface JefeVisto {
   readonly x: number;
@@ -205,7 +231,8 @@ function vigilarJefes(c: Conductor, nuevos: readonly Evento[], fallo: (motivo: s
     if (brazo && !p.brazos.includes(brazo)) fallo('Jefe dentro de un muro');
     const previo = antes?.get(casa);
     if (antes && !previo) return fallo('Jefe que vuelve de la nada');
-    let herido = previo?.herido ?? -Infinity;
+    // Al reaparecer empieza de cero, también su invulnerabilidad.
+    let herido = reaparece ? -Infinity : (previo?.herido ?? -Infinity);
     if (previo) {
       const salto = Math.abs(x - previo.x) + Math.abs(y - previo.y);
       if (!reaparece && salto > (yaMuerto ? 0 : 94 / 60 + 1e-6)) fallo('Jefe a otra velocidad');
@@ -272,6 +299,8 @@ function vigilar(c: Conductor, entrada: Partial<Entrada>, nuevos: readonly Event
   vigilarSecretos(c, nuevos, fallo);
   vigilarProyectiles(c, nuevos, fallo);
   vigilarJefes(c, nuevos, fallo);
+  vigilarEleccion(c, fallo);
+  vigilarSierra(c, nuevos, fallo);
   if (![carro.x, carro.y].every(Number.isFinite)) fallo('Posición no válida');
   const { jugador, ganado, escudoActivo } = estado;
   const contadores = [...Object.values(jugador.bolsa), ...Object.values(ganado), jugador.dinero, jugador.vidas, jugador.energia];
@@ -346,7 +375,7 @@ function* pulsaciones(serie: Azar): Generator<Partial<Entrada>, never> {
     const dy = (entero(3) - 1) as Entrada['dy'];
     const mira = dx ? (dx > 0 ? 'E' : 'O') : dy ? (dy > 0 ? 'S' : 'N') : null;
     for (let n = 5 + entero(40); n > 0; n--) {
-      yield { dx, dy, mira, usarItem: entero(12) === 0, siguienteItem: entero(12) === 0 };
+      yield { dx, dy, mira, usarItem: entero(12) === 0, siguienteItem: entero(12) === 0, elegir: entero(20) === 0 ? SELECTOR[entero(5)]! : null };
     }
   }
 }
@@ -473,7 +502,7 @@ function pelearAlAzar(partidas: number, pasos: number, semilla: number, revisar 
       revisar(c, entrada, nuevos);
       maximo = Math.max(maximo, c.estado.proyectiles.length);
       for (const e of nuevos) {
-        const clave = 'origen' in e ? `${e.tipo}:${e.origen}` : e.tipo;
+        const clave = 'con' in e ? `${e.tipo}:${e.con}` : 'origen' in e ? `${e.tipo}:${e.origen}` : e.tipo;
         cuenta[clave] = (cuenta[clave] ?? 0) + 1;
       }
     }
@@ -489,7 +518,7 @@ describe('peleas al azar', () => {
     // Todo lo que puede pasar en una pelea ha pasado.
     expect(Object.keys(cuenta)).toEqual(
       expect.arrayContaining([
-        'disparo', 'morteroAviso', 'explosion', 'jefeHerido', 'jefeDerrotado', 'muerte', 'reaparicion', 'itemRecogido',
+        'disparo', 'morteroAviso', 'explosion', 'jefeHerido:tnt', 'jefeHerido:sierra', 'jefeDerrotado:tnt', 'sierraChispas', 'muerte', 'reaparicion', 'itemRecogido',
         ...['tnt', 'mortero', 'laser', 'bolaFuego', 'jefe'].map((o) => `golpe:${o}`), 'escudoGastado:jefe',
       ]),
     );

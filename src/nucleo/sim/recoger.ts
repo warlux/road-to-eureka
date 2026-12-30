@@ -7,6 +7,7 @@ import { esHueco, VECINO } from '../pistas.ts';
 import { aturdido, aturdir } from './choque.ts';
 import { caerEnHueco, morir, muerto, recibirDanio } from './danio.ts';
 import { terminar, type EstadoSim, type Ganable, type Mundo, type SoloLectura } from './estado.ts';
+import { cortarJefe } from './jefe.ts';
 import { caerDelTablero, enMundo, enTablero, tunelCerrado } from './laberinto.ts';
 import { ponerTnt } from './proyectiles.ts';
 import { buscarSecreto } from './secretos.ts';
@@ -21,15 +22,30 @@ const USOS: Partial<Record<ItemContable, (mundo: Mundo) => boolean>> = {
   tnt: ponerTnt,
 };
 
-export function siguienteItem({ estado }: Mundo): void {
-  estado.seleccionado = SELECTOR[(SELECTOR.indexOf(estado.seleccionado) + 1) % SELECTOR.length]!;
+/** La casilla tiene algo. La de las llaves vale por las dos (5.13). */
+export const tiene = ({ jugador: { bolsa } }: SoloLectura<EstadoSim>, item: ItemContable): boolean =>
+  bolsa[item] > 0 || (item === 'llaveN' && bolsa.llaveFantasma > 0);
+
+/** La primera casilla con algo después de la elegida, dando la vuelta hasta ella misma. `null` si todas están vacías. */
+export function siguienteItem(estado: EstadoSim): void {
+  const desde = estado.seleccionado ? SELECTOR.indexOf(estado.seleccionado) : -1;
+  estado.seleccionado = SELECTOR.map((_, i) => SELECTOR[(desde + 1 + i) % SELECTOR.length]!).find((item) => tiene(estado, item)) ?? null;
+}
+
+export function elegirItem(estado: EstadoSim, item: ItemContable): void {
+  if (SELECTOR.includes(item) && tiene(estado, item)) estado.seleccionado = item;
+}
+
+/** Al gastar el último, pasa al siguiente que se tenga; al coger algo sin tener nada elegido, lo elige. */
+export function revisarEleccion(estado: EstadoSim): void {
+  if (!estado.seleccionado || !tiene(estado, estado.seleccionado)) siguienteItem(estado);
 }
 
 export function usarItem(mundo: Mundo): void {
   const { estado, eventos } = mundo;
   const { bolsa } = estado.jugador;
   const item = estado.seleccionado;
-  if (bolsa[item] <= 0) return void eventos.push({ tipo: 'usoVacio', item });
+  if (!item || bolsa[item] <= 0) return void eventos.push({ tipo: 'usoVacio', item });
   if (!USOS[item]?.(mundo)) return;
   bolsa[item]--;
   eventos.push({ tipo: 'itemUsado', item });
@@ -67,7 +83,7 @@ export function cajaSierra({ carro }: SoloLectura<EstadoSim>): Caja {
   return { x: carro.x + dx * SIERRA_DESPLAZAMIENTO, y: carro.y + dy * SIERRA_DESPLAZAMIENTO, ...SIERRA_CAJA };
 }
 
-/** Único punto donde la sierra actúa (4.4). Rompe un puente o un obstáculo, y se apaga. */
+/** Único punto donde la sierra actúa (4.4). Corta a un jefe, un puente o un obstáculo, y se apaga: un daño por uso. */
 export function golpearFrente(mundo: Mundo): void {
   const { laberinto, estado, eventos } = mundo;
   const { actual, itemsGastados } = estado;
@@ -75,6 +91,10 @@ export function golpearFrente(mundo: Mundo): void {
   const p = laberinto.pistas[actual]!;
   const centro = enMundo(p, ZONA_CENTRAL);
   const sierra = cajaSierra(estado);
+  if (cortarJefe(mundo, sierra)) {
+    estado.sierraHasta = 0;
+    return;
+  }
   if (enTablero(mundo) && !estado.puentesRotos.includes(actual) && contiene(centro, sierra)) {
     estado.puentesRotos.push(actual);
     estado.sierraHasta = 0;

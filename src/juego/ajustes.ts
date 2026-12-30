@@ -79,7 +79,7 @@ export const DESTELLO = { ms: 320, parpadeoMs: 80, tambaleo: 0.3 } as const;
  */
 export const ZONA = {
   tnt: { desde: 0.25 }, mortero: { desde: 0.7 },
-  color: 0xff3214, urgente: 0xfff1b8, fondo: 0x1a0a05, borde: 2.2, urgenteMs: 400, parpadeoMs: 70, caidaMs: 260, alturaPx: 130,
+  color: 0xff3214, urgente: 0xfff1b8, fondo: 0x1a0a05, urgenteMs: 400, parpadeoMs: 70, caidaMs: 260, alturaPx: 130,
 } as const;
 /** `gastado`: opacidad de un disparo que ya ha dado. */
 export const FUEGO = { gastado: 0.35, grosorLaser: 1.4 } as const;

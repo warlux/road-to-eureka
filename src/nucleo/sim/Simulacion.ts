@@ -1,15 +1,14 @@
 // Avance de la partida paso a paso (plan, 4.1 y 5.2). Las reglas están en los otros archivos de esta carpeta.
 import { CARRO, PASOS_POR_SEGUNDO, TRAMO_MAX } from '../constantes.ts';
 import { moverEje, type Caja } from '../geometria.ts';
-import { SELECTOR } from '../items.ts';
 import type { Nivel } from '../nivel.ts';
-import { aturdido, rebotar } from './choque.ts';
+import { aturdido, rebotando, rebotar } from './choque.ts';
 import { avanzarMuerte, muerto } from './danio.ts';
 import type { Entrada, EstadoSim, Evento, Jugador, Mundo, SoloLectura } from './estado.ts';
 import { avanzarJefes, chocarConJefes, crearJefes, herirJefes, limpiarJefes, volverACasa } from './jefe.ts';
 import { actualizarPista, caerDelTablero, crearLaberinto, murosCerca, posicionInicial, type Laberinto } from './laberinto.ts';
 import { avanzarProyectiles, daniarJugador, limpiarProyectiles } from './proyectiles.ts';
-import { golpearFrente, recogerSueltos, siguienteItem, tocarCentro, usarItem } from './recoger.ts';
+import { elegirItem, golpearFrente, recogerSueltos, revisarEleccion, siguienteItem, tocarCentro, usarItem } from './recoger.ts';
 import { avanzarVuelo, lanzarDesdeRampa } from './vuelo.ts';
 
 export type { Entrada, EstadoSim, Evento, Jugador } from './estado.ts';
@@ -54,6 +53,7 @@ export class Simulacion {
       volverACasa(mundo);
     }
     if (!estado.fin) combatir(mundo);
+    revisarEleccion(estado);
     if (estado.fin || muerto(estado) || aturdido(estado)) estado.topes = [];
     return mundo.eventos;
   }
@@ -62,12 +62,15 @@ export class Simulacion {
   #porTierra(entrada: Entrada): void {
     const mundo = this.#mundo;
     const { estado } = mundo;
-    if (entrada.siguienteItem) siguienteItem(mundo);
+    if (entrada.siguienteItem) siguienteItem(estado);
+    if (entrada.elegir) elegirItem(estado, entrada.elegir);
     if (aturdido(estado)) rebotar(mundo);
     else {
       if (entrada.mira) estado.carro.mira = entrada.mira;
       if (entrada.usarItem) usarItem(mundo);
-      if (!estado.vuelo) conducir(mundo, entrada);
+      if (estado.vuelo) return;
+      if (rebotando(estado)) rebotar(mundo);
+      else conducir(mundo, entrada);
       if (estado.vuelo) return;
     }
     golpearFrente(mundo);
@@ -92,12 +95,12 @@ function estadoInicial(laberinto: Laberinto, jugador: Jugador, semilla: number):
   const { bloque } = laberinto.pistas[laberinto.inicio]!;
   const serie = { azar: semilla };
   const jefes = crearJefes(laberinto.pistas, serie);
-  return {
+  const estado: EstadoSim = {
     paso: 0,
     fin: null,
     azar: serie.azar,
     jugador: { ...jugador, vehiculo: { ...jugador.vehiculo }, bolsa: { ...jugador.bolsa } },
-    seleccionado: SELECTOR[0]!,
+    seleccionado: null,
     carro: { x, y, w: CARRO, h: CARRO, previa: { x, y }, mira: 'N' },
     topes: [],
     vuelo: null,
@@ -111,6 +114,7 @@ function estadoInicial(laberinto: Laberinto, jugador: Jugador, semilla: number):
     tunelesAbiertos: [],
     aturdidoHasta: 0,
     rebote: null,
+    reboteDesde: 0,
     sierraHasta: 0,
     escudoActivo: false,
     itemsGastados: {},
@@ -123,6 +127,8 @@ function estadoInicial(laberinto: Laberinto, jugador: Jugador, semilla: number):
     jefes,
     sueltos: [],
   };
+  revisarEleccion(estado);
+  return estado;
 }
 
 /** Mueve el carro y aplica las reglas de la pista en la que queda. */

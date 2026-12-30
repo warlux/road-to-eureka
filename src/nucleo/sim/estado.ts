@@ -1,7 +1,7 @@
 // Tipos de la simulación (plan, 4.1 y 4.3). El estado son datos planos: se puede pasar por
 // `JSON.stringify` y los tiempos son números de paso. Las pistas se citan por su índice en `nivel.pistas`.
 import { LLANTAS_INICIALES, VIDAS_INICIALES } from '../constantes.ts';
-import type { Caja } from '../geometria.ts';
+import type { Caja, Circulo } from '../geometria.ts';
 import type { ItemContable, ItemId } from '../items.ts';
 import type { Lado, Tablero } from '../pistas.ts';
 import { VEHICULO_V1, type Vehiculo } from '../vehiculos.ts';
@@ -16,6 +16,8 @@ export interface Entrada {
   readonly usarItem: boolean;
   /** `true` solo en el paso en que se pulsa la tecla. */
   readonly siguienteItem: boolean;
+  /** Casilla que se elige directamente, en el paso en que se pulsa su tecla. */
+  readonly elegir: ItemContable | null;
 }
 
 export interface Jugador {
@@ -61,8 +63,8 @@ export interface Vuelo {
   duracion: number;
 }
 
-/** Lo que explota en su sitio. Daña desde el paso `explotaEn` hasta el anterior a `acabaEn`. */
-export interface Carga extends Caja {
+/** Lo que explota en su sitio, en un círculo. Daña desde el paso `explotaEn` hasta el anterior a `acabaEn`. */
+export interface Carga extends Circulo {
   tipo: 'tnt' | 'mortero';
   puestoEn: number;
   explotaEn: number;
@@ -119,6 +121,9 @@ export interface ItemSuelto extends Caja {
   item: ItemId;
 }
 
+/** Items con los que se hiere a un jefe. */
+export type Arma = 'tnt' | 'sierra';
+
 /** Lo que puede dañar al jugador. */
 export type Origen = ItemId | Proyectil['tipo'] | 'jefe';
 
@@ -136,8 +141,8 @@ export interface EstadoSim {
   /** Posición en la serie de azar. */
   azar: number;
   jugador: Jugador;
-  /** Item que se usa al pulsar la tecla. */
-  seleccionado: ItemContable;
+  /** Item que se usa al pulsar la tecla. Siempre es uno que se tiene; `null` si no se tiene ninguno (5.13). */
+  seleccionado: ItemContable | null;
   carro: Carro;
   /** Lados hacia los que se ha empujado en este paso sin avanzar nada (5.9). Vacío en vuelo, muerto o aturdido. */
   topes: Lado[];
@@ -160,6 +165,8 @@ export interface EstadoSim {
   aturdidoHasta: number;
   /** Hacia dónde lo empujó el último choque. */
   rebote: Lado | null;
+  /** Primer paso de ese empujón. */
+  reboteDesde: number;
   /** Primer paso en el que la sierra ya no está activa. */
   sierraHasta: number;
   /** Absorbe el próximo golpe. Se gasta entonces, no al encenderlo. */
@@ -188,8 +195,8 @@ export type Evento =
   | { readonly tipo: 'bloqueDescubierto'; readonly bloque: string }
   | { readonly tipo: 'puertaCerrada'; readonly pista: number; readonly lado: Lado }
   | { readonly tipo: 'itemUsado'; readonly item: ItemContable }
-  /** Ha querido usar el item elegido y no le queda ninguno. */
-  | { readonly tipo: 'usoVacio'; readonly item: ItemContable }
+  /** Ha querido usar un item y no tiene. */
+  | { readonly tipo: 'usoVacio'; readonly item: ItemContable | null }
   | { readonly tipo: 'despegue'; readonly vuelo: Vuelo['tipo'] }
   | { readonly tipo: 'aterrizaje' }
   | { readonly tipo: 'puenteRoto'; readonly pista: number }
@@ -206,14 +213,16 @@ export type Evento =
   | { readonly tipo: 'escudo'; readonly encendido: boolean }
   | { readonly tipo: 'escudoGastado'; readonly origen: Origen }
   | { readonly tipo: 'golpe'; readonly origen: Origen; readonly unidades: number }
-  /** `x`, `y` en estos cinco: el centro, en px de mundo. */
+  /** `x`, `y` en los del combate: el centro, en px de mundo. */
   | { readonly tipo: 'disparo'; readonly arma: Disparo['tipo']; readonly x: number; readonly y: number }
   /** Una ráfaga va a caer alrededor de ese punto. */
   | { readonly tipo: 'morteroAviso'; readonly x: number; readonly y: number }
   | { readonly tipo: 'explosion'; readonly arma: Carga['tipo']; readonly x: number; readonly y: number }
-  | { readonly tipo: 'jefeHerido'; readonly casa: number; readonly vida: number; readonly x: number; readonly y: number }
+  | { readonly tipo: 'jefeHerido'; readonly con: Arma; readonly casa: number; readonly vida: number; readonly x: number; readonly y: number }
   /** Deja su llave en ese sitio. */
-  | { readonly tipo: 'jefeDerrotado'; readonly casa: number; readonly x: number; readonly y: number }
+  | { readonly tipo: 'jefeDerrotado'; readonly con: Arma; readonly casa: number; readonly x: number; readonly y: number }
+  /** La sierra toca a un jefe invulnerable. */
+  | { readonly tipo: 'sierraChispas'; readonly x: number; readonly y: number }
   | { readonly tipo: 'muerte' }
   | { readonly tipo: 'reaparicion' }
   | { readonly tipo: 'gameOver' }

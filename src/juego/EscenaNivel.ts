@@ -4,7 +4,7 @@
 // las texturas se ven 1:1 y no aparecen líneas entre pistas vecinas.
 import * as Phaser from 'phaser';
 import { CARRO, PASO_MS, PISTA } from '../nucleo/constantes.ts';
-import { intersecta } from '../nucleo/geometria.ts';
+import { intersecta, tocaCirculo } from '../nucleo/geometria.ts';
 import { esEntrada, type Buscar, type Casilla, type Nivel } from '../nucleo/nivel.ts';
 import { ITEMS } from '../nucleo/items.ts';
 import { LADOS, OPUESTO, PUERTA } from '../nucleo/pistas.ts';
@@ -251,10 +251,16 @@ export class EscenaNivel extends Phaser.Scene {
       if (!(e.origen in ITEMS) || e.origen === 'tnt') this.#efectos.impacto(this.centroCarro.x, this.centroCarro.y);
     } else if (e.tipo === 'escudoGastado') this.#efectos.escudoRoto(this.centroCarro.x, this.centroCarro.y);
     else if (e.tipo === 'explosion') this.#efectos.estallido(e.arma, e.x / PISTA, e.y / PISTA);
-    else if (e.tipo === 'jefeHerido') this.#efectos.impacto(e.x / PISTA, e.y / PISTA);
+    else if (e.tipo === 'sierraChispas') this.#efectos.impacto(e.x / PISTA, e.y / PISTA);
+    else if (e.tipo === 'jefeHerido' && e.con === 'tnt') this.#efectos.impacto(e.x / PISTA, e.y / PISTA);
     else if (e.tipo === 'jefeDerrotado') {
       const restos = this.#combate.restos(e.casa);
       if (restos) this.#efectos.derrota(restos, e.x / PISTA, e.y / PISTA);
+    }
+    if ((e.tipo === 'jefeHerido' || e.tipo === 'jefeDerrotado') && e.con === 'sierra') {
+      // Donde se tocan: a medio camino entre los dos.
+      const { x, y } = this.centroCarro;
+      this.#efectos.corte((x + e.x / PISTA) / 2, (y + e.y / PISTA) / 2, Math.atan2(e.y / PISTA - y, e.x / PISTA - x));
     }
     if (e.tipo !== 'itemRecogido' && e.tipo !== 'itemDestruido') return;
     if (!(e.item in IMAGENES_ITEMS)) return;
@@ -445,12 +451,13 @@ export class EscenaNivel extends Phaser.Scene {
     }
     // El techo del túnel deja ver al carro que pasa por dentro, y también a un jefe o lo que vaya a estallar.
     const { jefes, proyectiles } = estado;
-    const bajoTecho = [...(vuelo ? [] : [carro]), ...jefes, ...proyectiles.filter(esCarga)];
+    const bajoTecho = [...(vuelo ? [] : [carro]), ...jefes];
+    const cargas = proyectiles.filter(esCarga);
     for (const [i, techo] of this.#techos) {
       const p = this.#opciones.nivel.pistas[i]!;
       // Asomar menos de 1 px no cuenta: es lo que ocurre al apoyarse en una boca cerrada.
       const interior = { x: (p.x + 0.7) * PISTA + 1, y: p.y * PISTA, w: (LARGO_TUNEL - 1.4) * PISTA - 2, h: PISTA };
-      const dentro = bajoTecho.some((c) => intersecta(interior, c));
+      const dentro = bajoTecho.some((c) => intersecta(interior, c)) || cargas.some((c) => tocaCirculo(c, interior));
       techo.setAlpha(dentro ? 0.6 : 1);
     }
   }

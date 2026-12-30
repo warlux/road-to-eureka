@@ -8,7 +8,7 @@ import { crearLaberinto, murosCerca, type Laberinto } from '../src/nucleo/sim/la
 import { Simulacion } from '../src/nucleo/sim/Simulacion.ts';
 import { VEHICULO_V1 } from '../src/nucleo/vehiculos.ts';
 
-export const QUIETO: Entrada = { dx: 0, dy: 0, mira: null, usarItem: false, siguienteItem: false };
+export const QUIETO: Entrada = { dx: 0, dy: 0, mira: null, usarItem: false, siguienteItem: false, elegir: null };
 
 /** Jugador que va a `velocidad` px/s. */
 export const aVelocidad = (velocidad: number, bolsa: Partial<Jugador['bolsa']> = {}): Jugador =>
@@ -67,9 +67,9 @@ export class Conductor {
     return this.paso({ mira, usarItem: true });
   }
 
-  /** Pasa el selector hasta `item` y lo usa. */
+  /** Elige la casilla de `item`, si no lo está ya, y lo usa. */
   usarItem(item: ItemContable, mira: Lado | null = null): Evento[] {
-    while (this.estado.seleccionado !== item) this.paso({ siguienteItem: true });
+    if (this.estado.seleccionado !== item) this.paso({ elegir: item });
     return this.usar(mira);
   }
 

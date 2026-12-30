@@ -1,7 +1,7 @@
 // El jefe, sus proyectiles, la TNT y la llave que suelta (plan, T5.3). Todo sale del estado y de su número de paso, así que
 // se detiene con la pausa y con el mapa. Los estallidos y los restos, que no son estado, los hace `Efectos`.
 //
-// Una zona que daña se dibuja siempre con la medida exacta de su caja: el borde es el límite.
+// Una zona que daña se dibuja siempre con la medida exacta de su círculo.
 import * as Phaser from 'phaser';
 import { JEFE_INVULNERABLE_MS, JEFE_VIDA, PASO_MS, PISTA, pasos } from '../nucleo/constantes.ts';
 import type { Carga, Disparo, EstadoSim, Jefe, SoloLectura } from '../nucleo/sim/estado.ts';
@@ -158,57 +158,49 @@ export class CapaCombate {
 
   // ---------- Cargas ----------
 
-  /** La caja, y dentro un cuadrado que crece: cuando la llena, estalla. */
+  /** El círculo, y dentro otro que crece: cuando lo llena, estalla. */
   #avisar(p: SoloLectura<Carga>, ahora: number, e: number): void {
     const g = this.#zonas;
     const t = Math.min(1, Math.max(0, (ahora - p.puestoEn) / (p.explotaEn - p.puestoEn)));
     const estilo = ZONA[p.tipo];
-    const [x, y, w, h] = [p.x * e, p.y * e, p.w * e, p.h * e];
+    const [x, y, radio] = [p.x * e, p.y * e, p.radio * e];
     const queda = (p.explotaEn - ahora) * PASO_MS;
     const urgente = queda < ZONA.urgenteMs && Math.floor(queda / ZONA.parpadeoMs) % 2 === 0;
     const fuerza = mezcla(estilo.desde, 1, t);
-    g.fillStyle(ZONA.fondo, 0.5 * fuerza).fillRect(x, y, w, h);
-    g.fillStyle(urgente ? ZONA.urgente : ZONA.color, 0.88 * fuerza).fillRect(x + (w * (1 - t)) / 2, y + (h * (1 - t)) / 2, w * t, h * t);
-    // El trazo, por dentro de la caja: su canto exterior es el límite.
-    const grosor = Math.max(2, ZONA.borde * e);
-    g.lineStyle(grosor, urgente ? ZONA.urgente : ZONA.color, fuerza).strokeRect(x + grosor / 2, y + grosor / 2, w - grosor, h - grosor);
+    g.fillStyle(ZONA.fondo, 0.5 * fuerza).fillCircle(x, y, radio);
+    g.fillStyle(urgente ? ZONA.urgente : ZONA.color, 0.88 * fuerza).fillCircle(x, y, radio * t);
     if (p.tipo !== 'mortero' || queda > ZONA.caidaMs) return;
     // El proyectil llega desde arriba justo al estallar.
     const s = Math.max(0, queda / ZONA.caidaMs);
-    const [cx, cy] = [x + w / 2, y + h / 2 - s * ZONA.alturaPx * e];
+    const [cx, cy] = [x, y - s * ZONA.alturaPx * e];
     this.#vuelo.fillStyle(0x17110c, 0.95).fillEllipse(cx, cy, 9 * e, 15 * e).fillStyle(0xffb52e, 0.9).fillTriangle(cx - 3 * e, cy - 7 * e, cx + 3 * e, cy - 7 * e, cx, cy - (13 + 4 * ruido(p.x, Math.floor(ahora / 2))) * e);
   }
 
-  /** Fuego que llena la caja mientras daña. */
+  /** Fuego que llena el círculo mientras daña. */
   #arder(p: SoloLectura<Carga>, ahora: number, e: number): void {
     const g = this.#fuego;
     const t = Math.min(1, Math.max(0, (ahora - p.explotaEn) / (p.acabaEn - p.explotaEn)));
-    const [x, y, w, h] = [p.x * e, p.y * e, p.w * e, p.h * e];
+    const [x, y, radio] = [p.x * e, p.y * e, p.radio * e];
     // Se va apagando, pero sin dejar de verse: daña hasta el último paso.
     const viveza = mezcla(1, 0.8, t);
-    g.fillStyle(0xb3240a, 0.92 * viveza).fillRect(x, y, w, h);
-    const POR_LADO = 4;
-    const celda = w / POR_LADO;
+    g.fillStyle(0xb3240a, 0.92 * viveza).fillCircle(x, y, radio);
+    const LENGUAS = 14;
     const cuadro = Math.floor(ahora / 4);
     for (const [color, tam] of [[0xff6a1a, 0.62], [0xffc233, 0.42], [0xfff3b0, 0.22]] as const) {
-      for (let i = 0; i < POR_LADO ** 2; i++) {
+      for (let i = 0; i < LENGUAS; i++) {
         const azar = ruido(i + p.x, cuadro + i * 3);
-        const r = celda * tam * (0.55 + 0.6 * azar) * mezcla(1, 0.6, t);
-        // Sin salirse de la caja, que es lo que daña.
-        const dentro = (v: number, a: number, largo: number): number => Math.min(Math.max(v, a + r), a + largo - r);
-        const cx = dentro(x + ((i % POR_LADO) + 0.2 + 0.6 * ruido(i, cuadro)) * celda, x, w);
-        const cy = dentro(y + (Math.floor(i / POR_LADO) + 0.2 + 0.6 * ruido(cuadro, i)) * celda, y, h);
-        g.fillStyle(color, 0.85 * viveza).fillCircle(cx, cy, r);
+        const r = radio * 0.5 * tam * (0.55 + 0.6 * azar) * mezcla(1, 0.6, t);
+        // Sin salirse del círculo, que es lo que daña.
+        const [a, d] = [2 * Math.PI * ruido(i, cuadro), Math.sqrt(ruido(cuadro, i)) * (radio - r)];
+        g.fillStyle(color, 0.85 * viveza).fillCircle(x + Math.cos(a) * d, y + Math.sin(a) * d, r);
       }
     }
-    const grosor = Math.max(2, ZONA.borde * e);
-    g.lineStyle(grosor, 0xffd257, 0.9 * viveza).strokeRect(x + grosor / 2, y + grosor / 2, w - grosor, h - grosor);
   }
 
   /** La caja de TNT late cada vez más deprisa y su mecha chisporrotea. */
   #pintarTnt(p: SoloLectura<Carga>, ahora: number, e: number): void {
     const t = Math.min(1, Math.max(0, (ahora - p.puestoEn) / (p.explotaEn - p.puestoEn)));
-    const [x, y] = [(p.x + p.w / 2) * e, (p.y + p.h / 2) * e];
+    const [x, y] = [p.x * e, p.y * e];
     const latido = Math.max(0, Math.sin(2 * Math.PI * (2 * t + 7 * t ** 3)));
     const imagen = this.#imagen(p, () => this.#item('tnt').setDepth(this.#capas.zona + 0.1));
     imagen.setPosition(x, y).setScale(1 + 0.12 * latido);

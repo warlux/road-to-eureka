@@ -96,7 +96,7 @@ describe('qué suena', () => {
     const { bolsa } = c.estado.jugador;
     const antes = { ...bolsa };
 
-    expect(c.usarItem('sierra')).toEqual([{ tipo: 'usoVacio', item: 'sierra' }]);
+    expect(c.usarItem('sierra')).toEqual([{ tipo: 'usoVacio', item: null }]);
     expect(bolsa).toEqual(antes);
   });
 });

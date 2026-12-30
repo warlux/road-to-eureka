@@ -1,16 +1,16 @@
 // El jefe (plan, 6.1 y 6.3): va por el centro del pasillo hacia el carro, dispara y, al morir, suelta una llave.
 import {
   BOLA_FUEGO_ESPERA_MAX_MS, CONTACTO_JEFE_DANIO, CONTACTO_JEFE_ESPERA_MS, ITEM_SUELTO_CAJA, JEFE_CAJA, JEFE_INVULNERABLE_MS, JEFE_VIDA, LASER_CADA_MS,
-  PASOS_POR_SEGUNDO, PISTA, RAFAGA_MORTERO_ESPERA_MAX_MS, TNT_DANIO_JEFE, VELOCIDAD_JEFE, ZONA_CENTRAL, pasos,
+  PASOS_POR_SEGUNDO, PISTA, RAFAGA_MORTERO_ESPERA_MAX_MS, SIERRA_CHISPAS_MS, SIERRA_DANIO_JEFE, SIERRA_TREGUA_MS, TNT_DANIO_JEFE, VELOCIDAD_JEFE, ZONA_CENTRAL, pasos,
 } from '../constantes.ts';
 import { siguienteAzar } from '../azar.ts';
-import { intersecta } from '../geometria.ts';
+import { intersecta, tocaCirculo, type Caja } from '../geometria.ts';
 import type { ItemId } from '../items.ts';
 import type { PistaNivel } from '../nivel.ts';
 import { esHueco, LADOS, OPUESTO, VECINO, type Lado, type Tablero } from '../pistas.ts';
-import { aturdido, aturdir } from './choque.ts';
+import { aturdido, aturdir, empujar } from './choque.ts';
 import { muerto, recibirDanio } from './danio.ts';
-import type { EstadoSim, Jefe, Mundo, SoloLectura } from './estado.ts';
+import type { Arma, EstadoSim, Jefe, Mundo, SoloLectura } from './estado.ts';
 import { pistaBajo, salidaCerrada, type Laberinto } from './laberinto.ts';
 import { centroDe, dispararBolaFuego, dispararLaser, dispararMortero, esCarga, estallando, type Punto } from './proyectiles.ts';
 
@@ -178,23 +178,46 @@ function atacar(mundo: Mundo, jefe: Jefe): void {
 }
 
 /** La TNT que estalla quita 1 a cada jefe que toque, una sola vez. */
-export function herirJefes({ estado, eventos }: Mundo): void {
+export function herirJefes(mundo: Mundo): void {
+  const { estado } = mundo;
   for (const tnt of estado.proyectiles) {
     if (!esCarga(tnt) || tnt.tipo !== 'tnt' || !estallando(tnt, estado.paso)) continue;
     for (const jefe of estado.jefes) {
-      if (!jefe.vivo || invulnerable(jefe, estado.paso) || tnt.jefesHeridos.includes(jefe.casa) || !intersecta(tnt, jefe)) continue;
+      if (!jefe.vivo || invulnerable(jefe, estado.paso) || tnt.jefesHeridos.includes(jefe.casa) || !tocaCirculo(tnt, jefe)) continue;
       tnt.jefesHeridos.push(jefe.casa);
-      jefe.vida = Math.max(0, jefe.vida - TNT_DANIO_JEFE);
-      jefe.invulnerableHasta = estado.paso + pasos(JEFE_INVULNERABLE_MS);
-      const { casa, vida } = jefe;
-      if (vida > 0) eventos.push({ tipo: 'jefeHerido', casa, vida, ...centroDe(jefe) });
-      else {
-        jefe.vivo = false;
-        estado.sueltos.push({ item: RECOMPENSA, x: jefe.x, y: jefe.y, ...ITEM_SUELTO_CAJA });
-        eventos.push({ tipo: 'jefeDerrotado', casa, ...centroDe(jefe) });
-      }
+      herir(mundo, jefe, TNT_DANIO_JEFE, 'tnt');
     }
   }
+}
+
+function herir({ estado, eventos }: Mundo, jefe: Jefe, unidades: number, con: Arma): void {
+  jefe.vida = Math.max(0, jefe.vida - unidades);
+  jefe.invulnerableHasta = estado.paso + pasos(JEFE_INVULNERABLE_MS);
+  const { casa, vida } = jefe;
+  if (vida > 0) return void eventos.push({ tipo: 'jefeHerido', con, casa, vida, ...centroDe(jefe) });
+  jefe.vivo = false;
+  estado.sueltos.push({ item: RECOMPENSA, x: jefe.x, y: jefe.y, ...ITEM_SUELTO_CAJA });
+  eventos.push({ tipo: 'jefeDerrotado', con, casa, ...centroDe(jefe) });
+}
+
+/**
+ * La sierra, en `caja`, toca a un jefe: le quita 1 y el carro sale rebotado, sin daño y con un segundo de tregua. Si es
+ * invulnerable, solo saltan chispas. Devuelve `true` si ha cortado, y entonces se apaga (5.14).
+ */
+export function cortarJefe(mundo: Mundo, caja: Caja): boolean {
+  const { laberinto, estado, eventos } = mundo;
+  for (const jefe of estado.jefes) {
+    if (!jefe.vivo || !intersecta(caja, jefe) || aOtraAltura(laberinto, estado, jefe)) continue;
+    if (invulnerable(jefe, estado.paso)) {
+      if ((estado.sierraHasta - estado.paso) % pasos(SIERRA_CHISPAS_MS) === 0) eventos.push({ tipo: 'sierraChispas', ...centroDe(caja) });
+      continue;
+    }
+    jefe.contactoDesde = Math.max(jefe.contactoDesde, estado.paso + pasos(SIERRA_TREGUA_MS));
+    empujar(estado, ladoEntre(centroDe(jefe), centroDe(estado.carro)) ?? OPUESTO[estado.carro.mira]);
+    herir(mundo, jefe, SIERRA_DANIO_JEFE, 'sierra');
+    return true;
+  }
+  return false;
 }
 
 /** Tocar a un jefe golpea, aturde y hace rebotar como un obstáculo (5.9). Aturdido no se recibe otro choque. */

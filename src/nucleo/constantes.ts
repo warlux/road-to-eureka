@@ -55,23 +55,26 @@ export const SIERRA_MS = 1500;
 export const SIERRA_CAJA = { w: 20, h: 20 } as const;
 /** Desplazamiento de la caja de la sierra respecto al carro, hacia la mira. */
 export const SIERRA_DESPLAZAMIENTO = 17;
+export const SIERRA_DANIO_JEFE = 1;
+/** Tras cortar a un jefe, tocarlo no golpea durante este tiempo. */
+export const SIERRA_TREGUA_MS = 1000;
+/** Contra un jefe invulnerable saltan chispas cada tanto. */
+export const SIERRA_CHISPAS_MS = 200;
 
 // TNT.
 export const TNT_MECHA_MS = 3000;
-export const TNT_EXPLOSION_MS = 3000;
-export const TNT_CAJA = { w: 40, h: 40 } as const;
-/** La caja se coloca en la posición del carro más este desplazamiento, en los dos ejes. */
-export const TNT_DESPLAZAMIENTO = -10;
+export const TNT_EXPLOSION_MS = 1500;
 /** Daño de cada explosión al jefe. */
 export const TNT_DANIO_JEFE = 1;
+/** TNT y mortero dañan dentro de este círculo (5.14). En v1 era un cuadrado de 40. */
+export const EXPLOSION_RADIO = 22;
 
 // Mortero.
 export const MORTERO_PROYECTILES = 5;
 /** Los proyectiles caen a ± esta distancia del carro. */
 export const MORTERO_DISPERSION = 100;
 export const MORTERO_AVISO_MS = 1500;
-export const MORTERO_EXPLOSION_MS = 1500;
-export const MORTERO_CAJA = { w: 40, h: 40 } as const;
+export const MORTERO_EXPLOSION_MS = 700;
 
 // Ataques del jefe.
 export const LASER_CADA_MS = 2000;

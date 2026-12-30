@@ -103,6 +103,25 @@ export class Efectos {
     this.#chispas(x, y, 9, 0.42, [0xffffff, 0xffe27a, 0xff8a2b], this.#lienzo.capaCombate);
   }
 
+  /** La sierra corta: un tajo de través, blanco, y un chorro de chispas hacia atrás. `rumbo`: hacia dónde cortaba, en radianes. */
+  corte(x: number, y: number, rumbo: number): void {
+    const lado = this.#lienzo.lado();
+    const capa = this.#lienzo.capaCombate;
+    for (const [largo, ancho, color, ms] of [[0.62, 0.075, 0xff7a2b, 420], [0.56, 0.035, 0xffffff, 340]] as const) {
+      const tajo = this.#escena.add.graphics({ x: x * lado, y: y * lado }).setRotation(rumbo + Math.PI / 2 + 0.45).setScale(0.1, 1);
+      // Afilado por los dos lados.
+      tajo.fillStyle(color).fillTriangle((-largo / 2) * lado, 0, 0, (-ancho / 2) * lado, (largo / 2) * lado, 0).fillTriangle((-largo / 2) * lado, 0, 0, (ancho / 2) * lado, (largo / 2) * lado, 0);
+      this.#animar(tajo, { scaleX: { value: 1, duration: 90, ease: 'Quad.easeOut' }, scaleY: { value: 0.1, delay: 120, duration: ms - 120 }, alpha: { value: 0, delay: 160, duration: ms - 160 } }, { capa });
+    }
+    for (let i = 0; i < 16; i++) {
+      const a = rumbo + Math.PI + entre(-0.75, 0.75);
+      const d = entre(0.25, 0.8) * lado;
+      const chispa = this.#escena.add.rectangle(x * lado, y * lado, 0.07 * lado, 0.016 * lado, i % 3 ? 0xffe27a : 0xffffff).setRotation(a);
+      this.#animar(chispa, { x: chispa.x + Math.cos(a) * d, y: chispa.y + Math.sin(a) * d, scaleX: 0.2, alpha: { value: 0, ease: 'Cubic.easeIn' }, ease: 'Quad.easeOut', duration: entre(220, 420) }, { capa });
+    }
+    this.sacudir(SACUDIDA.golpe);
+  }
+
   /** Estalla una TNT o un mortero. La sacudida, solo con la TNT: las ráfagas son muchas. */
   estallido(que: 'tnt' | 'mortero', x: number, y: number): void {
     this.explosion(x, y, ESTALLIDO[que], this.#lienzo.capaCombate);

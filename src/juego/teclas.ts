@@ -1,4 +1,5 @@
 // Lógica de las teclas (plan, T3.3). Sin Phaser ni DOM: `teclado.ts` le pasa los eventos del navegador.
+import { SELECTOR, type ItemContable } from '../nucleo/items.ts';
 import { VECINO, type Lado } from '../nucleo/pistas.ts';
 import type { Entrada } from '../nucleo/sim/estado.ts';
 
@@ -27,7 +28,12 @@ const ACCIONES: Readonly<Record<string, Accion>> = {
   Escape: 'pausa',
 };
 
-export const esTeclaDelJuego = (tecla: string): boolean => Object.hasOwn(DIRECCIONES, tecla) || Object.hasOwn(ACCIONES, tecla);
+/** `1` a `5`, también en el teclado numérico: cada una elige su casilla. */
+const CASILLAS: Readonly<Record<string, ItemContable>> = Object.fromEntries(
+  SELECTOR.flatMap((item, i) => [[`Digit${i + 1}`, item], [`Numpad${i + 1}`, item]]),
+);
+
+export const esTeclaDelJuego = (tecla: string): boolean => [DIRECCIONES, ACCIONES, CASILLAS].some((tabla) => Object.hasOwn(tabla, tecla));
 
 export class Teclas {
   /** Teclas pulsadas, de la más antigua a la más reciente. */
@@ -36,6 +42,7 @@ export class Teclas {
   #cortas = new Set<string>();
   #sinLeer = new Set<string>();
   #acciones = new Set<Accion>();
+  #casilla: ItemContable | null = null;
 
   /** La repetición automática de una tecla mantenida no cuenta como otra pulsación. */
   pulsar(tecla: string, repetida = false): void {
@@ -49,6 +56,7 @@ export class Teclas {
     this.#sinLeer.add(tecla);
     const accion = ACCIONES[tecla];
     if (accion) this.#acciones.add(accion);
+    this.#casilla = CASILLAS[tecla] ?? this.#casilla;
   }
 
   soltar(tecla: string): void {
@@ -62,6 +70,7 @@ export class Teclas {
     this.#cortas.clear();
     this.#sinLeer.clear();
     this.#acciones.clear();
+    this.#casilla = null;
   }
 
   /** Entrada para un paso de la simulación. */
@@ -77,7 +86,9 @@ export class Teclas {
       mira: lados.at(-1) ?? null,
       usarItem: this.#acciones.delete('usarItem'),
       siguienteItem: this.#acciones.delete('siguienteItem'),
+      elegir: this.#casilla,
     };
+    this.#casilla = null;
     this.#sinLeer.clear();
     for (const tecla of this.#cortas) this.#quitar(tecla);
     this.#cortas.clear();

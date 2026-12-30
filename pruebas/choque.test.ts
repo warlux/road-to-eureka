@@ -57,7 +57,7 @@ describe('aturdimiento', () => {
   });
 
   test('el resto del mundo sigue, y se puede cambiar de item', () => {
-    const c = chocar(conductor(recta('muro')));
+    const c = chocar(conductor(recta('muro'), jugadorInicial({ salto: 1, escudo: 1 })));
     const { paso } = c.estado;
     c.paso({ siguienteItem: true });
 

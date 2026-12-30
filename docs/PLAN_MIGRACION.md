@@ -440,6 +440,7 @@ Pedido por el autor tras jugar la fase 5: con prisa, pasar por casillas vacías 
 - **Se elige solo cuando es evidente.** Al coger algo sin tener nada elegido, queda elegido. Al gastar el último, pasa al siguiente que se tenga.
 - **Directo.** Las teclas `1` a `5` eligen cada casilla, si no está vacía. La casilla enseña su número, pequeño.
 - La casilla de llaves cuenta como llena con cualquiera de las dos llaves.
+- **Detalles de la primera versión (T5.4).** También valen `1` a `5` del teclado numérico. Elegir una casilla vacía no hace nada, y usar sin nada elegido solo avisa con su sonido. Con una sola casilla llena no se ofrece `Q`.
 
 ### 5.14 Modo jefe
 
@@ -466,6 +467,7 @@ Visión del autor: un nivel puede tener un bloque con un jefe. Antes de llegar, 
 
 - **Sierra.** Al tocar a un enemigo o un obstáculo quita 1 y se apaga: hace daño una sola vez por uso. Contra el jefe, el carro rebota sin aturdirse ni dañarse y durante un segundo tocarlo no golpea, para que acercarse valga la pena. Si el jefe aún es invulnerable, saltan chispas y la sierra no se gasta. Un corte se ve y se oye distinto de una explosión.
 - **Explosiones más cortas.** El fuego daña 700 ms en el mortero y 1500 en la TNT (antes, 1500 y 3000). El aviso y la mecha no cambian.
+- **Detalles de la primera versión (T5.4).** El rebote de la sierra son los 8 px de cualquier choque: durante esos 0,1 s el carro no obedece a la dirección, pero sí usa items. Si la sierra solo saca chispas, tocar al jefe golpea como siempre.
 - **Zonas redondas.** Mortero y TNT dañan en un **círculo** de 22 px de radio, no en un cuadrado de 40: lo que se dibuja sigue siendo exactamente lo que daña. **Diferencia con v1.**
 
 **Aspecto de los ataques.** Lo de T5.3 se veía cuadrado y estático. Sin bordes ni rejillas: el aviso del mortero es la sombra de lo que cae, que se concentra y oscurece mientras se oye llegar; el fuego es irregular, se mueve, se consume y deja una mancha que se borra. Láser y bola de fuego, con brillo y estela vivos. Debe seguir entendiéndose sin pensar dónde y cuándo va a doler, también en gris.
@@ -485,8 +487,8 @@ Velocidades en px/s, calculadas con los 94 ticks/s medidos en v1. Son el punto d
 | Láser y bola de fuego | 282 | 3 px/tick por eje |
 | Carro en overworld | 470 | 5 px/tick |
 | Sierra activa | 1500 ms; caja de 20×20 desplazada 17 px hacia la mira | igual |
-| TNT | mecha 3000 ms, explosión 3000 ms, caja 40×40 en (x−10, y−10) del carro | igual |
-| Mortero | 5 proyectiles en ±100 px del carro; aviso 1500 ms, explosión 1500 ms, caja 40×40 | igual |
+| TNT | mecha 3000 ms, explosión 1500 ms, círculo de 22 px de radio en el centro del carro (5.14) | explosión 3000 ms, caja 40×40 |
+| Mortero | en ±100 px del carro; aviso 1500 ms, explosión 700 ms, círculo de 22 px de radio (5.14) | 5 proyectiles, explosión 1500 ms, caja 40×40 |
 | Láser del jefe | cada 2000 ms, en la dirección del jefe | igual |
 | Bola de fuego | espera aleatoria de 0 a 10 s, apuntada al carro | igual |
 | Ráfaga de mortero | espera aleatoria de 0 a 5 s | igual |
@@ -495,7 +497,7 @@ Velocidades en px/s, calculadas con los 94 ticks/s medidos en v1. Son el punto d
 
 Cajas de proyectiles: en v1 el láser usaba la imagen completa (70×40) aunque el rayo visible es fino. **Cambio deliberado:** láser 70×12 y bola de fuego 30×30, centrados en su dibujo.
 
-**Detalles de la primera versión (T5.1).** El láser nace con su centro a 45 px del centro del jefe, y la bola de fuego a 30, como en v1. La bola apunta exactamente al carro (v1 redondeaba a 24 direcciones), y 282 px/s es su velocidad en el eje por el que más avanza. Los ±100 px del mortero van del centro del carro al centro de cada caja; en v1 quedaban 10 px descentrados. Un disparo desaparece cuando su caja sale entera de la rejilla del nivel.
+**Detalles de la primera versión (T5.1).** El láser nace con su centro a 45 px del centro del jefe, y la bola de fuego a 30, como en v1. La bola apunta exactamente al carro (v1 redondeaba a 24 direcciones), y 282 px/s es su velocidad en el eje por el que más avanza. Los ±100 px del mortero van del centro del carro al centro de cada explosión; en v1 quedaban 10 px descentrados. Un disparo desaparece cuando su caja sale entera de la rejilla del nivel.
 
 Vehículo `v1`: `energiaMax` 3, `potenciaSalto` 0, `velocidad` 188, `coraza` 0, `estabilizadores` 0. Los dos últimos no tienen efecto en la primera etapa.
 
@@ -527,7 +529,7 @@ Zona de contacto: el centro de la pista (30–70). «Permanente» = se rearma al
 Uso de items (orden del selector: salto, escudo, sierra, tnt, llaves; la llave fantasma comparte casilla con la normal y no se anuncia, ver 5.9):
 
 - `escudo`: enciende o apaga. Encendido, absorbe un golpe completo, se gasta uno y se apaga.
-- `sierra`: gasta una y dura 1500 ms. No se puede encadenar mientras esté activa. Al romper un obstáculo o un puente se apaga, como en v1.
+- `sierra`: gasta una y dura 1500 ms. No se puede encadenar mientras esté activa. Al romper un obstáculo o un puente se apaga, como en v1; también al herir a un jefe (5.14).
 - `tnt`: deja una carga. Daña al jefe (1 por explosión) y también al jugador.
 - `llaveN`: abre túneles y se gasta (5.5). **Diferencia con v1**, donde no se gastaba.
 - `llaveFantasma`: se recoge y se muestra, pero aún no abre nada. Su uso llega en la etapa 2.
@@ -674,7 +676,7 @@ Las pruebas de las reglas no leen `src/datos/niveles`, que el autor irá editand
   Aceptación: persigue por la ruta más corta; una TNT quita exactamente 1; misma semilla, misma pelea; derrotarlo permite abrir la meta de n0.
 - [x] **T5.3 Efectos.** *(O, medium)* Reutiliza los de T4.7. Explosiones, aviso del mortero, parpadeo al recibir daño y animación de vuelo (escala y sombra) hechos con tweens y partículas. Phaser no reproduce GIF y no hace falta convertirlos.
   Aceptación: el aviso visual coincide con el momento en que la caja de daño se activa.
-- [ ] **T5.4 Elegir items y armas.** *(O, medium)* 5.13, y de 5.14 la parte de armas: sierra contra el jefe, explosiones más cortas y zonas redondas.
+- [x] **T5.4 Elegir items y armas.** *(O, medium)* 5.13, y de 5.14 la parte de armas: sierra contra el jefe, explosiones más cortas y zonas redondas.
   Aceptación: con cualquier combinación de la bolsa, `Q` nunca elige una casilla vacía y `null` solo aparece con la bolsa vacía; la sierra quita exactamente 1 y no vuelve a dañar en ese uso; las zonas que se dibujan y las que dañan coinciden.
 - [ ] **T5.5 Modo jefe.** *(O, medium)* El resto de 5.14. Incluye un nivel de desarrollo, `prueba-jefe`, donde se llega a la arena después de otros bloques.
   Aceptación: dormido no hace nada ni se le puede herir; nunca sale de su bloque; las tres fases cambian en el golpe que toca; en ninguna partida al azar se queda el jugador en modo jefe sin arma posible más de 5 s y lo que tarde en llegar a ella; el bot gana en `n0` y en `prueba-jefe`, con cifras para juzgar la dificultad.

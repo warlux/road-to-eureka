@@ -1,6 +1,6 @@
 // Un bot que pelea con el jefe solo con las teclas: recoge TNT, la deja en el camino del jefe, espera al otro lado, coge la
 // llave y sale por EUREKA. Esquiva como un jugador atento: solo lo que cabe en la vista (5.10), y mirando medio segundo por delante.
-import { intersecta, moverEje } from '../src/nucleo/geometria.ts';
+import { intersecta, moverEje, tocaCirculo, type Circulo } from '../src/nucleo/geometria.ts';
 import type { ItemContable, ItemId } from '../src/nucleo/items.ts';
 import { esHueco, LADOS, OPUESTO, VECINO, type Lado } from '../src/nucleo/pistas.ts';
 import { muerto } from '../src/nucleo/sim/danio.ts';
@@ -9,6 +9,8 @@ import { invulnerable, pistaDelJefe } from '../src/nucleo/sim/jefe.ts';
 import { murosCerca, salidaCerrada, type Laberinto } from '../src/nucleo/sim/laberinto.ts';
 import { esCarga, estallando } from '../src/nucleo/sim/proyectiles.ts';
 import { hacia, type Conductor } from './conductor.ts';
+
+const enCirculo = <T extends object>(p: T): p is Extract<T, Readonly<Circulo>> => 'radio' in p;
 
 /** Pasos que mira por delante al esquivar. */
 const HORIZONTE = 30;
@@ -82,7 +84,7 @@ export class BotJefe {
   /** Al otro lado de la TNT: donde el camino más corto del jefe pasa por encima de ella. */
   #esperarTras(tnt: Carga, jefe: number, desdeJefe: ReadonlyMap<number, number>): void {
     const { laberinto } = this.#c;
-    const i = laberinto.en(Math.floor((tnt.x + 20) / 100), Math.floor((tnt.y + 20) / 100))!;
+    const i = laberinto.en(Math.floor(tnt.x / 100), Math.floor(tnt.y / 100))!;
     const desdeTnt = this.#distancias(i);
     const buenas = [...desdeTnt].filter(([j, d]) => d >= 2 && d <= 3 && desdeJefe.get(j) === (desdeJefe.get(i) ?? 0) + d).map(([j]) => j);
     const { actual } = this.#c.estado;
@@ -190,14 +192,17 @@ export class BotJefe {
     const carro = { ...estado.carro };
     const v = estado.jugador.vehiculo.velocidad / 60;
     const vista = { x: carro.x + 10 - 275, y: carro.y + 10 - 250, w: 550, h: 500 };
-    const peligros = [...estado.proyectiles.filter((p) => !p.haDaniado), ...estado.jefes].filter((p) => intersecta(vista, p));
+    const peligros = [...estado.proyectiles.filter((p) => !p.haDaniado), ...estado.jefes].filter((p) => (enCirculo(p) ? tocaCirculo(p, vista) : intersecta(vista, p)));
     const muros = murosCerca(laberinto, estado, { x: carro.x - 100, y: carro.y - 100, w: 220, h: 220 });
     for (let n = 1; n <= HORIZONTE; n++) {
       moverEje(carro, 'x', dx * v, muros);
       moverEje(carro, 'y', dy * v, muros);
       for (const p of peligros) {
-        const [px, py] = 'vx' in p ? [p.x + p.vx * n, p.y + p.vy * n] : 'casa' in p ? [p.x + (p.x - p.previa.x) * n, p.y + (p.y - p.previa.y) * n] : [p.x, p.y];
-        if ('explotaEn' in p && !estallando(p, estado.paso + n)) continue;
+        if (enCirculo(p)) {
+          if (estallando(p, estado.paso + n) && tocaCirculo({ x: p.x, y: p.y, radio: p.radio + 2 }, carro)) return n;
+          continue;
+        }
+        const [px, py] = 'vx' in p ? [p.x + p.vx * n, p.y + p.vy * n] : [p.x + (p.x - p.previa.x) * n, p.y + (p.y - p.previa.y) * n];
         if (intersecta({ x: px - 2, y: py - 2, w: p.w + 4, h: p.h + 4 }, carro)) return n;
       }
     }
@@ -224,7 +229,7 @@ export class BotJefe {
 
   #usar(item: ItemContable): void {
     this.#vaiven = null;
-    this.#c.paso(this.#c.estado.seleccionado === item ? { usarItem: true } : { siguienteItem: true });
+    this.#c.paso(this.#c.estado.seleccionado === item ? { usarItem: true } : { elegir: item });
   }
 }
 

@@ -1,11 +1,11 @@
 // TNT, mortero, láser y bola de fuego (plan, 6.1 y 6.3). Son datos en `estado.proyectiles`, con sus tiempos en pasos.
 // Ningún muro los detiene, como en v1.
 import {
-  BOLA_FUEGO_CAJA, BOLA_FUEGO_SALIDA, LASER_CAJA, LASER_SALIDA, MORTERO_AVISO_MS, MORTERO_CAJA, MORTERO_DISPERSION, MORTERO_EXPLOSION_MS,
-  MORTERO_PROYECTILES, PASOS_POR_SEGUNDO, TNT_CAJA, TNT_DESPLAZAMIENTO, TNT_EXPLOSION_MS, TNT_MECHA_MS, VELOCIDAD_PROYECTIL, pasos,
+  BOLA_FUEGO_CAJA, BOLA_FUEGO_SALIDA, EXPLOSION_RADIO, LASER_CAJA, LASER_SALIDA, MORTERO_AVISO_MS, MORTERO_DISPERSION, MORTERO_EXPLOSION_MS,
+  MORTERO_PROYECTILES, PASOS_POR_SEGUNDO, TNT_EXPLOSION_MS, TNT_MECHA_MS, VELOCIDAD_PROYECTIL, pasos,
 } from '../constantes.ts';
 import { siguienteAzar } from '../azar.ts';
-import { intersecta, type Caja } from '../geometria.ts';
+import { intersecta, tocaCirculo, type Caja } from '../geometria.ts';
 import { VECINO, type Lado } from '../pistas.ts';
 import { muerto, recibirDanio } from './danio.ts';
 import type { Carga, Disparo, EstadoSim, Mundo, Proyectil, SoloLectura } from './estado.ts';
@@ -23,7 +23,7 @@ const centrada = ({ x, y }: Punto, w: number, h: number): Caja => ({ x: x - w / 
 
 export const esCarga = (p: SoloLectura<Proyectil>): p is SoloLectura<Carga> => p.tipo === 'tnt' || p.tipo === 'mortero';
 
-/** La carga ya ha estallado y su caja daña a quien la toque. */
+/** La carga ya ha estallado y su círculo daña a quien lo toque. */
 export const estallando = ({ explotaEn, acabaEn }: SoloLectura<Carga>, paso: number): boolean => paso >= explotaEn && paso < acabaEn;
 
 /** Hay alguna TNT a punto de estallar. */
@@ -35,7 +35,7 @@ export function ponerTnt({ estado }: Mundo): boolean {
   const { carro, paso } = estado;
   const explotaEn = paso + pasos(TNT_MECHA_MS);
   estado.proyectiles.push({
-    tipo: 'tnt', x: carro.x + TNT_DESPLAZAMIENTO, y: carro.y + TNT_DESPLAZAMIENTO, ...TNT_CAJA,
+    tipo: 'tnt', ...centroDe(carro), radio: EXPLOSION_RADIO,
     puestoEn: paso, explotaEn, acabaEn: explotaEn + pasos(TNT_EXPLOSION_MS), haDaniado: false, jefesHeridos: [], vivo: true,
   });
   return true;
@@ -48,9 +48,8 @@ export function dispararMortero({ estado, eventos }: Mundo): void {
   const explotaEn = paso + pasos(MORTERO_AVISO_MS);
   const desvio = (): number => (2 * siguienteAzar(estado) - 1) * MORTERO_DISPERSION;
   for (let i = 0; i < MORTERO_PROYECTILES; i++) {
-    const caja = centrada({ x: blanco.x + desvio(), y: blanco.y + desvio() }, MORTERO_CAJA.w, MORTERO_CAJA.h);
     estado.proyectiles.push({
-      tipo: 'mortero', ...caja, puestoEn: paso, explotaEn, acabaEn: explotaEn + pasos(MORTERO_EXPLOSION_MS), haDaniado: false, jefesHeridos: [], vivo: true,
+      tipo: 'mortero', x: blanco.x + desvio(), y: blanco.y + desvio(), radio: EXPLOSION_RADIO, puestoEn: paso, explotaEn, acabaEn: explotaEn + pasos(MORTERO_EXPLOSION_MS), haDaniado: false, jefesHeridos: [], vivo: true,
     });
   }
   eventos.push({ tipo: 'morteroAviso', ...blanco });
@@ -85,7 +84,7 @@ function lanzar({ estado, eventos }: Mundo, tipo: Disparo['tipo'], desde: Punto,
 export function avanzarProyectiles({ laberinto, estado, eventos }: Mundo): void {
   for (const p of estado.proyectiles) {
     if (esCarga(p)) {
-      if (estado.paso === p.explotaEn) eventos.push({ tipo: 'explosion', arma: p.tipo, ...centroDe(p) });
+      if (estado.paso === p.explotaEn) eventos.push({ tipo: 'explosion', arma: p.tipo, x: p.x, y: p.y });
       if (estado.paso >= p.acabaEn) p.vivo = false;
       continue;
     }
@@ -101,7 +100,7 @@ export function daniarJugador(mundo: Mundo): void {
   const { estado } = mundo;
   for (const p of estado.proyectiles) {
     if (estado.vuelo || muerto(estado)) return;
-    if (!p.vivo || p.haDaniado || (esCarga(p) && !estallando(p, estado.paso)) || !intersecta(p, estado.carro)) continue;
+    if (!p.vivo || p.haDaniado || !(esCarga(p) ? estallando(p, estado.paso) && tocaCirculo(p, estado.carro) : intersecta(p, estado.carro))) continue;
     p.haDaniado = true;
     recibirDanio(mundo, DANIO, p.tipo);
   }

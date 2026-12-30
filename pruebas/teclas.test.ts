@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, test } from 'vitest';
 import { esTeclaDelJuego, Teclas } from '../src/juego/teclas.ts';
+import { SELECTOR } from '../src/nucleo/items.ts';
 
 let t: Teclas;
 beforeEach(() => {
@@ -8,7 +9,21 @@ beforeEach(() => {
 const pulsar = (...teclas: string[]) => teclas.forEach((x) => t.pulsar(x));
 
 test('sin teclas, quieto y conservando la mira', () => {
-  expect(t.leer()).toEqual({ dx: 0, dy: 0, mira: null, usarItem: false, siguienteItem: false });
+  expect(t.leer()).toEqual({ dx: 0, dy: 0, mira: null, usarItem: false, siguienteItem: false, elegir: null });
+});
+
+test('de 1 a 5 eligen su casilla durante un solo paso; con dos, la última', () => {
+  SELECTOR.forEach((item, i) => {
+    for (const tecla of [`Digit${i + 1}`, `Numpad${i + 1}`]) {
+      t.pulsar(tecla);
+      expect(t.leer().elegir).toBe(item);
+      expect(t.leer().elegir).toBeNull();
+      t.soltar(tecla);
+    }
+  });
+  pulsar('Digit1', 'Digit4');
+  expect(t.leer().elegir).toBe('tnt');
+  for (const tecla of ['Digit0', 'Digit6']) expect(esTeclaDelJuego(tecla)).toBe(false);
 });
 
 test.each([
@@ -103,7 +118,7 @@ test('al perder el foco se suelta todo, y la repetición de una tecla mantenida 
 
 test('M y Escape se reconocen y no llegan a la simulación', () => {
   pulsar('KeyM', 'Escape');
-  expect(t.leer()).toEqual({ dx: 0, dy: 0, mira: null, usarItem: false, siguienteItem: false });
+  expect(t.leer()).toEqual({ dx: 0, dy: 0, mira: null, usarItem: false, siguienteItem: false, elegir: null });
   expect(t.leerOrdenes()).toEqual(['mapa', 'pausa']);
   expect(t.leerOrdenes()).toEqual([]);
 });

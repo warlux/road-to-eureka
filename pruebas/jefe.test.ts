@@ -3,9 +3,11 @@ import { describe, expect, test } from 'vitest';
 import { siguienteAzar } from '../src/nucleo/azar.ts';
 import type { Nivel, PistaNivel } from '../src/nucleo/nivel.ts';
 import { esHueco, LADOS, OPUESTO, VECINO, type Lado } from '../src/nucleo/pistas.ts';
+import { intersecta } from '../src/nucleo/geometria.ts';
 import { aturdido } from '../src/nucleo/sim/choque.ts';
 import { muerto } from '../src/nucleo/sim/danio.ts';
 import { jugadorInicial, type EstadoSim, type Evento, type Jefe, type Jugador } from '../src/nucleo/sim/estado.ts';
+import { sierraActiva } from '../src/nucleo/sim/recoger.ts';
 import { bajoTablero, rumbo } from '../src/nucleo/sim/jefe.ts';
 import { pelear } from './botJefe.ts';
 import { Conductor, hacia } from './conductor.ts';
@@ -310,12 +312,88 @@ describe('herirlo', () => {
     expect(de(c, 'jefeHerido').map((e) => e.vida)).toEqual([3, 2]);
   });
 
-  test('sus propios proyectiles y la sierra no lo hieren', () => {
-    const c = conductor(recta(4), { energia: 1000, bolsa: { sierra: 9 } });
-    for (let n = 0; n < 3000; n++) c.paso({ usarItem: n % 100 === 0, siguienteItem: n < 2, mira: 'E' });
+  test('sus propios proyectiles no lo hieren', () => {
+    const c = conductor(recta(4), { energia: 1000 });
+    for (let n = 0; n < 3000; n++) c.paso({ mira: 'E' });
 
     expect(c.tipos()).toContain('explosion');
     expect(jefe(c).vida).toBe(4);
+  });
+
+  describe('con la sierra (5.14)', () => {
+    /** Espera al jefe de frente, con la sierra encendida cuando ya está cerca. */
+    const cara = (vida = 4, sierra = 2): Conductor => {
+      const c = callar(conductor(recta(5), { bolsa: { sierra } }));
+      jefe(c).vida = vida;
+      c.paso({ mira: 'E' });
+      c.hasta('', () => jefe(c).x - c.estado.carro.x < 70);
+      c.usarItem('sierra', 'E');
+      return c;
+    };
+    const cortado = (c: Conductor) => c.hasta('', () => c.tipos().some((t) => t === 'jefeHerido' || t === 'jefeDerrotado'));
+
+    test('le quita exactamente 1, se apaga, y el carro rebota sin daño ni aturdimiento', () => {
+      const c = cortado(cara());
+      const { x } = c.estado.carro;
+      expect(de(c, 'jefeHerido')).toMatchObject([{ con: 'sierra', vida: 3 }]);
+      expect(sierraActiva(c.estado)).toBe(false);
+      expect(jefe(c).invulnerableHasta - c.estado.paso).toBe(186);
+      c.mover('E', 6);
+      expect(x - c.estado.carro.x).toBeCloseTo(8);
+      expect(aturdido(c.estado)).toBe(false);
+      c.mover('E', 1);
+      expect(x - c.estado.carro.x).toBeCloseTo(8 - 188 / 60); // ya obedece
+
+      expect(c.estado.jugador).toMatchObject({ energia: 3, bolsa: { sierra: 1 } });
+      expect(jefe(c).vida).toBe(3);
+    });
+
+    test('durante un segundo tocarlo no golpea; después, sí', () => {
+      const c = cortado(cara());
+      let encima = 0;
+      for (let n = 0; n < 59; n++) {
+        c.paso();
+        if (intersecta(jefe(c), c.estado.carro)) encima++;
+      }
+      expect(encima).toBeGreaterThan(20);
+      expect(c.tipos()).not.toContain('golpe');
+      Object.assign(jefe(c), { x: c.estado.carro.x, pista: 1, destino: 0, avance: 90 });
+      c.paso();
+
+      expect(c.tipos()).toContain('golpe');
+    });
+
+    test('si aún es invulnerable, saltan chispas y la sierra sigue encendida', () => {
+      const c = cortado(cara());
+      jefe(c).contactoDesde = 1e9;
+      c.usarItem('sierra', 'E');
+      const { paso } = c.estado;
+      c.mover('E', 60);
+
+      expect(de(c, 'jefeHerido')).toHaveLength(1);
+      expect(de(c, 'sierraChispas').length).toBeGreaterThan(0);
+      expect(de(c, 'sierraChispas').length).toBeLessThanOrEqual(5);
+      expect(sierraActiva(c.estado)).toBe(true);
+      expect(c.estado.sierraHasta).toBe(paso + 90);
+    });
+
+    test('puede derrotarlo, y suelta su llave', () => {
+      const c = cortado(cara(1));
+
+      expect(de(c, 'jefeDerrotado')).toMatchObject([{ con: 'sierra' }]);
+      expect(c.estado.sueltos).toHaveLength(1);
+    });
+
+    test('un solo daño por uso: si corta al jefe, el muro de detrás sigue en pie', () => {
+      const pistas = recta(5).map((p) => (p.x === 1 ? { ...p, item: 'muro' as const } : p));
+      const c = callar(conductor(pistas, { bolsa: { sierra: 1 } }));
+      c.usarItem('sierra', 'E');
+      c.hasta('E', () => c.tipos().includes('itemDestruido')); // al revés: primero el muro
+      expect(sierraActiva(c.estado)).toBe(false);
+      c.hasta('E', () => c.tipos().includes('golpe'));
+
+      expect(jefe(c).vida).toBe(4);
+    });
   });
 
   test('al morir desaparece y suelta una llave de 40×40 donde estaba, que abre la meta', () => {

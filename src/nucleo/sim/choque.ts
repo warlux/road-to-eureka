@@ -15,8 +15,18 @@ export const aturdido = (estado: SoloLectura<EstadoSim>): boolean => estado.paso
 export function aturdir({ laberinto, estado }: Mundo, lado = ladoDeLlegada(laberinto.pistas[estado.actual]!, estado.carro)): void {
   if (estado.fin || muerto(estado)) return;
   estado.aturdidoHasta = estado.paso + pasos(ATURDIDO_MS) + 1;
-  estado.rebote = lado;
+  empujar(estado, lado);
 }
+
+/** Lo hace retroceder hacia `lado` desde el paso siguiente. */
+export function empujar(estado: EstadoSim, lado: Lado): void {
+  estado.rebote = lado;
+  estado.reboteDesde = estado.paso + 1;
+}
+
+/** Lo que dura el empujón no obedece a la dirección, aunque no esté aturdido. */
+export const rebotando = ({ rebote, reboteDesde, paso }: SoloLectura<EstadoSim>): boolean =>
+  rebote !== null && paso >= reboteDesde && paso < reboteDesde + pasos(REBOTE_MS);
 
 /** Lado del centro por el que lo ha tocado. Si ya estaba encima, como al aterrizar, se va hacia atrás. */
 function ladoDeLlegada(p: Casilla, { previa, mira }: Carro): Lado {
@@ -34,10 +44,10 @@ function ladoDeLlegada(p: Casilla, { previa, mira }: Carro): Lado {
  * saca al carro de su pista ni lo deja donde la rampa lo lanzaría.
  */
 export function rebotar({ laberinto, estado }: Mundo): void {
-  const { carro, rebote, aturdidoHasta, paso } = estado;
+  const { carro, rebote, reboteDesde, paso } = estado;
   const total = Math.max(1, pasos(REBOTE_MS));
-  const n = paso - (aturdidoHasta - pasos(ATURDIDO_MS)); // desde 0
-  if (!rebote || n >= total) return;
+  const n = paso - reboteDesde;
+  if (!rebote || !rebotando(estado)) return;
   const d = (REBOTE_PX * (2 * (total - n) - 1)) / total ** 2;
   const p = laberinto.pistas[estado.actual]!;
   const muros = murosCerca(laberinto, estado, { x: carro.x - d, y: carro.y - d, w: CARRO + 2 * d, h: CARRO + 2 * d });
