@@ -454,7 +454,7 @@ Cada tarea indica modelo y esfuerzo recomendados. S = Sonnet 5.6, O = Opus 5.6.
   Aceptación: una prueba verifica que todo item presente en `niveles.json` existe en la tabla, salvo `puenteH`, `puenteV` y `abismo`, que absorbe el tipo de pista, y con los dos renombrados de 6.2.
 - [x] **T1.3 Formato v2 y conversor.** *(S, medium)* `nivel.ts` con lectura y validación escrita a mano, con mensajes claros. `herramientas/convertir-niveles.ts` genera los tres JSON desde `referencia/niveles.json`, con `prueba` marcado como `desarrollo`.
   Aceptación: 40, 203 y 54 pistas; todas coinciden en posición, bloque, item y geometría con el original; leer y volver a escribir produce el mismo archivo.
-- [ ] **T1.4 Analizador.** *(S, high)* `analisis.ts` desde la sección 5 del prototipo. Devuelve una lista de avisos con importancia, mensaje y casillas. **Ninguno bloquea nada**: ni guardar, ni probar, ni compilar.
+- [x] **T1.4 Analizador.** *(S, high)* `analisis.ts` desde la sección 5 del prototipo. Devuelve una lista de avisos con importancia, mensaje y casillas. **Ninguno bloquea nada**: ni guardar, ni probar, ni compilar.
   - Importante: sin inicio, sin meta, sin ruta a la meta, túnel incompleto, gastar la llave en un túnel deja sin meta.
   - Leve: callejón sin salida, pista inalcanzable, bloque no conexo, brazo sin pareja o que da a un hueco (inofensivo: el hueco es sólido). No avisar por abismos, agua ni la boca final de un túnel.
   - En un nivel con `desarrollo` se omiten los avisos de meta, llave y callejones; el resto se mantiene.
