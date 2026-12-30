@@ -380,6 +380,23 @@ describe('aterrizaje', () => {
 });
 
 describe('durante el vuelo', () => {
+  test('se puede elegir otro item, pero no usarlo hasta aterrizar, y lo pulsado en el aire no queda pendiente', () => {
+    const c = conductor([recta(0), recta(1)], { salto: 2, tnt: 1, escudo: 1 });
+    c.usar('E');
+    c.paso({ siguienteItem: true });
+    expect(c.estado.seleccionado).toBe('escudo');
+    const antes = c.eventos.length;
+    c.paso({ elegir: 'tnt', usarItem: true });
+    while (c.estado.vuelo) c.paso({ usarItem: true });
+    expect(c.estado.seleccionado).toBe('tnt');
+    c.paso();
+    expect(c.eventos.slice(antes).map((e) => e.tipo)).toEqual(['aterrizaje']);
+    expect(c.estado.jugador.bolsa).toMatchObject({ tnt: 1, escudo: 1 });
+    c.paso({ usarItem: true });
+
+    expect(c.estado.jugador.bolsa.tnt).toBe(0);
+  });
+
   test('no se conduce ni se usa otro item, y el contador de pasos sigue', () => {
     const c = conductor([recta(0), recta(1)]);
     c.usar('E');

@@ -48,7 +48,12 @@ export class Simulacion {
     estado.paso++;
     carro.previa = { x: carro.x, y: carro.y };
     const estabaMuerto = muerto(estado);
-    if (!avanzarMuerte(mundo, entrada) && !avanzarVuelo(mundo)) this.#porTierra(entrada);
+    if (!avanzarMuerte(mundo, entrada)) {
+      // También en el aire: ahí se puede elegir, pero no usar.
+      if (entrada.siguienteItem) siguienteItem(estado);
+      if (entrada.elegir) elegirItem(estado, entrada.elegir);
+      if (!avanzarVuelo(mundo)) this.#porTierra(entrada);
+    }
     // Para que reaparecer sea justo, nada de lo que había en el aire sigue ahí y los jefes empiezan de nuevo (6.3).
     if (estabaMuerto && !muerto(estado)) {
       estado.proyectiles = [];
@@ -64,8 +69,6 @@ export class Simulacion {
   #porTierra(entrada: Entrada): void {
     const mundo = this.#mundo;
     const { estado } = mundo;
-    if (entrada.siguienteItem) siguienteItem(estado);
-    if (entrada.elegir) elegirItem(estado, entrada.elegir);
     if (aturdido(estado)) rebotar(mundo);
     else {
       if (entrada.mira) estado.carro.mira = entrada.mira;

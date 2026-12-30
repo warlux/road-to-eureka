@@ -92,6 +92,10 @@ export class Director {
     this.#avisoGuardado.setAttribute('role', 'status');
     contenedor.append(this.#ficha.raiz, this.#portada.raiz, this.#avisoGuardado);
     this.#transicion = new Transicion(contenedor);
+    // Conduciendo con WASD, cambiar de item con Control puede acabar en Control + W, que el juego no puede impedir.
+    window.addEventListener('beforeunload', (e) => {
+      if (this.#enNivel?.cuenta && this.#interfaz.aMedias) e.preventDefault();
+    });
   }
 
   /** Al salir de una prueba de desarrollo al mapa no se ha elegido ninguna: vale la guardada o, sin ella, una nueva. */

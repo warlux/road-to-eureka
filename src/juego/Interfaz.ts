@@ -117,6 +117,11 @@ export class Interfaz {
     return { x: p.x + this.#esquina.x, y: p.y + this.#esquina.y };
   }
 
+  /** Hay un nivel empezado y sin terminar. */
+  get aMedias(): boolean {
+    return this.#escena !== null && this.#escena.sim.estado.fin === null;
+  }
+
   /** La simulación no avanza. */
   get enPausa(): boolean {
     return this.#pantalla !== 'juego';

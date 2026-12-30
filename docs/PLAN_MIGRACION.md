@@ -145,7 +145,7 @@ Cada defecto se ha vuelto a meter en una copia del juego nuevo, para ver que su 
 | `Nivel`, `NivelController`, `NivelModelo`, `Archivo`, `RepositorioNivelHM` | Está: los tres niveles, convertidos. Grabarlos es del editor (fase 7) |
 | `BloqueController`, `PistaController` | Está: descubrir, puerta, flechas, puentes y rearme de permanentes. Cambiado: C1, C2, C7, L7 y el túnel, que ya no se vuelve a cerrar. Una rampa que cae en su mismo bloque ya no rearma clavos ni peajes |
 | `ItemController`, `ItemEfecto`, `BolsaItems`, las 23 `I*` | Está todo lo que algún item usa. No se traen los efectos sin item (ganar vidas o energía, cambiar de nivel) ni las llaves S2 y S3, que no existían |
-| `Playing` | Está el orden de las reglas. Cambiado: el mundo no se para al saltar. **Perdido: cambiar de item durante un salto** (P5) |
+| `Playing` | Está el orden de las reglas. Cambiado: el mundo no se para al saltar. Cambiar de item durante un salto se había perdido, y se recuperó al cerrar el hito (5.2) |
 | `Jefe`, `JefeController` | Está: vida, velocidad, los tres ataques, la llave al morir. Cambiado casi todo lo demás (modo jefe) |
 | `CampoProyectiles`, `Laser`, `LaserGuiado`, `Mortar`, `Tnt`, `ItemSuelto` | Está: atraviesan muros y dañan una vez cada uno. Cambiado: medidas, duración y puntería |
 | `PuntoDestino` | Cambiado: L3 |
@@ -302,8 +302,8 @@ Unidades en píxeles de mundo. Una pista mide 100×100; el pasillo, 40; el carro
 
 ### 5.2 Orden de cada paso
 
-1. Si hay vuelo en curso (5.6), avanzarlo y saltar al punto 7.
-2. Acciones: cambiar de item y usar item.
+1. Cambiar de item, también en el aire. Si hay vuelo en curso (5.6), avanzarlo y saltar al punto 7: **en el aire se elige, pero no se usa** hasta aterrizar, y lo pulsado no queda pendiente.
+2. Usar item.
 3. Mover en X y luego en Y con `moverEje`.
 4. Entrada a pista y a bloque (5.3), centro de la pista y puentes (5.4).
 5. Sierra, **antes** que recoger items, para que destruya el muro antes de chocar.
@@ -857,7 +857,7 @@ Las pruebas de las reglas no leen `src/datos/niveles`, que el autor irá editand
   Aceptación: capturas de cada pantalla a 400×360, 640×480, 980×890 y 1920×1080, sin nada cortado; el mapa se recorre entero con ratón y con teclado; sin `?dev` no hay rastro de `n0`, y una partida que estuviera en él continúa desde el inicio.
 - [x] **T6.4 Revisión de paridad.** *(O, high)* Comparar con la sección 2, 5 y 6 punto por punto; ejecutar `/code-review` sobre la rama; el autor juega n0 y n1 en ambas versiones.
   Aceptación: tabla C1–C9 y L1–L9 con «corregido» y la prueba que lo demuestra. **Hito: paridad.** No seguir sin el visto bueno del autor.
-  **Hecha la revisión; el hito sigue abierto.** Falta que el autor juegue `n0` y `n1` en las dos versiones y apruebe la lista de 10.3. Resultados en 2.5, 2.6 y 10.3. En lugar de `/code-review`, que mira cambios, se leyó a mano el núcleo entero y la vista que lleva las pantallas, el combate y el sonido; del 3D del viaje y de la hoja de estilo, solo partes.
+  **Hito cerrado:** el autor aprobó la lista entera de 10.3 el 30 de diciembre de 2026 (D26). Resultados en 2.5, 2.6 y 10.3. En lugar de `/code-review`, que mira cambios, se leyó a mano el núcleo entero y la vista que lleva las pantallas, el combate y el sonido; del 3D del viaje y de la hoja de estilo, solo partes.
 
 ### Fase 7 — Editor
 
@@ -1015,6 +1015,9 @@ Alternativa si el SVG no convence: paquetes CC0 de Kenney (carreras y tanques ce
 | D21 | Solo se elige lo que se tiene; la sierra daña a enemigos ya en la primera versión | 5.13, 5.14, T5.4 |
 | D22 | Un nivel completado no se repite; al terminar solo se continúa | 5.18, 6.4 |
 | D23 | `n0` solo se ve con `?dev` | 6.4, T6.6 |
+| D24 | En el aire se puede cambiar de item, pero no usarlo hasta aterrizar | 5.2 |
+| D25 | Al cerrar la pestaña con un nivel de la partida a medias, el navegador pide confirmación: con WASD, `Control` + `W` la cierra y el juego no lo puede impedir | 6.6 |
+| D26 | **Hito de paridad aprobado por el autor el 30 de diciembre de 2026**, con toda la lista de 10.3 | T6.4, 10.3 |
 
 ### 10.2 Pendientes
 
@@ -1023,8 +1026,6 @@ Alternativa si el SVG no convence: paquetes CC0 de Kenney (carreras y tanques ce
 | P2 | ¿El túnel queda abierto tras gastar la llave, o se gasta una por cada cruce? | Queda abierto (así se hizo en T2.3) | T2.3 |
 | P3 | ¿Repositorio público o privado? | Público | T0.2 |
 | P4 | ¿Publicar el juego en GitHub Pages? | No, hasta que se diga | T9.3 |
-| P5 | ¿Cambiar de item durante un salto, con `Q` y `1` a `5`? En v1 se podía. Ahora esas teclas se pierden, porque 5.2 salta del punto 1 al 7 | No. Se recomienda que sí, como ya se puede aturdido | Hito de paridad |
-| P6 | ¿Quitar `Control` como tecla de cambiar de item, o pedir confirmación al cerrar la pestaña en un nivel? Con WASD, `Control` + `W` cierra la pestaña y el juego no lo puede impedir | Se queda como está. Se recomienda pedir confirmación | T9.3 |
 
 ### 10.3 Diferencias a propósito con v1
 
