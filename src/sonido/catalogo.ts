@@ -338,8 +338,8 @@ const RECETAS = {
     capas: [
       { onda: 'ruido', tono: [0.35, 0.8], vol: 0.13, dura: 1500, ataque: 700, aguanta: 0.6, filtro: { tipo: 'bandpass', hz: [260, 900], q: 0.8 } },
       { onda: 'sawtooth', tono: [48, 92], vol: 0.07, desde: 1000, dura: 1300, ataque: 300, aguanta: 0.8, filtro: { tipo: 'lowpass', hz: [260, 700] } },
-      { onda: 'sawtooth', tono: [92, 230], vol: 0.08, desde: 2200, dura: 2300, ataque: 120, aguanta: 0.85, filtro: { tipo: 'lowpass', hz: [600, 2400] } },
-      { onda: 'ruido', tono: [0.5, 1], vol: 0.12, desde: 2300, dura: 2200, ataque: 1200, aguanta: 0.9, filtro: { tipo: 'bandpass', hz: [500, 3200], q: 0.7 } },
+      { onda: 'sawtooth', tono: [92, 250], vol: 0.08, desde: 2200, dura: 3800, ataque: 120, aguanta: 0.88, filtro: { tipo: 'lowpass', hz: [600, 2400] } },
+      { onda: 'ruido', tono: [0.5, 1], vol: 0.12, desde: 2300, dura: 3700, ataque: 2000, aguanta: 0.9, filtro: { tipo: 'bandpass', hz: [500, 3200], q: 0.7 } },
     ],
   },
   letra: {

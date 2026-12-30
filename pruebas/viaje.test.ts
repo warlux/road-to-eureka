@@ -64,10 +64,12 @@ describe.each([['al este', 1], ['al oeste', -1]] as const)('viaje %s', (_, rumbo
 });
 
 test('el túnel baja desde la boca, bien por debajo del nivel, y remonta un poco hacia la salida; su pendiente es la de su altura', () => {
-  expect(perfil(-50)).toEqual({ z: 0, pendiente: 0 });
-  expect(perfil(0).z).toBe(0);
+  for (const s of [-50, 0]) {
+    expect(perfil(s).z).toBeCloseTo(0);
+    expect(perfil(s).pendiente).toBeCloseTo(0);
+  }
   const fondo = Math.min(...Array.from({ length: VIAJE.largo }, (_, s) => perfil(s).z));
-  expect(fondo).toBeLessThan(-250);
+  expect(fondo).toBeLessThan(-500);
   expect(perfil(VIAJE.largo).z).toBeGreaterThan(fondo + 10);
   for (let s = 5; s < VIAJE.largo; s += 5) expect((perfil(s + 0.01).z - perfil(s - 0.01).z) / 0.02).toBeCloseTo(perfil(s).pendiente, 3);
 });

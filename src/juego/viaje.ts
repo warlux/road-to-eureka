@@ -71,11 +71,13 @@ const areaSuave = (s: number, a: number, b: number): number => {
 
 /** Perfil del túnel: altura de su suelo y cuánto se inclina. Baja por debajo del laberinto, así que cabe en cualquier sitio del nivel. */
 export function perfil(s: number): { readonly z: number; readonly pendiente: number } {
-  const { desde, lanzada, frena, llana, pendiente, remonta } = VIAJE.bajada;
-  return {
-    z: pendiente * (areaSuave(s, frena, llana) - areaSuave(s, desde, lanzada)) + remonta * areaSuave(s, llana, largo),
-    pendiente: pendiente * (suave(tramo(s, frena, llana)) - suave(tramo(s, desde, lanzada))) + remonta * suave(tramo(s, llana, largo)),
-  };
+  let [z, pendiente] = [0, 0];
+  VIAJE.cuesta.slice(1).forEach(([hasta, fin], i) => {
+    const [desde, principio] = VIAJE.cuesta[i]!;
+    z += (fin - principio) * areaSuave(s, desde, hasta);
+    pendiente += (fin - principio) * suave(tramo(s, desde, hasta));
+  });
+  return { z, pendiente };
 }
 
 /** Lo que lleva recorrido dentro del túnel a los `t` segundos, y a qué velocidad va. */
