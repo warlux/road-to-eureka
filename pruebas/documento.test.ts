@@ -255,6 +255,20 @@ describe('historia', () => {
     expect([avisos, doc.conCambios]).toEqual([3, false]);
   });
 
+  test('dice cuánto se ha corrido todo, también al deshacer y en un arrastre', () => {
+    const doc = new Documento(VACIO);
+    const corridos: Casilla[] = [];
+    doc.alCambiar((c) => corridos.push(c));
+    const gesto = Symbol('gesto');
+    doc.aplicar({ tipo: 'tamano', bordes: { O: 2, E: 1 } }, gesto);
+    doc.aplicar({ tipo: 'tamano', bordes: { N: 3, O: -1 } }, gesto);
+    doc.deshacer();
+    doc.rehacer();
+    doc.aplicar(poner(0));
+
+    expect(corridos).toEqual([en(2, 0), en(-1, 3), en(-1, -3), en(1, 3), en(0, 0)]);
+  });
+
   test('el nivel que se abrió no se toca', () => {
     const inicial = original('n0');
     const texto = escribirNivel(inicial);

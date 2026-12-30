@@ -1,0 +1,204 @@
+// Pinta un nivel en el editor (plan, T7.2). Las pistas, los tableros y los túneles los dibuja el mismo pintor que en el juego.
+import { COMPUERTA_VISTA } from '../juego/ajustes.ts';
+import imagenInicio from '../juego/imagenes/inicio.png';
+import imagenJefe from '../juego/imagenes/jefe.png';
+import { IMAGENES_ITEMS } from '../juego/imagenesItems.ts';
+import { brazosSinSalida } from '../juego/vision.ts';
+import { PISTA } from '../nucleo/constantes.ts';
+import type { ItemId } from '../nucleo/items.ts';
+import { indexar, trasLaMeta, tunelDe, type Casilla, type Nivel, type PistaNivel } from '../nucleo/nivel.ts';
+import { COMPUERTA, type FormaPista, type Lado } from '../nucleo/pistas.ts';
+import { LARGO_TUNEL, pintarPista, pintarTablero, pintarTunel, uniforme, type Destino } from '../pintor/pintor.ts';
+import { esDeTunel } from './comandos.ts';
+import type { Sello } from './sellos.ts';
+import type { Medidas } from './vista.ts';
+
+export type Ctx = CanvasRenderingContext2D;
+
+export const COLORES = {
+  fuera: '#101614',
+  fondo: '#8fa889',
+  linea: '#6f8a69',
+  borde: '#ffd21f',
+  bloque: '#22301f',
+} as const;
+
+const TIPO_LETRA = 'system-ui, sans-serif';
+/** Por debajo de este tamaño, en px de la página, el número de bloque no se leería: lo dice la barra inferior. */
+const LADO_CON_BLOQUE = 40;
+/** El dibujo del jefe mide esto, en px de mundo. */
+const JEFE = 40;
+
+/** Dibujos sueltos. Llegan más tarde que la página: `alCargar` avisa con cada uno. */
+export class Imagenes {
+  readonly #todas = new Map<string, HTMLImageElement>();
+
+  constructor(alCargar: () => void) {
+    for (const [nombre, ruta] of Object.entries({ ...IMAGENES_ITEMS, inicio: imagenInicio, jefe1: imagenJefe })) {
+      const imagen = new Image();
+      imagen.addEventListener('load', alCargar);
+      imagen.src = ruta;
+      this.#todas.set(nombre, imagen);
+    }
+  }
+
+  /** Dibuja el objeto en su casilla. `false` si no tiene dibujo propio. */
+  pintar(ctx: Ctx, nombre: ItemId | 'inicio', { x, y, lado }: Destino): boolean {
+    const imagen = this.#todas.get(nombre);
+    if (!imagen) return false;
+    if (!imagen.complete || !imagen.naturalWidth) return true;
+    const margen = nombre === 'jefe1' ? (PISTA - JEFE) / 2 / PISTA : 0;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(imagen, x + margen * lado, y + margen * lado, lado * (1 - 2 * margen), lado * (1 - 2 * margen));
+    return true;
+  }
+}
+
+interface Techo {
+  readonly pista: PistaNivel;
+  readonly ciego: 'E' | 'O' | null;
+}
+
+/** Lo que se deduce de un nivel para pintarlo. Se calcula una vez por cambio, no en cada fotograma. */
+export interface Plano {
+  readonly nivel: Nivel;
+  readonly cerrados: ReadonlyMap<PistaNivel, readonly Lado[]>;
+  readonly techos: readonly Techo[];
+  /** Piezas de túnel que no están bajo un techo: se rotulan, porque no se distinguirían de una recta. */
+  readonly sueltas: readonly PistaNivel[];
+}
+
+export function trazarPlano(nivel: Nivel): Plano {
+  const { pistas, inicio } = nivel;
+  const en = indexar(pistas);
+  const i = inicio && en(inicio.x, inicio.y);
+  const trasMeta = i === undefined ? new Set<number>() : trasLaMeta(pistas, en, i);
+  const techos = pistas.flatMap((pista, j): Techo[] => {
+    if (tunelDe(pistas, en, pista) !== j) return [];
+    const salida = en(pista.x + LARGO_TUNEL - 1, pista.y);
+    return [{ pista, ciego: trasMeta.has(j) ? 'O' : salida !== undefined && trasMeta.has(salida) ? 'E' : null }];
+  });
+  const bajoTecho = (p: PistaNivel): boolean => techos.some(({ pista: t }) => p.y === t.y && p.x >= t.x && p.x < t.x + LARGO_TUNEL);
+  return {
+    nivel,
+    cerrados: new Map(pistas.map((p) => [p, brazosSinSalida(pistas, en, p)])),
+    techos,
+    sueltas: pistas.filter((p) => (p.tipo === 'tunel' || esDeTunel(p.item)) && !bajoTecho(p)),
+  };
+}
+
+/** Coloca la rejilla en el canvas, en px del canvas: `lado` puede tener decimales, porque el pintor ajusta cada borde. */
+export interface Encuadre {
+  readonly x: number;
+  readonly y: number;
+  readonly lado: number;
+  /** Px del canvas por cada px de la página. */
+  readonly escala: number;
+}
+
+export const destino = ({ x, y, lado }: Encuadre, c: Casilla): Destino => ({ x: x + c.x * lado, y: y + c.y * lado, lado });
+
+const hex = (color: number): string => `#${color.toString(16).padStart(6, '0')}`;
+
+/** Cerrada y sin animación; abierta o cerrada solo lo decide el jefe durante la partida (5.14). */
+function pintarCompuerta(ctx: Ctx, l: Lado, d: Destino): void {
+  const { x, y, w, h } = COMPUERTA[l];
+  const e = d.lado / PISTA;
+  const { canto, hoja, raya } = COMPUERTA_VISTA;
+  const caja = (cx: number, cy: number, cw: number, ch: number, color: number): void => {
+    ctx.fillStyle = hex(color);
+    ctx.fillRect(d.x + cx * e, d.y + cy * e, cw * e, ch * e);
+  };
+  caja(x, y, w, h, canto);
+  caja(x + 1, y + 1, w - 2, h - 2, hoja);
+  const RAYAS = 5;
+  for (let i = 0; i < RAYAS; i++) {
+    const a = ((i + 0.25) * Math.max(w, h)) / RAYAS;
+    const largo = (0.5 * Math.max(w, h)) / RAYAS;
+    if (w > h) caja(x + a, y + 1, largo, h - 2, raya);
+    else caja(x + 1, y + a, w - 2, largo, raya);
+  }
+}
+
+const NOMBRE_SUELTA: Partial<Record<ItemId, string>> = { tunelSalida: 'salida', pasarNivel: 'meta' };
+
+function rotular(ctx: Ctx, texto: string, { x, y, lado }: Destino, escala: number): void {
+  const alto = Math.max(9 * escala, lado * 0.15);
+  if (lado < 34 * escala) return;
+  ctx.font = `600 ${alto}px ${TIPO_LETRA}`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#5a2c10';
+  ctx.fillText(texto, x + lado / 2, y + lado / 2, lado * 0.95);
+}
+
+/** Las casillas de `ancho` × `alto` px que se ven, con una de más a la izquierda para el techo de los túneles. */
+function visibles({ x, y, lado }: Encuadre, { ancho, alto }: Medidas): (c: Casilla) => boolean {
+  const [x0, y0] = [-x / lado - LARGO_TUNEL, -y / lado - 1];
+  const [x1, y1] = [(ancho - x) / lado, (alto - y) / lado];
+  return (c) => c.x > x0 && c.y > y0 && c.x < x1 && c.y < y1;
+}
+
+/** Dibuja el nivel entero en un canvas de `lienzo` px. */
+export function pintarNivel(ctx: Ctx, plano: Plano, imagenes: Imagenes, e: Encuadre, lienzo: Medidas): void {
+  const { nivel, cerrados } = plano;
+  ctx.fillStyle = COLORES.fuera;
+  ctx.fillRect(0, 0, lienzo.ancho, lienzo.alto);
+  const px = (v: number, origen: number): number => Math.round(origen + v * e.lado);
+  const [x0, y0, x1, y1] = [px(0, e.x), px(0, e.y), px(nivel.ancho, e.x), px(nivel.alto, e.y)];
+  ctx.fillStyle = COLORES.fondo;
+  ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
+  ctx.fillStyle = COLORES.linea;
+  const fino = Math.max(1, Math.round(e.escala));
+  for (let i = 1; i < nivel.ancho; i++) ctx.fillRect(px(i, e.x), y0, fino, y1 - y0);
+  for (let i = 1; i < nivel.alto; i++) ctx.fillRect(x0, px(i, e.y), x1 - x0, fino);
+  ctx.strokeStyle = COLORES.borde;
+  ctx.lineWidth = 2 * fino;
+  ctx.strokeRect(x0 - fino, y0 - fino, x1 - x0 + 2 * fino, y1 - y0 + 2 * fino);
+
+  const seVe = visibles(e, lienzo);
+  const pistas = nivel.pistas.filter(seVe);
+  for (const p of pistas) pintarForma(ctx, p, destino(e, p), cerrados.get(p));
+  for (const p of pistas) for (const l of p.compuertas ?? []) pintarCompuerta(ctx, l, destino(e, p));
+  // Como en v1, el inicio se ve en su casilla aunque aún no tenga pista. Va debajo de los objetos.
+  if (nivel.inicio) imagenes.pintar(ctx, 'inicio', destino(e, nivel.inicio));
+  for (const p of pistas) if (p.item) imagenes.pintar(ctx, p.item, destino(e, p));
+  for (const p of plano.sueltas) if (seVe(p)) rotular(ctx, NOMBRE_SUELTA[p.item ?? 'moneda'] ?? 'túnel', destino(e, p), e.escala);
+  for (const { pista, ciego } of plano.techos) {
+    if (seVe(pista)) pintarTunel(ctx, { meta: pista.item === 'tunelMeta', abierto: false, ciego }, destino(e, pista));
+  }
+  if (e.lado / e.escala >= LADO_CON_BLOQUE) for (const p of pistas) pintarBloque(ctx, p, destino(e, p), e.escala);
+}
+
+function pintarForma(ctx: Ctx, forma: FormaPista, d: Destino, cerrados: readonly Lado[] = []): void {
+  pintarPista(ctx, forma, uniforme('descubierto'), d, undefined, { cerrados });
+  if (forma.tablero) pintarTablero(ctx, forma.tablero, false, d);
+}
+
+/** En la esquina, que en todas las pistas queda fuera del pasillo. */
+function pintarBloque(ctx: Ctx, { bloque, tipo }: PistaNivel, { x, y, lado }: Destino, escala: number): void {
+  const alto = Math.min(14 * escala, Math.max(10 * escala, lado * 0.15));
+  ctx.font = `600 ${alto}px ${TIPO_LETRA}`;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'top';
+  ctx.fillStyle = tipo === 'agua' ? '#ffffff' : COLORES.bloque;
+  ctx.fillText(bloque, x + 3 * escala, y + 3 * escala, lado * 0.26);
+}
+
+/** Dibuja un sello con su esquina en la casilla `donde`. También hace las muestras de la paleta. */
+export function pintarSello(ctx: Ctx, sello: Sello, imagenes: Imagenes, e: Encuadre, donde: Casilla): void {
+  const d = (dx: number, dy = 0): Destino => destino(e, { x: donde.x + dx, y: donde.y + dy });
+  if (sello.clase === 'objeto') imagenes.pintar(ctx, sello.item, d(0));
+  else if (sello.clase === 'inicio') imagenes.pintar(ctx, 'inicio', d(0));
+  else if (sello.clase === 'pieza') {
+    sello.partes.forEach(({ forma }, i) => pintarForma(ctx, forma, d(i)));
+    const [primera] = sello.partes;
+    if (primera?.item && esDeTunel(primera.item)) pintarTunel(ctx, { meta: primera.item === 'tunelMeta', abierto: false }, d(0));
+  } else {
+    const plano = trazarPlano({ id: '', ancho: sello.ancho, alto: sello.alto, pistas: sello.pistas });
+    for (const p of sello.pistas) pintarForma(ctx, p, d(p.x, p.y));
+    for (const p of sello.pistas) for (const l of p.compuertas ?? []) pintarCompuerta(ctx, l, d(p.x, p.y));
+    for (const p of sello.pistas) if (p.item) imagenes.pintar(ctx, p.item, d(p.x, p.y));
+    for (const { pista } of plano.techos) pintarTunel(ctx, { meta: pista.item === 'tunelMeta', abierto: false }, d(pista.x, pista.y));
+  }
+}

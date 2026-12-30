@@ -12,7 +12,13 @@ interface Paso {
   readonly gesto: symbol | null;
   readonly casillas: ReadonlyMap<string, CambioCasilla>;
   readonly cabecera: { readonly antes: Cabecera; readonly despues: Cabecera };
+  readonly corrido: Casilla;
 }
+
+/** `corrido`: columnas y filas que se ha desplazado todo, al crecer o encoger por la izquierda o por arriba. */
+export type AlCambiar = (corrido: Casilla) => void;
+
+const QUIETO: Casilla = { x: 0, y: 0 };
 
 const mismaPista = (a: PistaNivel | null, b: PistaNivel | null): boolean => a === b || (a !== null && b !== null && escribirPista(a) === escribirPista(b));
 const mismaCabecera = (a: Cabecera, b: Cabecera): boolean => a === b || escribirNivel({ ...a, pistas: [] }) === escribirNivel({ ...b, pistas: [] });
@@ -25,7 +31,7 @@ export class Documento {
   #nivel: Nivel | null;
   #texto: string | null = null;
   #guardado: string;
-  readonly #oyentes = new Set<() => void>();
+  readonly #oyentes = new Set<AlCambiar>();
 
   constructor(nivel: Nivel) {
     const { pistas, ...cabecera } = nivel;
@@ -63,7 +69,7 @@ export class Documento {
   }
 
   /** Avisa después de cada cambio. Devuelve cómo dejar de escuchar. */
-  alCambiar(oyente: () => void): () => void {
+  alCambiar(oyente: AlCambiar): () => void {
     this.#oyentes.add(oyente);
     return () => this.#oyentes.delete(oyente);
   }
@@ -71,7 +77,7 @@ export class Documento {
   /** El nivel se ha guardado como está ahora. */
   marcarGuardado(): void {
     this.#guardado = this.texto;
-    this.#avisar();
+    this.#avisar(QUIETO);
   }
 
   /**
@@ -90,7 +96,7 @@ export class Documento {
     const cabecera = { antes: this.#cabecera, despues: borrador.cabecera };
     if (!casillas.size && mismaCabecera(cabecera.antes, cabecera.despues)) return false;
 
-    const nuevo: Paso = { gesto, casillas, cabecera };
+    const nuevo: Paso = { gesto, casillas, cabecera, corrido: borrador.corrido };
     const ultimo = this.#hechos.at(-1);
     if (gesto && ultimo?.gesto === gesto) {
       this.#hechos.pop();
@@ -128,7 +134,7 @@ export class Documento {
     this.#llevar(paso, 'antes');
   }
 
-  #llevar({ casillas, cabecera }: Paso, a: 'antes' | 'despues'): void {
+  #llevar({ casillas, cabecera, corrido }: Paso, a: 'antes' | 'despues'): void {
     this.#cabecera = cabecera[a];
     for (const [k, cambio] of casillas) {
       const p = cambio[a];
@@ -137,11 +143,12 @@ export class Documento {
     }
     this.#nivel = null;
     this.#texto = null;
-    this.#avisar();
+    // El `+ 0` evita un -0.
+    this.#avisar(a === 'despues' ? corrido : { x: -corrido.x + 0, y: -corrido.y + 0 });
   }
 
-  #avisar(): void {
-    for (const oyente of [...this.#oyentes]) oyente();
+  #avisar(corrido: Casilla): void {
+    for (const oyente of [...this.#oyentes]) oyente(corrido);
   }
 }
 
@@ -154,5 +161,6 @@ function unir(a: Paso, b: Paso): Paso | null {
     else casillas.set(k, { antes: inicial, despues });
   }
   const cabecera = { antes: a.cabecera.antes, despues: b.cabecera.despues };
-  return casillas.size || !mismaCabecera(cabecera.antes, cabecera.despues) ? { gesto: a.gesto, casillas, cabecera } : null;
+  const corrido = { x: a.corrido.x + b.corrido.x, y: a.corrido.y + b.corrido.y };
+  return casillas.size || !mismaCabecera(cabecera.antes, cabecera.despues) ? { gesto: a.gesto, casillas, cabecera, corrido } : null;
 }

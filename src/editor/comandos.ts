@@ -62,6 +62,8 @@ function limpia({ x, y, bloque, tipo, brazos, flechas, compuertas = [], rampa, t
 /** Lo que se va a cambiar de un nivel, sin tocarlo todavía. */
 export class Borrador {
   cabecera: Cabecera;
+  /** Columnas y filas que se han añadido a la izquierda y arriba: lo que había está ahora esas casillas más allá. */
+  corrido: Casilla = { x: 0, y: 0 };
   /** Pista nueva de cada casilla tocada; `null` si se queda sin ella. */
   readonly casillas = new Map<string, PistaNivel | null>();
   readonly #base: ReadonlyMap<string, PistaNivel>;
@@ -138,6 +140,7 @@ export class Borrador {
     });
     for (const p of todas) this.casillas.set(clave(p), null);
     this.cabecera = { ...this.cabecera, ancho, alto };
+    this.corrido = { x: this.corrido.x + O, y: this.corrido.y + N };
     for (const p of todas) this.#poner({ ...p, x: p.x + O, y: p.y + N });
     const { inicio } = this.cabecera;
     if (!inicio) return;

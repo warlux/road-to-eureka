@@ -29,6 +29,23 @@ Requiere Node 26 (sirven también 24 y 22.12+).
 | Escape | Pausa. En los menús y en el mapa del mundo, volver un paso atrás |
 | Enter | Aceptar, y entrar en un nivel desde el mapa del mundo. También se puede con el ratón |
 
+## Editor de niveles
+
+En http://localhost:5173/editor.html, o con `?nivel=n0` para abrir uno directamente. **Todavía no guarda**: los cambios duran hasta recargar la página.
+
+| Ratón o tecla | Qué hace |
+|---|---|
+| Arrastrar una pieza de la paleta, o elegirla y hacer clic | Ponerla. Elegida, también se pinta arrastrando; `Escape` la suelta |
+| Clic derecho | Borrar el objeto y, si no hay, la pista. También arrastrando |
+| S, E, I | Seleccionar, borrar, inicio |
+| Arrastrar con Seleccionar | Elegir una zona; desde dentro de ella, moverla |
+| Ctrl + C, X, V, A y Supr | Copiar, cortar, pegar, seleccionar todo y borrar lo seleccionado |
+| Ctrl + Z, Ctrl + Y | Deshacer y rehacer |
+| Rueda, Ctrl + rueda | Desplazarse, zoom |
+| Botón central, o Espacio y arrastrar | Mover la vista. También las flechas |
+| 0, +, − | Ver el nivel entero, acercar, alejar |
+| G | Ir a una casilla, por ejemplo `6,19` |
+
 ## Para probar, solo con `npm run dev`
 
 - `F3` muestra la casilla y el bloque del carro; `F4` muestra el panel para probar velocidad, zoom, degradado, humo y tope; `R` empieza el nivel de nuevo.

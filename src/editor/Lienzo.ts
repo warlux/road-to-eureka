@@ -1,0 +1,448 @@
+// La rejilla: enseña el nivel, sigue al ratón y convierte sus movimientos en casillas (plan, T7.2).
+// Dos canvas: el nivel, que solo se rehace si cambia él o la vista, y encima lo que sigue al cursor.
+import { elemento } from '../juego/dom.ts';
+import type { Casilla, Nivel } from '../nucleo/nivel.ts';
+import { LADOS, type Lado } from '../nucleo/pistas.ts';
+import { dentro } from './comandos.ts';
+import { destino, pintarNivel, pintarSello, trazarPlano, type Ctx, type Encuadre, type Imagenes, type Plano } from './dibujo.ts';
+import { medidas, type Sello } from './sellos.ts';
+import { ajustar, ampliar, casillaDe, casillasEntre, centrar, enRejilla, limitar, pasoRegla, REGLA, type Medidas, type Vista, type Zona } from './vista.ts';
+
+/** Lo que hace el botón del ratón mientras está pulsado. */
+export interface Gesto {
+  /** `casillas`: las que pisa el cursor, sin huecos y sin repetir la anterior. Pueden estar fuera de la rejilla. `punto`: dónde está, en casillas y con decimales. */
+  seguir(casillas: readonly Casilla[], punto: Casilla): void;
+  terminar(): void;
+  cancelar(): void;
+}
+
+/** Lo que se dibuja encima del nivel. */
+export interface Encima {
+  readonly cursor: Casilla | null;
+  /** Lo que se pondría al soltar o al hacer clic. `vale: false`: ahí no se puede. */
+  readonly sello: { readonly sello: Sello; readonly donde: Casilla; readonly vale: boolean } | null;
+  readonly seleccion: Zona | null;
+  /** A dónde se está llevando la selección. */
+  readonly destino: Zona | null;
+  readonly resaltada: Casilla | null;
+  readonly borrando: boolean;
+}
+
+export interface Oyentes {
+  /** `null`: no hace nada. */
+  readonly empezar: (boton: 'izquierdo' | 'derecho', punto: Casilla) => Gesto | null;
+  /** El cursor ha cambiado de casilla, o ha salido (`null`). */
+  readonly apuntar: (casilla: Casilla | null) => void;
+  readonly redimensionar: (lado: Lado, cuanto: 1 | -1) => void;
+  readonly encima: () => Encima;
+  readonly alMoverVista: (vista: Vista) => void;
+}
+
+const COLOR = {
+  regla: '#16201b',
+  numero: '#aab5ad',
+  aqui: '#ffd21f',
+  sobreAqui: '#16201b',
+  cursor: '#ffffff',
+  seleccion: '#19b7ff',
+  no: '#ff4a36',
+} as const;
+const LETRA_REGLA = 12;
+/** Zoom de un paso de la rueda y de los botones. */
+const PASO_ZOOM = 1.2;
+/** «Ir a» deja la casilla al menos de este tamaño. */
+const LADO_IR_A = 48;
+const LATIDO_MS = 1400;
+const NOMBRE_LADO: Readonly<Record<Lado, string>> = { N: 'una fila arriba', S: 'una fila abajo', E: 'una columna a la derecha', O: 'una columna a la izquierda' };
+
+export class Lienzo {
+  readonly caja = elemento('div', 'lienzo');
+  readonly #fondo = elemento('canvas');
+  readonly #frente = elemento('canvas', 'frente');
+  readonly #bordes: Readonly<Record<Lado, HTMLElement>>;
+  readonly #oyentes: Oyentes;
+  readonly #imagenes: Imagenes;
+  #plano: Plano;
+  #vista: Vista = { x: 0, y: 0, lado: 1 };
+  #tamano: Medidas = { ancho: 0, alto: 0 };
+  /** Se está viendo el nivel entero: sigue así aunque la ventana cambie de tamaño, hasta que se mueva la vista. */
+  #entero = true;
+  #pendiente = { fondo: false, frente: false };
+  #fotograma = 0;
+  /** Último punto del cursor, en px desde la esquina del lienzo. */
+  #raton: { readonly px: number; readonly py: number } | null = null;
+  #apuntada: Casilla | null = null;
+  #gesto: { readonly gesto: Gesto; readonly puntero: number; punto: Casilla } | null = null;
+  #arrastreVista: { readonly puntero: number; px: number; py: number } | null = null;
+  #espacio = false;
+  #latido = 0;
+
+  constructor(nivel: Nivel, imagenes: Imagenes, oyentes: Oyentes) {
+    this.#plano = trazarPlano(nivel);
+    this.#imagenes = imagenes;
+    this.#oyentes = oyentes;
+    this.#frente.setAttribute('aria-label', 'Rejilla del nivel');
+    this.#frente.setAttribute('role', 'img');
+    this.#bordes = Object.fromEntries(LADOS.map((l) => [l, this.#crearBorde(l)])) as Record<Lado, HTMLElement>;
+    this.caja.append(this.#fondo, this.#frente, ...Object.values(this.#bordes));
+    new ResizeObserver(() => this.#medir()).observe(this.caja);
+
+    const f = this.#frente;
+    f.addEventListener('pointerdown', (e) => this.#abajo(e));
+    f.addEventListener('pointermove', (e) => this.#mover(e));
+    f.addEventListener('pointerup', (e) => this.#arriba(e));
+    f.addEventListener('pointercancel', () => this.cancelar());
+    f.addEventListener('lostpointercapture', () => this.cancelar());
+    f.addEventListener('pointerleave', () => {
+      if (!this.ocupado) this.#situar(null);
+    });
+    f.addEventListener('contextmenu', (e) => e.preventDefault());
+    f.addEventListener('mousedown', (e) => e.preventDefault()); // el botón central abriría el desplazamiento del navegador
+    this.caja.addEventListener('wheel', (e) => this.#rueda(e), { passive: false });
+  }
+
+  get vista(): Vista {
+    return this.#vista;
+  }
+
+  /** Hay un botón del ratón pulsado haciendo algo. */
+  get ocupado(): boolean {
+    return this.#gesto !== null || this.#arrastreVista !== null;
+  }
+
+  /** El nivel ha cambiado. `corrido`: si han entrado columnas a la izquierda o filas arriba, para que lo que se veía no se mueva. */
+  mostrar(nivel: Nivel, corrido: Casilla): void {
+    this.#plano = trazarPlano(nivel);
+    const { x, y, lado } = this.#vista;
+    const entero = this.#entero;
+    this.#fijarVista({ x: x + corrido.x, y: y + corrido.y, lado });
+    this.#entero = entero;
+  }
+
+  /** Se abre otro nivel: con la vista que tenía o, si es la primera vez, entero. */
+  abrir(nivel: Nivel, vista: Vista | null): void {
+    this.cancelar();
+    this.#plano = trazarPlano(nivel);
+    if (vista) this.#fijarVista(vista);
+    else this.verEntero();
+  }
+
+  verEntero(): void {
+    if (this.#tamano.ancho) this.#fijarVista(ajustar(this.#plano.nivel, this.#tamano));
+    this.#entero = true;
+  }
+
+  /** Acerca o aleja un paso, sin mover el centro. */
+  zoom(pasos: number): void {
+    const { ancho, alto } = this.#tamano;
+    this.#fijarVista(ampliar(this.#vista, PASO_ZOOM ** pasos, (ancho + REGLA) / 2, (alto + REGLA) / 2));
+  }
+
+  /** En casillas. */
+  desplazar(dx: number, dy: number): void {
+    this.#fijarVista({ ...this.#vista, x: this.#vista.x + dx, y: this.#vista.y + dy });
+  }
+
+  /** Pone la casilla en el centro y hace latir su marca. */
+  irA(casilla: Casilla): void {
+    this.#latido = performance.now();
+    this.#fijarVista(centrar(this.#vista, casilla, this.#tamano, LADO_IR_A));
+  }
+
+  /** Mientras está pulsado, arrastrar mueve la vista. */
+  set espacio(pulsado: boolean) {
+    this.#espacio = pulsado;
+    this.#ponerCursor();
+  }
+
+  /** Deja a medias lo que se estuviera haciendo con el ratón. */
+  cancelar(): void {
+    const { gesto } = this.#gesto ?? {};
+    this.#gesto = null;
+    this.#arrastreVista = null;
+    this.#ponerCursor();
+    gesto?.cancelar();
+    this.refrescar();
+  }
+
+  /** Casilla bajo un punto de la página, o `null` si no cae en el lienzo. Puede estar fuera de la rejilla. */
+  casillaBajo(clientX: number, clientY: number): Casilla | null {
+    const { px, py } = this.#local(clientX, clientY);
+    const { ancho, alto } = this.#tamano;
+    return px >= REGLA && py >= REGLA && px < ancho && py < alto ? casillaDe(enRejilla(this.#vista, px, py)) : null;
+  }
+
+  /** Rehace lo que va encima del nivel. */
+  refrescar(): void {
+    this.#pedir('frente');
+  }
+
+  /** Rehace todo. */
+  repintar(): void {
+    this.#pedir('fondo');
+  }
+
+  #local(clientX: number, clientY: number): { px: number; py: number } {
+    const { left, top } = this.#frente.getBoundingClientRect();
+    return { px: clientX - left, py: clientY - top };
+  }
+
+  #medir(): void {
+    const { clientWidth: ancho, clientHeight: alto } = this.caja;
+    if (!ancho || !alto) return;
+    // Al cambiar la ventana de tamaño, el centro sigue en el centro.
+    const { x, y, lado } = this.#vista;
+    const vista = { x: x + (this.#tamano.ancho - ancho) / 2 / lado, y: y + (this.#tamano.alto - alto) / 2 / lado, lado };
+    this.#tamano = { ancho, alto };
+    if (this.#entero) this.verEntero();
+    else this.#fijarVista(vista);
+  }
+
+  #fijarVista(vista: Vista): void {
+    this.#entero = false;
+    this.#vista = this.#tamano.ancho ? limitar(vista, this.#plano.nivel, this.#tamano) : vista;
+    this.#oyentes.alMoverVista(this.#vista);
+    this.#pedir('fondo');
+    // Lo que hay bajo el cursor ha cambiado aunque él no se mueva.
+    if (this.#gesto) this.#seguir();
+    else if (this.#raton) this.#situar(this.#raton);
+  }
+
+  // ---------- Ratón ----------
+
+  #abajo(e: PointerEvent): void {
+    if (this.ocupado) return;
+    (document.activeElement as HTMLElement | null)?.blur?.(); // los atajos vuelven a la rejilla
+    const raton = this.#local(e.clientX, e.clientY);
+    this.#situar(raton);
+    if (e.button === 1 || (e.button === 0 && this.#espacio)) {
+      this.#arrastreVista = { puntero: e.pointerId, ...raton };
+    } else {
+      if ((e.button !== 0 && e.button !== 2) || raton.px < REGLA || raton.py < REGLA) return;
+      const punto = enRejilla(this.#vista, raton.px, raton.py);
+      const gesto = this.#oyentes.empezar(e.button === 2 ? 'derecho' : 'izquierdo', punto);
+      if (!gesto) return;
+      this.#gesto = { gesto, puntero: e.pointerId, punto };
+    }
+    this.#frente.setPointerCapture(e.pointerId);
+    this.#ponerCursor();
+    this.refrescar();
+  }
+
+  #mover(e: PointerEvent): void {
+    const raton = this.#local(e.clientX, e.clientY);
+    const a = this.#arrastreVista;
+    if (a?.puntero === e.pointerId) {
+      const { x, y, lado } = this.#vista;
+      const vista = { x: x - (raton.px - a.px) / lado, y: y - (raton.py - a.py) / lado, lado };
+      [a.px, a.py] = [raton.px, raton.py];
+      this.#raton = raton;
+      this.#fijarVista(vista);
+      return;
+    }
+    if (this.#gesto && this.#gesto.puntero !== e.pointerId) return;
+    this.#situar(raton);
+    if (this.#gesto) this.#seguir();
+  }
+
+  #seguir(): void {
+    if (!this.#gesto || !this.#raton) return;
+    const antes = this.#gesto.punto;
+    const punto = enRejilla(this.#vista, this.#raton.px, this.#raton.py);
+    this.#gesto.punto = punto;
+    this.#gesto.gesto.seguir(casillasEntre(antes, punto).slice(1), punto);
+    this.refrescar();
+  }
+
+  #arriba(e: PointerEvent): void {
+    if (this.#gesto?.puntero === e.pointerId) {
+      const { gesto } = this.#gesto;
+      this.#gesto = null;
+      gesto.terminar();
+    } else if (this.#arrastreVista?.puntero === e.pointerId) this.#arrastreVista = null;
+    this.#ponerCursor();
+    this.#situar(this.#local(e.clientX, e.clientY));
+    this.refrescar();
+  }
+
+  #rueda(e: WheelEvent): void {
+    e.preventDefault(); // con Control, el navegador ampliaría la página
+    const unidad = [1, 33, this.#tamano.alto][e.deltaMode] ?? 1;
+    const { px, py } = this.#local(e.clientX, e.clientY);
+    if (e.ctrlKey || e.metaKey) {
+      // Un paso de rueda son 100 px; un panel táctil manda muchos más pequeños.
+      this.#fijarVista(ampliar(this.#vista, PASO_ZOOM ** (-Math.max(-300, Math.min(300, e.deltaY * unidad)) / 100), px, py));
+      return;
+    }
+    const [dx, dy] = e.shiftKey && !e.deltaX ? [e.deltaY, 0] : [e.deltaX, e.deltaY];
+    this.desplazar((dx * unidad) / this.#vista.lado, (dy * unidad) / this.#vista.lado);
+  }
+
+  #situar(raton: { readonly px: number; readonly py: number } | null): void {
+    this.#raton = raton;
+    const enRegla = raton !== null && (raton.px < REGLA || raton.py < REGLA);
+    const c = raton && !enRegla ? casillaDe(enRejilla(this.#vista, raton.px, raton.py)) : null;
+    if (c?.x === this.#apuntada?.x && c?.y === this.#apuntada?.y) return;
+    this.#apuntada = c;
+    this.#oyentes.apuntar(c);
+    this.refrescar();
+  }
+
+  #ponerCursor(): void {
+    this.#frente.style.cursor = this.#arrastreVista ? 'grabbing' : this.#espacio ? 'grab' : '';
+  }
+
+  // ---------- Botones de los bordes ----------
+
+  #crearBorde(lado: Lado): HTMLElement {
+    const borde = elemento('div', `borde ${lado}`);
+    for (const cuanto of [1, -1] as const) {
+      const boton = elemento('button', '', cuanto > 0 ? '+' : '−');
+      boton.type = 'button';
+      boton.title = `${cuanto > 0 ? 'Añadir' : 'Quitar'} ${NOMBRE_LADO[lado]}`;
+      boton.setAttribute('aria-label', boton.title);
+      boton.addEventListener('mousedown', (e) => e.preventDefault());
+      boton.addEventListener('click', () => this.#oyentes.redimensionar(lado, cuanto));
+      borde.append(boton);
+    }
+    return borde;
+  }
+
+  /** En el centro de la parte visible de cada borde, por fuera. */
+  #colocarBordes(): void {
+    const { x, y, lado } = this.#vista;
+    const { nivel } = this.#plano;
+    const { ancho, alto } = this.#tamano;
+    const [x0, y0, x1, y1] = [-x * lado, -y * lado, (nivel.ancho - x) * lado, (nivel.alto - y) * lado];
+    const medio = (a: number, b: number, fin: number): number => (Math.max(a, REGLA) + Math.min(b, fin)) / 2;
+    const [cx, cy] = [medio(x0, x1, ancho), medio(y0, y1, alto)];
+    const SEPARACION = 15;
+    const sitios: Record<Lado, [number, number]> = { N: [cx, y0 - SEPARACION], S: [cx, y1 + SEPARACION], E: [x1 + SEPARACION, cy], O: [x0 - SEPARACION, cy] };
+    for (const l of LADOS) {
+      const [bx, by] = sitios[l];
+      const { style } = this.#bordes[l];
+      style.translate = `calc(${Math.round(bx)}px - 50%) calc(${Math.round(by)}px - 50%)`;
+      // Detrás de los números no se podrían pulsar.
+      style.visibility = bx - SEPARACION < REGLA - 4 || by - SEPARACION < REGLA - 4 ? 'hidden' : '';
+    }
+  }
+
+  // ---------- Pintar ----------
+
+  #pedir(que: 'fondo' | 'frente'): void {
+    this.#pendiente[que] = true;
+    this.#fotograma ||= requestAnimationFrame(() => this.#pintar());
+  }
+
+  #encuadre(): Encuadre {
+    const escala = window.devicePixelRatio || 1;
+    const { x, y } = this.#vista;
+    const lado = this.#vista.lado * escala;
+    return { x: Math.round(-x * lado), y: Math.round(-y * lado), lado, escala };
+  }
+
+  #preparar(canvas: HTMLCanvasElement, escala: number): Ctx {
+    const [w, h] = [Math.round(this.#tamano.ancho * escala), Math.round(this.#tamano.alto * escala)];
+    if (canvas.width !== w || canvas.height !== h) Object.assign(canvas, { width: w, height: h });
+    return canvas.getContext('2d')!;
+  }
+
+  #pintar(): void {
+    this.#fotograma = 0;
+    if (!this.#tamano.ancho) return;
+    const e = this.#encuadre();
+    if (this.#pendiente.fondo) {
+      const ctx = this.#preparar(this.#fondo, e.escala);
+      pintarNivel(ctx, this.#plano, this.#imagenes, e, { ancho: ctx.canvas.width, alto: ctx.canvas.height });
+      this.#colocarBordes();
+    }
+    this.#pendiente = { fondo: false, frente: false };
+    this.#pintarFrente(this.#preparar(this.#frente, e.escala), e);
+  }
+
+  #pintarFrente(ctx: Ctx, e: Encuadre): void {
+    const { cursor, sello, seleccion, destino: aDonde, resaltada, borrando } = this.#oyentes.encima();
+    ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+    const marco = (z: Zona, color: string, { relleno = 0, grosor = 2, rayas = false, fuera = 0 } = {}): void => {
+      const d = destino(e, z);
+      const [x, y, w, h] = [Math.round(d.x) - fuera, Math.round(d.y) - fuera, Math.round(z.ancho * e.lado) + 2 * fuera, Math.round(z.alto * e.lado) + 2 * fuera];
+      ctx.save();
+      if (relleno) {
+        ctx.globalAlpha = relleno;
+        ctx.fillStyle = color;
+        ctx.fillRect(x, y, w, h);
+        ctx.globalAlpha = 1;
+      }
+      // Un filo oscuro por debajo: se ve igual sobre el amarillo que sobre el fondo.
+      ctx.lineWidth = (grosor + 2) * e.escala;
+      ctx.strokeStyle = 'rgb(0 0 0 / 0.55)';
+      ctx.strokeRect(x, y, w, h);
+      if (rayas) ctx.setLineDash([6 * e.escala, 4 * e.escala]);
+      ctx.lineWidth = grosor * e.escala;
+      ctx.strokeStyle = color;
+      ctx.strokeRect(x, y, w, h);
+      ctx.restore();
+    };
+    const una = (c: Casilla): Zona => ({ x: c.x, y: c.y, ancho: 1, alto: 1 });
+
+    if (seleccion) marco(seleccion, COLOR.seleccion, { relleno: 0.16, rayas: aDonde !== null });
+    if (sello) {
+      ctx.save();
+      ctx.globalAlpha = sello.vale ? 0.75 : 0.35;
+      pintarSello(ctx, sello.sello, this.#imagenes, e, sello.donde);
+      ctx.restore();
+      marco({ ...sello.donde, ...medidas(sello.sello) }, sello.vale ? COLOR.aqui : COLOR.no);
+    } else if (cursor && dentro(this.#plano.nivel, cursor) && !aDonde) {
+      marco(una(cursor), borrando ? COLOR.no : COLOR.cursor, { relleno: borrando ? 0.25 : 0 });
+    }
+    if (aDonde) marco(aDonde, COLOR.seleccion);
+    if (resaltada) {
+      const t = (performance.now() - this.#latido) / LATIDO_MS;
+      const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (t < 1 && !quieto) {
+        ctx.globalAlpha = 1 - t;
+        marco(una(resaltada), COLOR.aqui, { fuera: 60 * e.escala * ((t * 2) % 1) });
+        ctx.globalAlpha = 1;
+        this.refrescar();
+      }
+      marco(una(resaltada), COLOR.aqui, { grosor: 4, fuera: 3 * e.escala });
+    }
+    this.#pintarReglas(ctx, e, cursor);
+  }
+
+  /** Números de columna y de fila, siempre a la vista. El de la casilla del cursor sale entero aunque no le toque. */
+  #pintarReglas(ctx: Ctx, e: Encuadre, cursor: Casilla | null): void {
+    const { nivel } = this.#plano;
+    const { width, height } = ctx.canvas;
+    const g = REGLA * e.escala;
+    ctx.fillStyle = COLOR.regla;
+    ctx.fillRect(0, 0, width, g);
+    ctx.fillRect(0, 0, g, height);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const paso = pasoRegla(e.lado / e.escala);
+    const aqui = cursor && dentro(nivel, cursor) ? cursor : null;
+    const regla = (cuantas: number, origen: number, largo: number, marcada: number | undefined, poner: (n: number, centro: number, fuerte: boolean) => void): void => {
+      const centro = (n: number): number => origen + (n + 0.5) * e.lado;
+      const desde = Math.max(0, Math.floor((g - origen) / e.lado / paso) * paso);
+      const hasta = Math.min(cuantas - 1, Math.ceil((largo - origen) / e.lado));
+      const tapado = (n: number): boolean => marcada !== undefined && Math.abs(centro(n) - centro(marcada)) < 19 * e.escala;
+      for (let n = desde; n <= hasta; n += paso) if (centro(n) > g + 6 * e.escala && !tapado(n)) poner(n, centro(n), false);
+      if (marcada !== undefined) poner(marcada, Math.max(centro(marcada), g + 10 * e.escala), true);
+    };
+    const numero = (n: number, x: number, y: number, fuerte: boolean): void => {
+      ctx.font = `${fuerte ? 700 : 500} ${LETRA_REGLA * e.escala}px system-ui, sans-serif`;
+      if (fuerte) {
+        ctx.fillStyle = COLOR.aqui;
+        const ancho = Math.max(18 * e.escala, ctx.measureText(String(n)).width + 6 * e.escala);
+        ctx.fillRect(x - ancho / 2, y - 9 * e.escala, ancho, 18 * e.escala);
+      }
+      ctx.fillStyle = fuerte ? COLOR.sobreAqui : COLOR.numero;
+      ctx.fillText(String(n), x, y + 0.5 * e.escala);
+    };
+    regla(nivel.ancho, e.x, width, aqui?.x, (n, c, fuerte) => numero(n, c, g / 2, fuerte));
+    regla(nivel.alto, e.y, height, aqui?.y, (n, c, fuerte) => numero(n, g / 2, c, fuerte));
+    ctx.fillStyle = COLOR.regla;
+    ctx.fillRect(0, 0, g, g);
+  }
+}

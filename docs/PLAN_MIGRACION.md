@@ -238,7 +238,7 @@ road-to-eureka/                      repositorio nuevo, junto a JuegoWarlux en e
 │  │     └─ rearme.ts                armas que reaparecen en la arena (5.14)
 │  ├─ pintor/                        dibuja una pista en un canvas (juego y editor)
 │  ├─ juego/                         escenas de Phaser
-│  ├─ editor/                        interfaz del editor (DOM)
+│  ├─ editor/                        editor de niveles: documento y comandos sin DOM, y su ventana
 │  ├─ muestra/, sonidos/             páginas de prueba, solo en desarrollo
 │  └─ datos/                         niveles/*.json, overworld.json
 └─ pruebas/
@@ -872,8 +872,20 @@ Objetivo: conservar lo bueno (rejilla, paleta, arrastrar y soltar, simple) y qui
   - Cambiar la forma de una pista conserva bloque, item, secreto y compuertas (E6). Solo se pierden las piezas de túnel al poner otra clase de pista encima.
   - Quitar filas o columnas recorta lo de fuera, también el inicio; deshacer lo devuelve.
   - «Con cambios» compara el texto que se guardaría: deshacerlo todo deja el nivel sin cambios.
-- [ ] **T7.2 Lienzo y paleta.** *(O, medium)* Rejilla con zoom y desplazamiento, tres pestañas como hoy, arrastrar desde la paleta o seleccionar y hacer clic, borrar con clic derecho, copiar y pegar una selección. **Coordenadas** según 9.1.
+- [x] **T7.2 Lienzo y paleta.** *(O, medium)* Rejilla con zoom y desplazamiento, tres pestañas como hoy, arrastrar desde la paleta o seleccionar y hacer clic, borrar con clic derecho, copiar y pegar una selección. **Coordenadas** según 9.1.
   Aceptación: reconstruir n0 desde cero en el navegador; captura comparable a `sample/v1/editarNivel.png`; con cualquier zoom se puede leer la columna y la fila de una casilla, y «ir a 6,19» en n1 centra y resalta la rampa.
+  **Hecho.** `Lienzo.ts` (rejilla y ratón), `Paleta.ts`, `Editor.ts` (la ventana), `dibujo.ts` (pinta con `src/pintor`) y, sin DOM, `vista.ts` (zoom y coordenadas), `sellos.ts` (poner, copiar, mover y borrar) y `catalogo.ts`. Decisiones:
+  - **Elegir o arrastrar.** Una pieza elegida con un clic se queda puesta hasta `Esc`, y arrastrándola por la rejilla se pinta con ella. La que se trae arrastrando desde la paleta se pone una vez.
+  - **Clic derecho** borra el objeto y, si no hay, la pista. Un arrastre sigue quitando lo mismo que quitó al empezar. Un túnel se pone y se borra entero.
+  - **Junto al borde**, lo que ocupa varias casillas se corre lo justo para caber (E9). Fuera de la rejilla no pasa nada.
+  - **«Mover»** de 9.1 es la herramienta Seleccionar: se arrastra una zona y, desde dentro, se mueve con su inicio. Pegar enseña antes dónde va a quedar, también en otro nivel.
+  - **Ver.** Rueda para desplazarse, `Control` + rueda para el zoom, y botón central o `Espacio` y arrastrar para mover la vista. El centro de la ventana nunca sale del nivel. Con mucho zoom hacia fuera, las reglas llevan un número de cada 2, 5 o 10, y el de la casilla del cursor sale siempre.
+  - **Varios niveles a la vez.** Al pasar a otro, el anterior conserva sus cambios, su historia y su vista hasta recargar la página. Un punto marca los que tienen cambios.
+  - **Nuevo** crea uno de 10 × 10 sin preguntar nada. El tamaño se cambia con los botones de los bordes o escribiéndolo, hasta 200 por lado; si se recortan pistas, lo dice y se puede deshacer.
+  - Las pistas nuevas van al bloque 0, como en v1, hasta que llegue el pincel (T7.4). La paleta no trae las T con flechas de v1: se harán con un clic (T7.3).
+  - Guardar, Guardar como, Trazar, Bloque y Probar están en su sitio, apagados. `Ctrl+S`, `F5` y `B` dicen que aún no están, en vez de guardar la página o recargarla.
+  - El inicio, las compuertas y las piezas de túnel sueltas, que en el juego dibuja Phaser o no se ven, los pinta `dibujo.ts`.
+  - Además de los de 9.1: `S` seleccionar, `I` inicio, `G` ir a, `Ctrl` + `C`, `X`, `V` y `A`, `Supr`, `+`, `−`, `0` nivel entero y flechas.
 - [ ] **T7.3 Trazar pistas.** *(O, medium)* Arrastrar sobre la rejilla crea el camino y une los brazos solo. Clic en un brazo alterna su flecha; con un modificador, su **compuerta** (5.14), que se ve distinta. Un brazo se puede quitar y poner, y el que no lleva a ninguna parte se ve cerrado (5.3).
   Aceptación: pruebas de unión en los 4 sentidos, cruces y borrado; una pista reemplazada conserva item y bloque (corrige E6).
 - [ ] **T7.4 Bloques.** *(O, medium)* Pincel de bloque, relleno de zona y color distinto por bloque. Botón «siguiente bloque libre». Un interruptor **Secreto** para la pista o el item seleccionado (5.11), con una marca que solo se ve en el editor.
