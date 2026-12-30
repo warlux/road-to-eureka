@@ -3,7 +3,7 @@
 import { GLIFOS } from '../pintor/pintor.ts';
 import { ESTILO_V1 } from '../pintor/estilo.ts';
 import { VIAJE } from './ajustes.ts';
-import type { Punto3, Toma } from './viaje.ts';
+import { perfil, type Punto3, type Toma } from './viaje.ts';
 
 type RGB = readonly [number, number, number];
 type RGBA = readonly [number, number, number, number];
@@ -56,17 +56,17 @@ const DENTRO = 1;
 const BRILLA = 2;
 
 const VERTICES = `#version 300 es
-layout(location=0) in vec4 a_pos; layout(location=1) in vec2 a_uv; layout(location=2) in vec4 a_color; layout(location=3) in float a_modo;
+layout(location=0) in vec4 a_pos; layout(location=1) in vec2 a_uv; layout(location=2) in vec4 a_color; layout(location=3) in float a_modo; layout(location=4) in float a_alto;
 uniform mat4 u_vista; uniform float u_alza;
-out vec3 v_p; out vec2 v_uv; out vec4 v_color; flat out float v_modo;
+out vec3 v_p; out vec2 v_uv; out vec4 v_color; flat out float v_modo; out float v_alto;
 void main() {
   vec3 p = vec3(a_pos.xy, a_pos.z + a_pos.w * u_alza);
-  v_p = p; v_uv = a_uv; v_color = a_color; v_modo = a_modo;
+  v_p = p; v_uv = a_uv; v_color = a_color; v_modo = a_modo; v_alto = a_alto;
   gl_Position = u_vista * vec4(p, 1.0);
 }`;
 const FRAGMENTOS = `#version 300 es
 precision highp float;
-in vec3 v_p; in vec2 v_uv; in vec4 v_color; flat in float v_modo;
+in vec3 v_p; in vec2 v_uv; in vec4 v_color; flat in float v_modo; in float v_alto;
 uniform sampler2D u_tex; uniform vec3 u_ojo; uniform vec3 u_cielo; uniform float u_rumbo; uniform float u_luz; uniform float u_niebla; uniform float u_alza;
 out vec4 color;
 void main() {
@@ -79,7 +79,7 @@ void main() {
     c = mix(c, u_cielo, smoothstep(330.0, 760.0, d) * u_niebla);
   } else if (v_modo < 1.5) {
     float dentro = smoothstep(-4.0, 110.0, s);
-    float lampara = pow(0.5 + 0.5 * cos(6.2831853 * (s - ${(CADA / 2).toFixed(1)}) / ${CADA.toFixed(1)}), 3.0) * mix(0.45, 1.0, smoothstep(2.0, 30.0, v_p.z));
+    float lampara = pow(0.5 + 0.5 * cos(6.2831853 * (s - ${(CADA / 2).toFixed(1)}) / ${CADA.toFixed(1)}), 3.0) * mix(0.45, 1.0, smoothstep(2.0, 30.0, v_alto));
     float faros = 0.62 * exp(-d / 85.0);
     vec3 luz = mix(vec3(1.0), vec3(0.05, 0.045, 0.075) + lampara * vec3(0.95, 0.7, 0.42) + faros * vec3(1.0, 0.95, 0.8), dentro);
     c *= luz;
@@ -93,11 +93,17 @@ void main() {
 const IDENTIDAD = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
 /** `x, y, z sin levantar, lo que se levanta`. */
 type Esquina = readonly [number, number, number, number];
-const POR_VERTICE = 11;
+const POR_VERTICE = 12;
 
 /** Junta caras en una lista de vértices. */
 class Malla {
   readonly datos: number[] = [];
+  readonly #baja: 1 | -1 | null;
+
+  /** `baja`: rumbo del túnel, si lo que se añade va dentro de él y sigue su cuesta. */
+  constructor(baja: 1 | -1 | null = null) {
+    this.#baja = baja;
+  }
 
   get vertices(): number {
     return this.datos.length / POR_VERTICE;
@@ -106,7 +112,10 @@ class Malla {
   /** Cuatro esquinas seguidas y el trozo de textura que les toca. */
   cara(esquinas: readonly [Esquina, Esquina, Esquina, Esquina], color: RGBA, modo: number, [u0, v0, u1, v1]: RGBA = [0, 0, 1, 1]): void {
     const uv = [[u0, v0], [u1, v0], [u1, v1], [u0, v1]] as const;
-    for (const i of [0, 1, 2, 0, 2, 3] as const) this.datos.push(...esquinas[i], ...uv[i], ...color, modo);
+    for (const i of [0, 1, 2, 0, 2, 3] as const) {
+      const [x, y, base, alto] = esquinas[i];
+      this.datos.push(x, y, base, alto + (this.#baja ? perfil(x * this.#baja).z : 0), ...uv[i], ...color, modo, alto);
+    }
   }
 
   /** Caja recta, sin su base. `alza`: si sus alturas crecen con el nivel. */
@@ -162,10 +171,10 @@ const halo = (): HTMLCanvasElement =>
   });
 
 /**
- * El túnel es mucho más largo por dentro que por fuera. Lo de `dentro` se ve solo a través de la boca, y al cruzarla, entero. Lo de
- * `fuera` son bordes que lo atravesarían: dejan de existir al entrar.
+ * El túnel es mucho más largo por dentro que por fuera, y baja por debajo del nivel. Lo de `dentro` se ve solo a través de la boca, y al
+ * cruzarla, entero. Lo de `fuera` deja de existir al entrar: si no, se atravesarían.
  */
-type Cuando = 'siempre' | 'dentro' | 'fuera';
+type Cuando = 'dentro' | 'fuera';
 type Textura = 'cerca' | 'lejos' | 'techo' | 'carro' | 'ladrillo' | 'asfalto' | 'halo' | 'liso';
 
 const conAlfa = ([r, g, b]: RGBA, a: number): RGBA => [r, g, b, a];
@@ -222,8 +231,8 @@ export class Viaje3D {
   #construir({ cerca, lejos, bordillos }: Escenario): void {
     const r = this.#rumbo;
     const datos: number[] = [];
-    const grupo = (textura: Textura, llenar: (m: Malla) => void, cuando: Cuando = 'siempre'): void => {
-      const m = new Malla();
+    const grupo = (textura: Textura, llenar: (m: Malla) => void, cuando: Cuando = 'fuera'): void => {
+      const m = new Malla(cuando === 'dentro' ? r : null);
       llenar(m);
       this.#quieta.push({ textura, desde: datos.length / POR_VERTICE, cuantos: m.vertices, cuando });
       for (const v of m.datos) datos.push(v);
@@ -234,7 +243,7 @@ export class Viaje3D {
 
     const { largo, medio, alto } = FUERA;
     const orden = (a: number, b: number): readonly [number, number] => (r > 0 ? [a, b] : [-b, -a]);
-    // Por dentro, el túnel pasa por donde fuera hay otras pistas: los bordes que lo cruzarían solo se ven antes de entrar.
+    // Los bordes que hay bajo su techo o que asoman dentro de la boca se cruzarían con sus paredes.
     const cruza = ({ x, y, w, h }: Bordillo): boolean => Math.max(r * x, r * (x + w)) > 0.5 && y < medio && y + h > -medio;
     const bajoElTecho = ({ x, y, w, h }: Bordillo): boolean => Math.min(r * x, r * (x + w)) > -1 && Math.max(r * x, r * (x + w)) < largo + 1 && y > -medio && y + h < medio;
     // El que llega hasta la boca y asoma un poco dentro, se corta en ella.
@@ -242,12 +251,9 @@ export class Viaje3D {
       const [s0, s1] = [Math.min(r * b.x, r * (b.x + b.w)), Math.max(r * b.x, r * (b.x + b.w))];
       return s0 < -1 && s1 > 0 && cruza(b) && s1 < largo ? { ...b, x: r > 0 ? b.x : 0, w: -s0 } : b;
     };
-    const cortados = bordillos.map(hastaLaBoca);
-    for (const [cuando, cuales] of [['siempre', cortados.filter((b) => !cruza(b))], ['fuera', cortados.filter((b) => cruza(b) && !bajoElTecho(b))]] as const) {
-      grupo('liso', (m) => {
-        for (const { x, y, w, h } of cuales) m.caja([x, x + w], [y, y + h], [0, 7], hex('#1d1b1e'), hex('#0a090a'), FUERA_DE_AQUI, 0.1);
-      }, cuando);
-    }
+    grupo('liso', (m) => {
+      for (const { x, y, w, h } of bordillos.map(hastaLaBoca)) if (!bajoElTecho({ x, y, w, h })) m.caja([x, x + w], [y, y + h], [0, 7], hex('#1d1b1e'), hex('#0a090a'), FUERA_DE_AQUI, 0.1);
+    });
 
     // El túnel por fuera: techo, costados y la fachada con su boca.
     const [x0, x1] = orden(0, largo);
@@ -282,17 +288,23 @@ export class Viaje3D {
   }
 
   #interior(grupo: (textura: Textura, llenar: (m: Malla) => void, cuando: Cuando) => void, orden: (a: number, b: number) => readonly [number, number]): void {
-    const [a, b] = orden(0, LARGO);
-    const u = LARGO / 30;
+    const r = this.#rumbo;
+    // Por tramos cortos, para que las caras largas puedan curvarse con la cuesta.
+    const TRAMO = 25;
+    const tramos = Array.from({ length: LARGO / TRAMO }, (_, i) => ({ caras: orden(i * TRAMO, (i + 1) * TRAMO), u0: (r * i * TRAMO) / 30, u1: (r * (i + 1) * TRAMO) / 30 }));
+    /** Banda a lo largo del túnel entre dos bordes `[y, z]`. */
+    const banda = (m: Malla, [ya, za]: readonly [number, number], [yb, zb]: readonly [number, number], color: RGBA, modo: number, v = 1): void => {
+      for (const { caras: [a, b], u0, u1 } of tramos) m.cara([[a, ya, 0.3, za], [b, ya, 0.3, za], [b, yb, 0.3, zb], [a, yb, 0.3, zb]], color, modo, r > 0 ? [u0, 0, u1, v] : [u1, 0, u0, v]);
+    };
     const v = ALTO / 24;
-    grupo('asfalto', (m) => m.cara([[a, -20, 0.3, 0], [b, -20, 0.3, 0], [b, 20, 0.3, 0], [a, 20, 0.3, 0]], [0.9, 0.88, 1, 1], DENTRO, [0, 0, u, 40 / 30]), 'dentro');
+    grupo('asfalto', (m) => banda(m, [-20, 0], [20, 0], [0.9, 0.88, 1, 1], DENTRO, 40 / 30), 'dentro');
     grupo('ladrillo', (m) => {
-      for (const y of [-20, 20]) m.cara([[a, y, 0.3, ALTO], [b, y, 0.3, ALTO], [b, y, 0.3, 0], [a, y, 0.3, 0]], COLOR.blanco, DENTRO, [0, 0, u, v]);
-      m.cara([[a, -20, 0.3, ALTO], [b, -20, 0.3, ALTO], [b, 20, 0.3, ALTO], [a, 20, 0.3, ALTO]], [0.55, 0.5, 0.58, 1], DENTRO, [0, 0, u, 40 / 30]);
+      for (const y of [-20, 20]) banda(m, [y, ALTO], [y, 0], COLOR.blanco, DENTRO, v);
+      banda(m, [-20, ALTO], [20, ALTO], [0.55, 0.5, 0.58, 1], DENTRO, 40 / 30);
     }, 'dentro');
     grupo('liso', (m) => {
       // Los bordes del camino siguen encendidos: es el mismo verde de fuera.
-      for (const y of [-19.9, 18.3]) m.cara([[a, y, 0.5, 0], [b, y, 0.5, 0], [b, y + 1.6, 0.5, 0], [a, y + 1.6, 0.5, 0]], COLOR.neon, BRILLA);
+      for (const y of [-19.9, 18.3]) banda(m, [y, 0.3], [y + 1.6, 0.3], COLOR.neon, BRILLA);
       for (let s = 10; s < LARGO; s += 34) {
         const [c, d] = orden(s, s + 16);
         m.cara([[c, -1, 0.5, 0], [d, -1, 0.5, 0], [d, 1, 0.5, 0], [c, 1, 0.5, 0]], [1.3, 1.25, 1.1, 1], DENTRO);
@@ -341,21 +353,21 @@ export class Viaje3D {
     gl.uniform1f(u('u_niebla'), toma.alza);
     gl.uniform1i(u('u_tex'), 0);
 
-    this.#quietas((cuando) => cuando === 'siempre' || (cuando === 'fuera' && !dentro));
     if (!dentro) {
+      this.#quietas((cuando) => cuando === 'fuera');
       // A partir de aquí solo se pinta en el hueco de la boca, y como si detrás de ella no hubiera nada.
       gl.enable(gl.STENCIL_TEST);
       gl.stencilFunc(gl.ALWAYS, 1, 1);
       gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE);
       gl.colorMask(false, false, false, false);
       gl.depthMask(false);
-      this.#suelta('liso', (m) => m.cara([[0, -20, 0.2, ALTO], [0, 20, 0.2, ALTO], [0, 20, 0.2, 0], [0, -20, 0.2, 0]], COLOR.blanco, BRILLA));
+      this.#suelta('liso', (m) => m.cara([[0, -20, 0.2, ALTO], [0, 20, 0.2, ALTO], [0, 20, 0.2, 0], [0, -20, 0.2, 0]], COLOR.blanco, BRILLA), false);
       gl.stencilFunc(gl.EQUAL, 1, 1);
       gl.stencilOp(gl.KEEP, gl.KEEP, gl.KEEP);
       gl.depthMask(true);
       gl.depthFunc(gl.ALWAYS);
       gl.uniformMatrix4fv(u('u_vista'), false, IDENTIDAD);
-      this.#suelta('liso', (m) => m.cara([[-1, -1, 0.99999, 0], [1, -1, 0.99999, 0], [1, 1, 0.99999, 0], [-1, 1, 0.99999, 0]], COLOR.blanco, BRILLA));
+      this.#suelta('liso', (m) => m.cara([[-1, -1, 0.99999, 0], [1, -1, 0.99999, 0], [1, 1, 0.99999, 0], [-1, 1, 0.99999, 0]], COLOR.blanco, BRILLA), false);
       gl.uniformMatrix4fv(u('u_vista'), false, vista);
       gl.depthFunc(gl.LESS);
       gl.colorMask(true, true, true, true);
@@ -388,16 +400,16 @@ export class Viaje3D {
     const gl = this.#gl;
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
     let salto = 0;
-    [4, 2, 4, 1].forEach((n, i) => {
+    [4, 2, 4, 1, 1].forEach((n, i) => {
       gl.enableVertexAttribArray(i);
       gl.vertexAttribPointer(i, n, gl.FLOAT, false, POR_VERTICE * 4, salto * 4);
       salto += n;
     });
   }
 
-  #suelta(textura: Textura, llenar: (m: Malla) => void): void {
+  #suelta(textura: Textura, llenar: (m: Malla) => void, enElTunel = true): void {
     const gl = this.#gl;
-    const m = new Malla();
+    const m = new Malla(enElTunel ? this.#rumbo : null);
     llenar(m);
     if (!m.vertices) return;
     this.#usar(this.#vivo);

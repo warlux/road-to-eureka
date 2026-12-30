@@ -1,7 +1,7 @@
 // Guion del viaje por el túnel de meta (plan, 5.20).
 import { describe, expect, test } from 'vitest';
 import { VIAJE } from '../src/juego/ajustes.ts';
-import { encendidas, tomaEn, VIAJE_LUZ_MS, VIAJE_MS, type Punto3, type Salida } from '../src/juego/viaje.ts';
+import { encendidas, perfil, tomaEn, VIAJE_LUZ_MS, VIAJE_MS, type Punto3, type Salida } from '../src/juego/viaje.ts';
 
 const punto = (a: Punto3, b: Punto3): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const FIN = VIAJE_MS - VIAJE.luzMs;
@@ -31,8 +31,10 @@ describe.each([['al este', 1], ['al oeste', -1]] as const)('viaje %s', (_, rumbo
       expect(punto(t.frente, t.arriba)).toBeCloseTo(0);
       expect(punto(t.frente, antes.frente)).toBeGreaterThan(0.999);
       expect(Math.abs(t.campo - antes.campo)).toBeLessThan(0.02);
-      expect(t.ojo[2]).toBeGreaterThan(5);
-      if (t.ojo[0] * rumbo > 0 && ms > VIAJE.alzaMs) expect(t.ojo[2]).toBeLessThan(VIAJE.alto);
+      const s = t.ojo[0] * rumbo;
+      const sobreElSuelo = t.ojo[2] - (ms > VIAJE.alzaMs ? perfil(s).z : 0);
+      expect(sobreElSuelo).toBeGreaterThan(5);
+      if (s > 0 && ms > VIAJE.alzaMs) expect(sobreElSuelo).toBeLessThan(VIAJE.alto);
       expect(t.s).toBeGreaterThanOrEqual(antes.s - 1e-9);
       antes = t;
     }
@@ -40,7 +42,8 @@ describe.each([['al este', 1], ['al oeste', -1]] as const)('viaje %s', (_, rumbo
 
   test('acaba mirando de frente, sentado en el carro y casi en la salida', () => {
     const { ojo, frente, s, letras, blanco } = toma(FIN);
-    expect(frente[0]).toBeCloseTo(rumbo);
+    expect(frente[0] * rumbo).toBeGreaterThan(0.97);
+    expect(frente[2]).toBeGreaterThan(0); // subiendo hacia la luz
     expect(ojo[0]).toBeCloseTo(rumbo * (s - 1));
     expect(ojo[1]).toBeCloseTo(0);
     expect(s).toBeCloseTo(VIAJE.largo - 12);
@@ -58,4 +61,13 @@ describe.each([['al este', 1], ['al oeste', -1]] as const)('viaje %s', (_, rumbo
     huecos.slice(1).forEach((h, i) => expect(h).toBeLessThanOrEqual(huecos[i]! + 5));
     expect(cuando.at(-1)).toBeLessThan(VIAJE_LUZ_MS);
   });
+});
+
+test('el túnel baja desde la boca, bien por debajo del nivel, y remonta un poco hacia la salida; su pendiente es la de su altura', () => {
+  expect(perfil(-50)).toEqual({ z: 0, pendiente: 0 });
+  expect(perfil(0).z).toBe(0);
+  const fondo = Math.min(...Array.from({ length: VIAJE.largo }, (_, s) => perfil(s).z));
+  expect(fondo).toBeLessThan(-250);
+  expect(perfil(VIAJE.largo).z).toBeGreaterThan(fondo + 10);
+  for (let s = 5; s < VIAJE.largo; s += 5) expect((perfil(s + 0.01).z - perfil(s - 0.01).z) / 0.02).toBeCloseTo(perfil(s).pendiente, 3);
 });

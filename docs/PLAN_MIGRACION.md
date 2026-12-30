@@ -542,6 +542,7 @@ Pedido por el autor. Al entrar en EUREKA, el nivel se levanta en 3D: la vista se
 
 - **El nivel termina en cuanto el carro entra entero por la boca abierta**, por cualquiera de las dos. **Diferencia con v1**, donde había que llegar al centro.
 - **Lo que hay solo detrás de la meta no se enseña** (`trasLaMeta`), y el túnel acaba ahí en un muro. Si el nivel sigue al otro lado y se llega por otro camino, conserva sus dos bocas.
+- **Por dentro, el túnel baja por debajo del laberinto**, idea del autor: así cabe en cualquier sitio del nivel, también a la mitad. La cuesta aumenta todo el rato, para que el camino siempre se escape hacia abajo y no se vea el final, y al llegar al fondo remonta hacia la luz. El perfil está en `perfil` (`viaje.ts`) y sus medidas, en `VIAJE.bajada`.
 - Dura unos 5 s y se salta con Espacio, Enter, Escape o un clic. Con movimiento reducido, o sin WebGL 2, se pasa directamente al final.
 - El guion está en `viaje.ts`, que se prueba sin gráficos; el 3D, en `Viaje3D.ts`, sin librerías; y lo lleva `ViajeMeta.ts`.
 

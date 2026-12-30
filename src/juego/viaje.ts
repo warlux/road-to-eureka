@@ -50,6 +50,7 @@ const suave = (k: number): number => k * k * (3 - 2 * k);
 
 /** Dónde acaba la primera parte: detrás del carro y mirando a la boca. */
 const DETRAS = { campo: 58 * G, distancia: 92, cabeceo: -9 * G, blanco: [18, 17] } as const;
+const MIRA_DELANTE = 16;
 /** Entra acelerando hasta la velocidad con la que empieza el recorrido. */
 const ENTRADA = { s: 60, v: 220 } as const;
 
@@ -60,6 +61,21 @@ export function direccion(guinada: number, cabeceo: number): { frente: Punto3; a
   const [cg, sg, cc, sc] = [Math.cos(guinada), Math.sin(guinada), Math.cos(cabeceo), Math.sin(cabeceo)];
   // Con guiñada 0 y mirando al suelo, el norte queda arriba, como en el juego.
   return { frente: [cc * sg, -cc * cg, sc], arriba: [-sc * sg, sc * cg, cc] };
+}
+
+/** Área bajo un cambio suave de 0 a 1 entre `a` y `b`, hasta `s`. */
+const areaSuave = (s: number, a: number, b: number): number => {
+  const t = tramo(s, a, b);
+  return (b - a) * (t ** 3 - t ** 4 / 2) + Math.max(0, s - b);
+};
+
+/** Perfil del túnel: altura de su suelo y cuánto se inclina. Baja por debajo del laberinto, así que cabe en cualquier sitio del nivel. */
+export function perfil(s: number): { readonly z: number; readonly pendiente: number } {
+  const { desde, lanzada, frena, llana, pendiente, remonta } = VIAJE.bajada;
+  return {
+    z: pendiente * (areaSuave(s, frena, llana) - areaSuave(s, desde, lanzada)) + remonta * areaSuave(s, llana, largo),
+    pendiente: pendiente * (suave(tramo(s, frena, llana)) - suave(tramo(s, desde, lanzada))) + remonta * suave(tramo(s, llana, largo)),
+  };
 }
 
 /** Lo que lleva recorrido dentro del túnel a los `t` segundos, y a qué velocidad va. */
@@ -83,13 +99,15 @@ export function tomaEn(ms: number, { rumbo, carro, alto }: Salida): Toma {
   const [blancoS, blancoZ] = DETRAS.blanco;
   const centro: Punto3 = [mezcla(carro.x, rumbo * blancoS, e), mezcla(carro.y, 0, e), blancoZ * e];
 
-  const pie = direccion(guinada, k2 > 0 ? DETRAS.cabeceo * (1 - suave(k2)) : cabeceo);
   const orbita = direccion(guinada, cabeceo).frente.map((f, i) => centro[i]! - f * distancia) as [number, number, number];
 
   const dentro = avance(t);
   const s = t > 0 ? dentro.s : mezcla(s0, ENTRADA.s, k2 ** ((ENTRADA.v * entraMs) / 1000 / (ENTRADA.s - s0)));
   const turbo = tramo(t, 0.7, tunelMs / 1000 - 0.35);
-  const asiento: Punto3 = [rumbo * (s - 1), 0, ojoZ];
+  const asiento: Punto3 = [rumbo * (s - 1), 0, perfil(s - 1).z + ojoZ];
+  // Mira un poco por delante, como quien conduce: se asoma a la cuesta antes de llegar.
+  const cuesta = Math.atan(perfil(s + MIRA_DELANTE).pendiente);
+  const pie = direccion(guinada, k2 > 0 ? mezcla(DETRAS.cabeceo, cuesta, suave(k2)) : cabeceo);
   const ojo = k2 > 0 ? (orbita.map((v, i) => mezcla(v, asiento[i]!, suave(k2))) as [number, number, number]) : orbita;
 
   const queda = largo - s;
