@@ -82,6 +82,10 @@ export function resumenMapa({ pistas, en, tuneles, inicio, trasMeta }: Pick<Labe
   return { casillas, salidas, bocas, compuertas, puerta, inicio: conocida(pistas[inicio]!) ? { x, y } : null };
 }
 
+/** Distinta siempre que cambia lo que devuelve `resumenMapa`: el dibujo del mapa solo se rehace entonces. */
+export const firmaMapa = ({ descubiertos, bloqueActivo, fase, puerta, tunelesAbiertos, compuertas }: Vista): string =>
+  JSON.stringify([descubiertos, bloqueActivo, fase, puerta, tunelesAbiertos, compuertas]);
+
 export interface Limites extends Casilla {
   readonly ancho: number;
   readonly alto: number;

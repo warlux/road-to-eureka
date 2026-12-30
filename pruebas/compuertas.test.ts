@@ -1,7 +1,7 @@
 // Compuertas (plan, 5.14): se cierran con el modo jefe y se abren al terminar.
 import { describe, expect, test } from 'vitest';
 import { analizar } from '../src/nucleo/analisis.ts';
-import { resumenMapa } from '../src/nucleo/mapa.ts';
+import { firmaMapa, resumenMapa } from '../src/nucleo/mapa.ts';
 import type { PistaNivel } from '../src/nucleo/nivel.ts';
 import { jugadorInicial, type Jugador } from '../src/nucleo/sim/estado.ts';
 import { queFrena } from '../src/juego/vision.ts';
@@ -53,6 +53,25 @@ describe('compuertas', () => {
     c.mover('O', 3);
 
     expect(c.estado.carro.x).toBeCloseTo(600);
+  });
+
+  test.each([['por una compuerta', { x: 0, y: 0 }, 'E'], ['por una salida normal', { x: 3, y: 1 }, 'N']] as const)('el minimapa se rehace con cada cambio que enseña, entrando %s', (_, inicio, lado) => {
+    const c = new Conductor(nivel(ARENA(), { inicio }), { ...jugadorInicial(), energia: 1e6 });
+    /** Lo que había con cada firma. */
+    const vistos = new Map<string, string>();
+    const mirar = (): void => {
+      const [firma, mapa] = [firmaMapa(c.estado), JSON.stringify(resumenMapa(c.laberinto, c.estado))];
+      expect(vistos.get(firma) ?? mapa).toBe(mapa);
+      vistos.set(firma, mapa);
+    };
+    while (cerradas(c).length < 2) {
+      c.mover(lado, 1);
+      mirar();
+    }
+    derrotar(c);
+    c.paso();
+    expect(cerradas(c)).toEqual([]);
+    mirar();
   });
 
   test('se abren al derrotar al jefe, y no vuelven a cerrarse', () => {

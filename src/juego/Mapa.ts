@@ -1,6 +1,7 @@
 // Minimapa siempre visible y mapa del nivel entero (plan, 5.8). HTML sobre el canvas del juego.
 import {
   casillaMapaAbierto,
+  firmaMapa,
   limites,
   MAPA_ABIERTO_MARGEN,
   MAPA_PX,
@@ -102,8 +103,7 @@ export class Mapa {
 
   /** La rehace solo si cambia algo de lo que enseña. */
   #actualizarTextura(estado: SoloLectura<EstadoSim>, lado: number): void {
-    const { descubiertos, bloqueActivo, fase, puerta, tunelesAbiertos } = estado;
-    const firma = JSON.stringify([lado, descubiertos, bloqueActivo, fase, puerta, tunelesAbiertos]);
+    const firma = `${lado} ${firmaMapa(estado)}`;
     if (firma === this.#firma) return;
     this.#firma = firma;
     const { x, y, ancho, alto } = this.#limites;
