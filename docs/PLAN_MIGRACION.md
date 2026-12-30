@@ -373,15 +373,20 @@ Pedidas por el autor tras jugar la fase 4. Dos ideas las ordenan: que el jugador
 - **Para decidirlo jugando.** El panel de `F4` permite mover en vivo el largo del degradado, la fuerza del humo y el tamaño y la fuerza del tope.
 - **Detalles de la tercera ronda.** Tras una flecha, cuyo brazo ya se ve, lo que se degrada es el final de ese brazo; sus flechas y su barrera se quedan enteras. Mientras se atraviesa, el camino se completa y sigue unos px. En vuelo no hay humo. El aviso de secreto va en lo alto del área de juego. El panel de `F4` guarda solo lo que se cambia.
 
+**Cuarta ronda.** Donde difiera de lo anterior, manda esto.
+
+- **El humo no enseña nada.** Al atravesar el borde ya no se dibuja el camino que sigue: dejaba ver parte de lo que hay detrás sin haber cruzado. Solo hay humo tenue bajo el carro, siempre por debajo de las pistas, y la que se descubre sale entera.
+- **Sonidos.** Descubrir un bloque es un soplo discreto, sin notas. Caer al abismo, unos 4 dB más bajo. Mientras el carro está en una rampa suenan sus galones, cada vez más agudos (`galones`).
+
 ### 5.10 Vista fija
 
 Todos los jugadores ven el mismo trozo de nivel, tengan la pantalla que tengan: **5,5 × 5 casillas**, la medida de la ventana del autor cuando lo dio por bueno. Enseñar más sería una ventaja y cambiaría el juego.
 
 - El área de juego tiene siempre esa proporción (11:10) y se amplía hasta donde quepa, con la casilla en px enteros. Lo que sobra es un marco oscuro y tranquilo.
 - **En pantallas anchas, los marcadores van en ese marco**, a los lados: vidas, energía y dinero a la izquierda, y mapa a la derecha. La barra de items puede ir debajo o a un lado. Así dejan de tapar el camino.
-- Si no hay sitio a los lados, se quedan encima del juego, como ahora.
+- Si no caben enteros en el marco, van **dentro del área de juego**, en sus esquinas: nunca a caballo entre las dos.
 - El panel de `F4` conserva el zoom, solo para pruebas.
-- **Detalles de la primera versión (T4.8).** La casilla mide además un número par de px, para que las 5,5 casillas de ancho sean px enteros. Los marcadores pasan al marco si a cada lado hay 220 px o más; si no, van en las esquinas de la ventana, no del área, y así ocupan el marco que haya.
+- **Detalles de la primera versión (T4.8).** La casilla mide además un número par de px, para que las 5,5 casillas de ancho sean px enteros. Los marcadores pasan al marco si a cada lado hay 220 px o más; si no, van en las esquinas del área de juego.
 
 ### 5.11 Secretos
 

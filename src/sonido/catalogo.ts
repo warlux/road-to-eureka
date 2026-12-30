@@ -111,7 +111,7 @@ const RECETAS = {
   },
   caer: {
     que: 'Caer al abismo o al agua',
-    capas: [{ onda: 'triangle', tono: [820, 70], vol: 0.32, dura: 1000, aguanta: 0.6, vibrato: { hz: 9, cents: 35 } }, { onda: 'sine', tono: [90, 38], vol: 0.4, desde: 1000, dura: 220 }],
+    capas: [{ onda: 'triangle', tono: [820, 70], vol: 0.2, dura: 1000, aguanta: 0.6, vibrato: { hz: 9, cents: 35 } }, { onda: 'sine', tono: [90, 38], vol: 0.26, desde: 1000, dura: 220 }],
   },
   estallar: {
     que: 'El carro estalla, sin energía',
@@ -128,6 +128,16 @@ const RECETAS = {
   // ---------- Usar ----------
   salto: { que: 'Salto', varia: 0.03, capas: [{ onda: 'square', tono: [240, 720], vol: 0.14, dura: 190 }] },
   rampa: { que: 'Rampa', varia: 0.03, capas: [{ onda: 'square', tono: [190, 520], vol: 0.12, dura: 220 }, { onda: 'ruido', tono: 1, vol: 0.09, dura: 280, ataque: 60, filtro: { tipo: 'bandpass', hz: [700, 2600] } }] },
+  galones: {
+    que: 'Mientras se está en una rampa: sus flechas empujan, cada vez más agudas',
+    capas: [
+      ...Array.from({ length: 8 }, (_, i): Capa => {
+        const hz = 250 * 2 ** (i / 7);
+        return { onda: 'triangle', tono: [hz, hz * 1.4], vol: 0.19, desde: i * 160, dura: 120 };
+      }),
+      { onda: 'ruido', tono: 1, vol: 0.045, dura: 1280, ataque: 80, aguanta: 0.9, filtro: { tipo: 'bandpass', hz: [500, 1500] } },
+    ],
+  },
   saltoLargo: {
     que: 'Salto largo desde una rampa',
     capas: [{ onda: 'square', tono: [200, 1050], vol: 0.14, dura: 520, aguanta: 0.3 }, { onda: 'ruido', tono: 1, vol: 0.14, dura: 720, ataque: 180, filtro: { tipo: 'bandpass', hz: [600, 3400] } }],
@@ -160,7 +170,7 @@ const RECETAS = {
   vacio: { que: 'Usar algo sin tenerlo', capas: [{ onda: 'square', tono: 150, vol: 0.11, dura: 70 }, { onda: 'square', tono: 125, vol: 0.11, desde: 95, dura: 95 }] },
 
   // ---------- Camino ----------
-  bloque: { que: 'Descubrir un bloque', varia: 0.02, capas: notas([72, 79], 70, 110, { onda: 'triangle', vol: 0.15 }, { ultima: 230 }) },
+  bloque: { que: 'Descubrir un bloque: un soplo, sin notas', varia: 0.06, capas: [{ onda: 'ruido', tono: 0.8, vol: 0.19, dura: 340, ataque: 130, filtro: { tipo: 'bandpass', hz: [420, 1300], q: 0.8 } }] },
   puerta: {
     que: 'La puerta se cierra detrás',
     varia: 0.04,

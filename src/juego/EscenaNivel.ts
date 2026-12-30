@@ -41,7 +41,7 @@ import { IMAGENES_ITEMS, type DibujoItem } from './imagenesItems.ts';
 import imagenCarro from './imagenes/carro.png';
 import imagenCesped from './imagenes/cesped.png';
 import imagenSierra from './imagenes/sierra.png';
-import { casillaDeMuerte, estadoBloque, estadoPista, fundidosDe, salidasConNiebla, sobreHueco } from './vision.ts';
+import { casillaDeMuerte, estadoBloque, estadoPista, rampaPisada, fundidosDe, salidasConNiebla, sobreHueco } from './vision.ts';
 
 export interface OpcionesNivel {
   readonly nivel: Nivel;
@@ -62,7 +62,7 @@ export interface Fotograma {
   readonly delta: number;
 }
 
-const CAPA = { cesped: 0, niebla: 0.5, pista: 1, senal: 1.5, puerta: 2, tablero: 3, item: 4, nieblaQueSeVa: 4.8, tope: 4.9, carro: 5, efecto: 6, tableroEncima: 7, techo: 8, sombraVuelo: 9, carroVuelo: 10, velo: 11, carroMuerto: 12, efectoMuerte: 13, iris: 14 };
+const CAPA = { cesped: 0, niebla: 0.5, pista: 1, senal: 1.5, puerta: 2, tablero: 3, item: 4, tope: 4.9, carro: 5, efecto: 6, tableroEncima: 7, techo: 8, sombraVuelo: 9, carroVuelo: 10, velo: 11, carroMuerto: 12, efectoMuerte: 13, iris: 14 };
 
 type Imagen = Phaser.GameObjects.Image;
 
@@ -135,7 +135,7 @@ export class EscenaNivel extends Phaser.Scene {
     this.#items = new CapaItems(this, pistas, this.#textura.bind(this), CAPA.item);
     this.#efectos = new Efectos(this, { lado: () => this.#lado, imagen: (dibujo) => this.#items.imagen(dibujo), capa: () => (muerto(this.sim.estado) ? CAPA.efectoMuerte : CAPA.efecto), capaObstaculo: CAPA.item + 0.1 });
     this.#senales = new CapaSenales(this, this.nivel, this.#laberinto, { suelo: CAPA.senal, topes: CAPA.tope });
-    this.#niebla = new CapaNiebla(this, this.#laberinto, this.#textura.bind(this), { bajo: CAPA.niebla, sobre: CAPA.nieblaQueSeVa });
+    this.#niebla = new CapaNiebla(this, this.#laberinto, CAPA.niebla);
     this.#muerte = new CapaMuerte(this, { velo: CAPA.velo, iris: CAPA.iris });
     this.#puerta = this.add
       .rectangle(0, 0, 1, 1, Phaser.Display.Color.HexStringToColor(ESTILO_V1.puerta).color)
@@ -173,6 +173,12 @@ export class EscenaNivel extends Phaser.Scene {
     this.#giro = GIRO[this.sim.estado.carro.mira];
     this.#firma = '';
     this.#pintarLaberinto(false);
+  }
+
+  /** Rueda por una rampa. */
+  get enRampa(): boolean {
+    const { estado } = this.sim;
+    return !estado.fin && !muerto(estado) && rampaPisada(this.#laberinto, estado) !== null;
   }
 
   /** Enseña más o menos casillas en la misma área. Solo para pruebas: en el juego todos ven lo mismo (5.10). */
@@ -327,7 +333,7 @@ export class EscenaNivel extends Phaser.Scene {
       }
     });
     this.#items.pintar(estado, lado, aparecer);
-    this.#niebla.actualizar(estado, lado);
+    this.#niebla.actualizar(estado);
     for (const [i, techo] of this.#techos) {
       const p = pistas[i]!;
       const salida = pistas[this.#en(p.x + LARGO_TUNEL - 1, p.y) ?? -1];

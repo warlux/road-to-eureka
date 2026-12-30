@@ -40,7 +40,7 @@
   filter: drop-shadow(0 0 1px #0008) drop-shadow(0 1px 1px #000a);
 }
 
-/* Sin sitio a los lados, los marcadores van en las esquinas de la ventana y este elemento no pinta nada. */
+/* Sin sitio a los lados, los marcadores van en las esquinas del área de juego y este elemento no pinta nada. */
 .marcadores {
   display: contents;
 }
@@ -48,8 +48,8 @@
 /* ---------- Vidas, energía, dinero y llantas ---------- */
 
 .estado {
-  top: 12px;
-  left: 12px;
+  top: calc(var(--area-y) + 12px);
+  left: calc(var(--area-x) + 12px);
   min-width: 130px;
   padding: 8px 14px 6px 10px;
 }
@@ -110,8 +110,8 @@
 /* ---------- Items ---------- */
 
 .items {
-  bottom: 12px;
-  left: 50%;
+  bottom: calc(100% - var(--area-y) - var(--area-alto) + 12px);
+  left: calc(var(--area-x) + var(--area-ancho) / 2);
   padding: 6px 8px 8px;
   transform: translateX(-50%);
 }
@@ -561,8 +561,8 @@ kbd {
 }
 
 .minimapa {
-  top: 12px;
-  right: 12px;
+  top: calc(var(--area-y) + 12px);
+  right: calc(100% - var(--area-x) - var(--area-ancho) + 12px);
   box-sizing: content-box;
   overflow: hidden;
   cursor: pointer;
@@ -570,8 +570,8 @@ kbd {
 }
 .accesos {
   position: absolute;
-  top: 204px;
-  right: 12px;
+  top: calc(var(--area-y) + 204px);
+  right: calc(100% - var(--area-x) - var(--area-ancho) + 12px);
   display: flex;
   gap: 6px;
   width: 184px;

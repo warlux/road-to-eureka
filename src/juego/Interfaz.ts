@@ -119,7 +119,7 @@ export class Interfaz {
   }
 
   /** Tras decidir la pantalla: en pausa y con el mapa no suena nada del juego; con un final, sí, que acaba de ocurrir. */
-  #sonar({ sim, sobreHueco }: EscenaNivel, eventos: Fotograma['eventos'], otraPartida: boolean): void {
+  #sonar({ sim, sobreHueco, enRampa }: EscenaNivel, eventos: Fotograma['eventos'], otraPartida: boolean): void {
     if (otraPartida) {
       this.#cambios.olvidar();
       this.#sonido.callarJuego();
@@ -128,6 +128,7 @@ export class Interfaz {
     for (const { sonido, retraso } of parado ? [] : sonidosDe(eventos, { cae: sobreHueco }, MUERTE.estallaMs)) this.#sonido.sonar(sonido, { retraso });
     for (const sonido of this.#cambios.leer(sim.estado)) this.#sonido.sonar(sonido);
     this.#sonido.mantener('sierra', !this.enPausa && sierraActiva(sim.estado));
+    this.#sonido.mantener('galones', !this.enPausa && enRampa);
   }
 
   #mostrarSilencio(): void {

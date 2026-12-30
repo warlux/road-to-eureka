@@ -54,12 +54,11 @@ export const TOPE = { deslizando: 0.17, entradaMs: 80, salidaMs: 150, fuera: 0.1
 /** Flechas del brazo que se está cruzando. `atenuacion`: cuánto se funden con el pasillo, de 0 a 1. */
 export const FLECHA_CRUZADA = { atenuacion: 0.5, cambioMs: 120 } as const;
 /**
- * Humo al atravesar el borde hacia un bloque sin descubrir. Medidas en px de mundo desde donde acaba el camino. Mientras
- * tanto, el camino se ve entero hasta `entero` y desaparece en `largo`. Aparece cuando al morro del carro le faltan
- * `antes` px para llegar. `vaiven`: lo que se mueve cada nube, en un ciclo de `cicloMs`.
+ * Humo al atravesar el borde hacia un bloque sin descubrir. Aparece cuando al morro del carro le faltan `antes` px de
+ * mundo para llegar. `vaiven`: lo que se mueve cada nube, en un ciclo de `cicloMs`.
  */
 export const NIEBLA = {
-  entero: 14, largo: 44, antes: 14, entradaMs: 110, salidaMs: 260, disiparMs: 450,
+  antes: 14, entradaMs: 110, salidaMs: 260, disiparMs: 450,
   color: 0xdfe9ee, vaiven: 4, cicloMs: 5200,
 } as const;
 /** Con el carro en una rampa, sus galones avanzan un puesto cada `cicloMs`; `brilloMs`: lo que tardan en encenderse. */
