@@ -68,7 +68,7 @@ Tu sospecha era correcta a medias. Hay carreras entre hilos reales, pero **los f
 | C8 | **Orden peligroso al aterrizar.** El hilo del salto reanuda el juego antes de recolocar el carro | Por lectura | `Playing.java:379-380` |
 | C9 | **Velocidad atada al equipo.** Avanza 2 px por tick de un `Timer(10)` | Medido: 94 ticks/s en este equipo, no 100 | `Engine.java` |
 
-No reproducidos aunque el código los permite: `ConcurrentModificationException` (ninguna en unos 225 s de juego simulado) y daño al jefe ignorado por la carrera con `activarInvulnerable` (0 de 1.000).
+`ConcurrentModificationException`: ninguna en unos 225 s de juego simulado, pero en T6.4 salió una en `CampoProyectiles.intersectaDmg` dando los pasos seguidos, sin espera. No reproducido, aunque el código lo permite: daño al jefe ignorado por la carrera con `activarInvulnerable` (0 de 1.000).
 
 ### 2.2 Otros fallos encontrados
 
@@ -108,6 +108,53 @@ Resultado de `docs/prototipo-nucleo.mjs`. Es un modelo de las reglas, no una par
 | `n1` | 203 | 200 | Tiene solución. El salto de (4,24), usado en la rampa (6,19), pasa sobre el pasillo y lleva a una zona secreta, los bloques 26 a 32, con un diamante. Solo quedan fuera los restos del bloque 0 y un abismo. Los bloques 17 y 18 dejan sin salida a quien llega sin un salto. Llegar a la meta sin la llave también encierra al jugador. Hay una cuarta pista de túnel sobrante en (19,18). El bloque 40 está en dos trozos separados, (15,18)–(15,19) y (15,24)–(15,28): al entrar en uno se descubre también el otro |
 | `prueba` | 54 | 49 | **Nivel de desarrollo**: banco de pruebas de mecánicas. No está pensado para completarse ni aparece en el overworld, así que sus callejones no son defectos |
 | `n2` | — | — | El overworld lo referencia pero no existe |
+
+### 2.5 Revisión de paridad: los defectos (T6.4)
+
+Cada defecto se ha vuelto a meter en una copia del juego nuevo, para ver que su prueba falla. Las cuatro marcadas con * no fallaban: se han escrito o reforzado en T6.4.
+
+| # | Estado | Prueba que lo demuestra | Archivo de `pruebas/` |
+|---|---|---|---|
+| C1 | Corregido | «C1: se puede entrar por la misma flecha una y otra vez» y «C1: tampoco se tapia dando vueltas sin salir del bloque» * | `laberinto` |
+| C2 | Corregido | «C2: al entrar por una flecha, la puerta deja de verse y de frenar a la vez» y «C2: al entrar por un brazo normal, sigue visible y sólida…» | `laberinto` |
+| C3 | Corregido | «C3: empujar contra la pared no frena el otro eje, avanza los 80 px completos» | `laberinto` |
+| C4 | Corregido | «C4: tras 10 minutos de fuego constante en n0 no queda nada más allá de su tiempo» | `proyectiles` |
+| C5 | Corregido | «C5: una TNT le quita exactamente 1, y mientras lo toca no crece nada» * | `jefe` |
+| C6 | Corregido | «C6: tienen su caja desde el paso en que nacen» | `proyectiles` |
+| C7 | Corregido | «C7: quieto en el centro de un cruce con flechas, ni crecen los muros ni cambia nada» * | `laberinto` |
+| C8 | Corregido | «C8: se vuelve a conducir ya en el sitio de llegada, nunca desde el de salida» | `vuelo` |
+| C9 | Corregido | «C9: da 60 pasos por segundo con cualquier frecuencia de pantalla» | `juego` |
+| L1 | Corregido | «L1: llaveFantasma: +1, aunque no se tenga ninguna» | `recoger` |
+| L2 | Corregido | «L2: robaObjetos sin haber ganado nada no regala ni quita» | `recoger` |
+| L3 | Corregido | «L3: recortado por un muro, dura lo mismo y se ve avanzar» | `vuelo` |
+| L4 | Corregido | «L4: de un final solo se sale empezando otra partida» y «L4: GAME OVER ofrece reintentar y volver al menú…» * | `juego` |
+| L5 | Corregido | «L5: reiniciar deja el nivel como nuevo y la bolsa como al entrar» | `juego` |
+| L6 | Corregido | «L6: la llave abre las dos bocas y se gasta exactamente una» | `puentes-tuneles` |
+| L7 | Corregido | «L7: se cruza por los dos ejes en la misma visita» | `puentes-tuneles` |
+| L8 | Corregido | «L8: un brazo que da a un hueco es una pared, sin excepciones» | `laberinto` |
+| L9 | Corregido | «L9: desde cualquier sitio de n0 y de n1, la ruta más corta…» y «L9: rodea una flecha en contra…» | `jefe` |
+
+### 2.6 Revisión de paridad: clase por clase (T6.4)
+
+«Cambiado» remite a la lista de 10.3. Lo perdido sin querer va en negrita.
+
+| Clases de v1 | Veredicto |
+|---|---|
+| `Puntero`, `Vehiculo`, `SierraPuntero` | Está: velocidad, 8 direcciones, mira, sierra a 17 px. Cambiado: el choque (C3) y el salto |
+| `Pista`, `BloquePista`, `Modelo` y las 56 `P*` | Está, píxel a píxel |
+| `Nivel`, `NivelController`, `NivelModelo`, `Archivo`, `RepositorioNivelHM` | Está: los tres niveles, convertidos. Grabarlos es del editor (fase 7) |
+| `BloqueController`, `PistaController` | Está: descubrir, puerta, flechas, puentes y rearme de permanentes. Cambiado: C1, C2, C7, L7 y el túnel, que ya no se vuelve a cerrar. Una rampa que cae en su mismo bloque ya no rearma clavos ni peajes |
+| `ItemController`, `ItemEfecto`, `BolsaItems`, las 23 `I*` | Está todo lo que algún item usa. No se traen los efectos sin item (ganar vidas o energía, cambiar de nivel) ni las llaves S2 y S3, que no existían |
+| `Playing` | Está el orden de las reglas. Cambiado: el mundo no se para al saltar. **Perdido: cambiar de item durante un salto** (P5) |
+| `Jefe`, `JefeController` | Está: vida, velocidad, los tres ataques, la llave al morir. Cambiado casi todo lo demás (modo jefe) |
+| `CampoProyectiles`, `Laser`, `LaserGuiado`, `Mortar`, `Tnt`, `ItemSuelto` | Está: atraviesan muros y dañan una vez cada uno. Cambiado: medidas, duración y puntería |
+| `PuntoDestino` | Cambiado: L3 |
+| `Scorecard`, `UIController`, `ScoreBoard`, `ItemBoard` | Está: vidas, energía, dinero, llantas y los items. No se enseñan «Modelo», siempre el mismo carro, ni «Estabilizador», siempre vacío |
+| `Engine` (teclas y pantallas), `IntroScreen`, `MenuScreen`, `GameOver`, `NivelCompleto` | Está: flechas, Espacio, Control y Enter. La `E` del editor es un botón del menú, hasta la fase 7. Mantener Espacio ya no repite el uso |
+| `Overworld`, `OverworldController`, `MapaOverworld`, `PuntoOverworld`, `PunteroOverworld` | Está: los mismos nodos, caminos y velocidad, y los de paso avanzan solos. Cambiado: la vista y los estados |
+| `Tienda` | Vacía también en v1 (sección 11.2) |
+| `AssetsPath`, `GameBoard`, `Main`, `Commons` | Solo sostenían Swing |
+| `view/editorNivel/*` | Fase 7 |
 
 ---
 
@@ -175,6 +222,7 @@ road-to-eureka/                      repositorio nuevo, junto a JuegoWarlux en e
 │  │  ├─ partida.ts                  lo que se conserva entre niveles (6.6)
 │  │  ├─ constantes.ts               todas las medidas y tiempos (sección 6.1)
 │  │  ├─ azar.ts                     generador con semilla
+│  │  ├─ descripcion.ts              una pista en palabras, para `F3` y el editor (9.1)
 │  │  └─ sim/
 │  │     ├─ Simulacion.ts            paso(entrada): orquesta el orden de 5.2
 │  │     ├─ estado.ts                tipos: Entrada, Jugador, EstadoSim, Evento
@@ -185,10 +233,13 @@ road-to-eureka/                      repositorio nuevo, junto a JuegoWarlux en e
 │  │     ├─ choque.ts                aturdimiento y rebote (5.9)
 │  │     ├─ secretos.ts              cuándo se encuentra un secreto y recuento (5.11)
 │  │     ├─ proyectiles.ts           TNT, mortero, láser, bola de fuego
-│  │     └─ jefe.ts                  movimiento, ataques, daño
+│  │     ├─ jefe.ts                  modo jefe, movimiento, ataques, daño
+│  │     ├─ compuertas.ts            cuándo se cierran y se abren (5.14)
+│  │     └─ rearme.ts                armas que reaparecen en la arena (5.14)
 │  ├─ pintor/                        dibuja una pista en un canvas (juego y editor)
 │  ├─ juego/                         escenas de Phaser
 │  ├─ editor/                        interfaz del editor (DOM)
+│  ├─ muestra/, sonidos/             páginas de prueba, solo en desarrollo
 │  └─ datos/                         niveles/*.json, overworld.json
 └─ pruebas/
 ```
@@ -196,7 +247,7 @@ road-to-eureka/                      repositorio nuevo, junto a JuegoWarlux en e
 ### 4.1 Contrato entre núcleo y vista
 
 ```ts
-interface Entrada { dx: -1 | 0 | 1; dy: -1 | 0 | 1; mira: Lado | null; usarItem: boolean; siguienteItem: boolean }
+interface Entrada { dx: -1 | 0 | 1; dy: -1 | 0 | 1; mira: Lado | null; usarItem: boolean; siguienteItem: boolean; elegir: ItemContable | null }
 
 class Simulacion {
   constructor(nivel: Nivel, jugador: Jugador, semilla: number)
@@ -205,7 +256,7 @@ class Simulacion {
 }
 ```
 
-- `usarItem` y `siguienteItem` valen `true` solo en el paso en que se pulsa la tecla.
+- `usarItem` y `siguienteItem` valen `true` solo en el paso en que se pulsa la tecla. `elegir` trae la casilla de las teclas `1` a `5` (5.13).
 - `Evento` es una unión discriminada (`{tipo:'itemRecogido', item, x, y}`, `{tipo:'bloqueDescubierto', bloque}`, `{tipo:'explosion', x, y}`, `{tipo:'golpe'}`, `{tipo:'muerte'}`, `{tipo:'nivelCompleto'}`…). La vista los usa para sonido y animación.
 - Misma semilla y mismas entradas → mismo resultado. Permite pruebas exactas y reproducir fallos.
 
@@ -232,8 +283,8 @@ La visión completa de los items (sección 11) llega después. Para que entonces
 | `recibirDanio(estado, unidades, origen)` | Escudo y energía | Coraza y estabilizadores |
 | `velocidadCarro(estado)` | Devuelve la constante | Penalización por llantas dañadas |
 | `Vehiculo` (datos) | Un vehículo, `v1` | Más vehículos, con otros valores |
-| Túnel con `llave: 'normal' \| 'fantasma'` | Solo `normal` | Túneles secretos |
-| `golpearFrente(estado)` de la sierra | Rompe obstáculos | Daña también a enemigos |
+| `abrirTunel` | Todos piden la llave normal | Túneles secretos, con la fantasma |
+| `golpearFrente(estado)` de la sierra | Rompe obstáculos y puentes y, desde T5.4, hiere al jefe | Más enemigos |
 
 ---
 
@@ -286,11 +337,12 @@ Unidades en píxeles de mundo. Una pista mide 100×100; el pasillo, 40; el carro
 - Cerrado: muro direccional hacia E en la primera pista y hacia O en la tercera, en el borde del centro.
 - Se abre usando la llave normal con el carro entero en el centro de la primera o la tercera pista. **Se gasta una llave**, se abren ambas bocas y el túnel queda abierto el resto del nivel. Usar la llave en otro sitio, o en un túnel ya abierto, no la gasta.
 - Una `tunelSalida` suelta, sin su entrada dos casillas a la izquierda, no tiene cierre (caso real: (19,18) en n1).
-- Tocar la zona central de `pasarNivel` completa el nivel.
+- El nivel se completa al entrar entero por una boca abierta del `tunelMeta` (5.20). Tocar la zona central de `pasarNivel` también lo completa, por si se llega de otra forma.
+- Ni saltando se cruza una boca cerrada. **Diferencia con v1**, donde un salto desde el brazo la atravesaba, porque el cierre no existía hasta tocar el centro: así se completaban `n0` y `n1` sin llave (medido en T6.4 con el Java original, colocando el carro en la boca).
 
 ### 5.6 Vuelos (salto y rampas)
 
-Un vuelo es `{desde, hasta, inicio, duracion}`. Mientras dura, el carro no choca, no recoge items ni recibe daño. **Diferencia con v1:** el resto del mundo sigue en marcha (en v1 se congelaba por completo).
+Un vuelo es `{desde, hasta, inicio, duracion}`. Mientras dura, el carro no choca, no recoge items ni recibe daño. **Diferencias con v1:** el resto del mundo sigue en marcha (en v1 se congelaba por completo), y las rampas y el cruce del puente roto se ven volar (en v1 eran instantáneos).
 
 | Vuelo | Disparo | Distancia | Duración |
 |---|---|---|---|
@@ -333,7 +385,7 @@ Maqueta con recorridos reales de n1 y n0: [`minimapa-n1.svg`](minimapa-n1.svg). 
 - **Qué no muestra:** items ni enemigos. Encontrarlos es parte del juego.
 - **Duración:** se conserva al perder una vida y se borra al reiniciar o volver a entrar al nivel, igual que los bloques descubiertos.
 - **Carro fuera del nivel:** si una rampa lo lanza más allá del borde, la ventana lo acompaña lo justo para que no se pierda de vista.
-- **Rendimiento:** dibujar el nivel una vez en una textura y mover la ventana sobre ella. La textura se rehace solo cuando cambia lo descubierto, el bloque activo, la puerta o un túnel.
+- **Rendimiento:** dibujar el nivel una vez en una textura y mover la ventana sobre ella. La textura se rehace solo cuando cambia lo descubierto, el bloque activo, la puerta, un túnel o una compuerta (`firmaMapa`).
 
 ### 5.9 Señales y sensaciones
 
@@ -524,7 +576,7 @@ El autor lo ve frío y descuadrado. Es el momento del premio: debe celebrarlo.
 - **Un solo botón, Continuar**, que lleva al mapa. No se ofrece repetir el nivel: quien llega a EUREKA sabe que termina.
 - Con el estilo del túnel de meta y bien alineado: columnas parejas y números a la misma altura. Aceptar mientras se anima lo enseña todo de golpe; otra vez, continúa.
 - Pausa, GAME OVER y las confirmaciones siguen la misma alineación.
-- **Detalles de la primera versión (T6.5).** La ventana es el propio túnel: el carro cruza su rótulo, las letras se encienden y caen papelitos una vez. Lo encontrado va en celdas iguales, de 3 o 4 por fila, y ninguna fila se queda con una sola; se cuenta en `estado.hallados`. Con todo lo que se puede encontrar tarda 4 s, y sin nada, 1,6. Sin objetos: «Esta vez, sin objetos». Los tiempos están en `final.ts`. En todos los menús, título, textos y botones van centrados en el mismo eje, y las teclas, aparte a la derecha.
+- **Detalles de la primera versión (T6.5).** La ventana es el propio túnel: el carro cruza su rótulo, las letras se encienden y caen papelitos una vez. Lo encontrado va en celdas iguales, de 3 o 4 por fila, y ninguna fila se queda con una sola; se cuenta en `estado.hallados`. Con todo lo que se puede encontrar tarda 4,4 s, y sin nada, 1,8. Sin objetos: «Esta vez, sin objetos». Los tiempos están en `final.ts`. En todos los menús, título, textos y botones van centrados en el mismo eje, y las teclas, aparte a la derecha.
 
 ### 5.19 Ventana pequeña
 
@@ -803,8 +855,9 @@ Las pruebas de las reglas no leen `src/datos/niveles`, que el autor irá editand
   Aceptación: una prueba por mensaje, con la cantidad cobrada con 0, con 3.000 y con 20.000 de dinero; lo encontrado coincide con lo recogido en partidas al azar con ladrones, muertes y reinicios; capturas del final con mucho, con poco y sin nada.
 - [x] **T6.6 Ventana pequeña y mapa.** *(O, medium)* 5.19, y de 6.4 explorar el mapa y los nodos de desarrollo. Antes que T6.4.
   Aceptación: capturas de cada pantalla a 400×360, 640×480, 980×890 y 1920×1080, sin nada cortado; el mapa se recorre entero con ratón y con teclado; sin `?dev` no hay rastro de `n0`, y una partida que estuviera en él continúa desde el inicio.
-- [ ] **T6.4 Revisión de paridad.** *(O, high)* Comparar con la sección 2, 5 y 6 punto por punto; ejecutar `/code-review` sobre la rama; el autor juega n0 y n1 en ambas versiones.
+- [x] **T6.4 Revisión de paridad.** *(O, high)* Comparar con la sección 2, 5 y 6 punto por punto; ejecutar `/code-review` sobre la rama; el autor juega n0 y n1 en ambas versiones.
   Aceptación: tabla C1–C9 y L1–L9 con «corregido» y la prueba que lo demuestra. **Hito: paridad.** No seguir sin el visto bueno del autor.
+  **Hecha la revisión; el hito sigue abierto.** Falta que el autor juegue `n0` y `n1` en las dos versiones y apruebe la lista de 10.3. Resultados en 2.5, 2.6 y 10.3. En lugar de `/code-review`, que mira cambios, se leyó a mano el núcleo entero y la vista que lleva las pantallas, el combate y el sonido; del 3D del viaje y de la hoja de estilo, solo partes.
 
 ### Fase 7 — Editor
 
@@ -970,6 +1023,74 @@ Alternativa si el SVG no convence: paquetes CC0 de Kenney (carreras y tanques ce
 | P2 | ¿El túnel queda abierto tras gastar la llave, o se gasta una por cada cruce? | Queda abierto (así se hizo en T2.3) | T2.3 |
 | P3 | ¿Repositorio público o privado? | Público | T0.2 |
 | P4 | ¿Publicar el juego en GitHub Pages? | No, hasta que se diga | T9.3 |
+| P5 | ¿Cambiar de item durante un salto, con `Q` y `1` a `5`? En v1 se podía. Ahora esas teclas se pierden, porque 5.2 salta del punto 1 al 7 | No. Se recomienda que sí, como ya se puede aturdido | Hito de paridad |
+| P6 | ¿Quitar `Control` como tecla de cambiar de item, o pedir confirmación al cerrar la pestaña en un nivel? Con WASD, `Control` + `W` cierra la pestaña y el juego no lo puede impedir | Se queda como está. Se recomienda pedir confirmación | T9.3 |
+
+### 10.3 Diferencias a propósito con v1
+
+Lista única, para que el autor diga si está de acuerdo con todas. Las marcadas con † no estaban escritas en ningún sitio hasta T6.4.
+
+**Conducir y saltar**
+
+1. El carro se desliza por las paredes en vez de pegarse, y va igual de rápido en cualquier ordenador (C3, C9).
+2. Las flechas dejan entrar siempre que se quiera, y no hay muros invisibles (C1, C2).
+3. Al saltar, el resto del mundo sigue en marcha (D5).
+4. El salto sale siempre y dura lo mismo, también en el sitio, y siempre gasta uno (5.6).
+5. Rampas y puentes rotos se cruzan volando; antes era instantáneo (5.6) †.
+6. Quien cae sobre un muro se corre hasta quedar libre, y fuera de las pistas, muere; antes se atascaba o fallaba (5.6).
+
+**Llaves y túneles**
+
+7. La llave se gasta al abrir (D3), y el túnel queda abierto el resto del nivel; antes se volvía a cerrar al salir del bloque (P2).
+8. Ya no se puede saltar a través de un túnel cerrado (5.5) †.
+9. El nivel termina al entrar por la boca de EUREKA, no en el centro, con el viaje en 3D (5.20).
+10. La llave fantasma se puede coger, pero es un secreto hasta tenerla y aún no abre nada (5.9).
+
+**Golpes, muerte y vidas**
+
+11. Chocar con un obstáculo aturde 350 ms y hace rebotar (5.9).
+12. Morir dura 2,2 s, se puede acortar, y al reaparecer se borran los disparos y la TNT (5.9, 6.3).
+13. La energía se llena al entrar en un nivel (6.6), y el escudo encendido no pasa de un nivel a otro †.
+14. Tras un GAME OVER se vuelve con 3 vidas y la bolsa de antes de entrar (6.6).
+15. El ladrón quita lo ganado, sin regalar llaves (L2).
+
+**Jefe y armas**
+
+16. El jefe duerme hasta que se llega a su bloque y no sale de él. Antes atacaba desde el principio y perseguía por todo el nivel (5.14).
+17. Tiene tres fases cada vez más duras, y avisa antes de disparar (5.14).
+18. Respeta las flechas y va por el camino más corto (L9).
+19. Herido, se aturde medio segundo. Al reaparecer el carro, vuelve a su casilla (5.14, 6.3).
+20. Golpeado por él, el carro se detiene un instante y es invencible 1,5 s (5.14).
+21. La sierra también le hace daño, y se apaga (5.14).
+22. Mortero y TNT dañan en un círculo y la mitad de tiempo. El láser es tan fino como se ve, y la bola apunta justo al carro (5.14, 6.1).
+23. Si no quedan armas, a los 5 s aparece una (5.14).
+24. Hay compuertas que cierran la arena; los niveles de v1 no las usan (5.14).
+25. Al caer el último jefe se apaga todo lo que hubiera lanzado (5.14).
+
+**Items y mandos**
+
+26. Solo se eligen los items que se tienen, también con `1` a `5`; las dos llaves comparten casilla (5.13).
+27. Mantener una tecla ya no repite el uso del item †.
+28. Hay pausa, reinicio, mapa y silencio, y se juega también con WASD y con el ratón en los menús (T3.3, T4.4).
+
+**Lo que se ve y se oye**
+
+29. Se ven 5,5 × 5 casillas; en v1 eran 3 × 3 (5.10; la comparación †).
+30. Minimapa, mapa entero y última muerte (5.8, 5.9).
+31. Señales nuevas: inicio pintado, topes, niebla en lo desconocido, rampas vivas y brazos sin salida cerrados (5.3, 5.9).
+32. Avisos de lo que se coge, se paga o se pierde, y una pausa breve con llaves y diamantes (5.9, 5.17).
+33. Secretos, con su aviso y su recuento (5.11).
+34. Sonido (5.12).
+35. El marcador no enseña «Modelo» ni «Estabilizador», que no hacían nada (2.6) †.
+
+**Fuera de los niveles**
+
+36. Portada con menú y opciones en lugar de la intro de 4 s (5.16).
+37. La partida se guarda sola; en v1 se perdía al cerrar (6.6).
+38. Un nivel empieza siempre como nuevo, y salir a medias no da ni quita nada (L5, 6.6).
+39. Al terminar hay una pantalla con lo encontrado; en v1 se volvía directo al mapa (5.18).
+40. El mapa del mundo dice qué está abierto, completado o por venir, y se puede explorar (6.4).
+41. `n0` solo se ve con `?dev`, y repetirlo no da nada (D23, 6.6).
 
 ---
 
