@@ -7,7 +7,7 @@ import { leerNivel, type Nivel } from '../nucleo/nivel.ts';
 import { jugadorInicial, type EstadoSim } from '../nucleo/sim/estado.ts';
 import type { Simulacion } from '../nucleo/sim/Simulacion.ts';
 import { VEHICULO_V1 } from '../nucleo/vehiculos.ts';
-import { VISTA } from './ajustes.ts';
+import { EN_PRUEBA, VISTA } from './ajustes.ts';
 import type { EscenaNivel, OpcionesNivel } from './EscenaNivel.ts';
 
 declare global {
@@ -43,23 +43,34 @@ function escribir(div: HTMLElement, texto: string): void {
 }
 
 const CLAVE_AJUSTES = 'desarrollo:ajustes';
-const DE_FABRICA = { velocidad: VEHICULO_V1.velocidad, casillas: VISTA.alto as number };
+const DE_FABRICA = { velocidad: VEHICULO_V1.velocidad, casillas: VISTA.alto as number, ...EN_PRUEBA };
 type Ajustes = typeof DE_FABRICA;
+const CLAVES = Object.keys(DE_FABRICA) as (keyof Ajustes)[];
 
+/** Lo que no esté guardado, o no sea un número, vale lo de fábrica. */
 function leerAjustes(): Ajustes {
+  const ajustes = { ...DE_FABRICA };
   try {
-    const a = JSON.parse(localStorage.getItem(CLAVE_AJUSTES) ?? '{}') as Partial<Ajustes>;
-    return { velocidad: Number(a.velocidad) || DE_FABRICA.velocidad, casillas: Number(a.casillas) || DE_FABRICA.casillas };
+    const guardados = JSON.parse(localStorage.getItem(CLAVE_AJUSTES) ?? '{}') as Partial<Record<keyof Ajustes, unknown>>;
+    for (const clave of CLAVES) {
+      const v = guardados[clave];
+      if (typeof v === 'number' && Number.isFinite(v)) ajustes[clave] = v;
+    }
   } catch {
-    return { ...DE_FABRICA };
+    // Datos estropeados: los de fábrica.
   }
+  return ajustes;
 }
 
-/** Panel para probar velocidad y zoom en vivo (T3.4). Recuerda los valores al recargar. */
+/** Solo lo que se ha cambiado: así, si un valor de fábrica cambia, se nota. */
+const guardarAjustes = (ajustes: Ajustes): void =>
+  localStorage.setItem(CLAVE_AJUSTES, JSON.stringify(Object.fromEntries(CLAVES.filter((c) => ajustes[c] !== DE_FABRICA[c]).map((c) => [c, ajustes[c]]))));
+
+/** Panel para probar valores en vivo. Recuerda los valores al recargar. */
 function panelAjustes(ajustes: Ajustes, alCambiar: () => void): HTMLElement {
   const panel = cartel({ bottom: '8px', right: '8px', pointerEvents: 'auto', whiteSpace: 'normal', width: '210px' });
   const aplicar = (): void => {
-    localStorage.setItem(CLAVE_AJUSTES, JSON.stringify(ajustes));
+    guardarAjustes(ajustes);
     alCambiar();
   };
   const mando = (nombre: string, clave: keyof Ajustes, min: number, max: number, step: number) => {
@@ -85,7 +96,13 @@ function panelAjustes(ajustes: Ajustes, alCambiar: () => void): HTMLElement {
     mostrar();
     return mostrar;
   };
-  const refrescar = [mando('Velocidad (px/s)', 'velocidad', 80, 400, 4), mando('Zoom (casillas a la vista)', 'casillas', 2, 9, 0.25)];
+  const refrescar = [
+    mando('Velocidad (px/s)', 'velocidad', 80, 400, 4), mando('Zoom (casillas a la vista)', 'casillas', 2, 9, 0.25),
+    mando('Degradado del borde (px)', 'degradado', 0, 30, 1),
+    mando('Fuerza del humo', 'humo', 0, 1, 0.05),
+    mando('Tamaño del tope (px)', 'topeTamano', 4, 40, 1),
+    mando('Fuerza del tope', 'topeFuerza', 0, 1, 0.05),
+  ];
   const boton = document.createElement('button');
   boton.textContent = 'Valores originales';
   boton.addEventListener('click', () => {
@@ -126,6 +143,7 @@ export function conAyudas(base: OpcionesNivel): OpcionesNivel {
   const ajustes = leerAjustes();
   const jugador = jugadorInicial(bolsa, { ...VEHICULO_V1, velocidad: ajustes.velocidad });
   const aplicarAjustes = (): void => {
+    for (const clave of Object.keys(EN_PRUEBA) as (keyof typeof EN_PRUEBA)[]) EN_PRUEBA[clave] = ajustes[clave];
     jugador.vehiculo = { ...jugador.vehiculo, velocidad: ajustes.velocidad };
     if (!escena) return;
     // Única excepción a «la vista no escribe en el estado»: probar otra velocidad sin reiniciar.

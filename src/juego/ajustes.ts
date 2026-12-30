@@ -24,26 +24,43 @@ export const SIERRA = { vaiven: 0.12, ritmo: 1.9, avisoPasos: 30 } as const;
 export const DESCUBRIR_MS = 200;
 
 // Señales del camino (5.9).
-/** «Start» en el suelo. `tamano`: el del aro, en casillas; el pasillo mide 0,4. `desgaste`: parte de la pintura que falta. */
-export const INICIO = { tamano: 0.35, opacidad: 0.5, desgaste: 0.2 } as const;
 /**
- * Límite que frena al carro, realzado con su propio color en el trozo que toca. Opacidades de 0 a 1: empujando de
- * frente y deslizándose por él. Medidas en px de mundo; el carro mide 20. Se desvanece `fuera` px hacia el otro lado
- * del límite y `dentro` px hacia el carro.
+ * «Start» en el suelo. `tamano`: el del aro, en casillas; el pasillo mide 0,4. `desgaste`: parte de la pintura del aro que
+ * falta. La palabra va sin desgaste: `ampliacion` respecto al dibujo original y `cuerpo`, px del dibujo que engorda.
  */
-export const TOPE = { opacidad: 0.6, deslizando: 0.1, entradaMs: 80, salidaMs: 150, ancho: 30, fuera: 4, dentro: 11 } as const;
+export const INICIO = {
+  tamano: 0.35, opacidad: 0.5, desgaste: 0.2,
+  palabra: { color: '#5a0000', opacidad: 0.92, ampliacion: 1.14, cuerpo: 0.75 },
+} as const;
+/**
+ * Valores que el autor aún está decidiendo jugando. Solo los cambia el panel de `F4`; en el juego publicado son fijos.
+ * Medidas en px de mundo; el carro mide 20.
+ */
+export const EN_PRUEBA = {
+  /** Largo del degradado donde el camino acaba en un bloque sin descubrir. */
+  degradado: 10,
+  /** Opacidad del humo al atravesar ese borde, de 0 a 1. */
+  humo: 0.3,
+  /** Ancho del tope. Su grosor va en proporción. */
+  topeTamano: 16,
+  /** Opacidad del tope al empujar de frente, de 0 a 1. */
+  topeFuerza: 0.7,
+};
+/**
+ * Límite que frena al carro, realzado con su propio color en el trozo que toca. `deslizando`: parte de su fuerza al
+ * deslizarse por él. Se desvanece hacia el otro lado del límite (`fuera`) y hacia el carro (`dentro`): partes de su ancho.
+ */
+export const TOPE = { deslizando: 0.17, entradaMs: 80, salidaMs: 150, fuera: 0.19, dentro: 0.25 } as const;
 /** Flechas del brazo que se está cruzando. `atenuacion`: cuánto se funden con el pasillo, de 0 a 1. */
 export const FLECHA_CRUZADA = { atenuacion: 0.5, cambioMs: 120 } as const;
 /**
- * Salida hacia un bloque sin descubrir. Medidas en px de mundo desde el borde de la pista conocida: el camino se ve
- * entero hasta `entero` y desaparece en `largo`; tras una flecha, cuyo brazo ya se ve, `tramoFlecha` px más allá.
- * `fondo`: color de las nubes de atrás. `vaiven`: lo que se mueve cada nube, en un ciclo de `cicloMs`. `abre`: cuánto se
- * aparta con el carro encima; empieza a hacerlo a `cerca` px.
+ * Humo al atravesar el borde hacia un bloque sin descubrir. Medidas en px de mundo desde donde acaba el camino. Mientras
+ * tanto, el camino se ve entero hasta `entero` y desaparece en `largo`. Aparece cuando al morro del carro le faltan
+ * `antes` px para llegar. `vaiven`: lo que se mueve cada nube, en un ciclo de `cicloMs`.
  */
 export const NIEBLA = {
-  entero: 12, largo: 48, tramoFlecha: 24,
-  color: 0xdfe9ee, fondo: 0x14222b, opacidad: 0.62,
-  vaiven: 5, cicloMs: 5200, cerca: 90, abre: 13, disiparMs: 650,
+  entero: 14, largo: 44, antes: 14, entradaMs: 110, salidaMs: 260, disiparMs: 450,
+  color: 0xdfe9ee, vaiven: 4, cicloMs: 5200,
 } as const;
 /** Con el carro en una rampa, sus galones avanzan un puesto cada `cicloMs`; `brilloMs`: lo que tardan en encenderse. */
 export const RAMPA_VIVA = { cicloMs: 320, brilloMs: 120 } as const;
@@ -78,8 +95,8 @@ export const AVISO_DE = {
 } as const;
 /** Lo que se detiene el juego con una llave, un diamante o la primera llave fantasma. */
 export const MOMENTO_MS = 350;
-/** Aviso de un secreto (5.11). Espera a que el item recogido a la vez llegue a su casilla, `esperaMaxMs` como mucho. */
-export const HALLAZGO = { ms: 3000, esperaMaxMs: 2000 } as const;
+/** Aviso de un secreto (5.11). */
+export const HALLAZGO = { ms: 3000 } as const;
 
 /** Área de juego dentro de la ventana. Todo en px reales de la pantalla. */
 export interface AreaJuego {

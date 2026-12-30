@@ -7,7 +7,7 @@ import { BRAZO, esHueco, LADOS, OPUESTO, PUERTA, VECINO, type Lado } from '../nu
 import type { EstadoSim, SoloLectura } from '../nucleo/sim/estado.ts';
 import { casillasEn, enMundo, murosCerca, pistaBajo, type Laberinto } from '../nucleo/sim/laberinto.ts';
 import { zonaSaltoLargo } from '../nucleo/sim/vuelo.ts';
-import type { EstadoBloque, EstadoPista } from '../pintor/pintor.ts';
+import type { EstadoBloque, EstadoPista, Fundido } from '../pintor/pintor.ts';
 
 type Vista = Pick<SoloLectura<EstadoSim>, 'bloqueActivo' | 'fase' | 'descubiertos' | 'actual' | 'ejePuente' | 'huecosVistos'>;
 
@@ -61,6 +61,19 @@ export function salidasConNiebla(laberinto: Laberinto, estado: SoloLectura<Estad
   return resumenMapa(laberinto, estado)
     .salidas.map((s) => ({ ...s, destino: laberinto.en(s.x + VECINO[s.lado][0], s.y + VECINO[s.lado][1])! }))
     .filter(({ destino }) => !estado.huecosVistos.includes(destino));
+}
+
+type SalidaOculta = ReturnType<typeof salidasConNiebla>[number];
+
+/** Con flecha, el camino que se ve acaba al final de su brazo, que ya es de la pista oculta. */
+export const trasFlecha = ({ pistas }: Laberinto, { lado, destino }: SalidaOculta): boolean => pistas[destino]!.flechas.includes(OPUESTO[lado]);
+
+/** Extremos de la pista `i` en los que se acaba lo conocido. */
+export function fundidosDe(laberinto: Laberinto, estado: SoloLectura<EstadoSim>, i: number, largo: number, salidas = salidasConNiebla(laberinto, estado)): Fundido[] {
+  return salidas.flatMap((s): Fundido[] => {
+    if (trasFlecha(laberinto, s)) return s.destino === i ? [{ lado: OPUESTO[s.lado], extremo: 'dentro', largo }] : [];
+    return laberinto.en(s.x, s.y) === i ? [{ lado: s.lado, extremo: 'fuera', largo }] : [];
+  });
 }
 
 export type Freno = 'pared' | 'puerta' | 'flecha';

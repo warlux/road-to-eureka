@@ -8,9 +8,9 @@ import type { EstadoSim, SoloLectura } from '../nucleo/sim/estado.ts';
 import type { Laberinto } from '../nucleo/sim/laberinto.ts';
 import { ESTILO_V1 } from '../pintor/estilo.ts';
 import { GIRO, pintarPista } from '../pintor/pintor.ts';
-import { FLECHA_CRUZADA, INICIO, ITEM_APAGADO, RAMPA_VIVA, TOPE } from './ajustes.ts';
+import { EN_PRUEBA, FLECHA_CRUZADA, INICIO, ITEM_APAGADO, RAMPA_VIVA, TOPE } from './ajustes.ts';
 import imagenInicio from './imagenes/inicio.png';
-import { brazosCruzados, estadoBloque, estadoPista, queFrena, rampaPisada, type Freno } from './vision.ts';
+import { brazosCruzados, estadoBloque, estadoPista, fundidosDe, queFrena, rampaPisada, type Freno } from './vision.ts';
 
 const color = (css: string): number => Phaser.Display.Color.HexStringToColor(css).color;
 
@@ -30,6 +30,7 @@ export class CapaSenales {
   readonly #nivel: Nivel;
   readonly #laberinto: Laberinto;
   readonly #inicio: Phaser.GameObjects.Image;
+  readonly #palabra: Phaser.GameObjects.Image;
   readonly #topes: Readonly<Record<Lado, Phaser.GameObjects.Image>>;
   /** Opacidad de cada tope. */
   #fuerza: Record<Lado, number> = { N: 0, S: 0, E: 0, O: 0 };
@@ -52,6 +53,7 @@ export class CapaSenales {
     this.#capaSuelo = capas.suelo;
     if (!escena.textures.exists('inicio-gastado')) crearTexturaInicio(escena);
     this.#inicio = escena.add.image(0, 0, 'inicio-gastado').setDepth(capas.suelo + 0.1);
+    this.#palabra = escena.add.image(0, 0, 'inicio-palabra').setDepth(capas.suelo + 0.1);
     this.#lienzoRampa = escena.textures.createCanvas('rampa-viva', 1, 1)!;
     this.#rampa = escena.add.image(0, 0, 'rampa-viva').setOrigin(0).setDepth(capas.suelo - 0.1).setVisible(false);
     if (!escena.textures.exists('tope')) crearTexturaTope(escena);
@@ -81,11 +83,14 @@ export class CapaSenales {
     const p = inicio && pistas[this.#laberinto.en(inicio.x, inicio.y) ?? -1];
     if (!p) return;
     const encendido = estadoBloque(estado, p.bloque) === 'activo';
-    this.#inicio
-      .setPosition((p.x + 0.5) * lado, (p.y + 0.5) * lado)
-      .setScale((INICIO.tamano * lado) / Math.max(this.#inicio.width, this.#inicio.height))
-      .setTint(encendido ? 0xffffff : ITEM_APAGADO.tinte)
-      .setAlpha(encendido ? INICIO.opacidad : INICIO.opacidad * ITEM_APAGADO.opacidad);
+    const escala = (INICIO.tamano * lado) / Math.max(this.#inicio.width, this.#inicio.height);
+    for (const [imagen, opacidad, ampliacion] of [[this.#inicio, INICIO.opacidad, 1], [this.#palabra, INICIO.palabra.opacidad, INICIO.palabra.ampliacion]] as const) {
+      imagen
+        .setPosition((p.x + 0.5) * lado, (p.y + 0.5) * lado)
+        .setScale(escala * ampliacion)
+        .setTint(encendido ? 0xffffff : ITEM_APAGADO.tinte)
+        .setAlpha(encendido ? opacidad : opacidad * ITEM_APAGADO.opacidad);
+    }
   }
 
   #pintarTopes(estado: SoloLectura<EstadoSim>, escala: number, x: number, y: number, delta: number): void {
@@ -93,9 +98,9 @@ export class CapaSenales {
     const desliza = Math.hypot(carro.x - carro.previa.x, carro.y - carro.previa.y) > 0.01;
     for (const l of LADOS) {
       const topado = topes.includes(l) && !fin;
-      const meta = topado ? (desliza ? TOPE.deslizando : TOPE.opacidad) : 0;
+      const meta = topado ? EN_PRUEBA.topeFuerza * (desliza ? TOPE.deslizando : 1) : 0;
       // Lo que tarda en entrar y en salir es de 0 a su opacidad completa.
-      const ms = (meta > this.#fuerza[l] ? TOPE.entradaMs : TOPE.salidaMs) / TOPE.opacidad;
+      const ms = (meta > this.#fuerza[l] ? TOPE.entradaMs : TOPE.salidaMs) / Math.max(0.01, EN_PRUEBA.topeFuerza);
       this.#fuerza[l] = acercar(this.#fuerza[l], meta, delta, ms);
       if (topado) this.#topes[l].setTint(COLOR_FRENO[queFrena(this.#laberinto, estado, l)]);
       const [dx, dy] = VECINO[l];
@@ -104,7 +109,7 @@ export class CapaSenales {
         .setVisible(this.#fuerza[l] > 0)
         .setAlpha(this.#fuerza[l])
         .setPosition(x + dx * cara, y + dy * cara)
-        .setDisplaySize(TOPE.ancho * escala, (TOPE.fuera + TOPE.dentro) * escala);
+        .setDisplaySize(EN_PRUEBA.topeTamano * escala, EN_PRUEBA.topeTamano * (TOPE.fuera + TOPE.dentro) * escala);
     }
   }
 
@@ -160,23 +165,34 @@ export class CapaSenales {
     if (this.#lienzoRampa.width !== lado) this.#lienzoRampa.setSize(lado, lado);
     const ctx = this.#lienzoRampa.getContext();
     ctx.clearRect(0, 0, lado, lado);
+    const fundidos = fundidosDe(this.#laberinto, estado, m.pista, EN_PRUEBA.degradado);
     const aspecto = { fase: m.t / RAMPA_VIVA.cicloMs, brillo: m.brillo };
-    pintarPista(ctx, p, estadoPista(pistas, en, estado, m.pista), { x: 0, y: 0, lado }, ESTILO_V1, aspecto);
+    pintarPista(ctx, p, estadoPista(pistas, en, estado, m.pista), { x: 0, y: 0, lado }, ESTILO_V1, { rampa: aspecto, fundidos });
     this.#lienzoRampa.refresh();
     this.#rampa.setTexture('rampa-viva').setPosition(p.x * lado, p.y * lado);
   }
 }
 
-/** El dibujo original, sin su margen y con desconchones, como pintura vieja. Con semilla fija: siempre igual. */
+/** Dónde está la palabra en el dibujo original. */
+const PALABRA = { x: 26, y: 45, w: 52, h: 18 } as const;
+
+/** El dibujo original, sin su margen y en dos partes: el aro con desconchones, como pintura vieja, y la palabra más gruesa. */
 function crearTexturaInicio(escena: Phaser.Scene): void {
-  const AMPLIACION = 2;
+  const AMPLIACION = 4;
   const imagen = escena.textures.get('inicio').getSourceImage() as HTMLImageElement;
   const { x, y, w, h } = recorte(imagen);
-  const textura = escena.textures.createCanvas('inicio-gastado', w * AMPLIACION, h * AMPLIACION)!;
-  const ctx = textura.getContext();
-  ctx.scale(AMPLIACION, AMPLIACION);
+  const lienzo = (clave: string, ancho: number, alto: number): [Phaser.Textures.CanvasTexture, CanvasRenderingContext2D] => {
+    const textura = escena.textures.createCanvas(clave, ancho * AMPLIACION, alto * AMPLIACION)!;
+    const ctx = textura.getContext();
+    ctx.scale(AMPLIACION, AMPLIACION);
+    return [textura, ctx];
+  };
+
+  const [aro, ctx] = lienzo('inicio-gastado', w, h);
   ctx.drawImage(imagen, -x, -y);
+  ctx.clearRect(PALABRA.x - x, PALABRA.y - y, PALABRA.w, PALABRA.h);
   ctx.globalCompositeOperation = 'destination-out';
+  // Con semilla fija: siempre igual.
   const serie = { azar: 5 };
   const azar = (max: number): number => siguienteAzar(serie) * max;
   const RADIO = 2.2;
@@ -187,7 +203,19 @@ function crearTexturaInicio(escena: Phaser.Scene): void {
     ctx.ellipse(azar(w), azar(h), RADIO * (0.4 + azar(1.6)), RADIO * (0.3 + azar(0.9)), azar(Math.PI), 0, 2 * Math.PI);
     ctx.fill();
   }
-  textura.refresh();
+  aro.refresh();
+
+  const { color: tinta, cuerpo } = INICIO.palabra;
+  const [palabra, p] = lienzo('inicio-palabra', PALABRA.w, PALABRA.h);
+  // La misma silueta alrededor de su sitio la engorda.
+  for (let i = 0; i <= 8; i++) {
+    const [dx, dy] = i ? [Math.cos((i * Math.PI) / 4) * cuerpo, Math.sin((i * Math.PI) / 4) * cuerpo] : [0, 0];
+    p.drawImage(imagen, PALABRA.x, PALABRA.y, PALABRA.w, PALABRA.h, dx, dy, PALABRA.w, PALABRA.h);
+  }
+  p.globalCompositeOperation = 'source-in';
+  p.fillStyle = tinta;
+  p.fillRect(0, 0, PALABRA.w, PALABRA.h);
+  palabra.refresh();
 }
 
 /** Rectángulo que ocupa lo que no es transparente. */

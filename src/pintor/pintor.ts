@@ -103,8 +103,24 @@ export interface AspectoRampa {
 }
 const RAMPA_QUIETA: AspectoRampa = { fase: 0, brillo: 0 };
 
-/** Pista a ras de suelo. El tablero de un puente y el techo de un túnel van aparte, porque tapan al carro. */
-export function pintarPista(ctx: Ctx, forma: FormaPista, estado: EstadoPista, d: Destino, estilo: Estilo = ESTILO_V1, rampa = RAMPA_QUIETA): void {
+/** Un extremo de un brazo que se degrada hasta desaparecer. */
+export interface Fundido {
+  readonly lado: Lado;
+  /** `fuera`: el que da a la pista vecina. `dentro`: el que da al centro. */
+  readonly extremo: 'fuera' | 'dentro';
+  /** En px de mundo. */
+  readonly largo: number;
+}
+
+/** Pista a ras de suelo. El tablero de un puente y el techo de un túnel van aparte, porque tapan al carro. Los `fundidos` borran lo que hubiera debajo. */
+export function pintarPista(
+  ctx: Ctx,
+  forma: FormaPista,
+  estado: EstadoPista,
+  d: Destino,
+  estilo: Estilo = ESTILO_V1,
+  { rampa = RAMPA_QUIETA, fundidos = [] }: { readonly rampa?: AspectoRampa; readonly fundidos?: readonly Fundido[] } = {},
+): void {
   const p = new Pincel(ctx, d);
   if (forma.tipo === 'abismo' || forma.tipo === 'agua') {
     if (estado.centro !== 'oculto') pintarHueco(p, forma.tipo, estado.centro, estilo);
@@ -125,8 +141,20 @@ export function pintarPista(ctx: Ctx, forma: FormaPista, estado: EstadoPista, d:
   if (estado.centro !== 'oculto') p.caja({ x: M, y: M, w: F - M, h: F - M }, color(estado.centro));
   for (const l of visibles) p.caja(BRAZO[l], color(estado.brazos[l]));
 
+  for (const { lado, extremo, largo } of fundidos) if (largo > 0) p.hacia(lado, (c) => fundir(c, extremo, largo, g + 1));
   for (const l of forma.flechas) if (visibles.includes(l)) p.hacia(l, (c) => pintarFlechas(c, estilo));
   if (forma.rampa && estado.centro !== 'oculto') p.hacia(forma.rampa, (c) => pintarRampa(c, estilo, rampa));
+}
+
+/** Brazo norte: lo borra poco a poco hacia uno de sus extremos. */
+function fundir(ctx: Ctx, extremo: Fundido['extremo'], largo: number, borde: number): void {
+  const [vacio, lleno] = extremo === 'fuera' ? [0, largo] : [M, M - largo];
+  const mascara = ctx.createLinearGradient(0, vacio, 0, lleno);
+  mascara.addColorStop(0, '#000');
+  mascara.addColorStop(1, '#0000');
+  ctx.globalCompositeOperation = 'destination-out';
+  ctx.fillStyle = mascara;
+  ctx.fillRect(M - borde, Math.min(vacio, lleno), F - M + 2 * borde, largo);
 }
 
 /** Brazo norte: tres flechas hacia el centro y la barrera que impide volver. */

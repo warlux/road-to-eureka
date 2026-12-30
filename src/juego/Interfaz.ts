@@ -98,7 +98,7 @@ export class Interfaz {
       if (e.tipo === 'itemRecogido') this.#avisos.recogido(e.item, this.#enPagina(escena, { x: e.x / PISTA, y: e.y / PISTA }));
     }
     this.#avisos.pintar(delta, this.#enPagina(escena, escena.centroCarro), escena.ladoEnPagina);
-    this.#hallazgo.pintar(delta, this.#avisos.ocupado);
+    this.#hallazgo.pintar(delta);
     this.#mapa ??= this.#crearMapa(escena);
     this.#mapa.mostrar(estado, escena.centroCarro, escena.ultimaMuerte);
     if (this.#pantalla === 'mapa') {

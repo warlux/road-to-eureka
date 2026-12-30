@@ -370,6 +370,7 @@ Pedidas por el autor tras jugar la fase 4. Dos ideas las ordenan: que el jugador
 - **Última muerte.** Se borra al reiniciar o reintentar el nivel. Solo dura mientras quedan vidas.
 - **Secreto con item.** El aviso sale en el mismo instante en que se coge, encima de la animación del item, sin esperarla y sin tapar el item.
 - **Para decidirlo jugando.** El panel de `F4` permite mover en vivo el largo del degradado, la fuerza del humo y el tamaño y la fuerza del tope.
+- **Detalles de la tercera ronda.** Tras una flecha, cuyo brazo ya se ve, lo que se degrada es el final de ese brazo; sus flechas y su barrera se quedan enteras. Mientras se atraviesa, el camino se completa y sigue unos px. En vuelo no hay humo. El aviso de secreto va en lo alto del área de juego. El panel de `F4` guarda solo lo que se cambia.
 
 ### 5.10 Vista fija
 

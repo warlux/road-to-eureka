@@ -18,6 +18,7 @@ import { ESTILO_V1 } from '../pintor/estilo.ts';
 import { GIRO, LARGO_TUNEL, pintarPista, pintarTablero, pintarTunel, type Destino } from '../pintor/pintor.ts';
 import {
   DESCUBRIR_MS,
+  EN_PRUEBA,
   ESCUDO,
   GIRO_CARRO,
   MARGEN_CESPED,
@@ -40,7 +41,7 @@ import { IMAGENES_ITEMS, type DibujoItem } from './imagenesItems.ts';
 import imagenCarro from './imagenes/carro.png';
 import imagenCesped from './imagenes/cesped.png';
 import imagenSierra from './imagenes/sierra.png';
-import { casillaDeMuerte, estadoBloque, estadoPista } from './vision.ts';
+import { casillaDeMuerte, estadoBloque, estadoPista, fundidosDe, salidasConNiebla } from './vision.ts';
 
 export interface OpcionesNivel {
   readonly nivel: Nivel;
@@ -97,7 +98,7 @@ export class EscenaNivel extends Phaser.Scene {
   #escudo!: Phaser.GameObjects.Graphics;
   /** Centro del carro tal como se dibuja, en casillas. */
   centroCarro = { x: 0, y: 0 };
-  /** Donde perdió la última vida. Se conserva al empezar de nuevo. */
+  /** Donde perdió la última vida de esta partida. */
   ultimaMuerte: Casilla | null = null;
   #muerte!: CapaMuerte;
   /** El carro ya ha volado en pedazos. */
@@ -163,6 +164,7 @@ export class EscenaNivel extends Phaser.Scene {
     this.sim = new Simulacion(nivel, jugador, Date.now());
     this.#bucle = new Bucle();
     this.#estallado = false;
+    this.ultimaMuerte = null;
     this.#muerte.limpiar();
     this.#momento = 0;
     this.#senales.limpiar();
@@ -285,20 +287,22 @@ export class EscenaNivel extends Phaser.Scene {
     const { bloqueActivo, fase, descubiertos, actual, ejePuente, puentesRotos, tunelesAbiertos, puerta, itemsGastados, huecosVistos } = estado;
     const firma = JSON.stringify([
       this.#lado, bloqueActivo, fase, descubiertos.length, ejePuente && [actual, ejePuente], puentesRotos, tunelesAbiertos, puerta,
-      itemsGastados, huecosVistos,
+      itemsGastados, huecosVistos, EN_PRUEBA.degradado,
     ]);
     if (firma === this.#firma || !this.#lado) return;
     this.#firma = firma;
 
     const lado = this.#lado;
     const { pistas } = this.#opciones.nivel;
+    const salidas = salidasConNiebla(this.#laberinto, estado);
     this.#pistas.forEach((imagen, i) => {
       const p = pistas[i]!;
       const e = estadoPista(pistas, this.#en, estado, i);
       const visible = [e.centro, ...p.brazos.map((l) => e.brazos[l])].some((b) => b !== 'oculto');
       if (visible) {
-        const clave = [p.tipo, p.brazos.join(''), p.flechas.join(''), p.rampa ?? '', e.centro, ...LADOS.map((l) => e.brazos[l])];
-        imagen.setTexture(this.#textura(clave.join(':'), 1, (ctx, d) => pintarPista(ctx, p, e, d)));
+        const fundidos = fundidosDe(this.#laberinto, estado, i, EN_PRUEBA.degradado, salidas);
+        const clave = [p.tipo, p.brazos.join(''), p.flechas.join(''), p.rampa ?? '', e.centro, ...LADOS.map((l) => e.brazos[l]), JSON.stringify(fundidos)];
+        imagen.setTexture(this.#textura(clave.join(':'), 1, (ctx, d) => pintarPista(ctx, p, e, d, ESTILO_V1, { fundidos })));
         imagen.setPosition(p.x * lado, p.y * lado);
         if (aparecer && !imagen.visible) this.tweens.add({ targets: imagen.setAlpha(0), alpha: 1, duration: DESCUBRIR_MS });
         else if (!imagen.visible) imagen.setAlpha(1);
@@ -396,7 +400,7 @@ export class EscenaNivel extends Phaser.Scene {
       .setScale(escala);
 
     this.#senales.pintar(estado, this.#lado, x, y, delta);
-    this.#niebla.pintar(this.centroCarro, this.#lado, delta);
+    this.#niebla.pintar(vuelo ? null : this.centroCarro, this.#lado, delta);
 
     const cortando = sierraActiva(estado) && !fin;
     this.#sierra.setVisible(cortando);

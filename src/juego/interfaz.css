@@ -324,7 +324,7 @@ kbd {
 }
 .hallazgo {
   position: absolute;
-  top: 15%;
+  top: 5%; /* por encima del item más grande que se anuncia sobre el carro */
   left: 50%;
   display: flex;
   flex-direction: column;

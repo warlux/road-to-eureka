@@ -1,6 +1,7 @@
 // Señales del camino (plan, 5.9): topes, brazos con flecha que se cruzan y llave fantasma.
 import { describe, expect, test } from 'vitest';
-import { brazosCruzados, casillaDeMuerte, queFrena, rampaPisada, salidasConNiebla } from '../src/juego/vision.ts';
+import { atraviesa } from '../src/juego/CapaNiebla.ts';
+import { brazosCruzados, casillaDeMuerte, fundidosDe, queFrena, rampaPisada, salidasConNiebla } from '../src/juego/vision.ts';
 import { resumenMapa } from '../src/nucleo/mapa.ts';
 import { indexar } from '../src/nucleo/nivel.ts';
 import type { PistaNivel } from '../src/nucleo/nivel.ts';
@@ -160,7 +161,7 @@ describe('qué frena al carro', () => {
   });
 });
 
-describe('niebla', () => {
+describe('el borde de lo conocido', () => {
   const lugares = (c: Conductor) => salidasConNiebla(c.laberinto, c.estado).map(({ x, y, lado }) => ({ x, y, lado }));
 
   test('está en las salidas del minimapa y en ninguna más', () => {
@@ -186,6 +187,33 @@ describe('niebla', () => {
     c.hasta('E', () => c.estado.fase === 'activo');
 
     expect(lugares(c)).toEqual([]);
+  });
+
+  test('se degrada el final de la pista conocida o, tras una flecha, el de su brazo', () => {
+    const recta = conductor([pista(0, 0, 'NE'), pista(1, 0, 'EO', { bloque: '2' })]);
+    expect(fundidosDe(recta.laberinto, recta.estado, 0, 10)).toEqual([{ lado: 'E', extremo: 'fuera', largo: 10 }]);
+    expect(fundidosDe(recta.laberinto, recta.estado, 1, 10)).toEqual([]);
+
+    const flecha = conductor([pista(0, 0, 'E'), pista(1, 0, 'EO', { bloque: '2', flechas: ['O'] })]);
+    expect(fundidosDe(flecha.laberinto, flecha.estado, 0, 10)).toEqual([]);
+    expect(fundidosDe(flecha.laberinto, flecha.estado, 1, 10)).toEqual([{ lado: 'O', extremo: 'dentro', largo: 10 }]);
+    flecha.hasta('E', () => flecha.estado.descubiertos.length > 1);
+    expect(fundidosDe(flecha.laberinto, flecha.estado, 1, 10)).toEqual([]);
+  });
+
+  test('el humo solo sale mientras el carro atraviesa el borde, y ya está ahí cuando asoma', () => {
+    for (const flechas of [[], ['O']] as const) {
+      const c = conductor([pista(0, 0, 'E'), pista(1, 0, 'EO', { bloque: '2', flechas })]);
+      const visto = flechas.length ? 30 : 0;
+      const cruza = () => atraviesa(c.estado.carro.x / 100 + 0.1 - 1, c.estado.carro.y / 100 + 0.1 - 0.5, 'E', visto);
+      expect(cruza()).toBe(false);
+      c.hasta('E', cruza);
+      expect(c.estado.carro.x + 20).toBeLessThan(100 + visto);
+      c.hasta('E', () => {
+        expect(cruza()).toBe(true);
+        return c.estado.descubiertos.length > 1;
+      });
+    }
   });
 
   test('no tapa un abismo en el que ya ha caído', () => {

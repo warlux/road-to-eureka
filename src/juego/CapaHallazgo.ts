@@ -8,14 +8,12 @@ const TEXTO = '¡Secreto encontrado!';
 
 export class CapaHallazgo {
   readonly raiz = elemento('div', 'hallazgos');
-  /** Los que esperan su turno. */
+  /** Los que esperan a que acabe el anterior. */
   #pendientes = 0;
-  #espera = 0;
   /** Ms que lleva el que se ve. */
   #t: number | null = null;
 
   encontrado(): void {
-    if (!this.#pendientes) this.#espera = 0;
     this.#pendientes++;
   }
 
@@ -25,8 +23,8 @@ export class CapaHallazgo {
     this.raiz.replaceChildren();
   }
 
-  /** `ocupado`: hay un item anunciándose. Va primero (5.11), pero sin hacer esperar para siempre. */
-  pintar(delta: number, ocupado: boolean): void {
+  /** Sale en el mismo instante, por encima del item que se anuncie sobre el carro. */
+  pintar(delta: number): void {
     this.raiz.classList.toggle('quieto', delta === 0);
     if (this.#t !== null) {
       this.#t += delta;
@@ -35,10 +33,7 @@ export class CapaHallazgo {
       this.raiz.replaceChildren();
     }
     if (!this.#pendientes) return;
-    this.#espera += delta;
-    if (ocupado && this.#espera < HALLAZGO.esperaMaxMs) return;
     this.#pendientes--;
-    this.#espera = 0;
     this.#t = 0;
     this.#mostrar();
   }
