@@ -125,7 +125,7 @@ describe('la llave fantasma es un secreto', () => {
     const c = conductor([tunel(0, 0, 'tunel'), tunel(1, 0), tunel(2, 0, 'tunelSalida')], { llaveFantasma: 1 });
     c.usarItem('llaveN');
 
-    expect(c.eventos).toEqual([]);
+    expect(c.eventos).toEqual([{ tipo: 'usoVacio', item: 'llaveN' }]);
     expect(c.estado.jugador.bolsa.llaveFantasma).toBe(1);
   });
 });

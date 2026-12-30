@@ -124,6 +124,8 @@ export type Evento =
   | { readonly tipo: 'bloqueDescubierto'; readonly bloque: string }
   | { readonly tipo: 'puertaCerrada'; readonly pista: number; readonly lado: Lado }
   | { readonly tipo: 'itemUsado'; readonly item: ItemContable }
+  /** Ha querido usar el item elegido y no le queda ninguno. */
+  | { readonly tipo: 'usoVacio'; readonly item: ItemContable }
   | { readonly tipo: 'despegue'; readonly vuelo: Vuelo['tipo'] }
   | { readonly tipo: 'aterrizaje' }
   | { readonly tipo: 'puenteRoto'; readonly pista: number }

@@ -3,7 +3,10 @@ import { pasosMuerto } from '../nucleo/sim/danio.ts';
 import type { Fin } from '../nucleo/sim/estado.ts';
 import { recuentoSecretos } from '../nucleo/sim/secretos.ts';
 import { MUERTE_SALTABLE_MS, pasos, PISTA } from '../nucleo/constantes.ts';
-import { MARCO_PARA_MARCADORES } from './ajustes.ts';
+import { sierraActiva } from '../nucleo/sim/recoger.ts';
+import { Cambios, sonidosDe } from '../sonido/eventos.ts';
+import type { Reproductor } from '../sonido/Reproductor.ts';
+import { MARCO_PARA_MARCADORES, MUERTE } from './ajustes.ts';
 import { elemento } from './dom.ts';
 import { CapaAvisos } from './CapaAvisos.ts';
 import { CapaHallazgo } from './CapaHallazgo.ts';
@@ -26,6 +29,9 @@ export class Interfaz {
   readonly #menu: Menu;
   readonly #avisos: CapaAvisos;
   readonly #hallazgo = new CapaHallazgo();
+  readonly #sonido: Reproductor;
+  readonly #cambios = new Cambios();
+  readonly #botonSonido: HTMLButtonElement;
   /** Partida a la que pertenecen los avisos. */
   #sim: EscenaNivel['sim'] | null = null;
   readonly #capa = elemento('div', 'interfaz');
@@ -39,18 +45,23 @@ export class Interfaz {
   #pantalla: Pantalla = 'juego';
   #escena: EscenaNivel | null = null;
 
-  constructor(contenedor: HTMLElement, teclas: Teclas) {
+  constructor(contenedor: HTMLElement, teclas: Teclas, sonido: Reproductor) {
     this.#teclas = teclas;
+    this.#sonido = sonido;
     contenedor.append(this.#capa);
     this.#hud = new Hud(this.#capa);
     const accesos = elemento('div', 'accesos');
     accesos.append(this.#boton('Mapa · M', 'mapa'), this.#boton('Pausa · Esc', 'pausa'));
+    this.#botonSonido = this.#boton('♪ N', 'silencio');
+    this.#botonSonido.classList.add('sonido');
+    accesos.append(this.#botonSonido);
+    this.#mostrarSilencio();
     this.#velo.hidden = true;
     this.#avisos = new CapaAvisos((item) => this.#hud.destino(item), (item) => this.#hud.iluminar(item));
     this.#saltar.append(elemento('kbd', '', 'Espacio'), ' seguir');
     this.#capa.append(accesos, this.#avisos.raiz, this.#saltar, this.#velo);
     this.#capa.prepend(this.#hallazgo.raiz); // su resplandor no tiñe los marcadores
-    this.#menu = new Menu(this.#capa);
+    this.#menu = new Menu(this.#capa, (que) => this.#sonido.sonar(que, { deMenu: true }));
     const sinFoco = (): void => this.#avisar('sinFoco');
     window.addEventListener('blur', sinFoco);
     document.addEventListener('visibilitychange', () => {
@@ -85,6 +96,7 @@ export class Interfaz {
     const { estado } = escena.sim;
     this.#ir(pantallaSegun(this.#pantalla, estado.fin));
     for (const orden of this.#teclas.leerOrdenes()) this.#avisar(orden);
+    this.#sonar(escena, eventos, this.#sim !== escena.sim);
     if (this.#sim !== escena.sim || estado.fin) {
       this.#avisos.limpiar();
       this.#hallazgo.limpiar();
@@ -104,6 +116,24 @@ export class Interfaz {
     if (this.#pantalla === 'mapa') {
       this.#mapa.mostrarAbierto(estado, escena.centroCarro, escena.ultimaMuerte, this.#capa.clientWidth, this.#capa.clientHeight);
     }
+  }
+
+  /** Tras decidir la pantalla: en pausa y con el mapa no suena nada del juego; con un final, sí, que acaba de ocurrir. */
+  #sonar({ sim, sobreHueco }: EscenaNivel, eventos: Fotograma['eventos'], otraPartida: boolean): void {
+    if (otraPartida) {
+      this.#cambios.olvidar();
+      this.#sonido.callarJuego();
+    }
+    const parado = this.#pantalla === 'pausa' || this.#pantalla === 'mapa';
+    for (const { sonido, retraso } of parado ? [] : sonidosDe(eventos, { cae: sobreHueco }, MUERTE.estallaMs)) this.#sonido.sonar(sonido, { retraso });
+    for (const sonido of this.#cambios.leer(sim.estado)) this.#sonido.sonar(sonido);
+    this.#sonido.mantener('sierra', !this.enPausa && sierraActiva(sim.estado));
+  }
+
+  #mostrarSilencio(): void {
+    const { silencio } = this.#sonido.opciones;
+    this.#botonSonido.classList.toggle('callado', silencio);
+    this.#botonSonido.title = silencio ? 'Activar el sonido (N)' : 'Silenciar (N)';
   }
 
   #crearMapa(escena: EscenaNivel): Mapa {
@@ -129,12 +159,23 @@ export class Interfaz {
   }
 
   #avisar(aviso: Aviso): void {
+    if (aviso === 'silencio') {
+      this.#sonido.alternarSilencio();
+      this.#mostrarSilencio();
+      this.#menu.refrescar();
+      return;
+    }
     if (this.#escena) this.#ir(siguientePantalla(this.#pantalla, aviso));
   }
 
   #ir(pantalla: Pantalla): void {
     if (pantalla === this.#pantalla) return;
+    const anterior = this.#pantalla;
     this.#pantalla = pantalla;
+    if (pantalla === 'pausa' || pantalla === 'mapa') {
+      this.#sonido.callarJuego();
+      this.#sonido.sonar('abrir', { deMenu: true });
+    } else if (pantalla === 'juego' && (anterior === 'pausa' || anterior === 'mapa')) this.#sonido.sonar('cerrar', { deMenu: true });
     this.#velo.hidden = pantalla !== 'mapa';
     this.#capa.classList.toggle('con-mapa', pantalla === 'mapa');
     if (pantalla === 'juego' || pantalla === 'mapa') this.#menu.cerrar();
@@ -159,6 +200,16 @@ export class Interfaz {
           opciones: [
             { texto: 'Continuar', nota: 'Esc', accion: () => this.#ir('juego') },
             { texto: 'Reiniciar nivel', accion: this.#reiniciar },
+            {
+              texto: 'Volumen',
+              valor: {
+                texto: () => (this.#sonido.opciones.silencio ? 'silencio' : `${this.#sonido.opciones.volumen} %`),
+                cambiar: (pasos) => {
+                  this.#sonido.moverVolumen(pasos);
+                  this.#mostrarSilencio();
+                },
+              },
+            },
             SALIR_AL_MAPA,
           ],
         };

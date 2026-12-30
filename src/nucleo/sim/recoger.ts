@@ -27,7 +27,8 @@ export function usarItem(mundo: Mundo): void {
   const { estado, eventos } = mundo;
   const { bolsa } = estado.jugador;
   const item = estado.seleccionado;
-  if (bolsa[item] <= 0 || !USOS[item]?.(mundo)) return;
+  if (bolsa[item] <= 0) return void eventos.push({ tipo: 'usoVacio', item });
+  if (!USOS[item]?.(mundo)) return;
   bolsa[item]--;
   eventos.push({ tipo: 'itemUsado', item });
 }

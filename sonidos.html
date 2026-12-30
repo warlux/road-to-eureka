@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Road to Eureka · Prueba de sonidos (desarrollo)</title>
+    <link rel="icon" href="data:," />
+    <style>
+      body { margin: 0; padding: 1.2rem 1.6rem; background: #16201b; color: #fff; font: 15px system-ui, sans-serif; }
+      h1 { margin: 0 0 0.3rem; font-size: 22px; }
+      p { margin: 0 0 1rem; color: #b9c6bf; }
+      .mandos { position: sticky; top: 0; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 10px 0; background: #16201b; }
+      table { border-collapse: collapse; }
+      td, th { padding: 3px 14px 3px 0; text-align: left; font-variant-numeric: tabular-nums; }
+      th { color: #ffd21f; }
+      button { padding: 6px 14px; border: 2px solid #fff3; border-radius: 8px; background: #26332c; color: #fff; font: inherit; cursor: pointer; }
+      button:hover, button.suena { border-color: #ffd21f; }
+      td button { width: 150px; text-align: left; }
+      .mal { color: #ff7a68; font-weight: 700; }
+    </style>
+  </head>
+  <body>
+    <main id="sonidos"></main>
+    <script type="module" src="/src/sonidos/principal.ts"></script>
+  </body>
+</html>

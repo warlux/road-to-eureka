@@ -23,6 +23,7 @@ Requiere Node 26 (sirven también 24 y 22.12+).
 | Flechas o WASD | Mover |
 | Espacio | Usar el item elegido. Tras perder una vida, pasado un segundo, seguir sin esperar |
 | Q o Control | Cambiar de item. Con WASD, mejor Q: Control+W cierra la pestaña del navegador |
+| N | Silenciar y volver a oír. El volumen está en la pausa |
 | M | Abrir y cerrar el mapa del nivel, con el juego en pausa |
 | Escape | Pausa. En los menús, flechas y Enter, o el ratón |
 
@@ -30,6 +31,7 @@ Requiere Node 26 (sirven también 24 y 22.12+).
 
 - `F3` muestra la casilla y el bloque del carro; `F4` muestra el panel para probar velocidad, zoom, degradado, humo y tope; `R` empieza el nivel de nuevo.
 - La URL admite `?nivel=prueba&saltos=9&escudos=2&sierras=5&llaves=3`. Todo es opcional: sin cantidades se empieza con la bolsa vacía, como en una partida real, y el nivel es `n1`.
+- http://localhost:5173/sonidos.html tiene un botón por cada sonido del juego.
 - http://localhost:5173/muestra.html enseña todas las pistas; `?lado=100` cambia su tamaño.
 
 El plan de trabajo está en [docs/PLAN_MIGRACION.md](docs/PLAN_MIGRACION.md).

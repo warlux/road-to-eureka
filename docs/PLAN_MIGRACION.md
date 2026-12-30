@@ -162,6 +162,7 @@ road-to-eureka/                      repositorio nuevo, junto a JuegoWarlux en e
 ├─ referencia/                       copia de v1: niveles.json, capturas e imágenes (no se publica)
 ├─ herramientas/                     scripts de Node (convertir niveles)
 ├─ src/
+│  ├─ sonido/                        recetas, qué suena con cada evento y reproductor (5.12)
 │  ├─ nucleo/                        REGLAS. TypeScript puro
 │  │  ├─ geometria.ts                Caja, moverEje, contiene, intersecta
 │  │  ├─ pistas.ts                   brazos, flechas, solidosFijos, desdeModeloV1
@@ -410,6 +411,7 @@ Pedido por el autor; se adelanta desde la fase 9. Efectos cortos con carácter d
 - **Volumen y silencio**, en la pausa y con la tecla `N`. Se recuerdan al volver. En pausa o sin foco no suena nada, salvo los menús.
 - El navegador no permite sonar hasta la primera tecla o clic: hasta entonces se calla sin dar errores.
 - **Página de prueba**, solo en desarrollo, con un botón por sonido, para que el autor los escuche y diga cuáles cambiar.
+- **Detalles de la primera versión.** Está en `/sonidos.html`. Las recetas van en `src/sonido/catalogo.ts` y qué suena con cada evento, en `src/sonido/eventos.ts`. El núcleo tiene un evento más, `usoVacio`, que no cambia ninguna regla. Suenan 10 voces como mucho; con más, se corta la más antigua. El volumen empieza al 80 %, y moverlo quita el silencio. Si un secreto coincide con un item, su sonido entra 0,42 s después para que se oigan los dos; su aviso, no. La pausa corta lo que esté sonando.
 
 ---
 
@@ -596,7 +598,7 @@ Las pruebas de las reglas no leen `src/datos/niveles`, que el autor irá editand
   Aceptación: a 1280×720, 1920×1080, 2560×1080, 850×890 y 980×890 se ven exactamente 5,5 × 5 casillas; a 1920×1080 ningún marcador tapa el área de juego; una captura de cada señal nueva, incluida la niebla con el carro asomado; la niebla solo aparece en las salidas de `resumenMapa`; la casilla de llaves mide lo mismo que las demás en los dos casos.
 - [x] **T4.9 Muerte y secretos.** *(O, medium)* 5.11 y lo que 5.9 marca como T4.9. Incluye el campo `secreto` en `nivel.ts` y en el conversor, con los dos de n1.
   Aceptación: secuencia de capturas de las dos muertes; saltarla no se puede antes de un segundo y sí después; n1 completado con 0, 1 y 2 secretos muestra la cifra correcta, y n0 no muestra la línea; antes de completar, la página no contiene la palabra «secreto» salvo durante su aviso.
-- [ ] **T9.1 Sonido.** *(O, medium)* Adelantada desde la fase 9. Según 5.12.
+- [x] **T9.1 Sonido.** *(O, medium)* Adelantada desde la fase 9. Según 5.12.
   Aceptación: una prueba falla si aparece un tipo de evento sin sonido asignado o sin declarar que es mudo a propósito; ningún sonido satura ni supera su duración prevista, medido en el navegador; el volumen y el silencio se recuerdan al recargar; no hay errores en consola antes de la primera pulsación; la página de prueba los reproduce todos.
 
 ### Fase 5 — Combate

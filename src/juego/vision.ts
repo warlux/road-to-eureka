@@ -104,6 +104,12 @@ export function rampaPisada(laberinto: Laberinto, { carro, vuelo }: Pick<SoloLec
   return { pista: i, saltoLargo: contiene(zonaSaltoLargo(p, p.rampa), carro) };
 }
 
+/** `true` si el carro está sobre un abismo, el agua o la nada: si muere ahí, es que ha caído. */
+export function sobreHueco(laberinto: Laberinto, { carro }: Pick<SoloLectura<EstadoSim>, 'carro'>): boolean {
+  const p = laberinto.pistas[pistaBajo(laberinto, carro) ?? -1];
+  return !p || esHueco(p);
+}
+
 /** Casilla en la que acaba de morir, si el jugador la conoce: descubierta, o vista al caer en ella (5.9). */
 export function casillaDeMuerte(laberinto: Laberinto, { carro, descubiertos }: Pick<SoloLectura<EstadoSim>, 'carro' | 'descubiertos'>): Casilla | null {
   const p = laberinto.pistas[pistaBajo(laberinto, carro) ?? -1];

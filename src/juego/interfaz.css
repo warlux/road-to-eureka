@@ -471,6 +471,21 @@ kbd {
   font-size: 13px;
   font-weight: 400;
 }
+.valor-menu {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 118px;
+  justify-content: space-between;
+  font-variant-numeric: tabular-nums;
+}
+.signo {
+  width: 26px;
+  border-radius: 6px;
+  background: #0004;
+  line-height: 26px;
+  text-align: center;
+}
 .menu button:focus {
   border-color: #ffd21f;
   outline: none;
@@ -571,6 +586,13 @@ kbd {
   font: 13px system-ui, sans-serif;
   cursor: pointer;
   pointer-events: auto;
+}
+.accesos .sonido {
+  flex: 0 0 34px;
+}
+.accesos .callado {
+  color: #8d9a93;
+  text-decoration: line-through 2px #ff7a68;
 }
 .accesos button:hover {
   background: #34443b;

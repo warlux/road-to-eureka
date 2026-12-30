@@ -6,10 +6,11 @@ import { areaDeJuego } from './ajustes.ts';
 import { EscenaNivel, type OpcionesNivel } from './EscenaNivel.ts';
 import { Interfaz } from './Interfaz.ts';
 import { escucharTeclado } from './teclado.ts';
+import { Reproductor } from '../sonido/Reproductor.ts';
 
 const contenedor = document.querySelector<HTMLElement>('#juego')!;
 const teclas = escucharTeclado();
-const interfaz = new Interfaz(contenedor, teclas);
+const interfaz = new Interfaz(contenedor, teclas, new Reproductor());
 let opciones: OpcionesNivel = {
   nivel: leerNivel(n1),
   jugador: jugadorInicial(),

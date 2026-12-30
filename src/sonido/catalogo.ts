@@ -1,0 +1,196 @@
+// Catálogo de sonidos (plan, 5.12). Solo datos: cada sonido es una receta de capas que `sintetizador.ts` convierte en audio.
+//
+// Para cambiar uno, basta con tocar su receta y escucharla en http://localhost:5173/sonidos.html. Para añadir uno (los del
+// jefe y los proyectiles llegan en la fase 5): su receta aquí y su evento en `eventos.ts`.
+
+export interface Capa {
+  /** `ruido`: áspero; con `tono` bajo, más grave y granulado. */
+  readonly onda: 'square' | 'triangle' | 'sine' | 'sawtooth' | 'ruido';
+  /** Hz, o de cuánto a cuánto se desliza. En el ruido, velocidad de lectura: 1 es ruido blanco. */
+  readonly tono: number | readonly [number, number];
+  /** De 0 a 1. */
+  readonly vol: number;
+  /** En ms, desde que empieza el sonido. */
+  readonly desde?: number;
+  /** En ms, con su caída incluida. */
+  readonly dura: number;
+  /** Ms hasta llegar a su volumen. */
+  readonly ataque?: number;
+  /** Parte de su duración que aguanta antes de empezar a caer, de 0 a 1. */
+  readonly aguanta?: number;
+  readonly vibrato?: { readonly hz: number; readonly cents: number };
+  readonly filtro?: { readonly tipo: 'lowpass' | 'highpass' | 'bandpass'; readonly hz: number | readonly [number, number]; readonly q?: number };
+}
+
+export interface Receta {
+  /** Qué es, para la página de prueba. */
+  readonly que: string;
+  readonly capas: readonly Capa[];
+  /** Cuánto cambia de tono al azar cada vez, de 0 a 1: así cansan menos los que se repiten. */
+  readonly varia?: number;
+  /** Repetido antes de `ventanaMs`, sube un semitono cada vez, hasta `max`. */
+  readonly cadena?: { readonly ventanaMs: number; readonly max: number };
+  /** No vuelve a sonar antes de estos ms. */
+  readonly cadaMs?: number;
+}
+
+/** Notas MIDI, una cada `cada` ms. La última puede durar más. */
+function notas(midis: readonly number[], cada: number, dura: number, capa: Pick<Capa, 'onda' | 'vol' | 'vibrato' | 'aguanta'>, { desde = 0, ultima = dura } = {}): Capa[] {
+  return midis.map((m, i) => ({
+    ...capa, tono: 440 * 2 ** ((m - 69) / 12), desde: desde + i * cada, dura: i === midis.length - 1 ? ultima : dura,
+  }));
+}
+
+/** Ruido grave que se apaga: la base de todo lo que estalla o se derrumba. */
+const estruendo = (vol: number, dura: number, hz: number, desde = 0): Capa => ({
+  onda: 'ruido', tono: [0.6, 0.12], vol, dura, desde, filtro: { tipo: 'lowpass', hz: [hz, 120] },
+});
+
+const RECETAS = {
+  // ---------- Conseguir: sube y brilla ----------
+  moneda: { que: 'Moneda. Seguidas, cada una más aguda', cadena: { ventanaMs: 1200, max: 12 }, capas: notas([83, 88], 65, 90, { onda: 'square', vol: 0.12 }, { ultima: 240 }) },
+  diamante: {
+    que: 'Diamante',
+    capas: [...notas([84, 88, 91, 96, 100, 103], 60, 150, { onda: 'square', vol: 0.12 }, { ultima: 420 }), ...notas([72, 79], 180, 260, { onda: 'triangle', vol: 0.18 }, { ultima: 480 })],
+  },
+  item: { que: 'Item para la bolsa: salto, escudo, sierra, TNT o llanta', varia: 0.02, capas: notas([72, 76, 79, 84], 50, 90, { onda: 'square', vol: 0.13 }, { ultima: 190 }) },
+  llave: {
+    que: 'Llave',
+    capas: [...notas([79, 83, 86, 91], 85, 130, { onda: 'square', vol: 0.13 }, { ultima: 420 }), ...notas([67, 74], 170, 240, { onda: 'triangle', vol: 0.2 }, { ultima: 420 })],
+  },
+  llaveFantasma: {
+    que: 'Llave fantasma: como de otro mundo',
+    capas: [
+      ...notas([64, 71, 76, 79, 83], 105, 420, { onda: 'triangle', vol: 0.17, vibrato: { hz: 6, cents: 28 } }, { ultima: 760 }),
+      { onda: 'ruido', tono: 1, vol: 0.05, desde: 0, dura: 900, ataque: 400, filtro: { tipo: 'bandpass', hz: [1200, 5200], q: 4 } },
+    ],
+  },
+  secreto: {
+    que: 'Secreto encontrado. Si coincide con un item, entra un poco después que él',
+    capas: [
+      ...notas([62, 67, 72, 77, 82, 87], 75, 150, { onda: 'square', vol: 0.11 }, { ultima: 200 }),
+      ...notas([86, 91], 130, 200, { onda: 'square', vol: 0.12, vibrato: { hz: 7, cents: 20 } }, { desde: 520, ultima: 620 }),
+      ...notas([74], 0, 700, { onda: 'triangle', vol: 0.18 }, { desde: 520 }),
+    ],
+  },
+
+  // ---------- Chocar: grave, seco y áspero ----------
+  bomba: { que: 'Bomba', varia: 0.05, capas: [estruendo(0.55, 620, 3200, 60), { onda: 'sine', tono: [150, 34], vol: 0.45, desde: 60, dura: 480 }, { onda: 'square', tono: [900, 1500], vol: 0.07, dura: 60 }] },
+  muro: {
+    que: 'Muro',
+    varia: 0.05,
+    capas: [{ onda: 'square', tono: [130, 55], vol: 0.22, dura: 120 }, estruendo(0.45, 170, 2400), estruendo(0.2, 120, 1800, 210), estruendo(0.14, 140, 1500, 330)],
+  },
+  muroGrande: {
+    que: 'Muro grande',
+    varia: 0.05,
+    capas: [{ onda: 'square', tono: [95, 36], vol: 0.26, dura: 220 }, estruendo(0.55, 300, 1900), estruendo(0.28, 180, 1500, 250), estruendo(0.22, 180, 1300, 400), estruendo(0.14, 220, 1000, 560)],
+  },
+  clavos: {
+    que: 'Clavos: pincha y se escapa el aire',
+    capas: [
+      { onda: 'square', tono: [1500, 260], vol: 0.18, dura: 70 },
+      { onda: 'ruido', tono: 1, vol: 0.2, desde: 60, dura: 380, filtro: { tipo: 'highpass', hz: [5200, 2200] } },
+    ],
+  },
+  tope: { que: 'Topar con una pared: apenas se nota', varia: 0.08, cadaMs: 300, capas: [{ onda: 'sine', tono: [130, 75], vol: 0.13, dura: 65 }] },
+
+  // ---------- Perder ----------
+  peaje: {
+    que: 'Peaje: la caja cobra',
+    capas: [{ onda: 'ruido', tono: 1, vol: 0.12, dura: 40, filtro: { tipo: 'highpass', hz: 4000 } }, ...notas([76, 72, 64], 90, 110, { onda: 'square', vol: 0.12 }, { desde: 40, ultima: 220 })],
+  },
+  ladron: { que: 'Ladrón: se lo lleva todo', capas: notas([79, 76, 73, 70, 67, 61], 65, 85, { onda: 'sawtooth', vol: 0.15 }, { ultima: 300 }) },
+  escudoGolpe: {
+    que: 'El escudo absorbe el golpe',
+    capas: [
+      { onda: 'triangle', tono: [1240, 1180], vol: 0.26, dura: 340 },
+      { onda: 'square', tono: [830, 790], vol: 0.08, dura: 240 },
+      { onda: 'ruido', tono: 1, vol: 0.12, dura: 60, filtro: { tipo: 'bandpass', hz: 3000 } },
+    ],
+  },
+  caer: {
+    que: 'Caer al abismo o al agua',
+    capas: [{ onda: 'triangle', tono: [820, 70], vol: 0.32, dura: 1000, aguanta: 0.6, vibrato: { hz: 9, cents: 35 } }, { onda: 'sine', tono: [90, 38], vol: 0.4, desde: 1000, dura: 220 }],
+  },
+  estallar: {
+    que: 'El carro estalla, sin energía',
+    capas: [estruendo(0.65, 1000, 4200), { onda: 'sine', tono: [170, 28], vol: 0.5, dura: 700 }, { onda: 'sawtooth', tono: [420, 40], vol: 0.12, dura: 320 }, estruendo(0.18, 300, 2200, 380)],
+  },
+  gameOver: {
+    que: 'GAME OVER',
+    capas: [
+      ...notas([67, 63, 60, 55], 230, 230, { onda: 'square', vol: 0.12, aguanta: 0.4 }, { ultima: 800 }),
+      ...notas([48, 44, 41, 43], 230, 230, { onda: 'triangle', vol: 0.26, aguanta: 0.4 }, { ultima: 800 }),
+    ],
+  },
+
+  // ---------- Usar ----------
+  salto: { que: 'Salto', varia: 0.03, capas: [{ onda: 'square', tono: [240, 720], vol: 0.14, dura: 190 }] },
+  rampa: { que: 'Rampa', varia: 0.03, capas: [{ onda: 'square', tono: [190, 520], vol: 0.12, dura: 220 }, { onda: 'ruido', tono: 1, vol: 0.09, dura: 280, ataque: 60, filtro: { tipo: 'bandpass', hz: [700, 2600] } }] },
+  saltoLargo: {
+    que: 'Salto largo desde una rampa',
+    capas: [{ onda: 'square', tono: [200, 1050], vol: 0.14, dura: 520, aguanta: 0.3 }, { onda: 'ruido', tono: 1, vol: 0.14, dura: 720, ataque: 180, filtro: { tipo: 'bandpass', hz: [600, 3400] } }],
+  },
+  aterrizar: { que: 'Aterrizar', varia: 0.06, capas: [{ onda: 'sine', tono: [170, 62], vol: 0.26, dura: 110 }, { onda: 'ruido', tono: 0.4, vol: 0.09, dura: 70, filtro: { tipo: 'lowpass', hz: 1400 } }] },
+  sierra: {
+    que: 'Sierra mientras corta',
+    capas: [
+      { onda: 'sawtooth', tono: [70, 118], vol: 0.13, dura: 1500, ataque: 60, aguanta: 0.92, vibrato: { hz: 31, cents: 90 } },
+      { onda: 'ruido', tono: 1, vol: 0.06, dura: 1500, ataque: 60, aguanta: 0.92, filtro: { tipo: 'bandpass', hz: [1800, 2600], q: 3 } },
+    ],
+  },
+  romper: {
+    que: 'La sierra rompe algo',
+    varia: 0.05,
+    capas: [{ onda: 'ruido', tono: [1, 0.3], vol: 0.36, dura: 240, filtro: { tipo: 'bandpass', hz: [2800, 700] } }, { onda: 'sawtooth', tono: [340, 80], vol: 0.13, dura: 160 }],
+  },
+  escudoSi: { que: 'Encender el escudo', capas: [{ onda: 'triangle', tono: [380, 1020], vol: 0.24, dura: 260, aguanta: 0.4 }, { onda: 'sine', tono: 1530, vol: 0.07, desde: 150, dura: 260 }] },
+  escudoNo: { que: 'Apagar el escudo', capas: [{ onda: 'triangle', tono: [820, 330], vol: 0.2, dura: 220 }] },
+  tunel: {
+    que: 'Abrir un túnel con la llave',
+    capas: [
+      { onda: 'square', tono: [1900, 1400], vol: 0.09, dura: 40 },
+      { onda: 'square', tono: [1300, 900], vol: 0.1, desde: 90, dura: 50 },
+      { onda: 'ruido', tono: 0.3, vol: 0.34, desde: 170, dura: 520, ataque: 80, aguanta: 0.6, filtro: { tipo: 'lowpass', hz: [500, 900] } },
+      ...notas([67, 74, 79], 90, 130, { onda: 'square', vol: 0.11 }, { desde: 480, ultima: 380 }),
+    ],
+  },
+  cambiar: { que: 'Cambiar de item', varia: 0.02, capas: [{ onda: 'square', tono: 940, vol: 0.055, dura: 32 }] },
+  vacio: { que: 'Usar algo sin tenerlo', capas: [{ onda: 'square', tono: 150, vol: 0.11, dura: 70 }, { onda: 'square', tono: 125, vol: 0.11, desde: 95, dura: 95 }] },
+
+  // ---------- Camino ----------
+  bloque: { que: 'Descubrir un bloque', varia: 0.02, capas: notas([72, 79], 70, 110, { onda: 'triangle', vol: 0.15 }, { ultima: 230 }) },
+  puerta: {
+    que: 'La puerta se cierra detrás',
+    varia: 0.04,
+    capas: [{ onda: 'square', tono: [210, 85], vol: 0.09, dura: 90 }, { onda: 'ruido', tono: 0.6, vol: 0.11, dura: 80, filtro: { tipo: 'bandpass', hz: 1100, q: 2 } }],
+  },
+  romperPuente: {
+    que: 'Romper un puente',
+    capas: [estruendo(0.4, 200, 3000), estruendo(0.34, 160, 2400, 130), estruendo(0.3, 180, 1900, 260), { onda: 'square', tono: [240, 45], vol: 0.18, desde: 60, dura: 460 }],
+  },
+  reaparecer: { que: 'Reaparecer en el inicio', capas: notas([60, 67, 72], 85, 130, { onda: 'triangle', vol: 0.24 }, { ultima: 300 }) },
+  nivelCompleto: {
+    que: 'Nivel completo',
+    capas: [
+      ...notas([67, 72, 76, 79], 110, 120, { onda: 'square', vol: 0.12, aguanta: 0.4 }),
+      ...notas([76, 79, 84], 150, 160, { onda: 'square', vol: 0.12, aguanta: 0.5 }, { desde: 480, ultima: 900 }),
+      ...notas([48, 55], 220, 230, { onda: 'triangle', vol: 0.26, aguanta: 0.4 }),
+      ...notas([53, 55, 60], 150, 160, { onda: 'triangle', vol: 0.26, aguanta: 0.5 }, { desde: 480, ultima: 900 }),
+      ...notas([91, 96, 100, 103], 70, 160, { onda: 'square', vol: 0.05 }, { desde: 800, ultima: 420 }),
+    ],
+  },
+
+  // ---------- Menús ----------
+  menuMover: { que: 'Moverse por un menú', cadaMs: 40, capas: [{ onda: 'square', tono: 660, vol: 0.06, dura: 35 }] },
+  menuAceptar: { que: 'Aceptar', capas: notas([72, 79], 55, 70, { onda: 'square', vol: 0.09 }, { ultima: 130 }) },
+  abrir: { que: 'Abrir el mapa o la pausa', capas: [{ onda: 'triangle', tono: [330, 560], vol: 0.17, dura: 130 }] },
+  cerrar: { que: 'Cerrar el mapa o la pausa', capas: [{ onda: 'triangle', tono: [560, 330], vol: 0.17, dura: 130 }] },
+} satisfies Record<string, Receta>;
+
+export type Sonido = keyof typeof RECETAS;
+export const CATALOGO: Readonly<Record<Sonido, Receta>> = RECETAS;
+
+/** Lo que dura, en ms. */
+export const duracion = ({ capas }: Receta): number => Math.max(...capas.map((c) => (c.desde ?? 0) + c.dura));

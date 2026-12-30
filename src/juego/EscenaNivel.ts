@@ -7,7 +7,7 @@ import { CARRO, PASO_MS, PISTA } from '../nucleo/constantes.ts';
 import { intersecta } from '../nucleo/geometria.ts';
 import { esEntrada, type Buscar, type Casilla, type Nivel } from '../nucleo/nivel.ts';
 import { ITEMS } from '../nucleo/items.ts';
-import { esHueco, LADOS, OPUESTO, PUERTA } from '../nucleo/pistas.ts';
+import { LADOS, OPUESTO, PUERTA } from '../nucleo/pistas.ts';
 import { muerto, pasosMuerto } from '../nucleo/sim/danio.ts';
 import type { Entrada, Evento, Jugador } from '../nucleo/sim/estado.ts';
 import { aturdido } from '../nucleo/sim/choque.ts';
@@ -41,7 +41,7 @@ import { IMAGENES_ITEMS, type DibujoItem } from './imagenesItems.ts';
 import imagenCarro from './imagenes/carro.png';
 import imagenCesped from './imagenes/cesped.png';
 import imagenSierra from './imagenes/sierra.png';
-import { casillaDeMuerte, estadoBloque, estadoPista, fundidosDe, salidasConNiebla } from './vision.ts';
+import { casillaDeMuerte, estadoBloque, estadoPista, fundidosDe, salidasConNiebla, sobreHueco } from './vision.ts';
 
 export interface OpcionesNivel {
   readonly nivel: Nivel;
@@ -213,6 +213,11 @@ export class EscenaNivel extends Phaser.Scene {
     return eventos;
   }
 
+  /** Si muere ahí, es que ha caído. */
+  get sobreHueco(): boolean {
+    return sobreHueco(this.#laberinto, this.sim.estado);
+  }
+
   /** Punto del nivel, en casillas, a px de la página respecto a la esquina del canvas. */
   enPagina(x: number, y: number): { x: number; y: number } {
     const { scrollX, scrollY } = this.cameras.main;
@@ -362,7 +367,7 @@ export class EscenaNivel extends Phaser.Scene {
 
     // Cae si está sobre un hueco o fuera de las pistas; si lo destruye un golpe, tiembla y estalla.
     const bajo = this.#opciones.nivel.pistas[this.#en(Math.floor((carro.x + CARRO / 2) / PISTA), Math.floor((carro.y + CARRO / 2) / PISTA)) ?? -1];
-    const cae = muerto(estado) && (!bajo || esHueco(bajo));
+    const cae = muerto(estado) && this.sobreHueco;
     const lleva = pasosMuerto(estado);
     /** Ms desde que murió. */
     const t = lleva === null ? null : Math.max(0, lleva - 1 + alfa) * PASO_MS;

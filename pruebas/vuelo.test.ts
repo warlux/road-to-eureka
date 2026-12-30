@@ -198,7 +198,7 @@ describe('salto normal', () => {
   test('sin saltos no hay vuelo', () => {
     const c = conductor([recta(0), recta(1)], {});
 
-    expect(c.usar('E')).toEqual([]);
+    expect(c.usar('E')).toEqual([{ tipo: 'usoVacio', item: 'salto' }]);
     expect(c.estado.vuelo).toBeNull();
   });
 
