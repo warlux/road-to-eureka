@@ -52,6 +52,13 @@ export function tunelEntero(en: En, { x, y }: Casilla): readonly Casilla[] | nul
   return null;
 }
 
+/** Estas pistas y las que falten de sus túneles: uno que está entre dos bloques se mueve, se copia y se borra entero. */
+export function conTuneles(en: En, pistas: readonly PistaNivel[]): PistaNivel[] {
+  const todas = new Map(pistas.map((p) => [clave(p), p]));
+  for (const p of pistas) for (const c of tunelEntero(en, p) ?? []) todas.set(clave(c), en(c)!);
+  return [...todas.values()];
+}
+
 /** Lo que queda de los túneles al poner otra cosa en `casillas`: se pusieron enteros y se van enteros. */
 export function restosDeTunel(en: En, casillas: readonly Casilla[]): Comando[] {
   const tapadas = new Set(casillas.map(clave));

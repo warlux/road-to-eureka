@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { Documento } from '../src/editor/documento.ts';
 import { bloquesVecinos, cajaObjeto, comun, contiene, loQueHay, moverObjeto, pistasDe, revisar, seleccionarZona, tope, type Seleccion } from '../src/editor/seleccion.ts';
-import { mover } from '../src/editor/sellos.ts';
+import { conTuneles, mover } from '../src/editor/sellos.ts';
 import { siguienteAzar } from '../src/nucleo/azar.ts';
 import { escribirNivel, type Casilla } from '../src/nucleo/nivel.ts';
 import { eureka, nivel, original, pista } from './niveles.ts';
@@ -87,6 +87,18 @@ describe('mover', () => {
     const suyas = pistasDe({ clase: 'bloque', bloque: '1' }, doc.nivel, buscar);
     doc.aplicar(mover(doc.nivel, suyas, en(0, 3), buscar));
     expect(doc.texto).toBe(escribirNivel(nivel([pista(0, 3, 'E'), pista(1, 0, 'EO', { bloque: '2' }), pista(2, 3, 'O')], { inicio: en(2, 3) })));
+  });
+
+  test('un túnel entre dos bloques va entero con cualquiera de ellos', () => {
+    const [a, b, c] = eureka(1, 0);
+    const { doc, buscar } = abrir(nivel([pista(0, 0, 'E'), a!, { ...b!, bloque: '2' }, { ...c!, bloque: '3' }, pista(4, 0, 'O', { bloque: '3' })]));
+    for (const [bloque, cuantas] of [['1', 4], ['2', 3], ['3', 4]] as const) {
+      const suyas = conTuneles(buscar, pistasDe({ clase: 'bloque', bloque }, doc.nivel, buscar));
+      expect(suyas).toHaveLength(cuantas);
+      doc.aplicar(mover(doc.nivel, suyas, en(0, 2), buscar));
+      expect([1, 2, 3].map((x) => doc.en(en(x, 2))?.item)).toEqual(['tunelMeta', 'pasarNivel', 'tunelSalida']);
+      doc.deshacer();
+    }
   });
 
   test('nada se sale de la rejilla: se para en el borde', () => {

@@ -27,7 +27,7 @@ import { PanelAvisos, type EstadoValidacion } from './PanelAvisos.ts';
 import { Prueba } from './Prueba.ts';
 import { prepararPrueba } from './salida.ts';
 import { Validador, type Respuesta } from './Validador.ts';
-import { borrar, copiar, estampar, medidas, mover, porQueNo, queBorrar, sitio, tunelEntero, zonaDe, type Recorte, type Sello } from './sellos.ts';
+import { borrar, conTuneles, copiar, estampar, medidas, mover, porQueNo, queBorrar, sitio, zonaDe, type Recorte, type Sello } from './sellos.ts';
 import { ayudaBrazo, borrarCamino, ladoBajo, seguirCamino, tocarBrazo, trazar, type ComoToca, type Trazo } from './trazo.ts';
 import { casillaDe, LADO_NORMAL, leerCasilla, type Vista } from './vista.ts';
 
@@ -949,7 +949,7 @@ export class Editor {
     const { doc } = this.#actual;
     // De una zona se mueve también el inicio, aunque su casilla esté vacía.
     const { inicio } = doc.nivel;
-    const pistas = pistasDe(s, doc.nivel, this.#en);
+    const pistas = conTuneles(this.#en, pistasDe(s, doc.nivel, this.#en));
     const casillas: Casilla[] = [...pistas, ...(inicio && !this.#en(inicio) && contiene(s, doc.nivel, this.#en, inicio) ? [inicio] : [])];
     let movido = false;
     return {
@@ -1062,7 +1062,8 @@ export class Editor {
       if (cortar) this.#vaciar();
       return this.#avisar(`${cortar ? 'Cortado' : 'Copiado'}: ${nombreItem(item)}. Ctrl+V para pegar.`);
     }
-    const recorte = copiar({ pistas }, zonaDe(pistas))!;
+    const enteras = conTuneles(this.#en, pistas);
+    const recorte = copiar({ pistas: enteras }, zonaDe(enteras))!;
     this.#recorte = recorte;
     if (cortar) this.#vaciar();
     this.#avisar(`${cortar ? 'Cortado' : 'Copiado'}: ${cuantas(recorte.pistas.length)}. Ctrl+V para pegar, también en otro nivel.`);
@@ -1077,8 +1078,7 @@ export class Editor {
     const s = this.#seleccion;
     const pistas = this.#pistas();
     if (!pistas.length) return this.#avisar('Primero selecciona algo.');
-    // Un túnel que toque a otro bloque se va entero igualmente.
-    const comando: Comando = s?.clase === 'objeto' ? { tipo: 'cambiar', casillas: pistas, cambios: { item: null } } : { tipo: 'borrar', casillas: pistas.flatMap((p) => tunelEntero(this.#en, p) ?? [p]) };
+    const comando: Comando = s?.clase === 'objeto' ? { tipo: 'cambiar', casillas: pistas, cambios: { item: null } } : { tipo: 'borrar', casillas: conTuneles(this.#en, pistas) };
     this.#doc.aplicar(comando);
   }
 
