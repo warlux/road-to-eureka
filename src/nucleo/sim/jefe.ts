@@ -13,7 +13,7 @@ import { aturdido, embestido, empujar } from './choque.ts';
 import { invencible, muerto, recibirDanio } from './danio.ts';
 import type { EstadoSim, Jefe, Mundo, SoloLectura } from './estado.ts';
 import { compuertaCerrada, pistaBajo, salidaCerrada, type Laberinto } from './laberinto.ts';
-import { centroDe, dispararBolaFuego, dispararLaser, dispararMortero, esCarga, estallando, type Punto } from './proyectiles.ts';
+import { apagarProyectiles, centroDe, dispararBolaFuego, dispararLaser, dispararMortero, esCarga, estallando, type Punto } from './proyectiles.ts';
 
 const RECOMPENSA: ItemId = 'llaveN';
 
@@ -237,7 +237,8 @@ export function herirJefes(mundo: Mundo): void {
   }
 }
 
-function herir({ estado, eventos }: Mundo, jefe: Jefe, unidades: number, con: Arma): void {
+function herir(mundo: Mundo, jefe: Jefe, unidades: number, con: Arma): void {
+  const { estado, eventos } = mundo;
   const antes = faseDe(jefe);
   jefe.vida = Math.max(0, jefe.vida - unidades);
   jefe.invulnerableHasta = estado.paso + pasos(JEFE_INVULNERABLE_MS);
@@ -259,6 +260,8 @@ function herir({ estado, eventos }: Mundo, jefe: Jefe, unidades: number, con: Ar
   jefe.vivo = false;
   estado.sueltos.push({ item: RECOMPENSA, x: jefe.x, y: jefe.y, ...ITEM_SUELTO_CAJA });
   eventos.push({ tipo: 'jefeDerrotado', con, casa, ...centroDe(jefe) });
+  // Que nada estropee la victoria. Con otro jefe en la arena, la pelea sigue.
+  if (!estado.jefes.some(despierto)) apagarProyectiles(mundo);
 }
 
 /**

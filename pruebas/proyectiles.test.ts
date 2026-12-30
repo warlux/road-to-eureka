@@ -68,7 +68,7 @@ test('las explosiones dañan en su círculo: ni en las esquinas del cuadrado ni 
     const c = conductor();
     Object.assign(c.estado.carro, { x, y });
     const { paso } = c.estado;
-    const carga: Carga = { tipo: 'mortero', x: 0, y: 0, radio: 22, puestoEn: paso, explotaEn: paso, acabaEn: paso + 9, haDaniado: false, jefesHeridos: [], vivo: true };
+    const carga: Carga = { tipo: 'mortero', x: 0, y: 0, radio: 22, puestoEn: paso, explotaEn: paso, acabaEn: paso + 9, haDaniado: false, jefesHeridos: [], apagadoEn: null, vivo: true };
     c.mundo.estado.proyectiles.push(carga);
     daniarJugador(c.mundo);
     return 3 - c.estado.jugador.energia;
@@ -206,7 +206,7 @@ describe('daño al jugador (6.3)', () => {
       // Recién golpeado otra vez, la TNT propia sí daña, y no protege de la siguiente.
       c.mundo.estado.jugador.energia = 9;
       for (let i = 0; i < 2; i++) {
-        c.mundo.estado.proyectiles.push({ tipo: 'tnt', x, y, radio: 22, puestoEn: 0, explotaEn: c.estado.paso, acabaEn: c.estado.paso + 9, haDaniado: false, jefesHeridos: [], vivo: true });
+        c.mundo.estado.proyectiles.push({ tipo: 'tnt', x, y, radio: 22, puestoEn: 0, explotaEn: c.estado.paso, acabaEn: c.estado.paso + 9, haDaniado: false, jefesHeridos: [], apagadoEn: null, vivo: true });
         c.paso();
       }
       expect(c.estado.jugador.energia).toBe(7);
@@ -226,7 +226,7 @@ describe('daño al jugador (6.3)', () => {
     const c = conductor();
     c.mundo.estado.invencibleHasta = c.estado.paso + 10;
     const { x, y } = centroDe(c.estado.carro);
-    c.mundo.estado.proyectiles.push({ tipo: 'mortero', x, y, radio: 22, puestoEn: 0, explotaEn: 0, acabaEn: 100, haDaniado: false, jefesHeridos: [], vivo: true });
+    c.mundo.estado.proyectiles.push({ tipo: 'mortero', x, y, radio: 22, puestoEn: 0, explotaEn: 0, acabaEn: 100, haDaniado: false, jefesHeridos: [], apagadoEn: null, vivo: true });
     c.mover('', 9);
     expect(golpes(c)).toHaveLength(0);
     c.paso();

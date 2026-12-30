@@ -3,8 +3,8 @@
 //
 // Una zona que daña se dibuja siempre con la medida exacta de su círculo.
 import * as Phaser from 'phaser';
-import { JEFE_INVULNERABLE_MS, PASO_MS, PISTA, pasos } from '../nucleo/constantes.ts';
-import type { Carga, Disparo, EstadoSim, Jefe, SoloLectura } from '../nucleo/sim/estado.ts';
+import { APAGAR_MS, JEFE_INVULNERABLE_MS, PASO_MS, PISTA, pasos } from '../nucleo/constantes.ts';
+import type { Carga, Disparo, EstadoSim, Jefe, Proyectil, SoloLectura } from '../nucleo/sim/estado.ts';
 import { muerto } from '../nucleo/sim/danio.ts';
 import { bajoTablero, faseDe, invulnerable, tocado } from '../nucleo/sim/jefe.ts';
 import type { Laberinto } from '../nucleo/sim/laberinto.ts';
@@ -52,6 +52,13 @@ function tono(escala: readonly number[], t: number): number {
   return canal(16) | canal(8) | canal(0);
 }
 const mezcla = (a: number, b: number, t: number): number => a + (b - a) * t;
+
+/** De 0, activo, a 1, deshecho del todo. Cada uno empieza un poco antes o después: juntos parecerían un corte. */
+function apagadoDe(p: SoloLectura<Proyectil>, ahora: number): number {
+  if (p.apagadoEn === null) return 0;
+  const tarda = 0.28 * ruido('vx' in p ? p.vx * 9 : p.x, 'vy' in p ? p.vy * 7 : p.y);
+  return Math.min(1, Math.max(0, ((ahora - p.apagadoEn) / pasos(APAGAR_MS) - tarda) / (1 - tarda)));
+}
 
 export class CapaCombate {
   readonly #escena: Phaser.Scene;
@@ -115,11 +122,16 @@ export class CapaCombate {
 
     for (const p of estado.proyectiles) {
       if (esCarga(p)) {
-        if (estallando(p, estado.paso)) this.#arder(p, ahora, escala);
-        else this.#avisar(p, ahora, escala);
-        if (p.tipo === 'tnt' && !estallando(p, estado.paso)) {
+        // Lo que se apaga se queda como estaba en ese momento, y se consume desde ahí.
+        const cuando = p.apagadoEn ?? estado.paso;
+        const s = apagadoDe(p, ahora);
+        const arde = p.apagadoEn === null ? estallando(p, estado.paso) : cuando >= p.explotaEn;
+        if (arde) this.#arder(p, ahora, escala, s);
+        else this.#avisar(p, Math.min(ahora, p.apagadoEn ?? ahora), escala, s);
+        if (p.apagadoEn !== null) this.#ahogar(p, ahora, escala, s);
+        if (p.tipo === 'tnt' && !arde) {
           vivas.add(p);
-          this.#pintarTnt(p, ahora, escala);
+          this.#pintarTnt(p, Math.min(ahora, p.apagadoEn ?? ahora), escala, s);
         }
         continue;
       }
@@ -127,8 +139,9 @@ export class CapaCombate {
       const y = mezcla(p.previa.y, p.y, alfa) + p.h / 2;
       // El que ya ha dado no puede volver a dañar: se nota.
       const luz = claridad(this.#laberinto, estado, x / PISTA, y / PISTA, carro) * (p.haDaniado ? DISPARO_GASTADO : 1);
-      if (p.tipo === 'bolaFuego') this.#pintarBola(p, x, y, luz, ahora, escala);
-      else this.#pintarLaser(p, x, y, luz, ahora, escala);
+      const s = apagadoDe(p, ahora);
+      if (p.tipo === 'bolaFuego') this.#pintarBola(p, x, y, luz, ahora, escala, s);
+      else this.#pintarLaser(p, x, y, luz, ahora, escala, s);
     }
     for (const llave of estado.sueltos) {
       vivas.add(llave);
@@ -160,50 +173,63 @@ export class CapaCombate {
 
   /**
    * La sombra de lo que cae. El disco que se ve desde el principio es el que dañará; otro mayor se cierra sobre él y, cuando
-   * coinciden, estalla. Mientras tanto se oscurece y se calienta por dentro.
+   * coinciden, estalla. Mientras tanto se oscurece y se calienta por dentro. `s`: cuánto se ha apagado ya; la brasa, lo primero.
    */
-  #avisar(p: SoloLectura<Carga>, ahora: number, e: number): void {
+  #avisar(p: SoloLectura<Carga>, ahora: number, e: number, s: number): void {
     const t = Math.min(1, Math.max(0, (ahora - p.puestoEn) / (p.explotaEn - p.puestoEn)));
-    const [x, y, radio] = [p.x * e, p.y * e, p.radio * e];
+    const [x, y, radio] = [p.x * e, p.y * e, p.radio * (1 - 0.35 * s) * e];
     const { zona } = this.#capas;
     const queda = (p.explotaEn - ahora) * PASO_MS;
     const { desde, hasta, ancha } = SOMBRA[p.tipo];
-    const oscuro = mezcla(desde, hasta, t ** 1.4);
+    const oscuro = mezcla(desde, hasta, t ** 1.4) * (1 - s) ** 1.3;
     // Respira un poco, para que no sea un sello.
     const vaiven = 1 + 0.02 * Math.sin(ahora * 0.21 + p.x);
     this.#sellos.poner(zona, 'suave', x, y, radio * mezcla(ancha, 1.25, t) * 1.25, { color: SOMBRA.color, alfa: oscuro * 0.8 });
     this.#sellos.poner(zona, 'sombra', x, y, radio * vaiven, { color: SOMBRA.color, alfa: oscuro });
     // Desde el principio hay una brasa en el centro: es lo que la distingue de una mancha vieja del suelo.
-    const calor = mezcla(SOMBRA[p.tipo].brasa, 1, Math.max(0, (t - 0.25) / 0.75) ** 1.6);
+    const calor = mezcla(SOMBRA[p.tipo].brasa, 1, Math.max(0, (t - 0.25) / 0.75) ** 1.6) * Math.max(0, 1 - 1.5 * s) ** 1.4;
     const tiembla = 1 + 0.12 * Math.sin(ahora * 0.9 + p.y);
-    this.#sellos.poner(zona, 'llama0', x, y, radio * (0.12 + 0.78 * calor) * tiembla, { color: 0xd8300c, alfa: Math.min(1, 0.45 + calor) * Math.min(1, calor * 5), giro: ahora * 0.02 });
+    this.#sellos.poner(zona, 'llama0', x, y, radio * (0.12 + 0.78 * calor) * tiembla, { color: 0xd8300c, alfa: Math.min(1, 0.45 + calor) * Math.min(1, calor * 5), giro: ahora * 0.02 + s });
     this.#sellos.poner(zona, 'suave', x, y, radio * (0.14 + 0.8 * calor) * tiembla, { color: 0xffc04a, alfa: Math.min(1, calor * 1.6) });
     if (p.tipo !== 'mortero' || queda > SOMBRA.caidaMs) return;
-    // El proyectil entra desde arriba, cada vez más deprisa, con su estela.
-    const s = Math.max(0, queda / SOMBRA.caidaMs);
-    const altura = (1 - (1 - s) ** 2) * SOMBRA.alturaPx * e;
+    // El proyectil entra desde arriba, cada vez más deprisa, con su estela. Apagado, se deshace en humo sin llegar al suelo.
+    const cae = Math.max(0, queda / SOMBRA.caidaMs);
+    const altura = (1 - (1 - cae) ** 2) * SOMBRA.alturaPx * (1 - 0.25 * s) * e;
+    const entero = Math.max(0, 1 - 1.8 * s);
     const { disparo } = this.#capas;
     for (let i = 7; i >= 1; i--) {
       const atras = i * 7 * e;
-      this.#sellos.poner(disparo, i % 2 ? 'humo0' : 'humo1', x + (ruido(i, p.x) - 0.5) * 5 * e, y - altura - atras, (3 + 1.1 * i) * e, { color: i < 4 ? 0xffa53a : 0x6b6259, alfa: 0.75 * (1 - i / 9), giro: i });
+      this.#sellos.poner(disparo, i % 2 ? 'humo0' : 'humo1', x + (ruido(i, p.x) - 0.5) * 5 * e, y - altura - atras, (3 + 1.1 * i) * (1 + 1.2 * s) * e, { color: i < 4 && s < 0.2 ? 0xffa53a : 0x6b6259, alfa: 0.75 * (1 - i / 9) * (1 - s), giro: i + s });
     }
-    this.#sellos.poner(disparo, 'sombra', x, y - altura, 5.5 * e, { color: 0x15100c, alfa: 1, achatado: 1.6 });
-    this.#sellos.poner(disparo, 'suave', x - 1.6 * e, y - altura - 1 * e, 2.6 * e, { color: 0xb9b2a8, alfa: 0.9, achatado: 1.8 });
+    this.#sellos.poner(disparo, 'sombra', x, y - altura, 5.5 * e, { color: 0x15100c, alfa: entero, achatado: 1.6 });
+    this.#sellos.poner(disparo, 'suave', x - 1.6 * e, y - altura - 1 * e, 2.6 * e, { color: 0xb9b2a8, alfa: 0.9 * entero, achatado: 1.8 });
+  }
+
+  /** Lo último de una carga que se apaga: un hilo de humo gris que sube y se deshace. */
+  #ahogar(p: SoloLectura<Carga>, ahora: number, e: number, s: number): void {
+    for (let i = 0; i < 6; i++) {
+      const edad = Math.min(1, Math.max(0, s * 1.35 - i * 0.07));
+      if (edad <= 0 || edad >= 1) continue;
+      const x = p.x + (ruido(i, p.x) - 0.5) * p.radio * 0.9 + Math.sin(edad * 5 + i) * 3;
+      this.#sellos.poner(this.#capas.disparo, i % 2 ? 'humo0' : 'humo1', x * e, (p.y - 4 - 26 * edad * (0.7 + 0.6 * ruido(p.y, i))) * e, (5 + 9 * edad) * e, { color: i % 3 ? 0x4a4541 : 0x8b8580, alfa: 0.62 * Math.sin(Math.PI * edad), giro: i + ahora * 0.01 });
+    }
   }
 
   /** Fuego que llena el círculo mientras daña: lenguas que nacen, suben, se enrojecen y mueren. */
-  #arder(p: SoloLectura<Carga>, ahora: number, e: number): void {
+  #arder(p: SoloLectura<Carga>, ahora: number, e: number, s: number): void {
     const { zona } = this.#capas;
     const capa = zona + 0.2;
     const lleva = ahora - p.explotaEn;
-    const t = Math.min(1, Math.max(0, lleva / (p.acabaEn - p.explotaEn)));
-    const [x, y, radio] = [p.x * e, p.y * e, p.radio * e];
-    // Se consume, pero la base sigue marcando dónde quema hasta el último paso.
+    const natural = Math.min(1, Math.max(0, ((p.apagadoEn ?? ahora) - p.explotaEn) / (p.acabaEn - p.explotaEn)));
+    // Apagado, se encoge y se enrojece hasta quedar en nada; si no, llena su círculo hasta el último paso, que es donde quema.
+    const t = mezcla(natural, 1, Math.min(1, 1.3 * s));
+    const [x, y, radio] = [p.x * e, p.y * e, p.radio * (1 - s ** 1.5) * e];
+    const alfa = Math.min(1, 2.5 * (1 - s));
     const viveza = 1 - 0.22 * t ** 2;
     const abre = Math.min(1, 0.75 + lleva / 12);
     // Dos cuerpos irregulares que giran al revés: el contorno nunca es el mismo.
-    this.#sellos.poner(capa, 'llama2', x, y, radio * 1.1 * abre, { color: tono([0xff7a1c, 0xd8380c, 0x7d1606], t), alfa: 0.96, giro: ahora * 0.012 + p.x });
-    this.#sellos.poner(capa, 'llama1', x, y, radio * 1.04 * abre, { color: tono([0xffb02e, 0xf0560f, 0xa02208], t), alfa: 0.8, giro: -ahora * 0.017 + p.y });
+    this.#sellos.poner(capa, 'llama2', x, y, radio * 1.1 * abre, { color: tono([0xff7a1c, 0xd8380c, 0x7d1606], t), alfa: 0.96 * alfa, giro: ahora * 0.012 + p.x });
+    this.#sellos.poner(capa, 'llama1', x, y, radio * 1.04 * abre, { color: tono([0xffb02e, 0xf0560f, 0xa02208], t), alfa: 0.8 * alfa, giro: -ahora * 0.017 + p.y });
     const LENGUAS = 18;
     for (let i = 0; i < LENGUAS; i++) {
       const dura = 16 + 14 * ruido(i, p.x);
@@ -216,30 +242,32 @@ export class CapaCombate {
       const mancha = LLAMAS[i % 3]!;
       const estampa = { giro: a + ahora * (i % 2 ? 0.05 : -0.04), achatado: 1.15 };
       const [cx, cy] = [x + Math.cos(a) * d * radio * abre + Math.sin(ahora * 0.13 + i) * 1.5 * e, y + Math.sin(a) * d * radio * abre - edad * 9 * e];
-      this.#sellos.poner(capa, mancha, cx, cy, r, { ...estampa, color: tono([0xfff6c8, 0xffc63a, 0xff7a1c, 0xd8380c, 0x8a1a06], edad * 0.55 + 0.45 * t), alfa: Math.min(1, 3 * (1 - edad)) * (0.55 + 0.45 * viveza) });
+      this.#sellos.poner(capa, mancha, cx, cy, r, { ...estampa, color: tono([0xfff6c8, 0xffc63a, 0xff7a1c, 0xd8380c, 0x8a1a06], edad * 0.55 + 0.45 * t), alfa: Math.min(1, 3 * (1 - edad)) * (0.55 + 0.45 * viveza) * alfa });
     }
     this.#sellos.poner(capa, 'suave', x, y - 2 * e, radio * 0.95, { color: 0xfff3b8, alfa: 0.75 * (1 - t) ** 2 * (0.85 + 0.15 * Math.sin(ahora * 0.8)) });
     // Humo, sobre todo al final.
     for (let i = 0; i < 4; i++) {
       const edad = (ahora / 46 + i / 4) % 1;
-      this.#sellos.poner(this.#capas.disparo, i % 2 ? 'humo0' : 'humo1', x + (ruido(i, 4) - 0.5) * 18 * e + Math.sin(edad * 5 + i) * 3 * e, y - (8 + 30 * edad) * e, (6 + 9 * edad) * e, { color: 0x2e2824, alfa: 0.5 * Math.sin(Math.PI * edad) * (0.25 + 0.75 * t), giro: edad * 2 + i });
+      this.#sellos.poner(this.#capas.disparo, i % 2 ? 'humo0' : 'humo1', x + (ruido(i, 4) - 0.5) * 18 * e + Math.sin(edad * 5 + i) * 3 * e, y - (8 + 30 * edad) * e, (6 + 9 * edad) * e, { color: 0x2e2824, alfa: 0.5 * Math.sin(Math.PI * edad) * (0.25 + 0.75 * t) * (1 - s), giro: edad * 2 + i });
     }
   }
 
-  /** La caja de TNT late cada vez más deprisa y su mecha chisporrotea. */
-  #pintarTnt(p: SoloLectura<Carga>, ahora: number, e: number): void {
+  /** La caja de TNT late cada vez más deprisa y su mecha chisporrotea. Apagada, solo humea y se desvanece. */
+  #pintarTnt(p: SoloLectura<Carga>, ahora: number, e: number, s: number): void {
     const t = Math.min(1, Math.max(0, (ahora - p.puestoEn) / (p.explotaEn - p.puestoEn)));
     const [x, y] = [p.x * e, p.y * e];
-    const latido = Math.max(0, Math.sin(2 * Math.PI * (2 * t + 7 * t ** 3)));
+    const latido = p.apagadoEn === null ? Math.max(0, Math.sin(2 * Math.PI * (2 * t + 7 * t ** 3))) : 0;
+    const visible = Math.min(1, 2.2 * (1 - s));
     const imagen = this.#imagen(p, () => this.#item('tnt').setDepth(this.#capas.zona + 0.1));
-    imagen.setPosition(x, y).setScale(1 + 0.12 * latido);
+    imagen.setPosition(x, y).setScale((1 + 0.12 * latido) * (1 - 0.2 * s ** 2)).setAlpha(visible);
     if (latido > 0.75 && t > 0.35) imagen.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
     else imagen.clearTint().setTintMode(Phaser.TintModes.MULTIPLY);
     // La mecha, que se acorta, y su chispa.
     const [bx, by] = [x + 6 * e, y - 13 * e];
     const largo = mezcla(15, 2, t);
     const [cx, cy] = [bx + largo * 0.75 * e, by - largo * 0.65 * e];
-    this.#fuego.lineStyle(2 * e, 0x241a10).lineBetween(bx, by, cx, cy);
+    this.#fuego.lineStyle(2 * e, 0x241a10, visible).lineBetween(bx, by, cx, cy);
+    if (p.apagadoEn !== null) return;
     const cuadro = Math.floor(ahora / 2);
     for (let i = 0; i < 6; i++) {
       const a = 2 * Math.PI * ruido(i, cuadro);
@@ -252,19 +280,26 @@ export class CapaCombate {
   // ---------- Lo que vuela ----------
 
   /** Un núcleo que hierve y una cola de fuego que se deshace en humo. */
-  #pintarBola(p: SoloLectura<Disparo>, x: number, y: number, luz: number, ahora: number, e: number): void {
+  #pintarBola(p: SoloLectura<Disparo>, x: number, y: number, claro: number, ahora: number, e: number, apagada: number): void {
     const { disparo } = this.#capas;
-    const radio = p.w / 2;
+    // Apagada, el núcleo se encoge y la cola lo alcanza, ya en humo.
+    const radio = (p.w / 2) * (1 - 0.8 * apagada);
+    const luz = claro * Math.min(1, 2 * (1 - apagada));
+    for (let i = 0; apagada > 0 && i < 7; i++) {
+      const a = 2 * Math.PI * ruido(i, 13);
+      const d = 16 * apagada * (0.4 + ruido(13, i));
+      this.#sellos.poner(disparo, i % 2 ? 'humo0' : 'humo1', (x + Math.cos(a) * d) * e, (y + Math.sin(a) * d - 12 * apagada) * e, (6 + 9 * apagada) * e, { color: i % 3 ? 0x4a4541 : 0x8b8580, alfa: 0.7 * claro * Math.sin(Math.PI * Math.min(1, apagada * 1.05)), giro: i + apagada });
+    }
     const v = Math.hypot(p.vx, p.vy);
     const [ux, uy] = [p.vx / v, p.vy / v];
     const COLA = 11;
     for (let i = COLA; i >= 1; i--) {
       const s = i / COLA;
-      const atras = 4 + i * 5.2;
+      const atras = 4 + i * 5.2 * (1 - 0.7 * apagada);
       const ondula = Math.sin(ahora * 0.55 - i * 0.9) * 3.2 * s;
       const [cx, cy] = [x - ux * atras - uy * ondula, y - uy * atras + ux * ondula];
       this.#sellos.poner(disparo, s > 0.7 ? 'humo0' : LLAMAS[i % 3]!, cx * e, cy * e, radio * (1.05 - 0.72 * s) * (0.88 + 0.24 * ruido(i, Math.floor(ahora / 3))) * e, {
-        color: tono([0xffb52e, 0xf0560f, 0x9c1f08, 0x3a2f2a], s), alfa: 0.92 * (1 - s * 0.75) * luz, giro: ahora * 0.1 + i,
+        color: tono([0xffb52e, 0xf0560f, 0x9c1f08, 0x3a2f2a], s + apagada), alfa: 0.92 * (1 - s * 0.75) * luz, giro: ahora * 0.1 + i,
       });
     }
     this.#sellos.poner(disparo, 'llama2', x * e, y * e, radio * 1.12 * e, { color: 0xd6330b, alfa: luz, giro: ahora * 0.16 });
@@ -274,13 +309,20 @@ export class CapaCombate {
   }
 
   /** Un rayo que vibra, con su resplandor y una estela que se apaga. */
-  #pintarLaser(p: SoloLectura<Disparo>, x: number, y: number, luz: number, ahora: number, e: number): void {
+  #pintarLaser(p: SoloLectura<Disparo>, x: number, y: number, claro: number, ahora: number, e: number, apagado: number): void {
     const { disparo } = this.#capas;
     const v = Math.hypot(p.vx, p.vy);
     const [ux, uy] = [p.vx / v, p.vy / v];
     const giro = Math.atan2(uy, ux);
-    const medio = Math.max(p.w, p.h) / 2;
-    const pulso = 1 + 0.16 * Math.sin(ahora * 1.3);
+    // Apagado, parpadea, se afina y se deshace en chispas.
+    const medio = (Math.max(p.w, p.h) / 2) * (1 - 0.35 * apagado);
+    const pulso = (1 + 0.16 * Math.sin(ahora * 1.3)) * (1 - apagado) ** 1.4;
+    const luz = claro * Math.min(1, 2.4 * (1 - apagado)) * (apagado > 0 && Math.floor(ahora / 3) % 3 === 0 ? 0.55 : 1);
+    for (let i = 0; apagado > 0 && i < 16; i++) {
+      const largo = (2 * ruido(i, 5) - 1) * medio;
+      const lado = (ruido(5, i) - 0.5) * 46 * apagado;
+      this.#sellos.poner(disparo, 'suave', (x + ux * (largo + 14 * apagado) - uy * lado) * e, (y + uy * (largo + 14 * apagado) + ux * lado + 6 * apagado ** 2) * e, (2 + 2 * ruido(i, i)) * (1 - apagado) * e, { color: i % 2 ? 0x7fc4ff : 0xf2fbff, alfa: claro });
+    }
     for (let i = 4; i >= 1; i--) {
       const atras = medio * 0.55 * i;
       this.#sellos.poner(disparo, 'suave', (x - ux * atras) * e, (y - uy * atras) * e, medio * (1.05 - 0.1 * i) * e, { color: 0x2f7dff, alfa: 0.34 * (1 - i / 5) * luz, giro, achatado: 0.2 });

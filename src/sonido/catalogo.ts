@@ -307,6 +307,11 @@ const RECETAS = {
     ],
   },
 
+  seApaga: {
+    que: 'Lo que quedaba en el aire se apaga al caer el jefe: un soplo que se ahoga',
+    capas: [{ onda: 'ruido', tono: [0.9, 0.3], vol: 0.13, desde: 60, dura: 620, ataque: 40, filtro: { tipo: 'bandpass', hz: [3200, 380], q: 0.9 } }],
+  },
+
   // ---------- Camino ----------
   bloque: { que: 'Descubrir un bloque: un soplo, sin notas', varia: 0.06, capas: [{ onda: 'ruido', tono: 0.8, vol: 0.19, dura: 340, ataque: 130, filtro: { tipo: 'bandpass', hz: [420, 1300], q: 0.8 } }] },
   puerta: {

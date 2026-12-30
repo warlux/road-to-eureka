@@ -1,6 +1,6 @@
 // Efectos de choques y destrucción (plan, T4.7 y 5.9). No sabe de reglas: la escena le dice qué ha pasado y dónde.
 // Las posiciones van en casillas y los tamaños de `explosion`, también. Todo se detiene con la pausa.
-import type * as Phaser from 'phaser';
+import * as Phaser from 'phaser';
 import { OPUESTO, VECINO, type Lado } from '../nucleo/pistas.ts';
 import { DERROTA, DESTELLO, ESCUDO, ESTALLIDO, MANCHA_MS, OBSTACULO, SACUDIDA } from './ajustes.ts';
 import type { DibujoItem } from './imagenesItems.ts';
@@ -294,12 +294,29 @@ export class Efectos {
     this.#animar(imagen, { y: imagen.y - 0.35 * this.#lienzo.lado(), scale: 1.35, alpha: 0, ease: 'Quad.easeOut', duration: 350 });
   }
 
-  /** El escudo absorbe el golpe: su aro se abre y desaparece. */
+  /** El escudo absorbe el golpe y revienta: un fogonazo, una onda y sus placas, que salen despedidas girando. */
   escudoRoto(x: number, y: number): void {
     const lado = this.#lienzo.lado();
-    const aro = this.#escena.add.circle(x * lado, y * lado, (ESCUDO.radio / 100) * lado).setStrokeStyle(0.04 * lado, ESCUDO.color);
-    this.#animar(aro, { scale: 2.6, alpha: 0, ease: 'Quad.easeOut', duration: 400 });
-    this.#chispas(x, y, 10, 0.5, [ESCUDO.color, 0xffffff]);
+    const radio = (ESCUDO.radio / 100) * lado;
+    const luz = this.#escena.add.image(x * lado, y * lado, claveMancha('suave')).setTint(0xdffaff).setScale(radio / 64);
+    this.#animar(luz, { scale: (radio * 3.2) / 64, alpha: { value: 0, ease: 'Quad.easeIn' }, ease: 'Expo.easeOut', duration: 300 });
+    for (const [grosor, color, hasta] of [[0.035, 0x1f7dff, 2.3], [0.014, 0xeaffff, 2.4]] as const) {
+      const onda = this.#escena.add.circle(x * lado, y * lado, radio * hasta).setStrokeStyle(grosor * lado, color).setScale(1 / hasta);
+      this.#animar(onda, { scale: 1, alpha: { value: 0, ease: 'Quad.easeIn' }, ease: 'Cubic.easeOut', duration: 420 });
+    }
+    for (let i = 0; i < ESCUDO.placas; i++) {
+      const a = (2 * Math.PI * (i + entre(-0.3, 0.3))) / ESCUDO.placas;
+      const [w, h, d] = [radio * entre(0.24, 0.42), radio * entre(0.16, 0.28), radio * entre(1.1, 2.8)];
+      const placa = this.#escena.add.graphics({ x: x * lado + Math.cos(a) * radio * 0.85, y: y * lado + Math.sin(a) * radio * 0.85 }).setRotation(a + Math.PI / 2);
+      const borde = [[-w, h], [-w * 0.7, -h], [w * 0.7, -h], [w, h]].map(([px, py]) => new Phaser.Math.Vector2(px!, py!));
+      placa.fillStyle([0x1f7dff, 0x1450e0, 0x5cecff][i % 3]!, 0.9).fillPoints(borde, true).lineStyle(0.012 * lado, 0xf2feff).strokePoints(borde, true);
+      this.#animar(placa, {
+        x: placa.x + Math.cos(a) * d, y: placa.y + Math.sin(a) * d, rotation: `+=${entre(-3, 3)}`, scaleX: 0.6, scaleY: 0.6,
+        alpha: { value: 0, ease: 'Cubic.easeIn' }, ease: 'Cubic.easeOut', duration: entre(460, 760),
+      });
+    }
+    this.#chispas(x, y, 12, 0.55, [ESCUDO.color, 0xffffff]);
+    this.sacudir(SACUDIDA.golpe * 0.6);
   }
 
   /** La bomba se hincha y estalla. */

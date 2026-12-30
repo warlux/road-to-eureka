@@ -73,6 +73,8 @@ export interface Carga extends Circulo {
   haDaniado: boolean;
   /** Jefes a los que ya ha quitado vida, por su `casa`. */
   jefesHeridos: number[];
+  /** Como en `Disparo`. */
+  apagadoEn: number | null;
   /** Los que dejan de estarlo se quitan al final del paso (4.3). */
   vivo: boolean;
 }
@@ -86,6 +88,8 @@ export interface Disparo extends Caja {
   vx: number;
   vy: number;
   haDaniado: boolean;
+  /** Paso en el que cayó el último jefe: desde entonces no daña, y se deshace (5.14). `null` si sigue activo. */
+  apagadoEn: number | null;
   vivo: boolean;
 }
 
@@ -244,6 +248,8 @@ export type Evento =
   | { readonly tipo: 'jefeHerido'; readonly con: Arma; readonly casa: number; readonly vida: number; readonly x: number; readonly y: number }
   /** Deja su llave en ese sitio. */
   | { readonly tipo: 'jefeDerrotado'; readonly con: Arma; readonly casa: number; readonly x: number; readonly y: number }
+  /** Al caer el último jefe quedaba algo en el aire o ardiendo, y se apaga. */
+  | { readonly tipo: 'proyectilesApagados' }
   /** Empieza o sigue el modo jefe. `primera`: con su presentación entera. */
   | { readonly tipo: 'jefeDespierta'; readonly casa: number; readonly primera: boolean; readonly x: number; readonly y: number }
   /** El carro se ha ido. `x`, `y`: de dónde desaparece para volver a su casilla. */

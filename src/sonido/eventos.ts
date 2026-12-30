@@ -70,6 +70,7 @@ export const SONIDO_DE_EVENTO: TablaEventos = {
   disparo: (e) => e.arma,
   morteroAviso: 'morteroAviso',
   explosion: (e) => (e.arma === 'tnt' ? 'tntExplota' : 'mortero'),
+  proyectilesApagados: 'seApaga',
   jefeDespierta: (e) => (e.primera ? 'modoJefe' : 'jefeVuelve'),
   jefeDuerme: MUDO, // irse de la arena ya es un alivio
   jefeFase: 'jefeFase',

@@ -167,19 +167,20 @@ const DEL_COMBATE: ReadonlySet<Evento['tipo']> = new Set<Evento['tipo']>(['explo
 function vigilarProyectiles(c: Conductor, nuevos: readonly Evento[], fallo: (motivo: string) => never): void {
   const { estado, nivel } = c;
   if (estado.fin) return; // en el último paso ya no hay combate
-  const antes = VISTOS.get(c) ?? new Map<object, { desde: number; haDaniado: boolean }>();
+  const antes = VISTOS.get(c) ?? new Map<object, { desde: number; haDaniado: boolean; apagado: boolean }>();
   const ahora: typeof antes = new Map();
   let daniados = 0;
   for (const p of estado.proyectiles) {
-    const { desde, haDaniado } = antes.get(p) ?? { desde: estado.paso, haDaniado: false };
+    const { desde, haDaniado, apagado } = antes.get(p) ?? { desde: estado.paso, haDaniado: false, apagado: false };
     if (haDaniado && !p.haDaniado) fallo('Un proyectil puede volver a dañar');
+    if (apagado && (p.apagadoEn === null || (p.haDaniado && !haDaniado))) fallo('Un proyectil apagado vuelve a la vida');
     if (p.haDaniado && !haDaniado) daniados++;
-    ahora.set(p, { desde, haDaniado: p.haDaniado });
+    ahora.set(p, { desde, haDaniado: p.haDaniado, apagado: p.apagadoEn !== null });
     if (!p.vivo) fallo('Proyectil muerto sin quitar');
     const edad = estado.paso - desde;
     // Un disparo cruza la rejilla entera a 282 px/s; una carga dura lo suyo.
     const maxima = 'acabaEn' in p ? p.acabaEn - p.puestoEn : Math.ceil(((Math.max(nivel.ancho, nivel.alto) * 100 + 200) / 282) * 60);
-    if (edad >= maxima) fallo('Proyectil más allá de su tiempo');
+    if (p.apagadoEn === null ? edad >= maxima : estado.paso - p.apagadoEn >= 42) fallo('Proyectil más allá de su tiempo');
   }
   for (const p of antes.keys()) if (!ahora.has(p) && 'haDaniado' in p && p.haDaniado && !antes.get(p)!.haDaniado) daniados++; // dañó y se fue a la vez
   const golpes = nuevos.filter((e) => (e.tipo === 'golpe' || e.tipo === 'escudoGastado') && DE_PROYECTIL.has(e.origen)).length;
@@ -187,7 +188,7 @@ function vigilarProyectiles(c: Conductor, nuevos: readonly Evento[], fallo: (mot
   if (estado.proyectiles.length > 60) fallo('Demasiados proyectiles');
   VISTOS.set(c, ahora);
 }
-const VISTOS = new WeakMap<Conductor, Map<object, { desde: number; haDaniado: boolean }>>();
+const VISTOS = new WeakMap<Conductor, Map<object, { desde: number; haDaniado: boolean; apagado: boolean }>>();
 
 /** En modo jefe no se está más de 5 s sin ninguna arma a mano, salvo que el único sitio donde aparecería sea el del carro. */
 function vigilarArmas(c: Conductor, nuevos: readonly Evento[], fallo: (motivo: string) => never): void {

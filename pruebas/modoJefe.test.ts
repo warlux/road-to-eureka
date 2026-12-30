@@ -2,8 +2,9 @@
 import { describe, expect, test } from 'vitest';
 import { analizar } from '../src/nucleo/analisis.ts';
 import { leerNivel, type PistaNivel } from '../src/nucleo/nivel.ts';
-import { jugadorInicial, type Carga, type Evento, type Jugador } from '../src/nucleo/sim/estado.ts';
+import { jugadorInicial, type Carga, type Disparo, type Evento, type Jugador } from '../src/nucleo/sim/estado.ts';
 import { faseDe } from '../src/nucleo/sim/jefe.ts';
+import { hayMecha } from '../src/nucleo/sim/proyectiles.ts';
 import { pelear } from './botJefe.ts';
 import { Conductor } from './conductor.ts';
 import { nivel, pista } from './niveles.ts';
@@ -24,7 +25,7 @@ const bajar = (c: Conductor): Conductor => c.hasta(c.local(3, 0).x < 40 ? 'E' : 
 /** Una explosión activa justo encima del jefe. */
 const explotar = (c: Conductor): void => {
   const { paso } = c.estado;
-  const carga: Carga = { tipo: 'tnt', x: jefe(c).x + 20, y: jefe(c).y + 20, radio: 22, puestoEn: paso, explotaEn: paso, acabaEn: paso + 20, haDaniado: true, jefesHeridos: [], vivo: true };
+  const carga: Carga = { tipo: 'tnt', x: jefe(c).x + 20, y: jefe(c).y + 20, radio: 22, puestoEn: paso, explotaEn: paso, acabaEn: paso + 20, haDaniado: true, jefesHeridos: [], apagadoEn: null, vivo: true };
   c.mundo.estado.proyectiles.push(carga);
 };
 
@@ -129,6 +130,58 @@ test('las tres fases cambian justo en el golpe que toca, y lo pendiente se adela
 
   expect(herida()).toEqual(['vida 1', 'fase 2']);
   expect(jefe(c).laserEn).toBe(paso + 1 + 66);
+});
+
+describe('al caer el último jefe', () => {
+  /** Encima del carro, de todo: un aviso y un fuego de mortero, una TNT encendida, un láser y una bola. */
+  const llenar = (c: Conductor): void => {
+    const { estado } = c.mundo;
+    const { paso, carro } = estado;
+    const carga = (tipo: Carga['tipo'], explotaEn: number): Carga => ({ tipo, x: carro.x + 10, y: carro.y + 10, radio: 22, puestoEn: paso - 60, explotaEn, acabaEn: explotaEn + 60, haDaniado: false, jefesHeridos: [], apagadoEn: null, vivo: true });
+    const disparo = (tipo: Disparo['tipo']): Disparo => ({ tipo, x: carro.x - 20, y: carro.y, w: 20, h: 20, previa: { x: carro.x - 20, y: carro.y }, vx: 4.7, vy: 0, haDaniado: false, apagadoEn: null, vivo: true });
+    estado.proyectiles.push(carga('mortero', paso + 5), carga('mortero', paso - 1), carga('tnt', paso + 9), disparo('laser'), disparo('bolaFuego'));
+  };
+  const enPelea = (pistas = PASILLO()): Conductor => {
+    const c = conductor(pistas, {}, { energia: 9 }).hastaPista('E', 3, 0);
+    c.hasta('', () => c.mundo.estado.jefes.every((j) => j.modo === 'despierto'));
+    c.mundo.estado.proyectiles = [];
+    for (const j of c.mundo.estado.jefes) Object.assign(j, { vida: 1, laserEn: 1e9, bolaFuegoEn: 1e9, morteroEn: 1e9 });
+    return c;
+  };
+
+  test('lo que quede en el aire o ardiendo ya no estalla ni daña, y se deshace en 700 ms', () => {
+    const c = enPelea();
+    explotar(c);
+    llenar(c);
+    const antes = c.eventos.length;
+    c.paso();
+    expect(c.eventos.slice(antes).map((e) => e.tipo)).toEqual(['jefeDerrotado', 'proyectilesApagados']);
+    expect(c.estado.proyectiles).toHaveLength(6);
+    expect(c.estado.proyectiles.every((p) => p.apagadoEn === c.estado.paso)).toBe(true);
+    expect(hayMecha(c.estado)).toBe(false);
+    c.mover('', 41);
+    expect(c.estado.proyectiles).toHaveLength(6);
+    c.paso();
+
+    expect(c.estado.proyectiles).toEqual([]);
+    expect(c.eventos.slice(antes + 2)).toEqual([]);
+    expect(c.estado.jugador.energia).toBe(9);
+  });
+
+  test('mientras quede otro jefe despierto, todo sigue igual', () => {
+    const c = enPelea(PASILLO().map((p) => (p.x === 5 && p.y === 0 ? { ...p, item: 'jefe1' as const } : p)));
+    expect(c.estado.jefes).toHaveLength(2);
+    const [uno] = c.mundo.estado.jefes;
+    c.mundo.estado.jefes[1]!.invulnerableHasta = 1e9;
+    uno!.invulnerableHasta = 0;
+    explotar(c);
+    llenar(c);
+    c.paso();
+
+    expect(c.estado.jefes).toHaveLength(1);
+    expect(de(c, 'proyectilesApagados')).toEqual([]);
+    expect(c.estado.jugador.energia).toBe(8);
+  });
 });
 
 describe('nunca sin armas', () => {

@@ -349,6 +349,7 @@ Pedidas por el autor tras jugar la fase 4. Dos ideas las ordenan: que el jugador
 - **Contra qué he chocado.** El obstáculo no desaparece al tocarlo: se queda a la vista, reacciona a su manera (la bomba estalla, el muro se agrieta y cae en ladrillos, los clavos pinchan) y se deshace en algo más de medio segundo. Con un destello en el carro y una sacudida leve de la cámara, que no se aplica si el sistema pide movimiento reducido.
 - **Lo que consigo.** El item sube sobre el carro, ampliado y con su nombre y cantidad («Salto +1», «+100.000»), se queda ahí alrededor de un segundo aunque el carro siga, y luego vuela hasta su casilla, que se ilumina. Hoy duraba 0,35 s y se perdía si a la vez se descubría un bloque: el aviso va por encima de todo.
 - **Momentos especiales.** Con una llave, un diamante o la primera llave fantasma, el juego se detiene un instante (unos 350 ms) mientras el item brilla. Es una pausa de la vista, que deja de dar pasos: la simulación no cambia y sigue siendo determinista.
+- **Escudo encendido.** Una bola acorazada de energía azul, como el ataque cargado de Armored Armadillo en Mega Man X, con dibujo propio. Sus placas ruedan en la dirección en la que se conduce y el carro se ve siempre dentro. Se abre con un fogonazo, se desvanece al apagarlo y, al absorber un golpe, revienta en placas. Todo hecho por código (`CapaEscudo.ts`).
 - **Detalles de la primera versión.** Aturdido se puede cambiar de item, pero no usarlo. El rebote mide hasta 8 px y no sale de la pista ni entra en la zona que lanza de una rampa. Con el escudo encendido, los `clavos` no aturden pero quitan la llanta sin gastar el escudo, como hasta ahora. Los `clavos` se quedan en su sitio, porque son permanentes. El aviso acompaña al carro; lo recogido seguido del mismo item se suma en un solo aviso, y uno distinto despide al anterior.
 
 **Segunda ronda, tras volver a jugar.** Donde difiera de lo anterior, manda esto.
@@ -421,7 +422,7 @@ Pedido por el autor; se adelanta desde la fase 9. Efectos cortos con carácter d
 | Chocar | bomba, muro, muro grande, clavos, y un toque muy leve al topar con una pared, solo al empezar a tocarla |
 | Perder | peaje, ladrón, golpe absorbido por el escudo, caer al abismo, estallar, GAME OVER |
 | Usar | salto, rampa, salto largo, aterrizar, sierra mientras corta, romper con ella, escudo encendido y apagado, abrir un túnel, cambiar de item, usar algo sin tenerlo |
-| Modo jefe | empezar, volver a él, cambio de fase, la cuenta de un arma y su aparición, las compuertas al cerrarse y al abrirse, cortar al jefe y las chispas si no se le puede herir |
+| Modo jefe | empezar, volver a él, cambio de fase, la cuenta de un arma y su aparición, las compuertas al cerrarse y al abrirse, cortar al jefe y las chispas si no se le puede herir, lo que quedaba en el aire al apagarse |
 | Combate | láser, bola de fuego, mortero al avisar y al estallar, dejar una TNT, su mecha y su explosión, recibir un proyectil, chocar con el jefe, jefe herido y jefe derrotado |
 | Camino | descubrir un bloque, puerta que se cierra, romper un puente, reaparecer, nivel completo |
 | Menús | moverse, aceptar, abrir y cerrar el mapa y la pausa |
@@ -467,6 +468,7 @@ Visión del autor: un nivel puede tener un bloque con un jefe. Antes de llegar, 
 - **Nunca sin armas.** Si en la arena no queda ninguna TNT ni sierra por coger, el jugador tampoco lleva, y no hay ninguna encendida, empieza una cuenta de 5 s. Al acabar aparece una de las dos, al azar con semilla, en una casilla de la arena que tuviera originalmente TNT o sierra, y nunca en la que está el carro. La cuenta se ve arriba, bajo la vida del jefe: el dibujo de lo que va a salir dentro de un círculo que se llena, se resalta un poco al completarse y desaparece. El item surge con su propio efecto, para que se vea dónde. La cuenta se cancela si el modo se suspende.
 - **Detalles de la primera versión (T5.5).** La presentación dura 1200 ms, y 500 al volver o tras perder una vida; mientras dura tampoco se le puede herir. Al cambiar de fase, los ataques pendientes se adelantan a su nuevo ritmo. Lo que ya estaba en el aire al irse el carro sigue su curso. Cada jefe despierta solo en su arena, así que un nivel puede tener varias. El arma se decide al empezar la cuenta, para poder enseñarla; si el único sitio es el del carro, espera a que se aparte. En la guía, el aro brilla azul o naranja cuando el jefe va a disparar, como su cañón. Si un marcador estorba, se corre por el borde. Dormido, el jefe se ve apagado y con unas zetas, si su bloque ya se conoce.
 - **Herido, el jefe se aturde** 500 ms: no se mueve, no ataca, sus esperas se paran y tocarlo no golpea. Después parpadea hasta completar los 3100 ms en los que no se le puede volver a herir.
+- **La victoria no se estropea.** Al caer el último jefe despierto de la arena, todo lo que hubiera en el aire, encendido o ardiendo, también la TNT del jugador, deja de dañar al instante y se consume durante 700 ms, sin estallar: la brasa se ahoga en humo, el fuego se encoge, la bola frena y se apaga, el láser se deshace en chispas. Cada cosa a su ritmo, para que no parezca un corte. Si queda otro jefe despierto, la pelea sigue igual.
 - **Herido por un jefe, el carro también.** Al chocar con él se aturde 200 ms y rebota; con uno de sus disparos, 100 ms sin rebote. Después parpadea y durante 1500 ms ni los jefes ni sus disparos le hacen nada, tampoco si el golpe se lo llevó el escudo, que evita el aturdimiento. No protege de abismos, obstáculos ni de la TNT propia. Un fuego que siga ahí al acabarse, daña.
 - **En las últimas, el jefe va quemado.** Con un cuarto de vida o menos deja humo por donde pasa, le arde algo por detrás y suelta alguna chispa. Es solo dibujo, pequeño y sin tocar el suelo, para no confundirlo con el fuego que daña. El fondo de su guía también se enciende. Sin sonido.
 - El analizador avisa, como leve, si hay una compuerta en un bloque sin jefe: no se cerraría nunca. Para la ruta las da por cruzables, porque al jefe se le puede derrotar.
@@ -735,7 +737,7 @@ Dirección en la sección 9.2.
   Aceptación: las uniones entre pistas no muestran cortes; se distinguen de un vistazo activo, descubierto y sentido de las flechas, también sin depender solo del color; la geometría de choque no cambia ni un píxel; el decorado no delata pistas sin descubrir.
 - [ ] **T8.3 Objetos.** *(O, medium)* Un SVG por objeto en `arte/`, exportado a un atlas a 4×. Lista en 9.2. Hacerlo en tandas de 5 o 6 con página de muestra.
   Aceptación: cada objeto se reconoce a tamaño real sobre pista activa y apagada; los dibujos originales siguen en uso en el estilo Clásico, y una captura del Clásico antes y después de la fase es idéntica; el túnel de meta conserva su rótulo EUREKA.
-- [ ] **T8.4 Overworld y HUD.** *(O, medium)* Conservar el overworld ilustrado y pulir nodos, iconos, menús y minimapa. Animación del escudo al encenderse y al absorber un golpe.
+- [ ] **T8.4 Overworld y HUD.** *(O, medium)* Conservar el overworld ilustrado y pulir nodos, iconos, menús y minimapa.
   Aceptación: capturas de menú, overworld y nivel; el paso del overworld a un nivel se nota como un cambio de mundo; el texto se lee a 1280×720.
 
 ### Fase 9 — Cierre
@@ -882,7 +884,7 @@ No empezar hasta cerrar la fase 9. Cada fila será una o dos tareas, con su prop
 | Elemento | Visión | Hoy (v1) | Propuesta para la etapa 2 |
 |---|---|---|---|
 | Salto | Saltar obstáculos o encontrar atajos | Funciona | Niveles con atajos pensados para él |
-| Escudo | Absorbe una instancia de daño, con animación | Funciona, llamado `coraza` | La animación se adelanta a T8.4 |
+| Escudo | Absorbe una instancia de daño, con animación | Funciona, llamado `coraza` | Hecho: 5.9 |
 | Sierra | Daña a enemigos frontales o rompe obstáculos | Solo rompía obstáculos y puentes | Adelantado a T5.4 |
 | TNT | Como la sierra, con efecto diferido | Solo daña al jefe y al jugador | Que rompa también los obstáculos de su zona |
 | Llave | Abre túneles | Funciona | — |

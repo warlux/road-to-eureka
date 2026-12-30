@@ -65,6 +65,7 @@ describe('valores del plan', () => {
   test('armas y jefe', () => {
     expect([c.SIERRA_MS, c.SIERRA_CAJA, c.SIERRA_DESPLAZAMIENTO]).toEqual([1500, { w: 20, h: 20 }, 17]);
     expect([c.SIERRA_DANIO_JEFE, c.SIERRA_TREGUA_MS]).toEqual([1, 1000]);
+    expect([c.APAGAR_MS, c.APAGAR_FRENO]).toEqual([700, 0.93]);
     expect([c.TNT_MECHA_MS, c.TNT_EXPLOSION_MS, c.EXPLOSION_RADIO, c.TNT_DANIO_JEFE]).toEqual([3000, 1500, 22, 1]);
     expect([c.MORTERO_DISPERSION, c.MORTERO_AVISO_MS, c.MORTERO_EXPLOSION_MS]).toEqual([
       100, 1500, 700,

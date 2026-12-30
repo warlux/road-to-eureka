@@ -20,7 +20,6 @@ import { GIRO, LARGO_TUNEL, pintarPista, pintarTablero, pintarTunel, type Destin
 import {
   DESCUBRIR_MS,
   EN_PRUEBA,
-  ESCUDO,
   GIRO_CARRO,
   MARGEN_CESPED,
   MOMENTO_MS,
@@ -37,6 +36,7 @@ import { Bucle, DELTA_MAX_MS } from './bucle.ts';
 import { esMomento } from './avisos.ts';
 import { CapaCombate } from './CapaCombate.ts';
 import { CapaCompuertas } from './CapaCompuertas.ts';
+import { CapaEscudo } from './CapaEscudo.ts';
 import { CapaItems } from './CapaItems.ts';
 import { CapaMuerte } from './CapaMuerte.ts';
 import { CapaNiebla } from './CapaNiebla.ts';
@@ -102,7 +102,7 @@ export class EscenaNivel extends Phaser.Scene {
   #sombra!: Imagen;
   #sierra!: Imagen;
   #carro!: Imagen;
-  #escudo!: Phaser.GameObjects.Graphics;
+  #escudo!: CapaEscudo;
   /** Centro del carro tal como se dibuja, en casillas. */
   centroCarro = { x: 0, y: 0 };
   /** Donde perdió la última vida de esta partida. */
@@ -157,10 +157,7 @@ export class EscenaNivel extends Phaser.Scene {
     // El dibujo ocupa las filas 2 a 16 de 20: así gira sobre su centro.
     this.#carro = this.add.image(0, 0, 'carro').setOrigin(0.5, 0.475);
     this.#sombra.setOrigin(0.5, 0.475);
-    this.#escudo = this.add.graphics();
-    for (const [grosor, color] of [[5, ESCUDO.borde], [2.5, ESCUDO.color]] as const) {
-      this.#escudo.lineStyle(grosor, color).strokeCircle(0, 0, ESCUDO.radio);
-    }
+    this.#escudo = new CapaEscudo(this);
 
     this.scale.on(Phaser.Scale.Events.RESIZE, this.#encuadrar, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.scale.off(Phaser.Scale.Events.RESIZE, this.#encuadrar, this));
@@ -182,6 +179,7 @@ export class EscenaNivel extends Phaser.Scene {
     this.#efectos.limpiar();
     this.#combate.limpiar();
     this.#compuertas.limpiar();
+    this.#escudo.limpiar();
     this.#giro = GIRO[this.sim.estado.carro.mira];
     this.#firma = '';
     this.#pintarLaberinto(false);
@@ -256,7 +254,10 @@ export class EscenaNivel extends Phaser.Scene {
     if (e.tipo === 'golpe') {
       this.#efectos.golpe(e.origen === 'jefe' ? 2 : e.unidades); // la embestida se siente como un muro grande
       if (!(e.origen in ITEMS) || e.origen === 'tnt') this.#efectos.impacto(this.centroCarro.x, this.centroCarro.y);
-    } else if (e.tipo === 'escudoGastado') this.#efectos.escudoRoto(this.centroCarro.x, this.centroCarro.y);
+    } else if (e.tipo === 'escudoGastado') {
+      this.#escudo.limpiar();
+      this.#efectos.escudoRoto(this.centroCarro.x, this.centroCarro.y);
+    }
     else if (e.tipo === 'explosion') this.#efectos.estallido(e.arma, e.x / PISTA, e.y / PISTA);
     else if (e.tipo === 'jefeDespierta') this.#efectos.onda(e.x / PISTA, e.y / PISTA, 0xff5a34, e.primera ? 1.3 : 0.7);
     else if (e.tipo === 'jefeFase') this.#efectos.onda(e.x / PISTA, e.y / PISTA, e.fase > 1 ? 0xff2a18 : 0xff9a2e);
@@ -443,11 +444,8 @@ export class EscenaNivel extends Phaser.Scene {
       .setScale(escala * (1 + VUELO_ESCALA * alza) * (1 - caida ** 1.7) * (1 + 0.35 * mecha ** 2))
       .setDepth(muerto(estado) ? CAPA.carroMuerto : vuelo ? CAPA.carroVuelo : CAPA.carro);
     this.#muerte.pintar(t, x - camaraX, y - camaraY, width, height, this.#lado, delta);
-    this.#escudo
-      .setVisible(estado.escudoActivo && !muerto(estado))
-      .setPosition(x, y)
-      .setScale(this.#carro.scale)
-      .setDepth(this.#carro.depth);
+    if (muerto(estado)) this.#escudo.limpiar();
+    else this.#escudo.pintar(estado.escudoActivo, { x, y, escala: this.#carro.scale, giro: this.#giro, capa: this.#carro.depth }, this.centroCarro, delta);
     this.#sombra
       .setVisible(vuelo !== null)
       .setPosition(x + VUELO_SOMBRA * alza * escala, y + VUELO_SOMBRA * alza * escala)

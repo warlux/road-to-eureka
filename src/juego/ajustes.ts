@@ -18,7 +18,11 @@ export const VUELO_SOMBRA = 14;
 export const CONTORNO_ITEM = { color: '#1a1208', grosor: 1.5 } as const;
 /** Items de un bloque que no es el activo: más oscuros, pero sin perderse en el amarillo. */
 export const ITEM_APAGADO = { opacidad: 0.8, tinte: 0xa8a8a8 } as const;
-export const ESCUDO = { color: 0x3fe0ff, borde: 0x06303a, radio: 17 } as const;
+/**
+ * Bola de energía del escudo, de `radio` px de mundo. `rueda`: lo que giran sus placas respecto a rodar de verdad, que marearía;
+ * `reposo`: lo que giran con el carro parado, en rad/s.
+ */
+export const ESCUDO = { color: 0x3fc8ff, radio: 19, rueda: 0.45, reposo: 0.5, abreMs: 260, cierraMs: 190, reflejoMs: 2100, placas: 14 } as const;
 /** Vaivén de la sierra activa: fracción de su distancia al carro y rad por paso. */
 export const SIERRA = { vaiven: 0.12, ritmo: 1.9, avisoPasos: 30 } as const;
 export const DESCUBRIR_MS = 200;

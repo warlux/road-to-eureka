@@ -1,0 +1,183 @@
+// El escudo encendido (plan, 5.9): una bola acorazada de energía alrededor del carro. Sus placas ruedan en la dirección en la
+// que conduce, como un armadillo hecho bola, y el carro se ve siempre por dentro.
+import * as Phaser from 'phaser';
+import { PISTA } from '../nucleo/constantes.ts';
+import { ESCUDO } from './ajustes.ts';
+import { claveMancha, crearManchas } from './Sellos.ts';
+
+const CRISTAL = 'escudo-cristal';
+/** Medio lado de su textura, en px, y el radio de la bola en ella. */
+const R = 128;
+const BOLA = R - 6;
+
+/** Franjas de placas en toda la bola; se ve la mitad. */
+const FRANJAS = 10;
+/** Límites de las tres placas de cada franja, de lado a lado, en radianes desde el centro. */
+const LATERALES = [-1.32, -0.5, 0.5, 1.32] as const;
+/** Hueco entre placas, en radianes. */
+const JUNTA = 0.05;
+/** Cuánto se abomba hacia quien mira. */
+const BOMBEO = 0.2;
+const TRAMOS = 6;
+
+type Punto = readonly [number, number];
+
+/** Lo que no gira: el canto, que da el volumen, y los brillos del cristal. */
+function pintarCristal(ctx: CanvasRenderingContext2D): void {
+  const cuerpo = ctx.createRadialGradient(R, R, 0, R, R, BOLA);
+  for (const [donde, color] of [[0, '#38b6ff00'], [0.7, '#1f8bff1c'], [0.86, '#18a4ff78'], [0.94, '#35e0ffd8'], [0.975, '#eafeffff'], [1, '#46e6fff0']] as const) cuerpo.addColorStop(donde, color);
+  ctx.fillStyle = cuerpo;
+  ctx.beginPath();
+  ctx.arc(R, R, BOLA, 0, 2 * Math.PI);
+  ctx.fill();
+  // Canto oscuro: sin él, se perdería en el verde y en el amarillo.
+  ctx.lineWidth = 5;
+  ctx.strokeStyle = '#06265ed0';
+  ctx.beginPath();
+  ctx.arc(R, R, BOLA + 1, 0, 2 * Math.PI);
+  ctx.stroke();
+
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.filter = 'blur(3px)';
+  for (const [radio, desde, hasta, ancho, color] of [[0.8, -2.6, -1.95, 10, '#fffffff0'], [0.8, -1.75, -1.64, 9, '#ffffffd0'], [0.86, 0.45, 1.15, 6, '#7df1ff90']] as const) {
+    ctx.lineWidth = ancho;
+    ctx.strokeStyle = color;
+    ctx.beginPath();
+    ctx.arc(R, R, BOLA * radio, desde, hasta);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+export interface DondeEscudo {
+  /** Centro del carro, en px. */
+  readonly x: number;
+  readonly y: number;
+  /** Px por px de mundo, con lo que crece al volar. */
+  readonly escala: number;
+  /** Hacia dónde apunta el carro, en radianes; 0 es arriba. */
+  readonly giro: number;
+  /** Profundidad del carro: la bola va por delante y por detrás. */
+  readonly capa: number;
+}
+
+export class CapaEscudo {
+  readonly #halo: Phaser.GameObjects.Image;
+  readonly #detras: Phaser.GameObjects.Graphics;
+  readonly #delante: Phaser.GameObjects.Graphics;
+  readonly #cristal: Phaser.GameObjects.Image;
+  /** De 0, apagado, a 1. */
+  #luz = 0;
+  /** Lo que ha rodado, en radianes. */
+  #rodado = 0;
+  #ms = 0;
+  #antes: { readonly x: number; readonly y: number } | null = null;
+
+  constructor(escena: Phaser.Scene) {
+    crearManchas(escena);
+    if (!escena.textures.exists(CRISTAL)) {
+      const textura = escena.textures.createCanvas(CRISTAL, 2 * R, 2 * R)!;
+      pintarCristal(textura.getContext());
+      textura.refresh();
+    }
+    this.#halo = escena.add.image(0, 0, claveMancha('suave')).setTint(ESCUDO.color);
+    this.#detras = escena.add.graphics();
+    this.#delante = escena.add.graphics();
+    this.#cristal = escena.add.image(0, 0, CRISTAL);
+    this.limpiar();
+  }
+
+  limpiar(): void {
+    this.#luz = 0;
+    this.#antes = null;
+    this.#ver(false);
+  }
+
+  /** `carro`: su centro en casillas; de lo que se mueve sale lo que rueda. */
+  pintar(encendido: boolean, { x, y, escala, giro, capa }: DondeEscudo, carro: { readonly x: number; readonly y: number }, delta: number): void {
+    this.#luz = Math.min(1, Math.max(0, this.#luz + (encendido ? delta / ESCUDO.abreMs : -delta / ESCUDO.cierraMs)));
+    const avance = this.#antes ? Math.hypot(carro.x - this.#antes.x, carro.y - this.#antes.y) * PISTA : 0;
+    this.#antes = { x: carro.x, y: carro.y };
+    this.#ver(this.#luz > 0);
+    if (!this.#luz) return;
+    this.#ms += delta;
+    // Al reaparecer da un salto, que no es rodar. Parado, gira despacio.
+    this.#rodado += (avance < 20 ? (avance / ESCUDO.radio) * ESCUDO.rueda : 0) + (delta / 1000) * ESCUDO.reposo;
+
+    const t = this.#luz;
+    // Se abre pasándose un poco; al apagarlo se hincha y se desvanece.
+    const tamano = encendido ? 0.3 + 0.7 * (1 + 2.4 * (t - 1) ** 3 + 1.4 * (t - 1) ** 2) : 1 + 0.3 * (1 - t);
+    const fuerza = encendido ? Math.min(1, t * 1.6) : t;
+    const pulso = 1 + 0.018 * Math.sin(this.#ms * 0.006);
+    const radio = ESCUDO.radio * tamano * pulso * escala;
+    // Recién encendido, un fogonazo.
+    const fogonazo = encendido ? (1 - t) ** 0.7 : 0;
+
+    this.#halo.setPosition(x, y).setScale((radio * (1.95 + 0.5 * fogonazo)) / 64).setAlpha((0.8 + 0.14 * Math.sin(this.#ms * 0.006)) * fuerza).setDepth(capa - 0.03);
+    this.#cristal.setPosition(x, y).setScale(radio / BOLA).setAlpha(fuerza).setDepth(capa + 0.03);
+    this.#detras.clear().setPosition(x, y).setRotation(giro).setDepth(capa - 0.02).setAlpha(fuerza);
+    this.#delante.clear().setPosition(x, y).setRotation(giro).setDepth(capa + 0.02).setAlpha(fuerza);
+    // El fondo de la bola, oscuro: sobre él destacan el carro y las placas, sea cual sea el color del suelo.
+    this.#detras.fillStyle(0x04206e, 0.62).fillCircle(0, 0, radio * 0.98);
+    this.#placas(radio, escala);
+    this.#cometas(radio, escala);
+    if (fogonazo) this.#delante.fillStyle(0xffffff, 0.75 * fogonazo).fillCircle(0, 0, radio * 0.97);
+  }
+
+  /** `u`: vuelta desde el morro, 0, por encima, hasta la cola, π. `v`: a los lados. Con el morro hacia arriba. */
+  #placas(radio: number, escala: number): void {
+    const punto = (u: number, v: number): Punto => {
+      const z = Math.cos(v) * Math.sin(u);
+      const k = radio * (1 + BOMBEO * z) / (1 + BOMBEO * z * z);
+      return [Math.sin(v) * k, -Math.cos(v) * Math.cos(u) * k];
+    };
+    const paso = (2 * Math.PI) / FRANJAS;
+    const fase = this.#rodado % paso;
+    // Un reflejo que cruza la bola de lado a lado cada cierto tiempo.
+    const reflejo = ((this.#ms % ESCUDO.reflejoMs) / ESCUDO.reflejoMs) * 5 - 2.5;
+    for (let i = 0; i < FRANJAS; i++) {
+      const [u0, u1] = [i * paso - fase + JUNTA, (i + 1) * paso - fase - JUNTA];
+      const encima = Math.sin((u0 + u1) / 2) > 0;
+      const g = encima ? this.#delante : this.#detras;
+      for (let j = 0; j < 3; j++) {
+        const [v0, v1] = [LATERALES[j]! + JUNTA / 2, LATERALES[j + 1]! - JUNTA / 2];
+        const lado = (desde: Punto, hasta: Punto): Punto[] => Array.from({ length: TRAMOS + 1 }, (_, n) => punto(desde[0] + ((hasta[0] - desde[0]) * n) / TRAMOS, desde[1] + ((hasta[1] - desde[1]) * n) / TRAMOS));
+        // Solo lo que queda en su mitad de la bola: así no se dobla sobre el canto.
+        const [a, b] = encima ? [Math.max(0, u0), Math.min(Math.PI, u1)] : [Math.max(Math.PI, u0), Math.min(2 * Math.PI, u1)];
+        if (b - a < 0.02) continue;
+        const [morro, cola] = [lado([a, v0], [a, v1]), lado([b, v1], [b, v0])];
+        const contorno = [...morro, ...lado([a, v1], [b, v1]), ...cola, ...lado([b, v0], [a, v0])].map(([px, py]) => new Phaser.Math.Vector2(px, py));
+        if (!encima) {
+          g.lineStyle(0.6 * escala, 0x2b86ff, 0.45).strokePoints(contorno, true);
+          continue;
+        }
+        // Más densa hacia el canto; en el centro casi no tapa el carro.
+        const z = Math.cos((v0 + v1) / 2) * Math.sin((a + b) / 2);
+        const brillo = Math.max(0, 1 - Math.abs((v0 + v1) / 2 + 0.5 * Math.cos((a + b) / 2) - reflejo) / 0.55);
+        g.fillStyle((i + j) % 2 ? 0x1f7dff : 0x1450e0, 0.1 + 0.95 * (1 - z)).fillPoints(contorno, true);
+        if (brillo) g.fillStyle(0xc8f8ff, 0.55 * brillo).fillPoints(contorno, true);
+        g.lineStyle(1.7 * escala, 0x18b4ff, 0.3).strokePoints(contorno, true);
+        g.lineStyle(0.6 * escala, 0x5cecff, 0.6 + 0.4 * (1 - z)).strokePoints(contorno, true);
+        // El borde de delante, que es el que corta el aire, más vivo.
+        g.lineStyle(0.9 * escala, 0xeaffff, 0.45 + 0.5 * (1 - z)).strokePoints(morro.map(([px, py]) => new Phaser.Math.Vector2(px, py)), false);
+      }
+    }
+  }
+
+  /** Dos destellos que corren por el canto, con su cola. */
+  #cometas(radio: number, escala: number): void {
+    const COLA = 9;
+    for (let n = 0; n < 2; n++) {
+      const cabeza = this.#ms * 0.0042 + n * Math.PI;
+      for (let i = 0; i < COLA; i++) {
+        const [a, b] = [cabeza - (i + 1) * 0.13, cabeza - i * 0.13];
+        this.#delante.lineStyle((2.4 - 0.2 * i) * escala, 0xffffff, 0.95 * (1 - i / COLA)).beginPath().arc(0, 0, radio * 0.965, a, b).strokePath();
+      }
+    }
+  }
+
+  #ver(visible: boolean): void {
+    for (const pieza of [this.#halo, this.#detras, this.#delante, this.#cristal]) pieza.setVisible(visible);
+  }
+}

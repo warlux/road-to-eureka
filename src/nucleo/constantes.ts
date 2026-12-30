@@ -76,6 +76,11 @@ export const MORTERO_DISPERSION = 100;
 export const MORTERO_AVISO_MS = 1500;
 export const MORTERO_EXPLOSION_MS = 700;
 
+/** Lo que tarda en deshacerse, ya sin dañar, lo que hubiera en el aire o ardiendo al caer el último jefe (5.14). */
+export const APAGAR_MS = 700;
+/** Mientras, un disparo se queda en esta parte de su velocidad cada paso. */
+export const APAGAR_FRENO = 0.93;
+
 // Ataques del jefe.
 /**
  * Ritmo del jefe según la vida que le queda (5.14): se usa la última fila cuyo `hasta`, parte de su vida, la incluye. La bola
