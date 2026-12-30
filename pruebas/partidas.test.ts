@@ -6,25 +6,25 @@ import { siguienteAzar } from '../src/nucleo/azar.ts';
 import { contiene, intersecta, type Caja } from '../src/nucleo/geometria.ts';
 import { ITEMS, type ItemId } from '../src/nucleo/items.ts';
 import { limites, resumenMapa, ventanaMapa, type Limites } from '../src/nucleo/mapa.ts';
-import type { Nivel } from '../src/nucleo/nivel.ts';
-import { solidosFijos, VECINO } from '../src/nucleo/pistas.ts';
+import type { Nivel, PistaNivel } from '../src/nucleo/nivel.ts';
+import { LADOS, OPUESTO, solidosFijos, VECINO, type Lado } from '../src/nucleo/pistas.ts';
 import { ATURDIDO_MS, MUERTE_MS, MUERTE_SALTABLE_MS, pasos as enPasos, REBOTE_PX } from '../src/nucleo/constantes.ts';
 import { aturdido } from '../src/nucleo/sim/choque.ts';
 import { muerto, pasosMuerto } from '../src/nucleo/sim/danio.ts';
-import type { Entrada, Evento, Origen } from '../src/nucleo/sim/estado.ts';
+import { jugadorInicial, type Entrada, type Evento, type Origen } from '../src/nucleo/sim/estado.ts';
 import { aVelocidad, Conductor, murosMoviles, seguirRuta } from './conductor.ts';
-import { original } from './niveles.ts';
+import { nivel, original, pista, sinJefes } from './niveles.ts';
 
 const VELOCIDADES = [188, 600, 1500];
 
-/** Llaves de partida: la de n0 la suelta el jefe, que llega en la fase 5. Las demás se recogen por el camino. */
+/** Llaves de partida: la de n0 la suelta el jefe, que aquí no está; con él se gana en jefe.test.ts. Las demás se recogen por el camino. */
 const DE_REGALO: Record<string, number> = { n0: 1, n1: 0, prueba: 0 };
 
 describe('el bot llega a la meta', () => {
   for (const id of ['n0', 'n1', 'prueba']) {
     test.each(VELOCIDADES)(`${id} por la ruta más corta a %i px/s`, (velocidad) => {
       const nivel = original(id);
-      const c = new Conductor(nivel, aVelocidad(velocidad, { salto: 5, llaveN: DE_REGALO[id] }));
+      const c = new Conductor(sinJefes(nivel), aVelocidad(velocidad, { salto: 5, llaveN: DE_REGALO[id] }));
 
       seguirRuta(c, analizar(nivel).ruta!);
 
@@ -40,7 +40,7 @@ describe('el bot llega a la meta', () => {
   for (const id of ['n0', 'n1']) {
     test.each(VELOCIDADES)(`${id} sin usar rampas a %i px/s`, (velocidad) => {
       const nivel = original(id);
-      const c = new Conductor(nivel, aVelocidad(velocidad, { llaveN: DE_REGALO[id] }));
+      const c = new Conductor(sinJefes(nivel), aVelocidad(velocidad, { llaveN: DE_REGALO[id] }));
 
       seguirRuta(c, sinRampas(nivel));
 
@@ -109,17 +109,21 @@ function vigilarChoque(c: Conductor, nuevos: readonly Evento[], fallo: (motivo: 
   const { estado, nivel } = c;
   const { carro, actual, aturdidoHasta, paso, rebote } = estado;
   const antes = CHOQUES.get(c);
-  if (nuevos.some((e) => e.tipo === 'golpe' && !DE_PROYECTIL.has(e.origen)) && !muerto(estado) && !aturdido({ ...estado, paso: paso + 1 })) fallo('Golpe sin aturdimiento');
-  if (nuevos.some((e) => e.tipo === 'escudoGastado') && aturdidoHasta > paso) fallo('Aturdido con el escudo');
+  const choca = (tipo: 'golpe' | 'escudoGastado'): boolean => nuevos.some((e) => e.tipo === tipo && !DE_PROYECTIL.has(e.origen));
+  if (choca('golpe') && !muerto(estado) && !aturdido({ ...estado, paso: paso + 1 })) fallo('Golpe sin aturdimiento');
+  if (choca('escudoGastado') && !choca('golpe') && aturdidoHasta > paso) fallo('Aturdido con el escudo');
   if (aturdidoHasta === paso + enPasos(ATURDIDO_MS) + 1) {
-    CHOQUES.set(c, { x: carro.x, y: carro.y, actual });
-    if (antes && aturdido(estado)) fallo('Dos choques seguidos');
+    CHOQUES.set(c, { x: carro.x, y: carro.y, actual, hasta: aturdidoHasta });
+    if (antes && paso < antes.hasta) fallo('Dos choques seguidos');
     return;
   }
   if (!aturdido(estado) || !antes) return void CHOQUES.delete(c);
   if (estado.vuelo || nuevos.some((e) => ['despegue', 'itemRecogido', 'bloqueDescubierto'].includes(e.tipo) || (e.tipo === 'golpe' && !DE_PROYECTIL.has(e.origen)))) fallo('Actúa aturdido');
   const p = nivel.pistas[actual]!;
-  if (actual !== antes.actual || !contiene({ x: p.x * 100, y: p.y * 100, w: 100, h: 100 }, carro)) fallo('El rebote lo saca de su pista');
+  // Con un jefe puede chocar a medio cruzar: entonces no se aleja más de su pista.
+  const [x0, y0] = [Math.min(p.x * 100, antes.x), Math.min(p.y * 100, antes.y)];
+  const [x1, y1] = [Math.max(p.x * 100 + 100, antes.x + 20), Math.max(p.y * 100 + 100, antes.y + 20)];
+  if (actual !== antes.actual || !contiene({ x: x0, y: y0, w: x1 - x0, h: y1 - y0 }, carro)) fallo('El rebote lo saca de su pista');
   const [dx, dy] = [carro.x - antes.x, carro.y - antes.y];
   if (Math.abs(dx) + Math.abs(dy) > REBOTE_PX + 1e-6) fallo('Rebote demasiado largo');
   const [vx, vy] = VECINO[rebote!];
@@ -146,7 +150,7 @@ const MUERTES = new WeakMap<Conductor, number>();
 /** Dañan sin aturdir. */
 const DE_PROYECTIL: ReadonlySet<Origen> = new Set<Origen>(['tnt', 'mortero', 'laser', 'bolaFuego']);
 /** Lo que sigue ocurriendo con el jugador muerto. */
-const DEL_COMBATE: ReadonlySet<Evento['tipo']> = new Set<Evento['tipo']>(['explosion']);
+const DEL_COMBATE: ReadonlySet<Evento['tipo']> = new Set<Evento['tipo']>(['explosion', 'jefeHerido', 'jefeDerrotado']);
 
 /** Ninguno vive más de lo suyo ni daña dos veces. Lo que ha dañado cada uno se apunta aparte de su `haDaniado`. */
 function vigilarProyectiles(c: Conductor, nuevos: readonly Evento[], fallo: (motivo: string) => never): void {
@@ -173,6 +177,63 @@ function vigilarProyectiles(c: Conductor, nuevos: readonly Evento[], fallo: (mot
 }
 const VISTOS = new WeakMap<Conductor, Map<object, { desde: number; haDaniado: boolean }>>();
 
+interface JefeVisto {
+  readonly x: number;
+  readonly y: number;
+  readonly vida: number;
+  /** Paso de su última herida y de su último choque. */
+  readonly herido: number;
+}
+const JEFES = new WeakMap<Conductor, Map<number, JefeVisto>>();
+const CONTACTOS = new WeakMap<Conductor, number[]>();
+
+/** Van por el centro del pasillo, a su paso, pierden vida de 1 en 1 y con su espera, y con el jugador muerto no hacen nada. */
+function vigilarJefes(c: Conductor, nuevos: readonly Evento[], fallo: (motivo: string) => never): void {
+  const { nivel, laberinto, estado } = c;
+  const antes = JEFES.get(c);
+  const reaparece = nuevos.some((e) => e.tipo === 'reaparicion');
+  /** En el paso en que muere, los jefes ya se habían movido. */
+  const yaMuerto = muerto(estado) && !nuevos.some((e) => e.tipo === 'muerte');
+  const ahora = new Map<number, JefeVisto>();
+  for (const { casa, x, y, vida } of estado.jefes) {
+    const [px, py] = [Math.floor((x + 20) / 100), Math.floor((y + 20) / 100)];
+    const p = nivel.pistas[laberinto.en(px, py) ?? -1];
+    if (!p || p.tipo === 'abismo' || p.tipo === 'agua') return fallo('Jefe fuera de las pistas');
+    const [dx, dy] = [x - px * 100 - 30, y - py * 100 - 30];
+    if (Math.min(Math.abs(dx), Math.abs(dy)) > 1e-6) fallo('Jefe fuera del centro del pasillo');
+    const brazo = Math.abs(dx) > 1e-6 ? (dx > 0 ? 'E' : 'O') : Math.abs(dy) > 1e-6 ? (dy > 0 ? 'S' : 'N') : null;
+    if (brazo && !p.brazos.includes(brazo)) fallo('Jefe dentro de un muro');
+    const previo = antes?.get(casa);
+    if (antes && !previo) return fallo('Jefe que vuelve de la nada');
+    let herido = previo?.herido ?? -Infinity;
+    if (previo) {
+      const salto = Math.abs(x - previo.x) + Math.abs(y - previo.y);
+      if (!reaparece && salto > (yaMuerto ? 0 : 94 / 60 + 1e-6)) fallo('Jefe a otra velocidad');
+      const casilla = nivel.pistas[casa]!;
+      if (reaparece && Math.abs(x - casilla.x * 100 - 30) + Math.abs(y - casilla.y * 100 - 30) > 94 / 60 + 1e-6) fallo('Jefe que no vuelve a su casilla');
+      if (vida !== previo.vida) {
+        if (vida !== previo.vida - 1 || estado.paso - herido < 186) fallo('Jefe herido de más');
+        herido = estado.paso;
+      }
+      if ((vida !== previo.vida) !== nuevos.some((e) => e.tipo === 'jefeHerido' && e.casa === casa)) fallo('Herida sin su evento');
+    }
+    ahora.set(casa, { x, y, vida, herido });
+  }
+  for (const [casa, previo] of antes ?? []) {
+    if (ahora.has(casa)) continue;
+    if (previo.vida !== 1 || !nuevos.some((e) => e.tipo === 'jefeDerrotado' && e.casa === casa)) fallo('Jefe que desaparece');
+  }
+  JEFES.set(c, ahora);
+  if (yaMuerto && nuevos.some((e) => e.tipo === 'disparo' || e.tipo === 'morteroAviso')) fallo('Atacan a un muerto');
+  const suyas = c.eventos.filter((e) => e.tipo === 'jefeDerrotado').length;
+  if (estado.sueltos.length > suyas) fallo('Llaves de más');
+  // Con n jefes, a lo sumo n choques cada 120 pasos, salvo que al reaparecer empiecen de cero.
+  const choques = (reaparece ? [] : (CONTACTOS.get(c) ?? [])).filter((n) => estado.paso - n < 120);
+  for (const e of nuevos) if ((e.tipo === 'golpe' || e.tipo === 'escudoGastado') && e.origen === 'jefe') choques.push(estado.paso);
+  if (choques.length > nivel.pistas.filter((p) => p.item === 'jefe1').length) fallo('Choques encadenados con un jefe');
+  CONTACTOS.set(c, choques);
+}
+
 /** Cada secreto se encuentra una vez, donde toca, y no se pierde. */
 function vigilarSecretos(c: Conductor, nuevos: readonly Evento[], fallo: (motivo: string) => never): void {
   const { nivel, estado } = c;
@@ -194,7 +255,7 @@ function vigilarSecretos(c: Conductor, nuevos: readonly Evento[], fallo: (motivo
 const HALLADOS = new WeakMap<Conductor, number[]>();
 
 /** Dónde estaba el carro al chocar, mientras dura el aturdimiento. */
-const CHOQUES = new WeakMap<Conductor, { x: number; y: number; actual: number }>();
+const CHOQUES = new WeakMap<Conductor, { x: number; y: number; actual: number; hasta: number }>();
 const LIMITES = new WeakMap<Nivel['pistas'], Limites>();
 
 /** Lanza un error si el estado incumple algo que debe cumplirse siempre. */
@@ -210,6 +271,7 @@ function vigilar(c: Conductor, entrada: Partial<Entrada>, nuevos: readonly Event
   vigilarMuerte(c, entrada, nuevos, fallo);
   vigilarSecretos(c, nuevos, fallo);
   vigilarProyectiles(c, nuevos, fallo);
+  vigilarJefes(c, nuevos, fallo);
   if (![carro.x, carro.y].every(Number.isFinite)) fallo('Posición no válida');
   const { jugador, ganado, escudoActivo } = estado;
   const contadores = [...Object.values(jugador.bolsa), ...Object.values(ganado), jugador.dinero, jugador.vidas, jugador.energia];
@@ -351,6 +413,96 @@ function jugarAlAzar(id: string, pasos: number, velocidad: number, semilla: numb
   }
   return { visitadas: visitadas.size / base.pistas.length, cuenta, finales };
 }
+
+/** Laberinto de 5×4 con dos jefes, casi todo conectado, con alguna flecha, algún abismo y varios bloques. */
+function conDosJefes(serie: Azar): Nivel {
+  const entero = (n: number): number => Math.floor(siguienteAzar(serie) * n);
+  const [ancho, alto] = [5, 4];
+  const brazos = Array.from({ length: ancho * alto }, () => new Set<Lado>());
+  const flechas = brazos.map(() => new Set<Lado>());
+  const vecino = (i: number, lado: Lado): number | null => {
+    const [x, y] = [(i % ancho) + VECINO[lado][0], Math.floor(i / ancho) + VECINO[lado][1]];
+    return x < 0 || y < 0 || x >= ancho || y >= alto ? null : y * ancho + x;
+  };
+  const unir = (i: number, lado: Lado, j: number): void => {
+    brazos[i]!.add(lado);
+    brazos[j]!.add(OPUESTO[lado]);
+  };
+  // Un árbol que las une todas y algunos pasos más, para que haya vueltas.
+  const unidas = new Set([0]);
+  while (unidas.size < brazos.length) {
+    const i = [...unidas][entero(unidas.size)]!;
+    const lado = LADOS[entero(4)]!;
+    const j = vecino(i, lado);
+    if (j !== null && !unidas.has(j)) {
+      unir(i, lado, j);
+      unidas.add(j);
+    }
+  }
+  for (let n = 0; n < 8; n++) {
+    const [i, lado] = [entero(brazos.length), LADOS[entero(4)]!];
+    const j = vecino(i, lado);
+    if (j === null || brazos[i]!.has(lado)) continue;
+    unir(i, lado, j);
+    if (entero(3) === 0) flechas[i]!.add(lado);
+  }
+  const [inicio, uno, dos] = [entero(5), 5 + entero(7), 12 + entero(8)];
+  const abismo = entero(brazos.length);
+  const pistas = brazos.map((lados, i): PistaNivel => {
+    const item = i === uno || i === dos ? 'jefe1' : i !== inicio && entero(4) === 0 ? REPARTIBLES[entero(REPARTIBLES.length)] : undefined;
+    const hueco = i === abismo && ![inicio, uno, dos].includes(i);
+    const extra = { bloque: String(Math.floor((i % ancho) / 2)), flechas: LADOS.filter((l) => flechas[i]!.has(l)), ...(item && !hueco && { item }) };
+    return pista(i % ancho, Math.floor(i / ancho), [...lados].join(''), hueco ? { ...extra, tipo: 'abismo', flechas: [] } : extra);
+  });
+  return nivel(pistas, { id: 'dosJefes', ancho, alto, inicio: { x: inicio, y: 0 } });
+}
+
+/** Como `jugarAlAzar`, en un nivel distinto cada vez. */
+function pelearAlAzar(partidas: number, pasos: number, semilla: number, revisar = vigilar) {
+  const serie: Azar = { azar: semilla };
+  const teclas = pulsaciones(serie);
+  const cuenta: Record<string, number> = {};
+  const finales: string[] = [];
+  let maximo = 0;
+  for (let i = 0; i < partidas; i++) {
+    const jugador = { ...jugadorInicial({ tnt: 200, escudo: 20, salto: 50, sierra: 20 }), vidas: 100 };
+    const c = new Conductor(conDosJefes(serie), jugador, semilla + i);
+    for (let n = 0; n < pasos && !c.estado.fin; n++) {
+      const entrada = teclas.next().value;
+      const nuevos = c.paso(entrada);
+      revisar(c, entrada, nuevos);
+      maximo = Math.max(maximo, c.estado.proyectiles.length);
+      for (const e of nuevos) {
+        const clave = 'origen' in e ? `${e.tipo}:${e.origen}` : e.tipo;
+        cuenta[clave] = (cuenta[clave] ?? 0) + 1;
+      }
+    }
+    finales.push(JSON.stringify(c.estado));
+  }
+  return { cuenta, finales, maximo };
+}
+
+describe('peleas al azar', () => {
+  test('dos jefes en laberintos pequeños: 60.000 pasos sin incumplir nada', () => {
+    const { cuenta } = pelearAlAzar(12, 5000, 21);
+
+    // Todo lo que puede pasar en una pelea ha pasado.
+    expect(Object.keys(cuenta)).toEqual(
+      expect.arrayContaining([
+        'disparo', 'morteroAviso', 'explosion', 'jefeHerido', 'jefeDerrotado', 'muerte', 'reaparicion', 'itemRecogido',
+        ...['tnt', 'mortero', 'laser', 'bolaFuego', 'jefe'].map((o) => `golpe:${o}`), 'escudoGastado:jefe',
+      ]),
+    );
+  });
+
+  test('las mismas entradas y la misma semilla dan la misma pelea', () => {
+    const nada = (): void => {};
+    const una = pelearAlAzar(6, 1500, 4, nada);
+
+    expect(pelearAlAzar(6, 1500, 4, nada)).toEqual(una);
+    expect(pelearAlAzar(6, 1500, 5, nada).finales).not.toEqual(una.finales);
+  });
+});
 
 describe('partidas al azar', () => {
   // Sucesos que deben darse en cada nivel para que la prueba valga de algo. n0 tiene un solo bloque y

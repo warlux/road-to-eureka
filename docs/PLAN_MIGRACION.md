@@ -492,6 +492,10 @@ Uso de items (orden del selector: salto, escudo, sierra, tnt, llaves; la llave f
 - Energía 0: si quedan vidas, −1 vida, energía 3, llantas 4, vuelta al inicio. Los items recogidos del nivel no reaparecen. Si no quedan, GAME OVER.
 - GAME OVER ofrece reintentar o volver al menú (corrige L4).
 - El jefe suelta `llaveN` donde muere, como item suelto con caja de 40×40.
+- **Al reaparecer, cada jefe vivo vuelve a su casilla** con la vida que le quede, y sus esperas empiezan de cero. **Diferencia con v1**, donde seguía donde estaba.
+- **Chocar con el jefe aturde y hace rebotar** como un obstáculo (5.9), alejándose de él. **Diferencia con v1**, donde solo dañaba. El escudo absorbe el golpe y el aturdimiento. Aturdido no se recibe otro choque.
+- **Mientras el jugador está muerto o el nivel ha terminado, nadie ataca**, y los jefes se quedan quietos. Lo que ya estaba en el aire sigue su curso, sin dañar al jugador. **Diferencia con v1**.
+- **Detalles de la primera versión (T5.2).** Antes de cada ataque hay su espera, también del primero; en v1 los tres salían en el primer instante. Las puertas no frenan al jefe. Sin ruta hasta el carro, va a la pista alcanzable más cercana y espera allí; con el carro en un brazo de su misma pista, va a por él. En un puente no cambia de eje, y a distinta altura no se choca. Aturdido por él no se recogen items hasta recuperarse, pero sí se cae en un abismo. Medido en n0 con Node 26: 0,001 ms de media por paso y 0,3 ms el peor.
 - Al reaparecer se activa el bloque de inicio, sin puerta.
 - Entre morir y reaparecer, o el GAME OVER, hay una pausa de 2200 ms (`MUERTE_MS`), que se puede terminar usando item a partir de los 1000 (5.9). Con 3 vidas se juega 4 veces, como en v1. Un escudo encendido sigue encendido; la sierra se apaga.
 - Cada entrada a un nivel crea una `Simulacion` nueva (corrige L5). Reiniciar desde la pausa devuelve la bolsa a como estaba al entrar, para que no sirva para acumular items.
@@ -618,7 +622,7 @@ Las pruebas de las reglas no leen `src/datos/niveles`, que el autor irá editand
 
 - [x] **T5.1 Proyectiles.** *(O, medium)* TNT, mortero, láser y bola de fuego, sin temporizadores.
   Aceptación: tras 10 minutos simulados en n0 no quedan entidades más allá de su tiempo de vida; cada proyectil daña una vez; tiempos exactos en pasos.
-- [ ] **T5.2 Jefe.** *(O, medium)* Movimiento por el centro del pasillo; en cada centro de pista recalcula con búsqueda en anchura respetando brazos y flechas. Ataques, daño, barra de vida y recompensa.
+- [x] **T5.2 Jefe.** *(O, medium)* Movimiento por el centro del pasillo; en cada centro de pista recalcula con búsqueda en anchura respetando brazos y flechas. Ataques, daño, barra de vida y recompensa.
   Aceptación: persigue por la ruta más corta; una TNT quita exactamente 1; misma semilla, misma pelea; derrotarlo permite abrir la meta de n0.
 - [ ] **T5.3 Efectos.** *(O, medium)* Reutiliza los de T4.7. Explosiones, aviso del mortero, parpadeo al recibir daño y animación de vuelo (escala y sombra) hechos con tweens y partículas. Phaser no reproduce GIF y no hace falta convertirlos.
   Aceptación: el aviso visual coincide con el momento en que la caja de daño se activa.

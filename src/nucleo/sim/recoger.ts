@@ -4,8 +4,8 @@ import { contiene, intersecta, type Caja } from '../geometria.ts';
 import { ITEMS, SELECTOR, type ItemContable, type ItemId } from '../items.ts';
 import type { Casilla } from '../nivel.ts';
 import { esHueco, VECINO } from '../pistas.ts';
-import { aturdir } from './choque.ts';
-import { caerEnHueco, morir, recibirDanio } from './danio.ts';
+import { aturdido, aturdir } from './choque.ts';
+import { caerEnHueco, morir, muerto, recibirDanio } from './danio.ts';
 import { terminar, type EstadoSim, type Ganable, type Mundo, type SoloLectura } from './estado.ts';
 import { caerDelTablero, enMundo, enTablero, tunelCerrado } from './laberinto.ts';
 import { ponerTnt } from './proyectiles.ts';
@@ -90,19 +90,30 @@ export function golpearFrente(mundo: Mundo): void {
 /** Centro de una pista, en px de mundo. */
 const centroDe = (p: Casilla): { x: number; y: number } => ({ x: (p.x + 0.5) * PISTA, y: (p.y + 0.5) * PISTA });
 
-/** El abismo, el agua y los items actúan al tocar el centro de su pista. */
+/** El abismo, el agua y los items actúan al tocar el centro de su pista. Aturdido, solo se cae. */
 export function tocarCentro(mundo: Mundo): void {
   const { laberinto, estado } = mundo;
   const { actual, itemsGastados } = estado;
   const p = laberinto.pistas[actual]!;
   if (!intersecta(enMundo(p, ZONA_CENTRAL), estado.carro)) return;
   if (esHueco(p)) caerEnHueco(mundo, actual);
+  else if (aturdido(estado)) return; // el choque con un jefe puede empujarlo hasta un item: lo coge al recuperarse
   else if (p.item === 'pasarNivel') terminar(mundo, 'nivelCompleto');
   else if (p.item && !itemsGastados[actual] && seRecoge(p.item)) {
     itemsGastados[actual] = 'usado';
     recoger(mundo, p.item, centroDe(p));
     buscarSecreto(mundo, actual, 'recoger');
   }
+}
+
+/** Lo que ha soltado un jefe se coge tocando su caja (6.3). Aturdido no se recoge nada. */
+export function recogerSueltos(mundo: Mundo): void {
+  const { estado } = mundo;
+  if (estado.fin || muerto(estado) || aturdido(estado)) return;
+  const tocados = estado.sueltos.filter((s) => intersecta(s, estado.carro));
+  if (!tocados.length) return;
+  estado.sueltos = estado.sueltos.filter((s) => !tocados.includes(s));
+  for (const { item, x, y, w, h } of tocados) recoger(mundo, item, { x: x + w / 2, y: y + h / 2 });
 }
 
 /** Los túneles van con la llave y `jefe1` solo marca un sitio. */

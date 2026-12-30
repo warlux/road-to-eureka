@@ -64,6 +64,8 @@ export const SONIDO_DE_EVENTO: TablaEventos = {
   disparo: MUDO,
   morteroAviso: MUDO,
   explosion: MUDO,
+  jefeHerido: MUDO,
+  jefeDerrotado: MUDO,
   muerte: (_, { cae }) => (cae ? 'caer' : 'estallar'),
   reaparicion: 'reaparecer',
   gameOver: 'gameOver',

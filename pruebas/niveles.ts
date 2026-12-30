@@ -31,5 +31,8 @@ export const nivel = (pistas: PistaNivel[], extra: Partial<Nivel> = {}): Nivel =
   ...extra,
 });
 
+/** El mismo nivel sin jefes, para probar solo el laberinto. */
+export const sinJefes = (n: Nivel): Nivel => ({ ...n, pistas: n.pistas.map((p) => (p.item === 'jefe1' ? { ...p, item: undefined } : p)) });
+
 /** Nivel de v1 convertido al vuelo. */
 export const original = (id: string): Nivel => convertirNivel(v1.niveles.find((n) => n.idNivel === id)!);

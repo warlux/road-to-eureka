@@ -114,7 +114,7 @@ describe('tabla de items', () => {
   test('jefe1 y las bocas de túnel no se recogen', () => {
     const c = cruzar(conductor(recta('jefe1', 'tunelSalida')));
 
-    expect(c.eventos).toEqual([]);
+    expect(c.tipos()).not.toContain('itemRecogido');
     expect(c.estado.itemsGastados).toEqual({});
   });
 });

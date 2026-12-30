@@ -6,9 +6,10 @@ import type { Nivel } from '../nivel.ts';
 import { aturdido, rebotar } from './choque.ts';
 import { avanzarMuerte, muerto } from './danio.ts';
 import type { Entrada, EstadoSim, Evento, Jugador, Mundo, SoloLectura } from './estado.ts';
+import { avanzarJefes, chocarConJefes, crearJefes, herirJefes, limpiarJefes, volverACasa } from './jefe.ts';
 import { actualizarPista, caerDelTablero, crearLaberinto, murosCerca, posicionInicial, type Laberinto } from './laberinto.ts';
 import { avanzarProyectiles, daniarJugador, limpiarProyectiles } from './proyectiles.ts';
-import { golpearFrente, siguienteItem, tocarCentro, usarItem } from './recoger.ts';
+import { golpearFrente, recogerSueltos, siguienteItem, tocarCentro, usarItem } from './recoger.ts';
 import { avanzarVuelo, lanzarDesdeRampa } from './vuelo.ts';
 
 export type { Entrada, EstadoSim, Evento, Jugador } from './estado.ts';
@@ -47,8 +48,11 @@ export class Simulacion {
     carro.previa = { x: carro.x, y: carro.y };
     const estabaMuerto = muerto(estado);
     if (!avanzarMuerte(mundo, entrada) && !avanzarVuelo(mundo)) this.#porTierra(entrada);
-    // Para que reaparecer sea justo, nada de lo que había en el aire sigue ahí (6.3).
-    if (estabaMuerto && !muerto(estado)) estado.proyectiles = [];
+    // Para que reaparecer sea justo, nada de lo que había en el aire sigue ahí y los jefes empiezan de nuevo (6.3).
+    if (estabaMuerto && !muerto(estado)) {
+      estado.proyectiles = [];
+      volverACasa(mundo);
+    }
     if (!estado.fin) combatir(mundo);
     if (estado.fin || muerto(estado) || aturdido(estado)) estado.topes = [];
     return mundo.eventos;
@@ -68,23 +72,30 @@ export class Simulacion {
     }
     golpearFrente(mundo);
     tocarCentro(mundo);
+    recogerSueltos(mundo);
   }
 }
 
 /** Puntos 7 y 8 de 5.2. También con el carro en vuelo o muerto: el resto del mundo sigue. */
 function combatir(mundo: Mundo): void {
+  avanzarJefes(mundo);
   avanzarProyectiles(mundo);
+  herirJefes(mundo);
   daniarJugador(mundo);
+  chocarConJefes(mundo);
   limpiarProyectiles(mundo.estado);
+  limpiarJefes(mundo.estado);
 }
 
 function estadoInicial(laberinto: Laberinto, jugador: Jugador, semilla: number): EstadoSim {
   const { x, y } = posicionInicial(laberinto);
   const { bloque } = laberinto.pistas[laberinto.inicio]!;
+  const serie = { azar: semilla };
+  const jefes = crearJefes(laberinto.pistas, serie);
   return {
     paso: 0,
     fin: null,
-    azar: semilla,
+    azar: serie.azar,
     jugador: { ...jugador, vehiculo: { ...jugador.vehiculo }, bolsa: { ...jugador.bolsa } },
     seleccionado: SELECTOR[0]!,
     carro: { x, y, w: CARRO, h: CARRO, previa: { x, y }, mira: 'N' },
@@ -109,6 +120,8 @@ function estadoInicial(laberinto: Laberinto, jugador: Jugador, semilla: number):
     huecosVistos: [],
     secretos: [],
     proyectiles: [],
+    jefes,
+    sueltos: [],
   };
 }
 
