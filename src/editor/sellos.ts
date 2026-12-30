@@ -82,9 +82,16 @@ export function estampar(sello: Sello, donde: Casilla, bloque: string, en: En): 
 }
 
 /** `null` si en la zona no hay ninguna pista. */
-export function copiar({ pistas }: Nivel, zona: Zona): Recorte | null {
+export function copiar({ pistas }: Pick<Nivel, 'pistas'>, zona: Zona): Recorte | null {
   const copiadas = pistas.filter((p) => enZona(zona, p)).map((p) => ({ ...p, x: p.x - zona.x, y: p.y - zona.y }));
   return copiadas.length ? { clase: 'recorte', ancho: zona.ancho, alto: zona.alto, pistas: copiadas } : null;
+}
+
+/** El menor rectángulo que las abarca. */
+export function zonaDe(casillas: readonly Casilla[]): Zona {
+  const [xs, ys] = [casillas.map((c) => c.x), casillas.map((c) => c.y)];
+  const [x, y] = [Math.min(...xs), Math.min(...ys)];
+  return { x, y, ancho: Math.max(...xs) - x + 1, alto: Math.max(...ys) - y + 1 };
 }
 
 /** La zona, ensanchada para no partir ningún túnel: así se mueve, se copia y se borra entero. */
@@ -103,13 +110,16 @@ export function sinPartirTuneles(en: En, zona: Zona): Zona {
   return ancha.ancho === zona.ancho ? zona : sinPartirTuneles(en, ancha); // al crecer puede tocar otro
 }
 
-/** Lleva lo que hay en la zona, también el inicio, a otra esquina. Sustituye a lo que hubiera allí. */
-export function mover(nivel: Nivel, zona: Zona, destino: Casilla, en: En): Comando[] {
-  const recorte = copiar(nivel, zona);
-  const { inicio } = nivel;
+/** Corre unas pistas, y el inicio si está en una de esas casillas. Sustituye a lo que hubiera donde llegan; lo demás no se toca. */
+export function mover({ inicio }: Nivel, casillas: readonly Casilla[], { x: dx, y: dy }: Casilla, en: En): Comando[] {
+  const suyas = new Set(casillas.map(clave));
+  const pistas = casillas.flatMap((c) => en(c) ?? []).map((p) => ({ ...p, x: p.x + dx, y: p.y + dy }));
+  const quedan: En = (c) => (suyas.has(clave(c)) ? undefined : en(c));
   return [
-    ...(recorte ? [{ tipo: 'borrar', casillas: nivel.pistas.filter((p) => enZona(zona, p)) } as const, ...estampar(recorte, destino, '', (c) => (enZona(zona, c) ? undefined : en(c)))] : []),
-    ...(inicio && enZona(zona, inicio) ? [{ tipo: 'inicio', casilla: { x: destino.x + inicio.x - zona.x, y: destino.y + inicio.y - zona.y } } as const] : []),
+    { tipo: 'borrar', casillas },
+    ...restosDeTunel(quedan, pistas),
+    { tipo: 'poner', pistas },
+    ...(inicio && suyas.has(clave(inicio)) ? [{ tipo: 'inicio', casilla: { x: inicio.x + dx, y: inicio.y + dy } } as const] : []),
   ];
 }
 

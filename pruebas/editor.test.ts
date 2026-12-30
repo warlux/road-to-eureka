@@ -153,7 +153,7 @@ describe('paleta', () => {
       doc.deshacer();
       expect(doc.texto).toBe(escribirNivel(inicial));
 
-      doc.aplicar(mover(doc.nivel, { x: 9, y: 9, ancho: 1, alto: 1 }, en(x, 1), buscar));
+      doc.aplicar(mover(doc.nivel, [en(9, 9)], en(x - 9, -8), buscar));
       expect(doc.nivel.pistas).toHaveLength(2);
       doc.deshacer();
       doc.aplicar(estampar(otro, en(x, 1), '0', buscar)); // otro túnel, corrido o en su sitio
@@ -166,7 +166,7 @@ describe('paleta', () => {
     const buscar = (c: Casilla) => doc.en(c);
     expect(sinPartirTuneles(buscar, { x: 3, y: 0, ancho: 2, alto: 3 })).toEqual({ x: 1, y: 0, ancho: 6, alto: 3 });
     expect(sinPartirTuneles(buscar, { x: 7, y: 0, ancho: 2, alto: 3 })).toEqual({ x: 7, y: 0, ancho: 2, alto: 3 });
-    doc.aplicar(mover(doc.nivel, { x: 4, y: 1, ancho: 3, alto: 1 }, en(5, 1), buscar));
+    doc.aplicar(mover(doc.nivel, [4, 5, 6].map((x) => en(x, 1)), en(1, 0), buscar));
     expect(doc.nivel.pistas.map((p) => [p.x, p.item])).toEqual(expect.arrayContaining([[5, 'tunelMeta'], [6, 'pasarNivel'], [7, 'tunelSalida']]));
     expect(doc.nivel.pistas).toHaveLength(7);
   });
@@ -195,7 +195,7 @@ describe('copiar, mover y borrar', () => {
   test('al mover se va también el inicio, y vale pisarse a sí mismo', () => {
     const inicial = nivel([pista(1, 1, 'E', { item: 'tnt' }), pista(2, 1, 'EO', { bloque: '2' }), pista(3, 1, 'O')], { inicio: en(2, 1) });
     const doc = new Documento(inicial);
-    doc.aplicar(mover(doc.nivel, { x: 1, y: 1, ancho: 2, alto: 1 }, en(2, 1), (c) => doc.en(c)));
+    doc.aplicar(mover(doc.nivel, [en(1, 1), en(2, 1)], en(1, 0), (c) => doc.en(c)));
 
     expect(doc.texto).toBe(escribirNivel(nivel([pista(2, 1, 'E', { item: 'tnt' }), pista(3, 1, 'EO', { bloque: '2' })], { inicio: en(3, 1) })));
     doc.deshacer();

@@ -962,8 +962,25 @@ Objetivo: conservar lo bueno (rejilla, paleta, arrastrar y soltar, simple) y qui
   - Editor de la portada, activado; `← Juego` vuelve.
   - Las pruebas usan los niveles de v1 y una copia de `prueba-jefe` (`pruebas/copias`): el autor puede cambiar cualquiera de los suyos.
 
-- [ ] **T7.7 Seleccionar y propiedades.** *(O, high)* Según 9.1. Pulsar un objeto lo selecciona a él; fuera del objeto, la pista. Al seleccionar una pista se ve cuál es su bloque. Doble clic, o el modo Bloque, selecciona el bloque entero, y se le puede cambiar el número o unirlo a otro. Un panel enseña y cambia lo que tiene lo seleccionado, y sus avisos. Las dos clases de secreto (5.11), con el formato de nivel que haga falta.
+- [x] **T7.7 Seleccionar y propiedades.** *(O, high)* Según 9.1. Pulsar un objeto lo selecciona a él; fuera del objeto, la pista. Al seleccionar una pista se ve cuál es su bloque. Doble clic, o el modo Bloque, selecciona el bloque entero, y se le puede cambiar el número o unirlo a otro. Un panel enseña y cambia lo que tiene lo seleccionado, y sus avisos. Las dos clases de secreto (5.11), con el formato de nivel que haga falta.
   Aceptación: marcar como secreto el objeto y la pista de una misma casilla, y que en el juego cuenten dos; unir un bloque con otro en dos gestos; una partida guardada con los secretos de `n1` los conserva.
+  **Hecho.** `editor/seleccion.ts` (sin DOM) y `PanelPropiedades.ts`. Los secretos, en 5.11 y 6.5. Decisiones:
+  - **Una sola regla para arrastrar:** lo que está seleccionado se mueve, y todo lo demás arrastra el mapa. La excepción es un objeto, que se coge directamente. Así, en un nivel lleno de pistas, deslizar el mapa no descoloca ninguna.
+
+    | Se empieza en | Sin mover | Arrastrando |
+    |---|---|---|
+    | Un hueco | Quita la selección | Mueve el mapa |
+    | Una pista | La elige; con doble clic, su bloque | Mueve el mapa |
+    | Un objeto | Lo elige | Lo lleva a otra pista, con su secreto. Si ya hay otro, se cambian el sitio |
+    | Algo seleccionado: pista, bloque o zona | Elige lo de debajo | Lo mueve entero |
+    | Con `Mayúsculas`, o con la herramienta Zona (`Z`) | | Marca un rectángulo |
+
+  - **El puntero lo anuncia**: mano para el mapa, cruz de flechas para lo que se va a mover, dedo para elegir. Lo que se elegiría se resalta, y la barra inferior lo dice.
+  - Un objeto ocupa lo que su dibujo, así que siempre queda pista alrededor para elegirla. Los túneles no llevan objetos: son una pieza.
+  - Al elegir una pista se rodea su bloque con una raya, sin taparlo, y las pistas nuevas van a ese bloque.
+  - **Unir bloques en dos gestos:** doble clic y pulsar el color del vecino. También escribiendo su número. Un bloque se puede mover entero aunque esté en varios trozos.
+  - `B` elige bloques enteros, y el pincel pasa a `P`. `Q` marca como secreto el objeto o la pista, según lo que se haya elegido.
+  - Los avisos de lo elegido salen en su panel, junto a la pista y resaltados en la lista. Ir a una casilla, también desde un aviso, la deja elegida.
 - [ ] **T7.8 Una ventana más clara.** *(O, high)* Según 9.1: tema claro y vivo, título, zoom a la vista, barras de desplazamiento, mover el mapa arrastrando, «Trazo libre» como primera pieza y avisos junto a la pista. Se diseña para 1920 × 900.
   Aceptación: captura a 1920 × 900 y a 1366 × 650 con `n1`; alguien que no lo conoce encuentra el zoom sin buscarlo.
 - [ ] **T7.9 Mis niveles.** *(O, high)* 5.22 y los dos modos del editor.

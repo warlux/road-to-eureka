@@ -32,6 +32,7 @@ export class PanelAvisos {
   readonly #desarrollo = this.#casilla('Nivel de desarrollo', 'No está pensado para completarse: no se avisa de la meta ni se publica', (si) => this.#oyentes.desarrollo(si));
   readonly #nota = elemento('p', 'nota');
   #avisos: readonly Aviso[] | null = null;
+  readonly #filas = new Map<Aviso, HTMLElement>();
 
   constructor(oyentes: OyentesAvisos) {
     this.#oyentes = oyentes;
@@ -64,12 +65,14 @@ export class PanelAvisos {
     this.#lista.hidden = !hecha?.avisos.length;
     if (this.#avisos === (hecha?.avisos ?? null)) return; // la lista no pierde el sitio por el que se iba
     this.#avisos = hecha?.avisos ?? null;
+    this.#filas.clear();
     this.#lista.replaceChildren(...(this.#avisos ?? []).map((a) => this.#fila(a)));
     this.#lista.scrollTop = 0;
   }
 
   /** Cada clic lleva a la siguiente de sus casillas. */
-  #fila({ importancia, mensaje, casillas }: Aviso): HTMLElement {
+  #fila(aviso: Aviso): HTMLElement {
+    const { importancia, mensaje, casillas } = aviso;
     const fila = elemento('li', importancia);
     const boton = elemento('button', '', mensaje);
     boton.type = 'button';
@@ -93,7 +96,15 @@ export class PanelAvisos {
       });
     } else boton.disabled = true;
     fila.append(boton);
+    this.#filas.set(aviso, fila);
     return fila;
+  }
+
+  /** Destaca los que le tocan a lo seleccionado, y enseña el primero. */
+  destacar(avisos: readonly Aviso[]): void {
+    for (const [aviso, fila] of this.#filas) fila.classList.toggle('suyo', avisos.includes(aviso));
+    const primera = avisos[0] && this.#filas.get(avisos[0]);
+    if (primera) this.#lista.scrollTop = primera.offsetTop - this.#lista.offsetTop;
   }
 
   #casilla(texto: string, ayuda: string, alCambiar: (si: boolean) => void): HTMLInputElement {

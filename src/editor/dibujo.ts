@@ -200,7 +200,11 @@ export function pintarNivel(ctx: Ctx, plano: Plano, imagenes: Imagenes, e: Encua
   for (const { pista: t } of plano.techos) for (const p of pistas) if (p.y === t.y && p.x === t.x + 1 && p.item) imagenes.pintar(ctx, p.item, destino(e, p));
   ctx.globalAlpha = 1;
   if (e.lado / e.escala >= LADO_CON_BLOQUE) for (const p of pistas) pintarBloque(ctx, p, destino(e, p), e.escala);
-  if (!sinRejilla) for (const p of pistas) if (p.secreto || p.itemSecreto) pintarSecreto(ctx, destino(e, p), e.escala);
+  if (!sinRejilla) for (const p of pistas) {
+    const d = destino(e, p);
+    if (p.secreto) pintarSecreto(ctx, d.x + d.lado, d.y + d.lado, d.lado, e.escala);
+    if (p.itemSecreto) pintarSecreto(ctx, d.x + d.lado * 0.76, d.y + d.lado * 0.44, d.lado * 0.8, e.escala);
+  }
   ctx.globalAlpha = marcas?.viejas ? 0.4 : 1;
   for (const c of marcas?.casillas ?? []) if (seVe(c)) pintarAviso(ctx, destino(e, c), c.importante, e.escala);
   ctx.globalAlpha = 1;
@@ -225,10 +229,10 @@ function pintarAviso(ctx: Ctx, { x, y, lado }: Destino, importante: boolean, esc
   ctx.fillRect(x0 + t * 0.45, y0 + t * 0.68, t * 0.1, t * 0.1);
 }
 
-/** Una interrogación en la esquina de abajo a la derecha. Solo existe en el editor. */
-function pintarSecreto(ctx: Ctx, { x, y, lado }: Destino, escala: number): void {
+/** Una interrogación con su esquina de abajo a la derecha en `(x, y)`: la de la pista, en la de su casilla; la del objeto, pegada a él. Solo existe en el editor. */
+function pintarSecreto(ctx: Ctx, x: number, y: number, lado: number, escala: number): void {
   const radio = Math.min(10 * escala, Math.max(4 * escala, lado * 0.15));
-  const [cx, cy] = [x + lado - radio - escala, y + lado - radio - escala];
+  const [cx, cy] = [x - radio - escala, y - radio - escala];
   ctx.fillStyle = COLORES.secreto;
   ctx.strokeStyle = '#ffffff';
   ctx.lineWidth = 1.5 * escala;

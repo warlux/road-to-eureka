@@ -577,3 +577,169 @@
     min-width: 118px;
   }
 }
+
+/* ---------- Propiedades de lo seleccionado ---------- */
+
+.propiedades {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 9px;
+  box-sizing: border-box;
+  max-height: 60%;
+  padding: 10px;
+  overflow: hidden auto;
+  border-top: 1px solid var(--linea);
+  font-size: 13px;
+}
+.propiedades[hidden] {
+  display: none;
+}
+.propiedades header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 8px;
+}
+.propiedades h2 {
+  margin: 0;
+  font-size: 16px;
+}
+.propiedades small,
+.propiedades .nota {
+  margin: 0;
+  color: var(--suave);
+  font-size: 12px;
+}
+.propiedades .grupo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.propiedades .fila {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--texto);
+}
+.propiedades .fila span {
+  flex: 1;
+}
+#editor .propiedades .fila input {
+  flex: 1;
+  width: 60px;
+  min-width: 0;
+}
+.muestra {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border: 1px solid #000;
+  border-radius: 4px;
+}
+.propiedades .fichas,
+.propiedades .botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+#editor .propiedades button {
+  height: 28px;
+  font-size: 13px;
+}
+#editor .propiedades .fichas button {
+  min-width: 34px;
+  border-color: #0008;
+  color: #10160f;
+}
+#editor .propiedades .peligro {
+  border-color: #ff5a4580;
+}
+#editor .propiedades input[type='checkbox'] {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  accent-color: var(--oro);
+}
+#editor .propiedades .interruptor {
+  align-items: flex-start;
+  color: var(--texto);
+}
+.propiedades .interruptor small {
+  display: block;
+}
+#editor .propiedades .brazos {
+  display: grid;
+  grid-template-columns: 1fr repeat(3, auto);
+  align-items: center;
+  justify-items: center;
+  gap: 4px 12px;
+}
+.propiedades .brazos span {
+  justify-self: start;
+}
+.suyos {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.suyos li {
+  padding: 5px 8px;
+  border-left: 4px solid #ffa01f;
+}
+.suyos .importante {
+  border-left-color: #ff3b2a;
+}
+.avisos li.suyo button {
+  outline: 2px solid var(--oro);
+  outline-offset: -2px;
+}
+
+/* Junto a la pista elegida, lo que le pasa. No estorba al ratón. */
+.comentario {
+  position: absolute;
+  top: 0;
+  left: 0;
+  box-sizing: border-box;
+  max-width: 290px;
+  padding: 8px 11px;
+  border: 2px solid #c25e00;
+  border-radius: 9px;
+  background: #fff6df;
+  box-shadow: 0 3px 12px #0007;
+  color: #40200a;
+  font-size: 13px;
+  pointer-events: none;
+}
+.comentario[hidden] {
+  display: none;
+}
+.comentario p {
+  margin: 0;
+}
+.comentario p + p {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid #c25e0055;
+}
+.comentario .importante {
+  font-weight: 700;
+}
+.comentario::after {
+  content: '';
+  position: absolute;
+  bottom: -8px;
+  left: var(--pico);
+  width: 12px;
+  height: 12px;
+  border: solid #c25e00;
+  border-width: 0 2px 2px 0;
+  background: #fff6df;
+  transform: translateX(-50%) rotate(45deg);
+}
+.comentario.debajo::after {
+  top: -8px;
+  bottom: auto;
+  border-width: 2px 0 0 2px;
+}

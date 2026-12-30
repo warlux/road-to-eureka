@@ -18,14 +18,32 @@ export interface Gesto {
   cancelar(): void;
 }
 
+/** En vez de un gesto, arrastrar mueve la vista. `clic`: si se suelta sin haberla movido. */
+export interface MoverVista {
+  readonly clic: () => void;
+}
+
+/** Un objeto dentro de su casilla. `caja`: lo que ocupa, sobre 100. */
+export interface MarcaObjeto {
+  readonly casilla: Casilla;
+  readonly caja: { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
+}
+
 /** Lo que se dibuja encima del nivel. */
 export interface Encima {
   readonly cursor: Casilla | null;
   /** Lo que se pondría al soltar o al hacer clic. `vale: false`: ahí no se puede. */
   readonly sello: { readonly sello: Sello; readonly donde: Casilla; readonly vale: boolean } | null;
-  readonly seleccion: Zona | null;
-  /** A dónde se está llevando la selección. */
-  readonly destino: Zona | null;
+  /** Lo seleccionado: sus casillas, el rectángulo que se marcó, si es una zona, o el objeto. */
+  readonly seleccion: { readonly casillas: readonly Casilla[]; readonly zona: Zona | null; readonly objeto: MarcaObjeto | null } | null;
+  /** Bloque de la pista seleccionada: se rodea, sin taparlo. */
+  readonly suBloque: readonly Casilla[];
+  /** Cuánto se está corriendo la selección, en casillas. */
+  readonly corrida: Casilla | null;
+  /** Objeto bajo el cursor que se seleccionaría con un clic. */
+  readonly objetoBajo: MarcaObjeto | null;
+  /** Puntero del ratón, como en CSS: dice qué va a pasar. */
+  readonly puntero: string;
   readonly resaltada: Casilla | null;
   readonly borrando: boolean;
   /** Camino que se está trazando, y dónde no se ha podido unir. */
@@ -44,7 +62,8 @@ export interface Modificadores {
 
 export interface Oyentes {
   /** `null`: no hace nada. */
-  readonly empezar: (boton: 'izquierdo' | 'derecho', punto: Casilla) => Gesto | null;
+  readonly empezar: (boton: 'izquierdo' | 'derecho', punto: Casilla) => Gesto | MoverVista | null;
+  readonly dobleClic: (punto: Casilla) => void;
   /** El cursor se ha movido, o ha salido (`null`). `punto`: dónde está, en casillas y con decimales. */
   readonly apuntar: (punto: Casilla | null, teclas: Modificadores) => void;
   readonly redimensionar: (lado: Lado, cuanto: 1 | -1) => void;
@@ -59,8 +78,12 @@ const COLOR = {
   sobreAqui: '#16201b',
   cursor: '#ffffff',
   seleccion: '#19b7ff',
+  /** Alrededor del bloque de la pista seleccionada. */
+  bloque: '#ffffff',
   no: '#ff4a36',
 } as const;
+/** Lo que hay que mover el ratón, en px, para que un clic sea un arrastre de la vista. */
+const UMBRAL_VISTA = 4;
 const LETRA_REGLA = 12;
 /** Zoom de un paso de la rueda y de los botones. */
 const PASO_ZOOM = 1.2;
@@ -87,7 +110,10 @@ export class Lienzo {
   #raton: { readonly px: number; readonly py: number } | null = null;
   #teclas: Modificadores = { control: false, mayusculas: false };
   #gesto: { readonly gesto: Gesto; readonly puntero: number; punto: Casilla } | null = null;
-  #arrastreVista: { readonly puntero: number; px: number; py: number } | null = null;
+  #arrastreVista: { readonly puntero: number; px: number; py: number; movido: boolean; readonly clic: (() => void) | null } | null = null;
+  /** Lo que se dice junto a una pista: sus avisos. */
+  readonly #comentario = elemento('div', 'comentario');
+  #comentada: Casilla | null = null;
   #espacio = false;
   #aspecto: Aspecto = { colores: true, marcas: null };
   #latido = 0;
@@ -99,7 +125,8 @@ export class Lienzo {
     this.#frente.setAttribute('aria-label', 'Rejilla del nivel');
     this.#frente.setAttribute('role', 'img');
     this.#bordes = Object.fromEntries(LADOS.map((l) => [l, this.#crearBorde(l)])) as Record<Lado, HTMLElement>;
-    this.caja.append(this.#fondo, this.#frente, ...Object.values(this.#bordes));
+    this.#comentario.hidden = true;
+    this.caja.append(this.#fondo, this.#frente, ...Object.values(this.#bordes), this.#comentario);
     new ResizeObserver(() => this.#medir()).observe(this.caja);
 
     const f = this.#frente;
@@ -110,6 +137,10 @@ export class Lienzo {
     f.addEventListener('lostpointercapture', () => this.cancelar());
     f.addEventListener('pointerleave', () => {
       if (!this.ocupado) this.#situar(null);
+    });
+    f.addEventListener('dblclick', (e) => {
+      const { px, py } = this.#local(e.clientX, e.clientY);
+      if (px >= REGLA && py >= REGLA) this.#oyentes.dobleClic(enRejilla(this.#vista, px, py));
     });
     f.addEventListener('contextmenu', (e) => e.preventDefault());
     f.addEventListener('mousedown', (e) => e.preventDefault()); // el botón central abriría el desplazamiento del navegador
@@ -173,6 +204,14 @@ export class Lienzo {
   irA(casilla: Casilla): void {
     this.#latido = performance.now();
     this.#fijarVista(centrar(this.#vista, casilla, this.#tamano, LADO_IR_A));
+  }
+
+  /** Escribe junto a una casilla, sin tapar lo que se hace con el ratón. `null`: nada. */
+  comentar(casilla: Casilla | null, contenido: readonly Node[] = []): void {
+    this.#comentada = casilla;
+    this.#comentario.hidden = !casilla;
+    this.#comentario.replaceChildren(...contenido);
+    this.repintar();
   }
 
   /** Mientras está pulsado, arrastrar mueve la vista. */
@@ -243,13 +282,14 @@ export class Lienzo {
     this.#teclas = { control: e.ctrlKey || e.metaKey, mayusculas: e.shiftKey };
     this.#situar(raton);
     if (e.button === 1 || (e.button === 0 && this.#espacio)) {
-      this.#arrastreVista = { puntero: e.pointerId, ...raton };
+      this.#arrastreVista = { puntero: e.pointerId, ...raton, movido: true, clic: null };
     } else {
       if ((e.button !== 0 && e.button !== 2) || raton.px < REGLA || raton.py < REGLA) return;
       const punto = enRejilla(this.#vista, raton.px, raton.py);
       const gesto = this.#oyentes.empezar(e.button === 2 ? 'derecho' : 'izquierdo', punto);
       if (!gesto) return;
-      this.#gesto = { gesto, puntero: e.pointerId, punto };
+      if ('clic' in gesto) this.#arrastreVista = { puntero: e.pointerId, ...raton, movido: false, clic: gesto.clic };
+      else this.#gesto = { gesto, puntero: e.pointerId, punto };
     }
     this.#frente.setPointerCapture(e.pointerId);
     this.#ponerCursor();
@@ -261,6 +301,9 @@ export class Lienzo {
     this.#teclas = { control: e.ctrlKey || e.metaKey, mayusculas: e.shiftKey };
     const a = this.#arrastreVista;
     if (a?.puntero === e.pointerId) {
+      if (!a.movido && Math.hypot(raton.px - a.px, raton.py - a.py) < UMBRAL_VISTA) return;
+      a.movido = true;
+      this.#ponerCursor();
       const { x, y, lado } = this.#vista;
       const vista = { x: x - (raton.px - a.px) / lado, y: y - (raton.py - a.py) / lado, lado };
       [a.px, a.py] = [raton.px, raton.py];
@@ -287,7 +330,11 @@ export class Lienzo {
       const { gesto } = this.#gesto;
       this.#gesto = null;
       gesto.terminar();
-    } else if (this.#arrastreVista?.puntero === e.pointerId) this.#arrastreVista = null;
+    } else if (this.#arrastreVista?.puntero === e.pointerId) {
+      const { movido, clic } = this.#arrastreVista;
+      this.#arrastreVista = null;
+      if (!movido) clic?.();
+    }
     this.#ponerCursor();
     this.#situar(this.#local(e.clientX, e.clientY));
     this.refrescar();
@@ -313,7 +360,7 @@ export class Lienzo {
   }
 
   #ponerCursor(): void {
-    this.#frente.style.cursor = this.#arrastreVista ? 'grabbing' : this.#espacio ? 'grab' : '';
+    this.#frente.style.cursor = this.#arrastreVista?.movido ? 'grabbing' : this.#espacio ? 'grab' : this.#oyentes.encima().puntero;
   }
 
   // ---------- Botones de los bordes ----------
@@ -351,6 +398,24 @@ export class Lienzo {
     }
   }
 
+  /** Encima de su casilla o, si no cabe, debajo. */
+  #colocarComentario(): void {
+    const c = this.#comentada;
+    if (!c) return;
+    const { x, y, lado } = this.#vista;
+    const { ancho, alto } = this.#tamano;
+    const [medio, arriba, abajo] = [(c.x + 0.5 - x) * lado, (c.y - y) * lado, (c.y + 1 - y) * lado];
+    const { offsetWidth: w, offsetHeight: h } = this.#comentario;
+    const debajo = arriba - h - 12 < REGLA;
+    const { style, classList } = this.#comentario;
+    const izquierda = Math.max(REGLA + 6, Math.min(ancho - w - 24, medio - w / 2));
+    style.translate = `${Math.round(izquierda)}px ${Math.round(debajo ? abajo + 12 : arriba - h - 12)}px`;
+    style.setProperty('--pico', `${Math.round(Math.max(14, Math.min(w - 14, medio - izquierda)))}px`);
+    classList.toggle('debajo', debajo);
+    // Su pista no se ve: no hay a qué señalar.
+    style.visibility = medio < REGLA || medio > ancho || abajo < REGLA || arriba > alto ? 'hidden' : '';
+  }
+
   // ---------- Pintar ----------
 
   #pedir(que: 'fondo' | 'frente'): void {
@@ -379,14 +444,16 @@ export class Lienzo {
       const ctx = this.#preparar(this.#fondo, e.escala);
       pintarNivel(ctx, this.#plano, this.#imagenes, e, { ancho: ctx.canvas.width, alto: ctx.canvas.height }, this.#aspecto);
       this.#colocarBordes();
+      this.#colocarComentario();
     }
     this.#pendiente = { fondo: false, frente: false };
     this.#pintarFrente(this.#preparar(this.#frente, e.escala), e);
   }
 
   #pintarFrente(ctx: Ctx, e: Encuadre): void {
-    const { cursor, sello, seleccion, destino: aDonde, resaltada, borrando, trazo, brazo, senaladas } = this.#oyentes.encima();
+    const { cursor, sello, seleccion, suBloque, corrida, objetoBajo, puntero, resaltada, borrando, trazo, brazo, senaladas } = this.#oyentes.encima();
     ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+    if (!this.#arrastreVista && !this.#espacio) this.#frente.style.cursor = puntero;
     const marco = (z: Zona, color: string, { relleno = 0, grosor = 2, rayas = false, fuera = 0 } = {}): void => {
       const d = destino(e, z);
       const [x, y, w, h] = [Math.round(d.x) - fuera, Math.round(d.y) - fuera, Math.round(z.ancho * e.lado) + 2 * fuera, Math.round(z.alto * e.lado) + 2 * fuera];
@@ -409,18 +476,23 @@ export class Lienzo {
     };
     const una = (c: Casilla): Zona => ({ x: c.x, y: c.y, ancho: 1, alto: 1 });
 
-    if (senaladas.length) this.#pintarSenaladas(ctx, e, senaladas);
-    if (seleccion) marco(seleccion, COLOR.seleccion, { relleno: 0.16, rayas: aDonde !== null });
+    if (senaladas.length) this.#rodear(ctx, e, senaladas, { color: COLOR.cursor, relleno: 0.28 });
+    if (suBloque.length) this.#rodear(ctx, e, suBloque, { color: COLOR.bloque, grosor: 2, rayas: true });
+    if (seleccion) {
+      if (seleccion.zona) marco(seleccion.zona, COLOR.seleccion, { relleno: 0.16, rayas: corrida !== null });
+      else if (seleccion.objeto) this.#pintarObjeto(ctx, e, seleccion.objeto, COLOR.seleccion, 0.22);
+      else this.#rodear(ctx, e, seleccion.casillas, { color: COLOR.seleccion, relleno: 0.13, grosor: 3, rayas: corrida !== null });
+    }
     if (sello) {
       ctx.save();
       ctx.globalAlpha = sello.vale ? 0.75 : 0.35;
       pintarSello(ctx, sello.sello, this.#imagenes, e, sello.donde);
       ctx.restore();
-      marco({ ...sello.donde, ...medidas(sello.sello) }, sello.vale ? COLOR.aqui : COLOR.no);
-    } else if (cursor && dentro(this.#plano.nivel, cursor) && !aDonde) {
-      marco(una(cursor), borrando ? COLOR.no : COLOR.cursor, { relleno: borrando ? 0.25 : 0 });
-    }
-    if (aDonde) marco(aDonde, COLOR.seleccion);
+      const color = sello.vale ? COLOR.aqui : COLOR.no;
+      if (corrida && seleccion && !seleccion.objeto) this.#rodear(ctx, e, seleccion.casillas.map((c) => ({ x: c.x + corrida.x, y: c.y + corrida.y })), { color, grosor: 3 });
+      else marco({ ...sello.donde, ...medidas(sello.sello) }, color);
+    } else if (objetoBajo) this.#pintarObjeto(ctx, e, objetoBajo, COLOR.cursor, 0.25);
+    else if (cursor && dentro(this.#plano.nivel, cursor)) marco(una(cursor), borrando ? COLOR.no : COLOR.cursor, { relleno: borrando ? 0.25 : 0 });
     if (brazo) this.#pintarBrazo(ctx, e, brazo);
     if (trazo) this.#pintarTrazo(ctx, e, trazo);
     if (resaltada) {
@@ -437,18 +509,35 @@ export class Lienzo {
     this.#pintarReglas(ctx, e, cursor);
   }
 
-  /** Un velo sobre todas y una raya por fuera del conjunto. */
-  #pintarSenaladas(ctx: Ctx, e: Encuadre, casillas: readonly Casilla[]): void {
+  /** Un marco redondeado alrededor de un objeto. */
+  #pintarObjeto(ctx: Ctx, e: Encuadre, { casilla, caja }: MarcaObjeto, color: string, relleno: number): void {
+    const { x, y, lado } = destino(e, casilla);
+    const k = lado / PISTA;
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(x + caja.x * k, y + caja.y * k, caja.w * k, caja.h * k, 6 * k);
+    ctx.globalAlpha = relleno;
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    for (const [c, grosor] of [['rgb(0 0 0 / 0.55)', 5], [color, 3]] as const) {
+      ctx.strokeStyle = c;
+      ctx.lineWidth = grosor * e.escala;
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  /** Una raya por fuera de un conjunto de casillas y, si se pide, un velo encima. */
+  #rodear(ctx: Ctx, e: Encuadre, casillas: readonly Casilla[], { color, relleno = 0, grosor = 2, rayas = false }: { readonly color: string; readonly relleno?: number; readonly grosor?: number; readonly rayas?: boolean }): void {
     const hay = new Set(casillas.map((c) => `${c.x},${c.y}`));
     ctx.save();
-    ctx.fillStyle = COLOR.cursor;
-    ctx.lineWidth = 2 * e.escala;
-    ctx.strokeStyle = COLOR.cursor;
+    ctx.fillStyle = color;
     ctx.beginPath();
+    ctx.globalAlpha = relleno;
     for (const c of casillas) {
       const { x, y, lado } = destino(e, c);
-      ctx.globalAlpha = 0.28;
-      ctx.fillRect(x, y, lado, lado);
+      if (relleno) ctx.fillRect(x, y, lado, lado);
       for (const l of LADOS) {
         const [dx, dy] = VECINO[l];
         if (hay.has(`${c.x + dx},${c.y + dy}`)) continue;
@@ -458,7 +547,16 @@ export class Lienzo {
       }
     }
     ctx.globalAlpha = 1;
-    ctx.stroke();
+    ctx.lineCap = 'square';
+    for (const [c, ancho] of [['rgb(0 0 0 / 0.55)', grosor + 2], [color, grosor]] as const) {
+      ctx.strokeStyle = c;
+      ctx.lineWidth = ancho * e.escala;
+      if (rayas && c === color) {
+        ctx.lineCap = 'butt';
+        ctx.setLineDash([7 * e.escala, 5 * e.escala]);
+      }
+      ctx.stroke();
+    }
     ctx.restore();
   }
 
