@@ -3,12 +3,15 @@ import n1 from '../datos/niveles/n1.json';
 import { leerNivel } from '../nucleo/nivel.ts';
 import { jugadorInicial } from '../nucleo/sim/estado.ts';
 import { EscenaNivel, type OpcionesNivel } from './EscenaNivel.ts';
+import { escucharTeclado } from './teclado.ts';
 
+const teclas = escucharTeclado();
 let opciones: OpcionesNivel = {
   nivel: leerNivel(n1),
   jugador: jugadorInicial(),
-  // El teclado llega en T3.3.
-  leerEntrada: () => ({ dx: 0, dy: 0, mira: null, usarItem: false, siguienteItem: false }),
+  leerEntrada: () => teclas.leer(),
+  // El mapa (T4.5) y la pausa (T4.4) aún no existen: se descartan para que no se acumulen.
+  alDibujar: () => void teclas.leerOrdenes(),
 };
 if (import.meta.env.DEV) {
   const { conAyudas } = await import('./desarrollo.ts');

@@ -16,4 +16,18 @@ Requiere Node 26 (sirven también 24 y 22.12+).
 | `npm run tipos` | Revisa los tipos sin generar archivos |
 | `npm run verificar` | Tipos, pruebas y compilación |
 
+## Controles
+
+| Tecla | Qué hace |
+|---|---|
+| Flechas o WASD | Mover |
+| Espacio | Usar el item elegido |
+| Q o Control | Cambiar de item. Con WASD, mejor Q: Control+W cierra la pestaña del navegador |
+
+## Para probar, solo con `npm run dev`
+
+- `F3` muestra la casilla y el bloque del carro; `R` empieza el nivel de nuevo.
+- La URL admite `?nivel=prueba&saltos=9&llaves=3&sierras=5`. Todo es opcional; esas cantidades son las de partida y el nivel, si no se indica, es `n1`.
+- http://localhost:5173/muestra.html enseña todas las pistas; `?lado=100` cambia su tamaño.
+
 El plan de trabajo está en [docs/PLAN_MIGRACION.md](docs/PLAN_MIGRACION.md).
