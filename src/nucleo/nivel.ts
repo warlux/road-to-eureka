@@ -299,7 +299,8 @@ function enLinea(campos: Readonly<Record<string, string | number | true | undefi
 
 const cadenaLados = (lados: readonly Lado[]): string => LADOS.filter((l) => lados.includes(l)).join('');
 
-function escribirPista(p: PistaNivel): string {
+/** Una pista tal como se guarda, en una línea. */
+export function escribirPista(p: PistaNivel): string {
   return enLinea({
     x: p.x,
     y: p.y,

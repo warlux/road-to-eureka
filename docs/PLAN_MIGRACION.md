@@ -863,8 +863,15 @@ Las pruebas de las reglas no leen `src/datos/niveles`, que el autor irá editand
 
 Objetivo: conservar lo bueno (rejilla, paleta, arrastrar y soltar, simple) y quitar lo tedioso. Diseño en la sección 9.1.
 
-- [ ] **T7.1 Modelo de edición.** *(O, medium)* Documento de nivel con comandos reversibles (poner, borrar, bloque, item, inicio, tamaño), deshacer y rehacer. Sin DOM.
+- [x] **T7.1 Modelo de edición.** *(O, medium)* Documento de nivel con comandos reversibles (poner, borrar, bloque, item, inicio, tamaño), deshacer y rehacer. Sin DOM.
   Aceptación: una secuencia aleatoria de 500 comandos deshecha por completo devuelve el nivel original.
+  **Hecho.** `editor/comandos.ts` dice qué se puede cambiar (`forma`, `cambiar`, `poner`, `borrar`, `inicio`, `tamano`, `datos`) y `editor/documento.ts` guarda de cada paso solo lo que cambió. Decisiones:
+  - Los comandos que se dan con el mismo gesto son un solo paso, sin tener que abrirlo ni cerrarlo. Un gesto se puede cancelar.
+  - Un comando sin sentido, por ejemplo fuera de la rejilla, no hace nada. Nunca lanza una excepción.
+  - Lo que queda siempre se puede guardar y leer: al quitar un brazo se van su flecha y su compuerta. Las inconsistencias de diseño se admiten todas.
+  - Cambiar la forma de una pista conserva bloque, item, secreto y compuertas (E6). Solo se pierden las piezas de túnel al poner otra clase de pista encima.
+  - Quitar filas o columnas recorta lo de fuera, también el inicio; deshacer lo devuelve.
+  - «Con cambios» compara el texto que se guardaría: deshacerlo todo deja el nivel sin cambios.
 - [ ] **T7.2 Lienzo y paleta.** *(O, medium)* Rejilla con zoom y desplazamiento, tres pestañas como hoy, arrastrar desde la paleta o seleccionar y hacer clic, borrar con clic derecho, copiar y pegar una selección. **Coordenadas** según 9.1.
   Aceptación: reconstruir n0 desde cero en el navegador; captura comparable a `sample/v1/editarNivel.png`; con cualquier zoom se puede leer la columna y la fila de una casilla, y «ir a 6,19» en n1 centra y resalta la rampa.
 - [ ] **T7.3 Trazar pistas.** *(O, medium)* Arrastrar sobre la rejilla crea el camino y une los brazos solo. Clic en un brazo alterna su flecha; con un modificador, su **compuerta** (5.14), que se ve distinta. Un brazo se puede quitar y poner, y el que no lleva a ninguna parte se ve cerrado (5.3).
