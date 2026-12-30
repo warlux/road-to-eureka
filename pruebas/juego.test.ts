@@ -28,6 +28,7 @@ describe('bucle de paso fijo', () => {
 test('la casilla mide px enteros y depende del lado corto', () => {
   expect(ladoCasilla(1280, 720)).toBe(180);
   expect(ladoCasilla(720, 1280)).toBe(180);
+  expect(ladoCasilla(1280, 720, 6)).toBe(120);
   for (let h = 300; h < 1500; h += 7) {
     expect(Number.isInteger(ladoCasilla(2000, h))).toBe(true);
     expect(ladoCasilla(2000, h) * CASILLAS_VISIBLES).toBeLessThanOrEqual(h);

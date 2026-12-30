@@ -14,6 +14,7 @@ import { ESTILO_V1 } from '../pintor/estilo.ts';
 import { GIRO, LARGO_TUNEL, pintarPista, pintarTablero, pintarTunel, type Destino } from '../pintor/pintor.ts';
 import {
   CAIDA_MS,
+  CASILLAS_VISIBLES,
   DESCUBRIR_MS,
   GIRO_CARRO,
   ladoCasilla,
@@ -48,6 +49,7 @@ export class EscenaNivel extends Phaser.Scene {
   readonly #en: Buscar;
   #bucle = new Bucle();
 
+  #casillas = CASILLAS_VISIBLES;
   /** Tamaño de una casilla en px de pantalla. */
   #lado = 0;
   /** Lo último que se dibujó de los bloques, puentes y túneles. */
@@ -113,6 +115,12 @@ export class EscenaNivel extends Phaser.Scene {
     this.#pintarLaberinto(false);
   }
 
+  /** Cuántas casillas caben en el lado corto de la ventana. */
+  ajustarZoom(casillas: number): void {
+    this.#casillas = casillas;
+    this.#encuadrar();
+  }
+
   override update(): void {
     // El delta de `update` viene suavizado; la simulación debe seguir el tiempo real.
     const delta = this.game.loop.rawDelta;
@@ -125,7 +133,7 @@ export class EscenaNivel extends Phaser.Scene {
 
   /** Ajusta el tamaño de las casillas a la ventana. */
   #encuadrar(): void {
-    const lado = ladoCasilla(this.scale.width, this.scale.height);
+    const lado = ladoCasilla(this.scale.width, this.scale.height, this.#casillas);
     if (lado === this.#lado) return;
     const anterior = this.#lado;
     this.#lado = lado;

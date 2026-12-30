@@ -26,7 +26,7 @@ Requiere Node 26 (sirven también 24 y 22.12+).
 
 ## Para probar, solo con `npm run dev`
 
-- `F3` muestra la casilla y el bloque del carro; `R` empieza el nivel de nuevo.
+- `F3` muestra la casilla y el bloque del carro; `F4` oculta el panel de velocidad y zoom; `R` empieza el nivel de nuevo.
 - La URL admite `?nivel=prueba&saltos=9&llaves=3&sierras=5`. Todo es opcional; esas cantidades son las de partida y el nivel, si no se indica, es `n1`.
 - http://localhost:5173/muestra.html enseña todas las pistas; `?lado=100` cambia su tamaño.
 

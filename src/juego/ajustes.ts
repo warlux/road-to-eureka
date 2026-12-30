@@ -18,6 +18,6 @@ export const DESCUBRIR_MS = 200;
 export const CAIDA_MS = 450;
 
 /** Tamaño en px de pantalla de una casilla. Es entero para que las pistas encajen sin líneas entre ellas. */
-export function ladoCasilla(ancho: number, alto: number): number {
-  return Math.max(LADO_MINIMO, Math.floor(Math.min(ancho, alto) / CASILLAS_VISIBLES));
+export function ladoCasilla(ancho: number, alto: number, casillas = CASILLAS_VISIBLES): number {
+  return Math.max(LADO_MINIMO, Math.floor(Math.min(ancho, alto) / casillas));
 }

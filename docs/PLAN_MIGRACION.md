@@ -487,7 +487,7 @@ Las pruebas de las reglas no leen `src/datos/niveles`, que el autor irá editand
   Aceptación: captura del navegador comparable a `sample/v1/game.png`; recorrer varios bloques sin errores en consola; redimensionar la ventana escala bien. Mientras no haya menú (T6.2), la compilación abre siempre n1.
 - [x] **T3.3 Entrada.** *(O, medium)* Flechas y WASD para mover, Espacio para usar, Control o Q para cambiar de item, `M` para el mapa, Escape para pausa. Última dirección pulsada manda, también entre dos opuestas. Al perder el foco se sueltan todas las teclas. Evitar que las flechas y el espacio desplacen la página.
   Aceptación: pruebas de la lógica de teclas sin Phaser; comprobación manual en el navegador.
-- [ ] **T3.4 Ajuste de tacto (con el autor).** *(S, low)* Panel de desarrollo para variar velocidades y zoom en vivo. El autor juega y decide; se anotan los valores en `constantes.ts`.
+- [ ] **T3.4 Ajuste de tacto (con el autor).** *(S, low)* Panel de desarrollo para variar velocidades y zoom en vivo (hecho: se ve al arrancar y `F4` lo oculta). El autor juega y decide; se anotan los valores en `constantes.ts`.
   Aceptación: el autor confirma los valores y `constantes.ts` los recoge; las pruebas de la fase 2 siguen pasando con ellos.
 
 ### Fase 4 — Mecánicas
