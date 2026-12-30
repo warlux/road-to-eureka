@@ -29,6 +29,8 @@ const PARTE_ROTULO = 0.62;
 
 /** Lo que no depende del nivel, sino de la partida: lo resuelve `Director`. */
 export interface AccionesNivel {
+  /** Cómo se llama salir cuando no se va al mapa: en una prueba desde el editor. Se sale sin confirmar, porque no se pierde nada. */
+  readonly salida?: string;
   readonly salirAlMapa: () => void;
   readonly volverAlMenu: () => void;
   /** Qué se pierde si se sale sin terminar. */
@@ -319,17 +321,17 @@ export class Interfaz {
             { texto: 'Continuar', nota: 'Esc', accion: () => this.#ir('juego') },
             { texto: 'Reiniciar nivel', accion: this.#reiniciar },
             { texto: 'Opciones', accion: () => this.#enSuLugar(this.#opciones.datos(() => this.#atras!()), 'Opciones') },
-            { texto: 'Salir al mapa', accion: () => this.#confirmarSalida() },
+            this.#acciones.salida ? { texto: this.#acciones.salida, accion: () => this.#salir(this.#acciones.salirAlMapa) } : { texto: 'Salir al mapa', accion: () => this.#confirmarSalida() },
           ],
         };
       case 'gameOver':
-        return menuGameOver(this.#acciones.avisoGameOver(), { reintentar: this.#reiniciar, volverAlMenu: () => this.#salir(this.#acciones.volverAlMenu) });
+        return menuGameOver(this.#acciones.avisoGameOver(), { reintentar: this.#reiniciar, volverAlMenu: () => this.#salir(this.#acciones.volverAlMenu) }, this.#acciones.salida);
       case 'nivelCompleto':
         return {
           titulo: '¡Nivel completo!',
           clase: 'final',
           contenido: this.#final.abrir(this.#acciones.final(), this.#area.ancho * PARTE_ROTULO, performance.now()),
-          opciones: [{ texto: 'Continuar', accion: () => this.#continuar() }],
+          opciones: [{ texto: this.#acciones.salida ?? 'Continuar', accion: () => this.#continuar() }],
         };
     }
   }

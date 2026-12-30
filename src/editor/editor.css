@@ -8,6 +8,13 @@
   --suave: #aab5ad;
   --oro: #ffd21f;
 
+  height: 100%;
+  background: var(--panel);
+  color: var(--texto);
+  font: 14px/1.3 system-ui, sans-serif;
+  user-select: none;
+}
+#editor .ventana {
   display: grid;
   grid-template: auto minmax(0, 1fr) auto / auto minmax(0, 1fr) auto;
   grid-template-areas:
@@ -15,10 +22,39 @@
     'mandos lienzo lateral'
     'pie pie pie';
   height: 100%;
+}
+
+/* El nivel en prueba, encima de todo. */
+.prueba {
+  position: fixed;
+  z-index: 10;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
   background: var(--panel);
-  color: var(--texto);
-  font: 14px/1.3 system-ui, sans-serif;
-  user-select: none;
+}
+.prueba[hidden] {
+  display: none;
+}
+.prueba header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 5px 10px;
+  border-bottom: 2px solid var(--oro);
+}
+.prueba p {
+  margin: 0;
+  color: var(--suave);
+}
+.prueba p.fallo {
+  color: #ff8a78;
+}
+.prueba iframe {
+  flex: 1;
+  min-height: 0;
+  border: 0;
 }
 
 #editor button,
@@ -245,18 +281,83 @@
 }
 
 .avisos {
-  padding: 10px 12px 12px;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 6px;
+  box-sizing: border-box;
+  max-height: 50%;
+  padding: 10px;
   border-top: 1px solid var(--linea);
 }
-.avisos h2 {
-  margin: 0 0 4px;
-  color: var(--oro);
-  font-size: 14px;
+.avisos .fila {
+  display: flex;
+  gap: 6px;
+}
+.avisos .fila button:first-child {
+  flex: 1;
+}
+#editor .avisos .interruptor {
+  color: var(--texto);
+  font-size: 13px;
+}
+#editor .avisos .interruptor input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--oro);
 }
 .avisos p {
   margin: 0;
-  color: #d5ddd8;
   font-size: 13px;
+}
+.avisos p:empty {
+  display: none;
+}
+.avisos .nota {
+  color: var(--suave);
+  font-size: 12px;
+}
+.avisos ul {
+  min-height: 60px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden auto;
+  list-style: none;
+}
+.avisos ul[hidden] {
+  display: none;
+}
+.avisos ul.vieja {
+  opacity: 0.55;
+}
+#editor .avisos li button {
+  width: 100%;
+  height: auto;
+  margin-bottom: 4px;
+  padding: 5px 7px;
+  border: 0;
+  border-left: 4px solid #ffa01f;
+  border-radius: 4px;
+  background: var(--boton);
+  color: var(--texto);
+  font-size: 12.5px;
+  font-weight: 500;
+  text-align: left;
+  white-space: normal;
+}
+#editor .avisos li.importante button {
+  border-left-color: #ff3b2a;
+  background: #40231f;
+}
+#editor .avisos li button:hover:not(:disabled) {
+  background: #35463d;
+}
+.avisos small {
+  display: block;
+  margin-top: 2px;
+  color: var(--oro);
+  font-size: 12px;
 }
 
 .pie {
@@ -303,7 +404,7 @@
   .piezas {
     grid-template-columns: repeat(4, 1fr);
   }
-  .mandos button {
+  .mandos > button {
     min-width: 118px;
   }
   .barra select {

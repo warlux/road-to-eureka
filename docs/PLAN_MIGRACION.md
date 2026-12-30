@@ -205,6 +205,7 @@ Los modelos y los tutoriales tienden a escribir Phaser 3. Diferencias que afecta
 road-to-eureka/                      repositorio nuevo, junto a JuegoWarlux en el disco
 ├─ index.html                        juego
 ├─ editor.html                       editor
+├─ probar.html                       el nivel en prueba, dentro del editor
 ├─ docs/                             este plan y el prototipo
 ├─ referencia/                       copia de v1: niveles.json, capturas e imágenes (no se publica)
 ├─ herramientas/                     scripts de Node (convertir niveles)
@@ -906,8 +907,16 @@ Objetivo: conservar lo bueno (rejilla, paleta, arrastrar y soltar, simple) y qui
   - **Pincel** (`B`): clic o arrastrar. `Mayúsculas` y clic rellena el trozo: las pistas del mismo bloque unidas por sus brazos, y se ven señaladas antes. No se para en las flechas, porque en n1 12 de las 32 están dentro de un bloque. `Control` y clic coge el bloque de esa pista. Para una zona rectangular, se selecciona y se pulsa «A la selección».
   - **Doce colores**, y dos bloques que se tocan, aunque sea en diagonal, nunca llevan el mismo. El 0 es el amarillo del juego, así que un nivel de un solo bloque se ve igual. `C` los quita, y siguen el número y la marca de secreto.
   - **Secreto** (`Q`): para la pista elegida con Seleccionar, y dice cómo se encontrará según 5.11. Su marca es una interrogación violeta en una esquina.
-- [ ] **T7.5 Validar y probar.** *(O, medium)* Botón **Validar nivel** que ejecuta T1.4 en un Web Worker, marca las casillas con un icono de aviso y las lista en un panel; al pulsar un aviso se centra su casilla. Son avisos: nunca impiden guardar ni probar. Un interruptor «validar al editar», apagado por defecto, y una casilla **Nivel de desarrollo** que fija `desarrollo` (6.5). Botón **Probar** que abre el nivel sin guardar en la escena real, desde el inicio o desde la casilla elegida, y vuelve al editor donde estaba. Aviso leve si una pista marcada como secreto no se puede alcanzar.
+- [x] **T7.5 Validar y probar.** *(O, medium)* Botón **Validar nivel** que ejecuta T1.4 en un Web Worker, marca las casillas con un icono de aviso y las lista en un panel; al pulsar un aviso se centra su casilla. Son avisos: nunca impiden guardar ni probar. Un interruptor «validar al editar», apagado por defecto, y una casilla **Nivel de desarrollo** que fija `desarrollo` (6.5). Botón **Probar** que abre el nivel sin guardar en la escena real, desde el inicio o desde la casilla elegida, y vuelve al editor donde estaba. Aviso leve si una pista marcada como secreto no se puede alcanzar.
   Aceptación: abrir n1 y validar lista los hallazgos de 2.4; un nivel con avisos importantes se puede guardar y probar; la interfaz no se congela mientras valida.
+  **Hecho.** Decisiones:
+  - **Validar** (`V`). `Validador.ts` pide el análisis a un Web Worker y corta el que estuviera en marcha: solo cuenta la respuesta del último. Si el nivel cambia después, los avisos se quedan, apagados y diciendo que son de antes; si se deshace el cambio, vuelven a valer. Al correrse las casillas (una fila arriba o una columna a la izquierda) se quitan.
+  - Cada aviso nombra sus casillas, y cada clic lleva a la siguiente. En la rejilla, un triángulo rojo es importante y uno naranja, leve. «Ocultar» los quita.
+  - Aviso nuevo del analizador, leve: `secretoInalcanzable`.
+  - **Probar** (`F5`), o **Desde aquí** (`Mayúsculas` + `F5`), en la pista elegida. El juego se abre en un marco encima del editor (`probar.html`, con `EscenaNivel` e `Interfaz`), y al volver se tira entero: no hay nada que limpiar ni que se acumule. El editor espera debajo sin tocarse. Se vuelve con `F5`, con el botón de la barra o desde los menús.
+  - **La partida y las opciones del jugador no se tocan.** Antes de crear nada, esa página cambia su `localStorage` por uno en memoria. Empieza con el volumen y las preferencias del jugador, y lo que se cambie probando vale solo para las siguientes pruebas.
+  - Solo impiden empezar no tener inicio, que el inicio no tenga pista o que esté en un abismo o en agua, y se explica. Si el juego fallara con un nivel, lo dice la barra de la prueba.
+  - En el juego: `principal.ts` comparte con la prueba el montaje de Phaser (`montaje.ts`), y los menús admiten otro nombre para la salida. Nada más cambia.
 - [ ] **T7.6 Archivos.** *(S, medium)* Lista de niveles con miniatura, Guardar, **Guardar como** (corrige E4), exportar e importar. En desarrollo, un complemento de Vite escribe en `datos/niveles` (solo ids `[a-z0-9_-]+`, solo en esa carpeta y solo en modo desarrollo). Autoguardado en `localStorage` y aviso al cerrar con cambios.
   Retirar entonces de `pruebas/nivel.test.ts` la comparación de `src/datos/niveles` con v1: deja de tener sentido en cuanto el autor edite un nivel. En su lugar, comprobar que todos los niveles se leen y se vuelven a escribir igual.
   Aceptación: guardar n0 sin tocarlo no produce diferencias en git.

@@ -5,7 +5,7 @@ import type { Casilla, Nivel } from '../nucleo/nivel.ts';
 import { PISTA } from '../nucleo/constantes.ts';
 import { BRAZO, LADOS, VECINO, type Lado } from '../nucleo/pistas.ts';
 import { dentro } from './comandos.ts';
-import { destino, pintarNivel, pintarSello, trazarPlano, type Ctx, type Encuadre, type Imagenes, type Plano } from './dibujo.ts';
+import { destino, pintarNivel, pintarSello, trazarPlano, type Aspecto, type Ctx, type Encuadre, type Imagenes, type Plano } from './dibujo.ts';
 import { medidas, type Sello } from './sellos.ts';
 import type { Corte } from './trazo.ts';
 import { ajustar, ampliar, casillaDe, casillasEntre, centrar, enRejilla, limitar, pasoRegla, REGLA, type Medidas, type Vista, type Zona } from './vista.ts';
@@ -89,7 +89,7 @@ export class Lienzo {
   #gesto: { readonly gesto: Gesto; readonly puntero: number; punto: Casilla } | null = null;
   #arrastreVista: { readonly puntero: number; px: number; py: number } | null = null;
   #espacio = false;
-  #colores = true;
+  #aspecto: Aspecto = { colores: true, marcas: null };
   #latido = 0;
 
   constructor(nivel: Nivel, imagenes: Imagenes, oyentes: Oyentes) {
@@ -125,9 +125,9 @@ export class Lienzo {
     return this.#vista;
   }
 
-  /** Un color por bloque, o como en el juego. */
-  set colores(ver: boolean) {
-    this.#colores = ver;
+  /** Cómo se dibuja el nivel. */
+  set aspecto(aspecto: Aspecto) {
+    this.#aspecto = aspecto;
     this.repintar();
   }
 
@@ -377,7 +377,7 @@ export class Lienzo {
     const e = this.#encuadre();
     if (this.#pendiente.fondo) {
       const ctx = this.#preparar(this.#fondo, e.escala);
-      pintarNivel(ctx, this.#plano, this.#imagenes, e, { ancho: ctx.canvas.width, alto: ctx.canvas.height }, this.#colores);
+      pintarNivel(ctx, this.#plano, this.#imagenes, e, { ancho: ctx.canvas.width, alto: ctx.canvas.height }, this.#aspecto);
       this.#colocarBordes();
     }
     this.#pendiente = { fondo: false, frente: false };

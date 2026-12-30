@@ -12,6 +12,10 @@ import { Documento } from './documento.ts';
 import { Lienzo, type Encima, type Gesto, type Modificadores } from './Lienzo.ts';
 import { ABRIBLES } from './niveles.ts';
 import { Paleta } from './Paleta.ts';
+import { PanelAvisos, type EstadoValidacion } from './PanelAvisos.ts';
+import { Prueba } from './Prueba.ts';
+import { prepararPrueba } from './salida.ts';
+import { Validador, type Respuesta } from './Validador.ts';
 import { borrar, copiar, estampar, medidas, mover, porQueNo, queBorrar, sinPartirTuneles, sitio, type Recorte, type Sello } from './sellos.ts';
 import { ayudaBrazo, borrarCamino, ladoBajo, seguirCamino, tocarBrazo, trazar, type ComoToca, type Trazo } from './trazo.ts';
 import { casillaDe, enZona, leerCasilla, zonaEntre, type Vista, type Zona } from './vista.ts';
@@ -22,6 +26,8 @@ interface Abierto {
   vista: Vista | null;
   /** El de las pistas nuevas y el que pone el pincel. */
   bloque: string;
+  /** La última validación, y el texto del nivel que se validó: si no es el de ahora, está vieja. */
+  validacion: { readonly respuesta: Respuesta; readonly texto: string } | null;
 }
 
 type Herramienta = { readonly clase: 'seleccionar' | 'borrar' | 'trazar' | 'bloque' } | { readonly clase: 'poner'; readonly sello: Sello };
@@ -38,6 +44,8 @@ const TAMANO_NUEVO = 10;
 /** Solo para que un número mal escrito no pida una rejilla enorme. */
 const TAMANO_MAX = 200;
 const MENSAJE_MS = 5000;
+/** Con «validar al editar», lo que se espera tras el último cambio. */
+const ESPERA_VALIDAR_MS = 350;
 /** Con casillas más pequeñas, en px, es fácil tocar un brazo sin querer: hay que acercarse. */
 const LADO_CON_BRAZOS = 24;
 
@@ -78,6 +86,31 @@ export class Editor {
   #avisoHasta = 0;
   #peticion = 0;
 
+  readonly #validador = new Validador(() => new Worker(new URL('./validador.worker.ts', import.meta.url), { type: 'module' }));
+  #alEditar = false;
+  #espera = 0;
+  #falloAlValidar = false;
+  readonly #avisos = new PanelAvisos({
+    validar: () => this.#validar(),
+    ocultar: () => {
+      this.#validador.cancelar();
+      this.#actual.validacion = null;
+      this.#ponerAvisos();
+    },
+    automatico: (si) => {
+      this.#alEditar = si;
+      if (si) this.#validar();
+    },
+    desarrollo: (si) => void this.#doc.aplicar({ tipo: 'datos', desarrollo: si }),
+    irA: (casilla) => this.#resaltar(casilla),
+  });
+  readonly #prueba = new Prueba(() => {
+    this.#ventana.inert = false;
+    this.#lienzo.refrescar();
+  });
+  /** Todo menos la prueba. */
+  readonly #ventana = elemento('div', 'ventana');
+  readonly #desdeAqui = this.#boton('▶ Desde aquí', () => this.#probar(true), 'Mayús+F5', 'Probar empezando en la pista elegida');
   readonly #lienzo: Lienzo;
   readonly #paleta: Paleta;
   readonly #lista = elemento('select');
@@ -104,7 +137,7 @@ export class Editor {
   readonly #zoom = this.#boton('100 %', () => this.#lienzo.verEntero(), '0', 'Ver el nivel entero');
 
   constructor(donde: HTMLElement) {
-    this.#actual = { doc: new Documento(nivelNuevo('nuevo')), vista: null, bloque: BLOQUE_INICIAL };
+    this.#actual = { doc: new Documento(nivelNuevo('nuevo')), vista: null, bloque: BLOQUE_INICIAL, validacion: null };
     const imagenes = new Imagenes(() => {
       this.#lienzo.repintar();
       this.#paleta.repintar();
@@ -140,7 +173,8 @@ export class Editor {
         this.#zoom.textContent = `${Math.round(vista.lado)} %`;
       },
     });
-    donde.append(this.#crearBarra(), this.#crearMandos(), this.#lienzo.caja, this.#crearLateral(), this.#crearPie());
+    this.#ventana.append(this.#crearBarra(), this.#crearMandos(), this.#lienzo.caja, this.#crearLateral(), this.#crearPie());
+    donde.append(this.#ventana, this.#prueba.raiz);
     window.addEventListener('keydown', (e) => this.#tecla(e));
     // Al pulsar Control o Mayúsculas cambia lo que hará el clic, aunque el ratón no se mueva.
     for (const tipo of ['keydown', 'keyup'] as const) {
@@ -181,7 +215,7 @@ export class Editor {
       try {
         const leer = ABRIBLES.get(nombre);
         if (!leer) throw new Error('no está en la lista');
-        abierto = { doc: new Documento(await leer()), vista: null, bloque: BLOQUE_INICIAL };
+        abierto = { doc: new Documento(await leer()), vista: null, bloque: BLOQUE_INICIAL, validacion: null };
       } catch (error) {
         this.#avisar(`No se puede abrir ${nombre}: ${(error as Error).message}`);
         this.#ponerLista();
@@ -196,7 +230,7 @@ export class Editor {
     this.#peticion++;
     let nombre = 'nuevo';
     for (let n = 2; this.#abiertos.has(nombre) || ABRIBLES.has(nombre); n++) nombre = `nuevo-${n}`;
-    this.#pasarA(nombre, { doc: new Documento(nivelNuevo(nombre)), vista: null, bloque: BLOQUE_INICIAL });
+    this.#pasarA(nombre, { doc: new Documento(nivelNuevo(nombre)), vista: null, bloque: BLOQUE_INICIAL, validacion: null });
     this.#usar(TRAZAR);
   }
 
@@ -210,9 +244,12 @@ export class Editor {
     this.#seleccion = null;
     this.#tocada = null;
     this.#resaltada = null;
+    this.#validador.cancelar();
+    this.#falloAlValidar = false;
     this.#lienzo.abrir(this.#doc.nivel, abierto.vista);
     this.#ponerLista();
     this.#ponerEstado();
+    if (this.#alEditar) this.#validar();
   }
 
   #ponerLista(): void {
@@ -242,6 +279,12 @@ export class Editor {
     };
     this.#resaltada = correr(this.#resaltada);
     this.#tocada = correr(this.#tocada);
+    // Al correrse todo, las casillas de los avisos ya no serían las suyas.
+    if (corrido.x || corrido.y) this.#actual.validacion = null;
+    if (this.#alEditar) {
+      clearTimeout(this.#espera);
+      this.#espera = setTimeout(() => this.#validar(), ESPERA_VALIDAR_MS);
+    }
     this.#lienzo.mostrar(nivel, corrido);
     this.#ponerEstado();
   }
@@ -256,7 +299,55 @@ export class Editor {
     if (opcion) opcion.textContent = rotuloNivel(this.#nombre, conCambios);
     document.title = `${rotuloNivel(this.#nombre, conCambios)} · Editor de Road to Eureka`;
     this.#ponerBloque();
+    this.#ponerAvisos();
     this.#describir();
+  }
+
+  // ---------- Validar y probar ----------
+
+  #validar(): void {
+    clearTimeout(this.#espera);
+    const abierto = this.#actual;
+    const { nivel, texto } = abierto.doc;
+    this.#falloAlValidar = false;
+    this.#validador.pedir(nivel, (respuesta) => {
+      this.#falloAlValidar = !respuesta;
+      if (respuesta) abierto.validacion = { respuesta, texto };
+      this.#ponerAvisos();
+    });
+    this.#ponerAvisos();
+  }
+
+  #ponerAvisos(): void {
+    const { doc, validacion } = this.#actual;
+    const { respuesta } = validacion ?? {};
+    const vieja = validacion !== null && validacion.texto !== doc.texto;
+    // Al repetirla se sigue viendo la anterior: si no, la lista parpadearía a cada cambio.
+    const estado: EstadoValidacion = respuesta
+      ? { tipo: 'hecha', avisos: respuesta.avisos, parcial: respuesta.parcial, vieja: vieja && !this.#validador.ocupado }
+      : { tipo: this.#validador.ocupado ? 'validando' : this.#falloAlValidar ? 'fallo' : 'nada' };
+    this.#avisos.mostrar(estado, doc.nivel.desarrollo ?? false);
+    const marcas = new Map<string, Casilla & { importante: boolean }>();
+    for (const { casillas, importancia } of respuesta?.avisos ?? []) {
+      for (const c of casillas) {
+        const antes = marcas.get(textoCasilla(c));
+        marcas.set(textoCasilla(c), { ...c, importante: importancia === 'importante' || (antes?.importante ?? false) });
+      }
+    }
+    this.#lienzo.aspecto = { colores: this.#conColores, marcas: respuesta ? { casillas: [...marcas.values()], viejas: vieja } : null };
+  }
+
+  /** `desdeAqui`: en la pista elegida en vez de en el inicio. */
+  #probar(desdeAqui = false): void {
+    if (this.#prueba.abierta) return;
+    this.#lienzo.cancelar();
+    this.#paleta.cancelar();
+    const elegida = desdeAqui ? this.#elegida() : undefined;
+    if (desdeAqui && !elegida) return this.#avisar('Elige una pista con Seleccionar para probar desde ella.');
+    const lista = prepararPrueba(this.#doc.nivel, elegida ?? null);
+    if ('motivo' in lista) return this.#avisar(lista.motivo);
+    this.#ventana.inert = true; // ni el ratón ni el tabulador llegan al editor
+    this.#prueba.abrir(lista.nivel, `Probando ${this.#nombre} desde ${textoCasilla(lista.nivel.inicio!)}. No cuenta para tu partida.`);
   }
 
   // ---------- Bloques y secretos ----------
@@ -311,7 +402,7 @@ export class Editor {
   #alternarColores(): void {
     this.#conColores = !this.#conColores;
     this.#colores.setAttribute('aria-pressed', String(this.#conColores));
-    this.#lienzo.colores = this.#conColores;
+    this.#ponerAvisos();
   }
 
   /** La pista elegida con Seleccionar, si es una sola. */
@@ -606,10 +697,16 @@ export class Editor {
     const { ancho, alto } = this.#doc.nivel;
     if (!casilla) return this.#avisar('Escribe columna y fila, por ejemplo 6,19.');
     if (!dentro(this.#doc.nivel, casilla)) return this.#avisar(`${textoCasilla(casilla)} está fuera: las columnas van de 0 a ${ancho - 1} y las filas de 0 a ${alto - 1}.`);
+    this.#resaltar(casilla);
+    this.#irA.blur();
+  }
+
+  /** La centra y la marca. */
+  #resaltar(casilla: Casilla): void {
+    if (!dentro(this.#doc.nivel, casilla)) return;
     this.#resaltada = casilla;
     this.#lienzo.irA(casilla);
     this.#avisar(this.#textoDe(casilla));
-    this.#irA.blur();
   }
 
   #apuntar(casilla: Casilla | null): void {
@@ -634,7 +731,7 @@ export class Editor {
   #describir(): void {
     this.#casilla.textContent = this.#cursor ? this.#textoDe(this.#cursor) : '';
     const elegida = this.#elegida();
-    this.#secreto.disabled = !elegida;
+    this.#secreto.disabled = this.#desdeAqui.disabled = !elegida;
     this.#secreto.setAttribute('aria-pressed', String(elegida?.secreto ?? false));
     this.#aSeleccion.disabled = !this.#seleccion;
     const { clase } = this.#herramienta;
@@ -661,10 +758,19 @@ export class Editor {
   #tecla(e: KeyboardEvent): void {
     const control = e.ctrlKey || e.metaKey;
     const tecla = e.key.toLowerCase();
+    if (this.#prueba.abierta) {
+      // El foco se ha quedado fuera del juego.
+      if (tecla === 'f5' && !control) {
+        e.preventDefault();
+        if (!e.repeat) this.#prueba.cerrar();
+      } else this.#prueba.enfocar();
+      return;
+    }
     // Estas dos, desde cualquier sitio: el navegador guardaría la página o la recargaría, y se perdería el trabajo.
     if (tecla === 'f5' && !control) {
       e.preventDefault();
-      return this.#avisar('Probar el nivel aún no está. Para recargar la página, Ctrl+R: se pierde lo que no esté guardado.');
+      if (!e.repeat) this.#probar(e.shiftKey);
+      return;
     }
     if (control && tecla === 's') {
       e.preventDefault();
@@ -710,6 +816,7 @@ export class Editor {
       c: () => this.#alternarColores(),
       n: () => this.#elegirBloque(siguienteLibre(this.#doc.nivel.pistas)),
       q: () => this.#alternarSecreto(),
+      v: () => this.#validar(),
       g: () => this.#irA.select(),
       delete: () => this.#vaciar(),
       backspace: () => this.#vaciar(),
@@ -782,7 +889,7 @@ export class Editor {
       etiqueta.append(campo);
       return etiqueta;
     };
-    const probar = this.#boton('▶ Probar', undefined, 'F5', 'Probar');
+    const probar = this.#boton('▶ Probar', () => this.#probar(), 'F5', 'Probar el nivel desde el inicio');
     probar.classList.add('probar');
     barra.append(
       rotulo('Nivel', this.#lista),
@@ -821,15 +928,13 @@ export class Editor {
     numero.append(paso(-1), this.#numero, paso(1));
     const libre = this.#boton('Siguiente libre', () => this.#elegirBloque(siguienteLibre(this.#doc.nivel.pistas)), 'N', 'Siguiente bloque libre');
     this.#colores.setAttribute('aria-pressed', 'true');
-    mandos.append(camino, seleccionar, quitar, inicio, elemento('hr'), bloque, numero, libre, this.#aSeleccion, this.#colores, elemento('hr'), this.#secreto);
+    mandos.append(camino, seleccionar, quitar, inicio, elemento('hr'), bloque, numero, libre, this.#aSeleccion, this.#colores, elemento('hr'), this.#secreto, this.#desdeAqui);
     return mandos;
   }
 
   #crearLateral(): HTMLElement {
     const lateral = elemento('aside', 'lateral');
-    const avisos = elemento('section', 'avisos');
-    avisos.append(elemento('h2', '', 'Todavía no se guarda'), elemento('p', '', 'Nada se escribe en el disco. Los cambios duran hasta que cierres o recargues esta página.'));
-    lateral.append(this.#paleta.caja, avisos);
+    lateral.append(this.#paleta.caja, this.#avisos.caja);
     return lateral;
   }
 

@@ -153,8 +153,20 @@ function estiloDe(color: string): Estilo {
   return estilos.get(color)!;
 }
 
-/** Dibuja el nivel entero en un canvas de `lienzo` px. `conColores`: uno por bloque; si no, como en el juego. */
-export function pintarNivel(ctx: Ctx, plano: Plano, imagenes: Imagenes, e: Encuadre, lienzo: Medidas, conColores: boolean): void {
+/** Casillas con avisos. `viejas`: el nivel ha cambiado desde que se validó, y se ven apagadas. */
+export interface Marcas {
+  readonly casillas: readonly (Casilla & { readonly importante: boolean })[];
+  readonly viejas: boolean;
+}
+
+export interface Aspecto {
+  /** Uno por bloque; si no, como en el juego. */
+  readonly colores: boolean;
+  readonly marcas: Marcas | null;
+}
+
+/** Dibuja el nivel entero en un canvas de `lienzo` px. */
+export function pintarNivel(ctx: Ctx, plano: Plano, imagenes: Imagenes, e: Encuadre, lienzo: Medidas, { colores: conColores, marcas }: Aspecto): void {
   const { nivel, cerrados } = plano;
   ctx.fillStyle = COLORES.fuera;
   ctx.fillRect(0, 0, lienzo.ancho, lienzo.alto);
@@ -187,6 +199,28 @@ export function pintarNivel(ctx: Ctx, plano: Plano, imagenes: Imagenes, e: Encua
   ctx.globalAlpha = 1;
   if (e.lado / e.escala >= LADO_CON_BLOQUE) for (const p of pistas) pintarBloque(ctx, p, destino(e, p), e.escala);
   for (const p of pistas) if (p.secreto) pintarSecreto(ctx, destino(e, p), e.escala);
+  ctx.globalAlpha = marcas?.viejas ? 0.4 : 1;
+  for (const c of marcas?.casillas ?? []) if (seVe(c)) pintarAviso(ctx, destino(e, c), c.importante, e.escala);
+  ctx.globalAlpha = 1;
+}
+
+/** Un triángulo en la esquina de arriba a la derecha: rojo si es importante, naranja si es leve. */
+function pintarAviso(ctx: Ctx, { x, y, lado }: Destino, importante: boolean, escala: number): void {
+  const t = Math.min(20 * escala, Math.max(9 * escala, lado * 0.3));
+  const [x0, y0] = [x + lado - t - escala, y + escala];
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 2 * escala;
+  ctx.strokeStyle = '#1a1208';
+  ctx.fillStyle = importante ? '#ff3b2a' : '#ffa01f';
+  ctx.beginPath();
+  for (const [dx, dy] of [[0.5, 0], [1, 0.9], [0, 0.9]] as const) ctx.lineTo(x0 + dx * t, y0 + dy * t);
+  ctx.closePath();
+  ctx.stroke();
+  ctx.fill();
+  if (t < 12 * escala) return;
+  ctx.fillStyle = importante ? '#ffffff' : '#1a1208';
+  ctx.fillRect(x0 + t * 0.45, y0 + t * 0.3, t * 0.1, t * 0.3);
+  ctx.fillRect(x0 + t * 0.45, y0 + t * 0.68, t * 0.1, t * 0.1);
 }
 
 /** Una interrogación en la esquina de abajo a la derecha. Solo existe en el editor. */

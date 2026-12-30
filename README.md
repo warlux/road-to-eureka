@@ -48,6 +48,8 @@ En http://localhost:5173/editor.html, o con `?nivel=n0` para abrir uno directame
 | Ctrl + Z, Ctrl + Y | Deshacer y rehacer |
 | Rueda, Ctrl + rueda | Desplazarse, zoom |
 | Botón central, o Espacio y arrastrar | Mover la vista. También las flechas |
+| V | Validar: lista los avisos, y al pulsar uno se va a su casilla. Nunca impiden nada |
+| F5, Mayús + F5 | Probar el nivel desde el inicio, o desde la pista seleccionada. F5 otra vez vuelve |
 | 0, +, − | Ver el nivel entero, acercar, alejar |
 | G | Ir a una casilla, por ejemplo `6,19` |
 

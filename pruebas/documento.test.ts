@@ -1,51 +1,16 @@
 import { describe, expect, test } from 'vitest';
-import type { CambiosPista, Comando, ItemNivel } from '../src/editor/comandos.ts';
+import type { Comando, ItemNivel } from '../src/editor/comandos.ts';
 import { Documento } from '../src/editor/documento.ts';
-import { siguienteAzar } from '../src/nucleo/azar.ts';
-import { ITEMS } from '../src/nucleo/items.ts';
 import { escribirNivel, leerNivel, type Casilla, type Nivel } from '../src/nucleo/nivel.ts';
-import { desdeModeloV1, LADOS, MODELOS_V1, type FormaPista, type Lado } from '../src/nucleo/pistas.ts';
+import { desdeModeloV1 } from '../src/nucleo/pistas.ts';
 import pruebaJefe from '../src/datos/niveles/prueba-jefe.json';
+import { crearAzar } from './comandosAlAzar.ts';
 import { eureka, nivel, original, pista, tunel } from './niveles.ts';
 
 const VACIO: Nivel = { id: 'nuevo', ancho: 10, alto: 10, pistas: [] };
 const en = (x: number, y: number): Casilla => ({ x, y });
 const RECTA = desdeModeloV1('pRectaH');
 const CRUCE = desdeModeloV1('pCruce');
-
-/** Comandos al azar de todas las clases, también con casillas fuera de la rejilla. */
-function crearAzar(semilla: number) {
-  const serie = { azar: semilla };
-  const entre = (a: number, b: number): number => a + Math.floor(siguienteAzar(serie) * (b - a + 1));
-  const uno = <T>(lista: readonly T[]): T => lista[entre(0, lista.length - 1)]!;
-  const lados = (): Lado[] => LADOS.filter(() => entre(0, 1));
-  const items = Object.keys(ITEMS).filter((i) => i !== 'abismo') as ItemNivel[];
-  const forma = (): FormaPista => desdeModeloV1(uno(MODELOS_V1));
-  const casilla = ({ ancho, alto }: Nivel): Casilla => en(entre(-2, ancho + 1), entre(-2, alto + 1));
-  const varias = (n: Nivel): Casilla[] => Array.from({ length: entre(1, 6) }, () => (n.pistas.length && entre(0, 3) ? uno(n.pistas) : casilla(n)));
-  const cambios = (): CambiosPista =>
-    uno<() => CambiosPista>([
-      () => ({ bloque: String(entre(0, 40)) }),
-      () => ({ item: entre(0, 2) ? uno(items) : null }),
-      () => ({ secreto: !!entre(0, 1) }),
-      () => ({ brazos: lados() }),
-      () => ({ flechas: lados(), compuertas: lados() }),
-      () => forma(),
-    ])();
-  const comando = (n: Nivel): Comando =>
-    uno<() => Comando>([
-      () => ({ tipo: 'forma', casilla: casilla(n), forma: forma(), bloque: String(entre(0, 9)) }),
-      () => ({ tipo: 'forma', casilla: casilla(n), forma: forma(), bloque: String(entre(0, 9)) }),
-      () => ({ tipo: 'poner', pistas: varias(n).map(({ x, y }) => ({ ...pista(x, y, lados().join('')), secreto: true as const, item: uno(items) })) }),
-      () => ({ tipo: 'cambiar', casillas: varias(n), cambios: cambios() }),
-      () => ({ tipo: 'cambiar', casillas: varias(n), cambios: cambios() }),
-      () => ({ tipo: 'borrar', casillas: varias(n) }),
-      () => ({ tipo: 'inicio', casilla: entre(0, 4) ? casilla(n) : null }),
-      () => ({ tipo: 'tamano', bordes: { [uno(LADOS)]: entre(-1, 1), [uno(LADOS)]: entre(-2, 2) } }),
-      () => ({ tipo: 'datos', id: `n${entre(0, 9)}`, desarrollo: !!entre(0, 1) }),
-    ])();
-  return { entre, comando };
-}
 
 describe('500 comandos al azar', () => {
   const niveles: [string, Nivel][] = [

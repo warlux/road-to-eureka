@@ -27,7 +27,8 @@ export type CodigoAviso =
   | 'brazoAHueco'
   | 'salidaSuelta'
   | 'jefeSinArmas'
-  | 'compuertaSinJefe';
+  | 'compuertaSinJefe'
+  | 'secretoInalcanzable';
 
 export type Importancia = 'importante' | 'leve';
 
@@ -497,6 +498,14 @@ export function analizar(nivel: Nivel, { limiteEstados = LIMITE_ESTADOS }: Opcio
         (enteros.length
           ? ` Sin alcanzar por completo: ${enteros.length === 1 ? 'el bloque' : 'los bloques'} ${enumerar(enteros.map(nombreBloque))}.`
           : ''),
+    );
+  }
+
+  if (exploracion && !parcial) {
+    avisarSiHay(
+      'secretoInalcanzable',
+      pistas.filter((p) => p.secreto && !alcanzadas.has(p) && !esHueco(p)),
+      (n) => `${cuantas(n, 'secreto al que', 'secretos a los que')} no se puede llegar: nadie completaría el recuento.`,
     );
   }
 
