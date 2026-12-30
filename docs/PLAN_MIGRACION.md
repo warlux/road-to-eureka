@@ -327,7 +327,7 @@ Unidades en píxeles de mundo. Una pista mide 100×100; el pasillo, 40; el carro
 
 - Un puente es un cruce a dos alturas. `tablero: 'H' | 'V'` indica qué eje va por arriba.
 - El eje del carro se decide **cada vez que entra** (corrige L7) y pone barandas direccionales en los dos lados del otro eje.
-- Si el carro va por el eje inferior, el tablero se dibuja encima de él.
+- Si el carro va por el eje inferior, el tablero se dibuja encima de él y **lo tapa**: es opaco, del color de su bloque. Todo el puente se enciende o se apaga a la vez. **Diferencia con v1**, donde el tablero era transparente y solo se encendía el eje por el que se circulaba: al cruzar por debajo, los brazos de arriba cambiaban de color y volvían. Un jefe que cruza por arriba se sigue viendo.
 - **Romper:** con la sierra activa, la caja de la sierra entera dentro del centro y circulando por el tablero. El puente queda `roto`, la sierra se apaga, y el carro cae al centro con el eje inferior.
 - **Puente roto por el eje del tablero:** al tocar la zona central cae al centro y pasa al eje inferior. Con un salto usado desde el brazo, mirando hacia el hueco, avanza 70 px y cruza. Es el mismo salto normal de 5.6: con el carro entero en el brazo, 70 px salvan justo el centro. Desde más atrás se queda corto y cae, y una puerta al otro lado lo recorta sin impedir el cruce.
 
@@ -466,6 +466,8 @@ Todos los jugadores ven el mismo trozo de nivel, tengan la pantalla que tengan: 
 - `n1` tiene dos: la llave fantasma de (9,24) y el aterrizaje de (6,17), al que solo se llega con un salto desde la rampa (6,19).
 - **Detalles de la primera versión (T4.9).** «Un item que se recoge» es uno que se gana: dinero o algo para la bolsa. Con un obstáculo, un peaje o un ladrón basta con entrar. Empezar o reaparecer en una pista no es entrar en ella. El aviso va arriba, en violeta y escrito letra a letra, y espera a que el item llegue a su casilla. En el GAME OVER no se dice cuántos se llevaban.
 
+- **Dos clases de secreto, aclarado por el autor (T7.7).** El de una **pista** se encuentra al entrar en ella; el de un **objeto**, al recogerlo. Una casilla puede tener uno, otro o los dos, y cada uno cuenta por separado. Solo puede ser secreto un objeto que se gana. Los niveles y las partidas anteriores siguen valiendo: un `secreto` en una casilla con un objeto de esos pasa a ser del objeto.
+
 ### 5.12 Sonido
 
 Pedido por el autor; se adelanta desde la fase 9. Efectos cortos con carácter de consola clásica, a juego con el estilo Clásico. Sin música por ahora.
@@ -598,6 +600,31 @@ Pedido por el autor. Al entrar en EUREKA, el nivel se levanta en 3D: la vista se
 - **Por dentro, el túnel baja por debajo del laberinto**, idea del autor: así cabe en cualquier sitio del nivel, también a la mitad. Lo que se siente es el cambio de pendiente, no la pendiente: son dos caídas con un respiro en medio, la segunda más fuerte, y al llegar al fondo remonta hacia la luz, que no se ve hasta entonces. El perfil está en `perfil` (`viaje.ts`) y sus medidas, en `VIAJE.cuesta`.
 - Dura unos 6 s, de ellos casi 4 bajando, a petición del autor, y se salta con Espacio, Enter, Escape o un clic. Con movimiento reducido, o sin WebGL 2, se pasa directamente al final.
 - El guion está en `viaje.ts`, que se prueba sin gráficos; el 3D, en `Viaje3D.ts`, sin librerías; y lo lleva `ViajeMeta.ts`.
+
+### 5.21 Diversión
+
+Visión del autor: la diversión se define por características concretas. Todo lo que se añada, sea una mecánica, un nivel o un detalle, tiene que **causar al menos una de estas cosas**, y se decide jugando, no sobre el papel.
+
+| Qué se siente | Qué hay ya | Ideas por decidir |
+|---|---|---|
+| **Asombro** | El viaje por el túnel, la llegada del jefe | Bloques a oscuras, que solo se ven con los faros |
+| **Sorpresa** | Secretos, la zona del salto desde la rampa | Muros falsos que se atraviesan, con una pista sutil que los delata |
+| **Desafío** | Jefe por fases, saltos, llaves que se gastan | El fantasma de tu mejor carrera, y medallas por no perder vidas o encontrarlo todo |
+| **Curiosidad** | Mapa que se descubre, llave fantasma | Qué abre la llave fantasma |
+| **Ingenio** | Elegir en qué túnel se gasta la llave, romper un puente | Interruptores que abren unos caminos y cierran otros |
+| **Creación** | El editor | «Mis niveles» (5.22), y compartirlos |
+
+Las ideas no están aprobadas. Se prueban de una en una, primero en un nivel de desarrollo.
+
+### 5.22 Mis niveles
+
+Pedido por el autor. Cualquier jugador crea niveles y los juega, sin tocar los del juego.
+
+- La portada tiene **Mis niveles**: una lista con miniatura y nombre. De cada uno: Jugar, Editar, Duplicar, Exportar y Borrar, que pregunta. Arriba, Crear e Importar.
+- Viven **en el navegador**, fuera del mapa del mundo. Cada uno tiene un nombre libre, con acentos y espacios, y recuerda si se ha completado.
+- Se juegan con la escena real, desde cero: 3 vidas y la bolsa vacía. **No tocan la partida.** Se pueden repetir siempre. Al terminar: otra vez, editar o volver a la lista.
+- **El editor tiene dos modos.** El **normal** solo ve Mis niveles. El de **desarrollo**, con `?dev`, ve los del juego y los guarda en el proyecto. La portada con `?dev` lleva al editor de desarrollo. Un nivel se puede copiar de un modo al otro.
+- Funciona igual en la versión publicada.
 
 ---
 
@@ -915,6 +942,7 @@ Objetivo: conservar lo bueno (rejilla, paleta, arrastrar y soltar, simple) y qui
   - **Validar** (`V`). `Validador.ts` pide el análisis a un Web Worker y corta el que estuviera en marcha: solo cuenta la respuesta del último. Si el nivel cambia después, los avisos se quedan, apagados y diciendo que son de antes; si se deshace el cambio, vuelven a valer. Al correrse las casillas (una fila arriba o una columna a la izquierda) se quitan.
   - Cada aviso nombra sus casillas, y cada clic lleva a la siguiente. En la rejilla, un triángulo rojo es importante y uno naranja, leve. «Ocultar» los quita.
   - Aviso nuevo del analizador, leve: `secretoInalcanzable`.
+  - **Avisos revisados tras probarlo el autor (D28).** Quedan: sin inicio, sin meta, sin ruta (y si lo que falta es una llave, lo dice), túnel incompleto, encierro, encierro sin salto, llave mal gastada, inalcanzable, secreto inalcanzable, jefe sin armas y compuerta sin jefe. Se puede perder junto a un abismo o al agua, con una rampa que lanza a la nada y donde haya un jefe vivo. Contrastado con partidas al azar: en 9.600 niveles nunca se llegó a una pista dada por inalcanzable ni se ganó un nivel dado por imposible.
   - **Probar** (`F5`), o **Desde aquí** (`Mayúsculas` + `F5`), en la pista elegida. El juego se abre en un marco encima del editor (`probar.html`, con `EscenaNivel` e `Interfaz`), y al volver se tira entero: no hay nada que limpiar ni que se acumule. El editor espera debajo sin tocarse. Se vuelve con `F5`, con el botón de la barra o desde los menús.
   - **La partida y las opciones del jugador no se tocan.** Antes de crear nada, esa página cambia su `localStorage` por uno en memoria. Empieza con el volumen y las preferencias del jugador, y lo que se cambie probando vale solo para las siguientes pruebas.
   - Solo impiden empezar no tener inicio, que el inicio no tenga pista o que esté en un abismo o en agua, y se explica. Si el juego fallara con un nivel, lo dice la barra de la prueba.
@@ -932,6 +960,13 @@ Objetivo: conservar lo bueno (rejilla, paleta, arrastrar y soltar, simple) y qui
   - **En la versión publicada** el editor abre los niveles del mapa y permite exportar, importar y recuperar, pero no guardar en el proyecto.
   - Editor de la portada, activado; `← Juego` vuelve.
   - Las pruebas usan los niveles de v1 y una copia de `prueba-jefe` (`pruebas/copias`): el autor puede cambiar cualquiera de los suyos.
+
+- [ ] **T7.7 Seleccionar y propiedades.** *(O, high)* Según 9.1. Pulsar un objeto lo selecciona a él; fuera del objeto, la pista. Al seleccionar una pista se ve cuál es su bloque. Doble clic, o el modo Bloque, selecciona el bloque entero, y se le puede cambiar el número o unirlo a otro. Un panel enseña y cambia lo que tiene lo seleccionado, y sus avisos. Las dos clases de secreto (5.11), con el formato de nivel que haga falta.
+  Aceptación: marcar como secreto el objeto y la pista de una misma casilla, y que en el juego cuenten dos; unir un bloque con otro en dos gestos; una partida guardada con los secretos de `n1` los conserva.
+- [ ] **T7.8 Una ventana más clara.** *(O, high)* Según 9.1: tema claro y vivo, título, zoom a la vista, barras de desplazamiento, mover el mapa arrastrando, «Trazo libre» como primera pieza y avisos junto a la pista. Se diseña para 1920 × 900.
+  Aceptación: captura a 1920 × 900 y a 1366 × 650 con `n1`; alguien que no lo conoce encuentra el zoom sin buscarlo.
+- [ ] **T7.9 Mis niveles.** *(O, high)* 5.22 y los dos modos del editor.
+  Aceptación: en una ventana sin `?dev` no aparece ningún nivel del juego; crear, jugar, completar, editar, exportar, borrar e importar uno, y que la partida no cambie ni un byte; lo mismo en la versión compilada.
 
 ### Fase 8 — Arte
 
@@ -1006,6 +1041,19 @@ Fuentes: [elegir modelo](https://platform.claude.com/docs/en/about-claude/models
 └──────────┴──────────────────────────────────────────────┴───────────────┘
 ```
 
+**Segunda versión, tras probarlo el autor (T7.7 a T7.9).** Lo que sigue manda sobre el esquema y las reglas de abajo donde no coincidan:
+
+- **Resolución de partida:** el navegador a pantalla completa en 1920 × 1080, unos 1920 × 900 útiles. Debe seguir sirviendo en un portátil de 1366 × 650.
+- **Claro y vivo.** Fuera el gris verdoso y la penumbra. La rejilla se parece al césped del juego y las pistas destacan sobre ella.
+- **Barra superior** con el título del juego y «Editor».
+- **Mover el mapa:** arrastrando con el ratón o el dedo desde un hueco, además de la rueda, el botón central y `Espacio`. Barras horizontal y vertical, siempre que el nivel no quepa.
+- **Zoom a la vista,** sobre el propio lienzo: menos, porcentaje con su menú (ver entero, 100 %, 200 %…) y más. Los atajos siguen.
+- **Seleccionar.** Objeto si se pulsa dentro de él; si no, la pista. Con la pista se marca su bloque, sin taparla. Doble clic: el bloque entero.
+- **Panel de propiedades** de lo seleccionado: qué es, bloque, brazos, flechas, secreto de la pista y del objeto, y los avisos que le tocan. Con varias cosas, lo que tengan en común.
+- **Avisos** también junto a su pista al seleccionarla, como un comentario.
+- **Trazo libre** es la primera pieza de la pestaña Pistas, no una herramienta aparte.
+- Los avisos solo hablan de lo que estropea la partida. Un callejón en el que se puede perder no es un aviso, ni un bloque en varios trozos.
+
 - La paleta de 47 pistas se reduce a **trazar + clic para flechas**; quedan como piezas sueltas las rampas, puentes, túneles, abismo y agua.
 - Un solo color por bloque y el número en la esquina, como ahora.
 - **Coordenadas siempre a la vista:** números de columna arriba y de fila a la izquierda, fijos al desplazarse; en la barra inferior, la casilla bajo el cursor con su bloque, pieza e item, por ejemplo `(6, 19) · bloque 25 · rampa N`. Un campo «Ir a» centra y resalta una casilla. Los avisos y los mensajes usan ese mismo formato, `(columna, fila)`, empezando en 0.
@@ -1074,6 +1122,12 @@ Alternativa si el SVG no convence: paquetes CC0 de Kenney (carreras y tanques ce
 | D24 | En el aire se puede cambiar de item, pero no usarlo hasta aterrizar | 5.2 |
 | D25 | Al cerrar la pestaña con un nivel de la partida a medias, el navegador pide confirmación: con WASD, `Control` + `W` la cierra y el juego no lo puede impedir | 6.6 |
 | D26 | **Hito de paridad aprobado por el autor el 30 de diciembre de 2026**, con toda la lista de 10.3 | T6.4, 10.3 |
+| D27 | El tablero de un puente tapa lo que pasa por debajo, y el puente se enciende entero | 5.4 |
+| D28 | El validador solo avisa de lo que estropea la partida. Perder cuenta como salida. Un bloque en varios trozos, un brazo suelto o un callejón con abismo pueden ser a propósito | T1.4, T7.5 |
+| D29 | Hay secretos de pista, al entrar, y de objeto, al recogerlo | 5.11, T7.7 |
+| D30 | El editor se rediseña: claro, para 1920 × 900, con selección por objeto, pista o bloque, y panel de propiedades | 9.1, T7.7, T7.8 |
+| D31 | «Mis niveles»: cada jugador crea y juega los suyos, fuera del mapa. El editor normal no enseña los del juego; con `?dev`, sí | 5.22, T7.9 |
+| D32 | La diversión es el criterio: lo que se añada tiene que causar asombro, sorpresa, desafío, curiosidad, ingenio o ganas de crear | 5.21 |
 
 ### 10.2 Pendientes
 
