@@ -2,7 +2,7 @@
 import { intersecta, type Caja } from '../geometria.ts';
 import { COMPUERTA, type Lado } from '../pistas.ts';
 import type { Mundo } from './estado.ts';
-import { compuertaCerrada, enMundo } from './laberinto.ts';
+import { compuertaCerrada, compuertaVencida, enMundo } from './laberinto.ts';
 import { enSuArena } from './jefe.ts';
 import { muerto } from './danio.ts';
 
@@ -20,6 +20,9 @@ export function moverCompuertas(mundo: Mundo): void {
     estado.compuertas = siguen;
     eventos.push({ tipo: 'compuertasAbiertas' });
   }
+  // La puerta que se cerró al entrar por una de ellas se abre a la vez: se puede volver por donde se vino.
+  const { puerta } = estado;
+  if (puerta && estado.fase === 'activo' && compuertaVencida(laberinto, estado, puerta.pista, puerta.lado)) estado.puerta = null;
   if (!enModo || estado.vuelo) return;
   for (const { pista, lado } of laberinto.compuertas) {
     const p = laberinto.pistas[pista]!;

@@ -82,8 +82,8 @@ export const MORTERO_EXPLOSION_MS = 700;
  * de fuego y el mortero esperan al azar entre `ESPERA_MINIMA` de su máximo y su máximo.
  */
 export const FASES_JEFE = [
-  { hasta: 1, laserMs: 2400, bolaFuegoMs: 7000, morteroMs: 3800, morteros: 4 },
-  { hasta: 0.5, laserMs: 1700, bolaFuegoMs: 4600, morteroMs: 2700, morteros: 5 },
+  { hasta: 1, laserMs: 3200, bolaFuegoMs: 9500, morteroMs: 5200, morteros: 3 },
+  { hasta: 0.5, laserMs: 2000, bolaFuegoMs: 5600, morteroMs: 3200, morteros: 5 },
   { hasta: 0.25, laserMs: 1100, bolaFuegoMs: 3200, morteroMs: 1700, morteros: 7 },
 ] as const;
 export const ESPERA_MINIMA = 0.25;
@@ -122,12 +122,12 @@ export const MUERTE_SALTABLE_MS = 1000;
 // Choque con un obstáculo (5.9).
 /** Tiempo sin obedecer. */
 export const ATURDIDO_MS = 350;
-/** Retroceso máximo, y lo que tarda. Como el carro no sale de su pista, a la velocidad normal hay sitio para 7 a 10 px. */
 /** Contra un jefe, y al recibir uno de sus disparos, que no hace rebotar. Son menores, para no frenar el juego. */
 export const ATURDIDO_JEFE_MS = 200;
 export const ATURDIDO_DISPARO_MS = 100;
 /** Tras pasarse el aturdimiento, los jefes y sus disparos no le hacen nada durante este tiempo. */
 export const INVENCIBLE_MS = 1500;
+/** Retroceso máximo, y lo que tarda. Como el carro no sale de su pista, a la velocidad normal hay sitio para 7 a 10 px. */
 export const REBOTE_PX = 8;
 export const REBOTE_MS = 100;
 

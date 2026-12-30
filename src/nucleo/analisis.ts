@@ -197,10 +197,12 @@ function explorar(pistas: readonly PistaNivel[], en: Buscar, inicio: number, lim
       if (cerrada && lado === ladoCerrado) continue;
       const q = pistas[destino]!;
       const bitLlave = bitsLlave.get(destino) ?? 0n;
+      // Vencido el jefe, una compuerta no deja puerta en ningún sentido.
+      const sinPuerta = vuelo || q.compuertas?.includes(OPUESTO[lado]) || p.compuertas?.includes(lado);
       const nueva = bitLlave !== 0n && (s.recogidas & bitLlave) === 0n;
       const estado: Estado = {
         pista: destino,
-        puerta: q.bloque === p.bloque ? s.puerta : vuelo ? -1 : destino * 4 + LADOS.indexOf(OPUESTO[lado]),
+        puerta: q.bloque === p.bloque ? s.puerta : sinPuerta ? -1 : destino * 4 + LADOS.indexOf(OPUESTO[lado]),
         recogidas: s.recogidas | bitLlave,
         abiertos: s.abiertos,
         llaves: s.llaves + (nueva ? 1 : 0),

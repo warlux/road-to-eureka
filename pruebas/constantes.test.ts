@@ -71,8 +71,8 @@ describe('valores del plan', () => {
     ]);
     expect([c.PRESENTACION_MS, c.DESPERTAR_MS, c.REARME_MS, c.ESPERA_MINIMA]).toEqual([1200, 500, 5000, 0.25]);
     expect(c.FASES_JEFE.map((f) => [f.hasta, f.laserMs, f.bolaFuegoMs, f.morteroMs, f.morteros])).toEqual([
-      [1, 2400, 7000, 3800, 4],
-      [0.5, 1700, 4600, 2700, 5],
+      [1, 3200, 9500, 5200, 3],
+      [0.5, 2000, 5600, 3200, 5],
       [0.25, 1100, 3200, 1700, 7],
     ]);
     for (const f of c.FASES_JEFE) for (const ms of [f.laserMs, f.bolaFuegoMs, f.morteroMs]) expect((ms * 60) / 1000 % 1).toBe(0);

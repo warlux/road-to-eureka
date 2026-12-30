@@ -219,7 +219,7 @@ describe('ataques', () => {
   /** Despierta en el paso 1. */
   const esperas = (pasos: readonly number[]): number[] => pasos.map((p, i) => p - (pasos[i - 1] ?? 1));
 
-  test.each([[4, 144], [3, 144], [2, 102], [1, 66]])('con %i de vida, un láser cada %i pasos, también el primero', (vida, cada) => {
+  test.each([[4, 192], [3, 192], [2, 120], [1, 66]])('con %i de vida, un láser cada %i pasos, también el primero', (vida, cada) => {
     expect(new Set(esperas(pasosDe(1, 3000, vida).laser))).toEqual(new Set([cada]));
   });
 
@@ -232,7 +232,7 @@ describe('ataques', () => {
     expect(laser.y + 6).toBe(50);
   });
 
-  test.each([[4, 420, 228], [2, 276, 162], [1, 192, 102]])('con %i de vida, bola de fuego y mortero esperan de un cuarto a %i y %i pasos', (vida, bola, morteros) => {
+  test.each([[4, 570, 312], [2, 336, 192], [1, 192, 102]])('con %i de vida, bola de fuego y mortero esperan de un cuarto a %i y %i pasos', (vida, bola, morteros) => {
     const { bolaFuego, mortero } = pasosDe(3, 60_000, vida);
     for (const [pasos, max] of [[bolaFuego, bola], [mortero, morteros]] as const) {
       const e = esperas(pasos);
@@ -244,7 +244,7 @@ describe('ataques', () => {
     }
   });
 
-  test.each([[4, 4], [3, 4], [2, 5], [1, 7]])('con %i de vida, %i morteros por ráfaga', (vida, cuantos) => {
+  test.each([[4, 3], [3, 3], [2, 5], [1, 7]])('con %i de vida, %i morteros por ráfaga', (vida, cuantos) => {
     const c = conductor(ISLAS);
     jefe(c).vida = vida;
     c.hasta('', () => c.tipos().includes('morteroAviso'), 700);

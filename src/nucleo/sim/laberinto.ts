@@ -101,6 +101,12 @@ export function tunelCerrado({ tuneles }: Laberinto, estado: SoloLectura<EstadoS
 export const compuertaCerrada = ({ compuertas }: Pick<SoloLectura<EstadoSim>, 'compuertas'>, pista: number, lado: Lado): boolean =>
   compuertas.some((c) => c.pista === pista && c.lado === lado);
 
+/** Tiene compuerta y en su bloque ya no queda ningún jefe: no se vuelve a cerrar, ni deja puerta tras quien la cruza, en ningún sentido (5.14). */
+export const compuertaVencida = ({ pistas }: Pick<Laberinto, 'pistas'>, { jefes }: Pick<SoloLectura<EstadoSim>, 'jefes'>, pista: number, lado: Lado): boolean => {
+  const { bloque, compuertas } = pistas[pista]!;
+  return compuertas !== undefined && compuertas.includes(lado) && !jefes.some((j) => j.vivo && pistas[j.casa]!.bloque === bloque);
+};
+
 /** `true` si desde el centro de la pista no se puede salir por `lado`: sin brazo, con flecha, compuerta o túnel cerrado. */
 export function salidaCerrada({ laberinto, estado }: Mundo, i: number, lado: Lado): boolean {
   const p = laberinto.pistas[i]!;
@@ -148,6 +154,7 @@ function entrar(mundo: Mundo, destino: number, vuelo: Lado | undefined): void {
   const { laberinto, estado, eventos } = mundo;
   const p = laberinto.pistas[destino]!;
   const lado = vuelo ? OPUESTO[vuelo] : ladoHacia(p, laberinto.pistas[estado.actual]!);
+  const libre = compuertaVencida(laberinto, estado, destino, lado) || compuertaVencida(laberinto, estado, estado.actual, OPUESTO[lado]);
   estado.actual = destino;
   estado.ejePuente = p.tipo !== 'puente' ? null : LADOS_DE.H.includes(lado) ? 'H' : 'V';
   buscarSecreto(mundo, destino, 'entrar');
@@ -155,14 +162,15 @@ function entrar(mundo: Mundo, destino: number, vuelo: Lado | undefined): void {
 
   // Se rearma ya, aunque la fase sea `entrando`: el carro toca el centro, y su item, antes de salir del brazo.
   cambiarBloque(mundo, p.bloque);
-  if (vuelo) {
+  const conFlecha = p.flechas.includes(lado);
+  if (vuelo || (libre && !conFlecha)) {
     // Desde el aire no se cruza ningún brazo: ni puerta ni espera (5.6).
     estado.puerta = null;
     estado.fase = 'activo';
   } else {
     estado.puerta = { pista: destino, lado };
     eventos.push({ tipo: 'puertaCerrada', ...estado.puerta });
-    estado.fase = p.flechas.includes(lado) ? 'entrando' : 'activo';
+    estado.fase = conFlecha ? 'entrando' : 'activo';
   }
   if (estado.fase === 'activo') descubrir(mundo, p.bloque);
 }

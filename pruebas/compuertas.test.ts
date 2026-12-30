@@ -6,7 +6,7 @@ import type { PistaNivel } from '../src/nucleo/nivel.ts';
 import { jugadorInicial, type Jugador } from '../src/nucleo/sim/estado.ts';
 import { queFrena } from '../src/juego/vision.ts';
 import { Conductor } from './conductor.ts';
-import { nivel, pista } from './niveles.ts';
+import { eureka, nivel, pista } from './niveles.ts';
 
 /** Bloque 1, la arena de (2,0) a (5,0) y el bloque 3. Compuertas a la entrada y a la derecha; por abajo, una salida normal. */
 const ARENA = (extra: Partial<PistaNivel> = {}): PistaNivel[] => [
@@ -65,6 +65,34 @@ describe('compuertas', () => {
     c.mover('O', 60).hastaPista('E', 7, 0);
 
     expect(cerradas(c)).toEqual([]);
+  });
+
+  test('por la que se entró también se vuelve: su puerta se abre con ella, y ya no se cierra al entrar otra vez', () => {
+    const c = conductor();
+    arena(c).mover('E', 20);
+    expect(c.estado.puerta).toMatchObject({ lado: 'O' });
+    derrotar(c);
+    c.paso();
+    expect(c.estado.puerta).toBeNull();
+    c.hastaPista('O', 1, 0);
+    const antes = c.eventos.length;
+    arena(c).mover('E', 10);
+
+    expect(c.estado.puerta).toBeNull();
+    expect(c.eventos.slice(antes)).toEqual([]);
+    c.hastaPista('O', 1, 0);
+  });
+
+  test('una sala sin otra salida no es un callejón: vencido el jefe, se vuelve con su llave', () => {
+    const conSala = (compuertas: PistaNivel['compuertas']): PistaNivel[] => [
+      pista(0, 1, 'E'), pista(1, 1, 'NEO'),
+      pista(1, 0, 'SE', { bloque: '2', ...(compuertas && { compuertas }) }), pista(2, 0, 'O', { bloque: '2', item: 'jefe1' }),
+      ...eureka(2, 1),
+    ];
+    const problemas = (pistas: PistaNivel[]) => analizar(nivel(pistas, { inicio: { x: 0, y: 1 } })).avisos.flatMap((a) => (a.importancia === 'importante' ? [a.codigo] : []));
+    expect(problemas(conSala(undefined))).toContain('sinRuta');
+
+    expect(problemas(conSala(['S']))).toEqual([]);
   });
 
   test('por una salida normal se puede huir: el jefe se duerme y todas se abren', () => {

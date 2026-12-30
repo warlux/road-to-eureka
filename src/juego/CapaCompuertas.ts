@@ -2,7 +2,7 @@
 import type * as Phaser from 'phaser';
 import { GROSOR_COMPUERTA, MARGEN_PASILLO, PASILLO, PISTA } from '../nucleo/constantes.ts';
 import type { EstadoSim, SoloLectura } from '../nucleo/sim/estado.ts';
-import { compuertaCerrada, type Laberinto } from '../nucleo/sim/laberinto.ts';
+import { compuertaCerrada, compuertaVencida, type Laberinto } from '../nucleo/sim/laberinto.ts';
 import type { Lado } from '../nucleo/pistas.ts';
 import { COMPUERTA_VISTA } from './ajustes.ts';
 import { estadoBloque } from './vision.ts';
@@ -36,7 +36,7 @@ export class CapaCompuertas {
       this.#cierre[i] = Math.min(1, Math.max(0, this.#cierre[i]! + (cerrada ? paso : -paso)));
       const p = this.#laberinto.pistas[pista]!;
       if (estadoBloque(estado, p.bloque) === 'oculto') return;
-      const vencida = !estado.jefes.some((j) => this.#laberinto.pistas[j.casa]!.bloque === p.bloque);
+      const vencida = compuertaVencida(this.#laberinto, estado, pista, l);
       this.#una(p.x, p.y, l, this.#cierre[i]!, cerrada ? luz.cerrada : vencida ? luz.vencida : luz.abierta, lado / PISTA);
     });
   }

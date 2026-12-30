@@ -8,6 +8,9 @@ import imagenEscudoEncendido from './imagenes/escudoEncendido.png';
 import { IMAGENES_ITEMS } from './imagenesItems.ts';
 import { NOMBRES, resumenHud, textoDinero, type ResumenHud } from './resumenHud.ts';
 
+/** Más no caben en el panel: se escriben con un número. */
+const VIDAS_EN_FILA = 5;
+
 export class Hud {
   readonly #vidas = elemento('div', 'fila');
   readonly #energia = elemento('div', 'fila');
@@ -68,7 +71,8 @@ export class Hud {
 
     const repetir = (n: number, ruta: string, clase: string): HTMLElement[] => Array.from({ length: n }, () => icono(ruta, clase));
     this.#vidas.title = `Vidas: ${r.vidas}`;
-    this.#vidas.replaceChildren(...(r.vidas ? repetir(r.vidas, imagenCarro, 'carro') : [elemento('span', 'ultima', 'Última vida')]));
+    const carros = r.vidas > VIDAS_EN_FILA ? [icono(imagenCarro, 'carro'), elemento('span', 'valor', `× ${r.vidas}`)] : repetir(r.vidas, imagenCarro, 'carro');
+    this.#vidas.replaceChildren(...(r.vidas ? carros : [elemento('span', 'ultima', 'Última vida')]));
     if (r.muriendo) this.#vidas.lastElementChild!.classList.add('perdida');
     this.#energia.title = `Energía: ${r.energia} de ${r.energiaMax}`;
     this.#energia.replaceChildren(

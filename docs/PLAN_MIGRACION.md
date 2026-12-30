@@ -261,7 +261,7 @@ Unidades en píxeles de mundo. Una pista mide 100×100; el pasillo, 40; el carro
 ### 5.3 Bloques, descubrimiento y puerta
 
 - `actual` cambia cuando el carro está entero dentro de la pista nueva y a 3 px o más de sus bordes. El lado de entrada se deduce de la posición relativa de la pista anterior.
-- Si la pista nueva es de otro bloque: el bloque anterior queda inactivo y se cierra una **puerta** (línea roja, sólida, 2 px) en el lado por el que se entró. Solo hay una puerta a la vez: la anterior se abre al cambiar de bloque.
+- Si la pista nueva es de otro bloque: el bloque anterior queda inactivo y se cierra una **puerta** (línea roja, sólida, 2 px) en el lado por el que se entró. Solo hay una puerta a la vez: la anterior se abre al cambiar de bloque. Las compuertas vencidas no la llevan (5.14).
 - Si se entró por un brazo **con flecha**, la fase es `entrando`: el bloque nuevo se descubre al llegar al centro (zona 30–70). Entonces la puerta desaparece, porque la flecha ya impide volver. Cuenta como llegar al centro que el carro salga por completo del brazo: así también vale cortar la esquina en diagonal, sin pasar entero por la zona 30–70.
 - Si se entró por un brazo normal, el bloque se descubre al instante y la puerta **sigue visible y sólida** hasta salir del bloque (corrige C2).
 - Al activarse un bloque, sus items permanentes se rearman (6.2).
@@ -451,17 +451,17 @@ Visión del autor: un nivel puede tener un bloque con un jefe. Antes de llegar, 
 - **Entrada.** Al empezar el modo hay una presentación breve, de algo más de un segundo, en la que el jefe aún no ataca. Baja su barra de vida desde arriba.
 - **Su bloque es la arena.** El jefe no sale de él. Si el carro se va o muere, el modo se suspende: el jefe vuelve a su casilla y se duerme, con la vida que le quede. Al volver, continúa, sin repetir la presentación entera.
 - **Vida siempre a la vista.** Una barra en la parte superior, centrada, con un tramo por vida. Con varios jefes, una por jefe. Sustituye a la que iba sobre el jefe.
-- **Compuertas.** Un tipo de salida, pedido por el autor, que se cierra al empezar el modo jefe y se abre al derrotar al último jefe del bloque. Se marca con `compuertas` (6.5). También se abren si el modo se suspende, para no dejar a nadie fuera. Las salidas normales siguen igual: por ellas se puede huir, y entonces el jefe se duerme. Cerradas son sólidas en los dos sentidos, tampoco se cruzan volando, cuentan como tope y se ven en el mapa. Cada una se cierra cuando el carro ha pasado del todo, así que nunca lo atrapa. Abiertas se distinguen por sus postes, su carril en el suelo y sus luces: amarillas si se puede cerrar, verdes cuando ya no lo hará más.
+- **Compuertas.** Un tipo de salida, pedido por el autor, que se cierra al empezar el modo jefe y se abre al derrotar al último jefe del bloque. Se marca con `compuertas` (6.5). También se abren si el modo se suspende, para no dejar a nadie fuera. Las salidas normales siguen igual: por ellas se puede huir, y entonces el jefe se duerme. Cerradas son sólidas en los dos sentidos, tampoco se cruzan volando, cuentan como tope y se ven en el mapa. Cada una se cierra cuando el carro ha pasado del todo, así que nunca lo atrapa. Vencidos los jefes, **por una compuerta se pasa siempre**: la puerta de 5.3 que se cerró al entrar por ella se abre también, y ya no se cierra ninguna al cruzarla, en ningún sentido. Así una sala con un solo acceso no es un callejón. Abiertas se distinguen por sus postes, su carril en el suelo y sus luces: amarillas si se puede cerrar, verdes cuando ya no lo hará más.
 - **Dónde está.** Si el jefe queda fuera de la vista, en el borde del área de juego aparece un círculo con su dibujo y una flecha hacia él. No tapa los marcadores.
 - **Evoluciona en tres momentos.** Cada cambio se nota: destello, sonido y la barra reacciona.
 
 | Vida | Cadencia | Láser | Bola de fuego, espera máxima | Mortero, espera máxima | Proyectiles por ráfaga |
 |---|---|---|---|---|---|
-| Más de la mitad | 45 % | 2400 ms | 7 s | 3,8 s | 4 |
-| La mitad o menos | 65 % | 1700 ms | 4,6 s | 2,7 s | 5 |
+| Más de la mitad | 35 % | 3200 ms | 9,5 s | 5,2 s | 3 |
+| La mitad o menos | 55 % | 2000 ms | 5,6 s | 3,2 s | 5 |
 | Un cuarto o menos | 100 % | 1100 ms | 3,2 s | 1,7 s | 7 |
 
-  **Cifras ajustadas en T5.5.** La propuesta inicial (láser cada 4000, 2700 y 2000 ms; bola 20, 13 y 10 s; mortero 10, 6,7 y 5 s; 2, 3 y 5 proyectiles) quedaba muy blanda, porque el fuego dura la mitad y la sierra también hiere: el bot ganaba en `prueba-jefe` siempre y en `n0` dos de cada tres veces **sin esquivar nada**. Se conservan las proporciones y se acelera todo. La invencibilidad del carro (abajo) volvió a ablandarla, y se compensó subiendo otra vez la cadencia, no quitándola.
+  **Cifras ajustadas en T5.5.** La propuesta inicial (láser cada 4000, 2700 y 2000 ms; bola 20, 13 y 10 s; mortero 10, 6,7 y 5 s; 2, 3 y 5 proyectiles) quedaba muy blanda, porque el fuego dura la mitad y la sierra también hiere: el bot ganaba en `prueba-jefe` siempre y en `n0` dos de cada tres veces **sin esquivar nada**. La invencibilidad del carro (abajo) volvió a ablandarla, y se compensó con la cadencia, no quitándola. **En la revisión se suavizaron las dos primeras fases:** habían quedado como la pelea de la fase 5 o más duras, y el autor pidió empezar por debajo. La segunda equivale a aquella pelea y la última la supera.
 
   Las esperas al azar van de un cuarto del máximo al máximo, no desde 0: así no se amontonan varias ráfagas.
 - **Nunca sin armas.** Si en la arena no queda ninguna TNT ni sierra por coger, el jugador tampoco lleva, y no hay ninguna encendida, empieza una cuenta de 5 s. Al acabar aparece una de las dos, al azar con semilla, en una casilla de la arena que tuviera originalmente TNT o sierra, y nunca en la que está el carro. La cuenta se ve arriba, bajo la vida del jefe: el dibujo de lo que va a salir dentro de un círculo que se llena, se resalta un poco al completarse y desaparece. El item surge con su propio efecto, para que se vea dónde. La cuenta se cancela si el modo se suspende.
@@ -500,9 +500,9 @@ Velocidades en px/s, calculadas con los 94 ticks/s medidos en v1. Son el punto d
 | Sierra activa | 1500 ms; caja de 20×20 desplazada 17 px hacia la mira | igual |
 | TNT | mecha 3000 ms, explosión 1500 ms, círculo de 22 px de radio en el centro del carro (5.14) | explosión 3000 ms, caja 40×40 |
 | Mortero | en ±100 px del carro; aviso 1500 ms, explosión 700 ms, círculo de 22 px de radio (5.14) | 5 proyectiles, explosión 1500 ms, caja 40×40 |
-| Láser del jefe | en la dirección del jefe, cada 2400 a 1100 ms según su vida (5.14) | cada 2000 ms |
+| Láser del jefe | en la dirección del jefe, cada 3200 a 1100 ms según su vida (5.14) | cada 2000 ms |
 | Bola de fuego | apuntada al carro, tras una espera aleatoria según su vida (5.14) | espera de 0 a 10 s |
-| Ráfaga de mortero | de 4 a 7 proyectiles, tras una espera aleatoria según su vida (5.14) | 5 proyectiles, espera de 0 a 5 s |
+| Ráfaga de mortero | de 3 a 7 proyectiles, tras una espera aleatoria según su vida (5.14) | 5 proyectiles, espera de 0 a 5 s |
 | Jefe | 4 de vida, caja 40×40, invulnerable 3100 ms tras un golpe, los 500 primeros aturdido | sin aturdimiento |
 | Carro golpeado por un jefe | aturdido 200 ms, o 100 por un disparo, y luego invencible para ellos 1500 ms (5.14) | no existía |
 | Golpe por contacto con el jefe | 1 de energía, con 2000 ms de espera | igual |

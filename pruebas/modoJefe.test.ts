@@ -50,7 +50,7 @@ describe('dormido', () => {
 
     expect(jefe(c).modo).toBe('despierto');
     expect(jefe(c).x).toBeLessThan(630);
-    expect(jefe(c).laserEn).toBe(c.estado.paso + 144);
+    expect(jefe(c).laserEn).toBe(c.estado.paso + 192);
   });
 
   test('tras una flecha, no empieza hasta que el bloque se descubre', () => {
@@ -123,9 +123,9 @@ test('las tres fases cambian justo en el golpe que toca, y lo pendiente se adela
   Object.assign(jefe(c), { laserEn: 1e9, bolaFuegoEn: 1e9, morteroEn: 1e9 });
   expect(herida()).toEqual(['vida 2', 'fase 1']);
   const { paso } = c.estado;
-  expect(jefe(c).laserEn).toBe(paso + 102);
-  expect(jefe(c).bolaFuegoEn).toBeLessThanOrEqual(paso + 276);
-  expect(jefe(c).morteroEn).toBeLessThanOrEqual(paso + 162);
+  expect(jefe(c).laserEn).toBe(paso + 120);
+  expect(jefe(c).bolaFuegoEn).toBeLessThanOrEqual(paso + 336);
+  expect(jefe(c).morteroEn).toBeLessThanOrEqual(paso + 192);
 
   expect(herida()).toEqual(['vida 1', 'fase 2']);
   expect(jefe(c).laserEn).toBe(paso + 1 + 66);
