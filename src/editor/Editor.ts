@@ -1,16 +1,20 @@
 // Ventana del editor: une el documento, la rejilla, la paleta y los mandos (plan, 9.1).
 import { elemento } from '../juego/dom.ts';
 import { describirPista, textoCasilla } from '../nucleo/descripcion.ts';
+import { MUNDO_DEV } from '../juego/niveles.ts';
 import { seGana } from '../nucleo/items.ts';
-import { indexar, type Casilla, type Nivel, type PistaNivel } from '../nucleo/nivel.ts';
+import { ErrorNivel, escribirNivel, ID_MAX, idValido, indexar, leerNivel, type Casilla, type Nivel, type PistaNivel } from '../nucleo/nivel.ts';
 import type { Lado } from '../nucleo/pistas.ts';
 import { bloqueVecino, coloresDe, siguienteLibre, trozo } from './bloques.ts';
 import { nombreItem } from './catalogo.ts';
 import { dentro } from './comandos.ts';
+import { Borradores, convertirEn, cuandoFue, nombreLibre, type Borrador } from './borradores.ts';
+import { boton, hayDialogo, pedirTexto, preguntar } from './Dialogo.ts';
 import { Imagenes } from './dibujo.ts';
+import { guardarEnDisco, leerNiveles, PUEDE_GUARDAR, type Textos } from './disco.ts';
 import { Documento } from './documento.ts';
 import { Lienzo, type Encima, type Gesto, type Modificadores } from './Lienzo.ts';
-import { ABRIBLES } from './niveles.ts';
+import { elegirNivel } from './ListaNiveles.ts';
 import { Paleta } from './Paleta.ts';
 import { PanelAvisos, type EstadoValidacion } from './PanelAvisos.ts';
 import { Prueba } from './Prueba.ts';
@@ -23,6 +27,8 @@ import { casillaDe, enZona, leerCasilla, zonaEntre, type Vista, type Zona } from
 /** Un nivel abierto. Al pasar a otro se conserva entero, con su historia y donde se estaba mirando. */
 interface Abierto {
   readonly doc: Documento;
+  /** Lo que había en su archivo la última vez que se leyó o se guardó, o `null` si no se ha guardado nunca. */
+  base: string | null;
   vista: Vista | null;
   /** El de las pistas nuevas y el que pone el pincel. */
   bloque: string;
@@ -44,6 +50,10 @@ const TAMANO_NUEVO = 10;
 /** Solo para que un número mal escrito no pida una rejilla enorme. */
 const TAMANO_MAX = 200;
 const MENSAJE_MS = 5000;
+/** Lo que se espera tras un cambio para apuntarlo en el borrador. */
+const ESPERA_BORRADOR_MS = 400;
+/** Fallos de un archivo que se enseñan. */
+const FALLOS_MAX = 8;
 /** Con «validar al editar», lo que se espera tras el último cambio. */
 const ESPERA_VALIDAR_MS = 350;
 /** Con casillas más pequeñas, en px, es fácil tocar un brazo sin querer: hay que acercarse. */
@@ -57,6 +67,11 @@ const AYUDA = {
   pieza: 'Clic para poner. Clic derecho borra. Esc para terminar.',
   recorte: 'Clic para pegar. Esc para terminar.',
 } as const;
+
+const abrirDocumento = (nivel: Nivel, base: string | null): Abierto => ({ doc: new Documento(nivel), base, vista: null, bloque: BLOQUE_INICIAL, validacion: null });
+
+/** Se perdería algo al cerrar. Un nivel que nunca se ha guardado cuenta en cuanto tiene una pista. */
+const sinGuardar = ({ doc, base }: Abierto): boolean => doc.conCambios || (base === null && doc.nivel.pistas.length > 0);
 
 const unaZona = (c: Casilla): Zona => ({ ...c, ancho: 1, alto: 1 });
 
@@ -111,13 +126,24 @@ export class Editor {
   /** Todo menos la prueba. */
   readonly #ventana = elemento('div', 'ventana');
   readonly #desdeAqui = this.#boton('▶ Desde aquí', () => this.#probar(true), 'Mayús+F5', 'Probar empezando en la pista elegida');
+  readonly #imagenes: Imagenes;
   readonly #lienzo: Lienzo;
   readonly #paleta: Paleta;
-  readonly #lista = elemento('select');
+  readonly #niveles = this.#boton('', () => void this.#verNiveles(), 'O', 'Niveles: abrir, crear, importar y exportar');
+  /** Los que había en la carpeta la última vez que se miró. */
+  #enDisco: Textos = {};
+  readonly #borradores: Borradores;
+  #esperaBorrador = 0;
+  #borradorFalla = false;
+  #guardando = false;
+  /** Ofrece recuperar lo que quedó sin guardar. No impide trabajar. */
+  readonly #oferta = elemento('div', 'oferta');
+  /** Los que dejaron páginas que ya no están. */
+  #pendientes: readonly Borrador[] = [];
   readonly #ancho = this.#campoTamano('Ancho', 'E');
   readonly #alto = this.#campoTamano('Alto', 'S');
-  readonly #deshacer = this.#boton('Deshacer', () => this.#historia('deshacer'), 'Ctrl+Z');
-  readonly #rehacer = this.#boton('Rehacer', () => this.#historia('rehacer'), 'Ctrl+Y');
+  readonly #deshacer = this.#boton('↶', () => this.#historia('deshacer'), 'Ctrl+Z', 'Deshacer');
+  readonly #rehacer = this.#boton('↷', () => this.#historia('rehacer'), 'Ctrl+Y', 'Rehacer');
   readonly #mandos: Readonly<Record<'seleccionar' | 'trazar' | 'bloque' | 'borrar' | 'inicio', HTMLButtonElement>> = {
     seleccionar: this.#boton('Seleccionar', () => this.#usar(SELECCIONAR), 'S'),
     trazar: this.#boton('Trazar', () => this.#usar(TRAZAR), 'T', 'Trazar caminos'),
@@ -136,12 +162,14 @@ export class Editor {
   readonly #irA = elemento('input');
   readonly #zoom = this.#boton('100 %', () => this.#lienzo.verEntero(), '0', 'Ver el nivel entero');
 
-  constructor(donde: HTMLElement) {
-    this.#actual = { doc: new Documento(nivelNuevo('nuevo')), vista: null, bloque: BLOQUE_INICIAL, validacion: null };
-    const imagenes = new Imagenes(() => {
+  /** `sesion`: distinta en cada página abierta. */
+  constructor(donde: HTMLElement, sesion: string) {
+    this.#borradores = new Borradores(() => localStorage, sesion);
+    this.#actual = abrirDocumento(nivelNuevo('nuevo'), null);
+    const imagenes = (this.#imagenes = new Imagenes(() => {
       this.#lienzo.repintar();
       this.#paleta.repintar();
-    });
+    }));
     this.#paleta = new Paleta(imagenes, {
       elegir: (sello) => this.#usar({ clase: 'poner', sello }),
       arrastrar: (sello, x, y) => {
@@ -173,7 +201,8 @@ export class Editor {
         this.#zoom.textContent = `${Math.round(vista.lado)} %`;
       },
     });
-    this.#ventana.append(this.#crearBarra(), this.#crearMandos(), this.#lienzo.caja, this.#crearLateral(), this.#crearPie());
+    this.#oferta.hidden = true;
+    this.#ventana.append(this.#crearBarra(), this.#oferta, this.#crearMandos(), this.#lienzo.caja, this.#crearLateral(), this.#crearPie());
     donde.append(this.#ventana, this.#prueba.raiz);
     window.addEventListener('keydown', (e) => this.#tecla(e));
     // Al pulsar Control o Mayúsculas cambia lo que hará el clic, aunque el ratón no se mueva.
@@ -191,6 +220,14 @@ export class Editor {
       this.#lienzo.espacio = false;
       this.#paleta.cancelar();
     });
+    window.addEventListener('beforeunload', (e) => {
+      if ([...this.#abiertos.values()].some(sinGuardar)) e.preventDefault();
+    });
+    // Al cerrar o cambiar de pestaña no se espera: puede no haber otra ocasión.
+    window.addEventListener('pagehide', () => this.#apuntarBorrador());
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) this.#apuntarBorrador();
+    });
     this.#usar(SELECCIONAR);
   }
 
@@ -207,18 +244,39 @@ export class Editor {
 
   // ---------- Niveles ----------
 
+  /** Abre el pedido o, si no está o no se lee, el primero que se pueda. Nunca deja el editor sin nivel. */
+  async empezar(pedido: string): Promise<void> {
+    try {
+      this.#enDisco = await leerNiveles();
+    } catch (error) {
+      this.nuevo();
+      return this.#avisar(`No se ve la carpeta de niveles: ${(error as Error).message}.`);
+    }
+    for (const id of new Set([pedido, 'n1', ...Object.keys(this.#enDisco)])) {
+      try {
+        if (!Object.hasOwn(this.#enDisco, id)) continue;
+        this.#pasarA(id, abrirDocumento({ ...leerNivel(this.#enDisco[id]), id }, this.#enDisco[id]!));
+        if (id !== pedido) this.#avisar(`${pedido} no existe o no se puede leer. Se abre ${id}.`);
+        return;
+      } catch {
+        // Estropeado: se prueba con el siguiente. En la lista de niveles se ve por qué.
+      }
+    }
+    this.nuevo();
+  }
+
   /** Abre un nivel de la lista, o vuelve a él si ya estaba abierto. */
   async abrir(nombre: string): Promise<void> {
     const peticion = ++this.#peticion;
     let abierto = this.#abiertos.get(nombre);
     if (!abierto) {
       try {
-        const leer = ABRIBLES.get(nombre);
-        if (!leer) throw new Error('no está en la lista');
-        abierto = { doc: new Documento(await leer()), vista: null, bloque: BLOQUE_INICIAL, validacion: null };
+        this.#enDisco = await leerNiveles();
+        const texto = Object.hasOwn(this.#enDisco, nombre) ? this.#enDisco[nombre]! : null;
+        if (texto === null) throw new Error('ya no existe');
+        abierto = abrirDocumento({ ...leerNivel(texto), id: nombre }, texto);
       } catch (error) {
-        this.#avisar(`No se puede abrir ${nombre}: ${(error as Error).message}`);
-        this.#ponerLista();
+        if (peticion === this.#peticion) await informarFallo(`No se puede abrir ${nombre}`, error);
         return;
       }
       if (peticion !== this.#peticion) return; // mientras se leía se ha pedido otro
@@ -226,17 +284,241 @@ export class Editor {
     this.#pasarA(nombre, abierto);
   }
 
-  nuevo(): void {
+  /** `nombre`: el que se quiere que tenga. Si ya hay uno así, otro parecido. */
+  nuevo(nombre = 'nuevo'): void {
     this.#peticion++;
-    let nombre = 'nuevo';
-    for (let n = 2; this.#abiertos.has(nombre) || ABRIBLES.has(nombre); n++) nombre = `nuevo-${n}`;
-    this.#pasarA(nombre, { doc: new Documento(nivelNuevo(nombre)), vista: null, bloque: BLOQUE_INICIAL, validacion: null });
+    const libre = this.#libre(nombre);
+    this.#pasarA(libre, abrirDocumento(nivelNuevo(libre), null));
     this.#usar(TRAZAR);
+  }
+
+  #libre(nombre: string): string {
+    return nombreLibre(nombre, (n) => this.#abiertos.has(n) || Object.hasOwn(this.#enDisco, n));
+  }
+
+  async #verNiveles(): Promise<void> {
+    if (hayDialogo()) return;
+    this.#lienzo.cancelar();
+    try {
+      this.#enDisco = await leerNiveles();
+    } catch (error) {
+      this.#avisar(`No se ve la carpeta de niveles: ${(error as Error).message}.`); // se sigue con los de antes
+    }
+    if (hayDialogo()) return;
+    const eleccion = await elegirNivel({
+      textos: this.#enDisco,
+      abiertos: new Map([...this.#abiertos].map(([n, a]) => [n, { nivel: a.doc.nivel, sinGuardar: sinGuardar(a) }])),
+      actual: this.#nombre,
+      nodos: MUNDO_DEV.nodos,
+      borradores: this.#pendientes,
+      imagenes: this.#imagenes,
+    });
+    switch (eleccion?.tipo) {
+      case 'abrir': return this.abrir(eleccion.nombre);
+      case 'crear': return this.nuevo(eleccion.nombre);
+      case 'nuevo': return this.nuevo();
+      case 'importar': return this.#importar();
+      case 'exportar': return this.#exportar();
+      case 'recuperar': return this.#recuperar(eleccion.borrador);
+      case 'descartar': return this.#descartar(eleccion.borrador);
+    }
+  }
+
+  // ---------- Guardar ----------
+
+  /** Lo que iría a su archivo. El nombre manda sobre el id. */
+  #textoDeArchivo(nombre: string, { doc }: Abierto): string {
+    return escribirNivel({ ...doc.nivel, id: nombre });
+  }
+
+  async #guardar(): Promise<void> {
+    if (!PUEDE_GUARDAR) return this.#avisar('Aquí no se puede guardar en el proyecto. Usa Exportar, en Niveles.');
+    if (this.#actual.base === null) return this.#guardarComo();
+    await this.#escribir(this.#nombre, this.#actual, this.#nombre, this.#actual.base);
+  }
+
+  async #guardarComo(): Promise<void> {
+    if (!PUEDE_GUARDAR) return this.#avisar('Aquí no se puede guardar en el proyecto. Usa Exportar, en Niveles.');
+    const [antes, abierto] = [this.#nombre, this.#actual];
+    const nuevo = await pedirTexto('Guardar como', 'Con el nombre de un nodo del mapa, como n2, se podrá jugar desde él.', antes, 'Guardar', (n) =>
+      idValido(n) ? '' : /^[a-z0-9_-]+$/.test(n) ? (n.length > ID_MAX ? `Como mucho, ${ID_MAX} letras.` : 'Windows no admite ese nombre.') : 'Solo letras minúsculas sin acento, números, _ y -.');
+    if (nuevo === null) return;
+    if (nuevo === antes && abierto.base !== null) return this.#escribir(antes, abierto, antes, abierto.base);
+    const otro = nuevo === antes ? undefined : this.#abiertos.get(nuevo);
+    if (otro && sinGuardar(otro)) {
+      const si = await preguntar(`${nuevo} está abierto y sin guardar`, ['Si sigues, se pierde lo que has cambiado en él.'], [{ texto: 'Sustituirlo', valor: true, peligro: true }]);
+      if (!si) return;
+    }
+    await this.#escribir(antes, abierto, nuevo, null);
+  }
+
+  /** Guarda lo abierto como `antes` con el nombre `nombre`. Si en su archivo no hay lo que se esperaba, pregunta. */
+  async #escribir(antes: string, abierto: Abierto, nombre: string, base: string | null): Promise<void> {
+    if (this.#guardando) return;
+    this.#guardando = true;
+    try {
+      for (let esperado = base; ; ) {
+        const texto = this.#textoDeArchivo(nombre, abierto);
+        const r = await guardarEnDisco(nombre, texto, esperado);
+        if (r.estado === 'guardado') return this.#guardado(antes, abierto, nombre, r.texto);
+        if (r.estado === 'rechazado') return void (await preguntar('No se ha guardado', [`${r.motivo}.`, 'Tu trabajo sigue aquí. También puedes exportarlo, en Niveles.'], []));
+        const que = await (r.estado === 'existe'
+          ? preguntar(`Ya existe ${nombre}`, ['Si lo sustituyes, lo que tiene ahora se pierde.'], [{ texto: 'Sustituirlo', valor: 'pisar', peligro: true }])
+          : preguntar(
+              r.texto === null ? `Han borrado ${nombre}` : `${nombre} ha cambiado en el disco`,
+              [r.texto === null ? 'Su archivo ya no está en la carpeta.' : 'Alguien, u otra pestaña, lo ha guardado después de que lo abrieras. Si sigues, eso se pierde.'],
+              [{ texto: 'Guardar como…', valor: 'otro' }, { texto: r.texto === null ? 'Guardarlo de nuevo' : 'Sustituirlo', valor: 'pisar', peligro: r.texto !== null }],
+            ));
+        if (que === 'otro') {
+          this.#guardando = false;
+          return void (await this.#guardarComo());
+        }
+        if (que !== 'pisar') return this.#avisar('No se ha guardado.');
+        esperado = r.texto; // justo eso es lo que se ha aceptado perder: si cambia otra vez, vuelve a preguntar
+      }
+    } finally {
+      this.#guardando = false;
+    }
+  }
+
+  #guardado(antes: string, abierto: Abierto, nombre: string, texto: string): void {
+    this.#enDisco = { ...this.#enDisco, [nombre]: texto };
+    abierto.base = texto;
+    if (nombre !== antes) {
+      this.#abiertos.delete(antes); // el original sigue en su archivo como estaba (E4)
+      this.#borradores.quitar(antes);
+      this.#abiertos.set(nombre, abierto);
+      if (this.#actual === abierto) this.#nombre = nombre;
+    }
+    abierto.doc.renombrar(nombre);
+    abierto.doc.marcarGuardado(texto);
+    this.#apuntarBorrador(nombre, abierto);
+    if (this.#actual === abierto) this.#recordarEnDireccion();
+    this.#avisar(`Guardado: ${nombre}.json.${nombre !== antes && Object.hasOwn(this.#enDisco, antes) ? ` ${antes} queda como estaba.` : ''}${MUNDO_DEV.nodos.some((n) => n.nivel === nombre) ? ' Para jugarlo desde el mapa, recarga el juego.' : ''}`);
+  }
+
+  #exportar(): void {
+    const enlace = elemento('a');
+    enlace.href = URL.createObjectURL(new Blob([this.#textoDeArchivo(this.#nombre, this.#actual)], { type: 'application/json' }));
+    enlace.download = `${this.#nombre}.json`;
+    enlace.click();
+    setTimeout(() => URL.revokeObjectURL(enlace.href), 10_000);
+    this.#avisar(`Exportado ${this.#nombre}.json a tus descargas.`);
+  }
+
+  #importar(): void {
+    const campo = elemento('input');
+    campo.type = 'file';
+    campo.accept = '.json,application/json';
+    campo.addEventListener('change', () => void this.#leerArchivo(campo.files?.[0]));
+    campo.click();
+  }
+
+  /** Se abre como un nivel sin guardar: no toca ninguno de los que hay. */
+  async #leerArchivo(archivo: File | undefined): Promise<void> {
+    if (!archivo) return;
+    try {
+      const nivel = leerNivel((await archivo.text()).replace(/^\uFEFF/, ''));
+      const nombre = this.#libre(idValido(nivel.id) ? nivel.id : 'importado');
+      this.#peticion++;
+      const abierto = abrirDocumento({ ...nivel, id: nombre }, null);
+      this.#pasarA(nombre, abierto);
+      this.#apuntarBorrador();
+      this.#avisar(`Importado como ${nombre}${nombre === nivel.id ? '' : `, porque ya hay un ${nivel.id}`}. Falta guardarlo.`);
+    } catch (error) {
+      await informarFallo(`No se puede importar ${archivo.name}`, error);
+    }
+  }
+
+  // ---------- Borradores ----------
+
+  /** Deja apuntado en el navegador lo que falte por guardar, o quita lo apuntado si no falta nada. */
+  #apuntarBorrador(nombre = this.#nombre, abierto = this.#actual): void {
+    clearTimeout(this.#esperaBorrador);
+    if (!this.#abiertos.has(nombre)) return;
+    if (sinGuardar(abierto)) this.#borradorFalla = !this.#borradores.poner(nombre, { ...abierto.doc.nivel, id: nombre }, abierto.base, Date.now());
+    else this.#borradores.quitar(nombre);
+    this.#anotar();
+  }
+
+  #anotar(): void {
+    const falta = sinGuardar(this.#actual);
+    if (falta && this.#borradorFalla) this.#avisos.anotar('El navegador no deja apuntar el borrador: si cierras sin guardar, se pierde.', true);
+    else this.#avisos.anotar(falta ? 'Sin guardar. Hay un borrador en este navegador.' : this.#actual.base === null ? 'Nivel nuevo, aún sin guardar.' : 'Guardado, sin cambios.', false);
+  }
+
+  /** Mira si quedó algo de otra vez. `vivas`: páginas que siguen abiertas; lo suyo no se ofrece. */
+  ofrecer(vivas: ReadonlySet<string>): void {
+    this.#pendientes = this.#borradores.ajenos().filter((b) => {
+      if (vivas.has(b.sesion)) return false;
+      const igual = this.#enDisco[b.nombre]?.replaceAll('\r\n', '\n') === escribirNivel(b.nivel);
+      if (igual) this.#borradores.descartar(b.clave); // al final sí se guardó
+      return !igual;
+    });
+    this.#ponerOferta(this.#pendientes[0]);
+  }
+
+  #ponerOferta(b: Borrador | undefined): void {
+    this.#oferta.hidden = !b;
+    if (!b) return this.#oferta.replaceChildren();
+    const mas = this.#pendientes.length - 1;
+    this.#oferta.replaceChildren(
+      elemento('span', '', `Quedó sin guardar ${b.nombre}, ${cuandoFue(b.cuando, Date.now())}.${mas ? ` Y ${mas} más, en Niveles.` : ''}`),
+      boton('Recuperar', () => this.#recuperar(b)),
+      boton('Descartar', () => void this.#descartar(b)),
+      boton('Ahora no', () => this.#ponerOferta(undefined)),
+    );
+  }
+
+  /** Vuelve como un cambio más sobre lo que había guardado: se puede deshacer, y no toca el archivo hasta guardar. */
+  #recuperar(b: Borrador): void {
+    this.#peticion++;
+    const abierto = this.#abiertos.get(b.nombre);
+    const chocan = abierto !== undefined && sinGuardar(abierto);
+    const nombre = chocan ? this.#libre(b.nombre) : b.nombre;
+    const base = chocan ? null : b.base;
+    let antes = nivelNuevo(nombre);
+    try {
+      if (base !== null) antes = { ...leerNivel(base), id: nombre };
+    } catch {
+      // Lo guardado estaba estropeado: se empieza de uno vacío.
+    }
+    const nuevo = abrirDocumento(antes, base);
+    nuevo.doc.aplicar(convertirEn(antes, b.nivel));
+    if (abierto && !chocan) this.#abiertos.delete(nombre);
+    this.#pasarA(nombre, nuevo);
+    this.#apuntarBorrador();
+    if (!this.#borradorFalla) this.#borradores.descartar(b.clave); // ya está en el de esta página
+    this.#quitarPendiente(b);
+    this.#avisar(`Recuperado ${nombre}, de ${cuandoFue(b.cuando, Date.now())}. Falta guardarlo.`);
+  }
+
+  async #descartar(b: Borrador): Promise<void> {
+    const si = await preguntar(`¿Descartar el borrador de ${b.nombre}?`, [`Es de ${cuandoFue(b.cuando, Date.now())} y no se puede recuperar después. El archivo guardado no cambia.`], [{ texto: 'Descartarlo', valor: true, peligro: true }]);
+    if (!si) return;
+    this.#borradores.descartar(b.clave);
+    this.#quitarPendiente(b);
+  }
+
+  #quitarPendiente(b: Borrador): void {
+    this.#pendientes = this.#pendientes.filter((p) => p !== b);
+    this.#ponerOferta(this.#pendientes[0]);
+  }
+
+  /** Así, al recargar la página se abre el mismo nivel. */
+  #recordarEnDireccion(): void {
+    if (this.#actual.base === null) return;
+    const direccion = new URL(location.href);
+    direccion.searchParams.set('nivel', this.#nombre);
+    history.replaceState(null, '', direccion);
   }
 
   #pasarA(nombre: string, abierto: Abierto): void {
     this.#lienzo.cancelar();
-    if (this.#nombre) this.#actual.vista = this.#lienzo.vista;
+    if (this.#nombre) {
+      this.#actual.vista = this.#lienzo.vista;
+      this.#apuntarBorrador();
+    }
     if (!this.#abiertos.has(nombre)) abierto.doc.alCambiar((corrido) => this.#alCambiar(corrido));
     this.#abiertos.set(nombre, abierto);
     this.#actual = abierto;
@@ -247,21 +529,9 @@ export class Editor {
     this.#validador.cancelar();
     this.#falloAlValidar = false;
     this.#lienzo.abrir(this.#doc.nivel, abierto.vista);
-    this.#ponerLista();
+    this.#recordarEnDireccion();
     this.#ponerEstado();
     if (this.#alEditar) this.#validar();
-  }
-
-  #ponerLista(): void {
-    const nombres = new Set([...ABRIBLES.keys(), ...this.#abiertos.keys()]);
-    this.#lista.replaceChildren(
-      ...[...nombres].map((nombre) => {
-        const opcion = elemento('option', '', rotuloNivel(nombre, this.#abiertos.get(nombre)?.doc.conCambios));
-        opcion.value = nombre;
-        return opcion;
-      }),
-    );
-    this.#lista.value = this.#nombre;
   }
 
   // ---------- Cambios ----------
@@ -285,19 +555,22 @@ export class Editor {
       clearTimeout(this.#espera);
       this.#espera = setTimeout(() => this.#validar(), ESPERA_VALIDAR_MS);
     }
+    clearTimeout(this.#esperaBorrador);
+    this.#esperaBorrador = setTimeout(() => this.#apuntarBorrador(), ESPERA_BORRADOR_MS);
     this.#lienzo.mostrar(nivel, corrido);
     this.#ponerEstado();
   }
 
   #ponerEstado(): void {
-    const { nivel, puedeDeshacer, puedeRehacer, conCambios } = this.#doc;
+    const { nivel, puedeDeshacer, puedeRehacer } = this.#doc;
+    const rotulo = rotuloNivel(this.#nombre, sinGuardar(this.#actual));
     this.#deshacer.disabled = !puedeDeshacer;
     this.#rehacer.disabled = !puedeRehacer;
     this.#ancho.value = String(nivel.ancho);
     this.#alto.value = String(nivel.alto);
-    const opcion = [...this.#lista.options].find((o) => o.value === this.#nombre);
-    if (opcion) opcion.textContent = rotuloNivel(this.#nombre, conCambios);
-    document.title = `${rotuloNivel(this.#nombre, conCambios)} · Editor de Road to Eureka`;
+    this.#niveles.textContent = `${rotulo} ▾`;
+    document.title = `${rotulo} · Editor de Road to Eureka`;
+    this.#anotar();
     this.#ponerBloque();
     this.#ponerAvisos();
     this.#describir();
@@ -766,6 +1039,10 @@ export class Editor {
       } else this.#prueba.enfocar();
       return;
     }
+    if (hayDialogo()) {
+      if (tecla === 'f5' || (control && tecla === 's')) e.preventDefault();
+      return;
+    }
     // Estas dos, desde cualquier sitio: el navegador guardaría la página o la recargaría, y se perdería el trabajo.
     if (tecla === 'f5' && !control) {
       e.preventDefault();
@@ -774,7 +1051,8 @@ export class Editor {
     }
     if (control && tecla === 's') {
       e.preventDefault();
-      return this.#avisar('Guardar aún no está: de momento no se escribe nada en el disco.');
+      if (!e.repeat) void (e.shiftKey ? this.#guardarComo() : this.#guardar());
+      return;
     }
     if (e.altKey || (e.target instanceof HTMLElement && e.target.matches('input, select'))) return;
     if (tecla === 'escape') return this.#escapar();
@@ -817,6 +1095,7 @@ export class Editor {
       n: () => this.#elegirBloque(siguienteLibre(this.#doc.nivel.pistas)),
       q: () => this.#alternarSecreto(),
       v: () => this.#validar(),
+      o: () => void this.#verNiveles(),
       g: () => this.#irA.select(),
       delete: () => this.#vaciar(),
       backspace: () => this.#vaciar(),
@@ -877,13 +1156,7 @@ export class Editor {
 
   #crearBarra(): HTMLElement {
     const barra = elemento('header', 'barra');
-    this.#lista.title = 'Abrir un nivel';
-    this.#lista.setAttribute('aria-label', 'Nivel');
-    this.#lista.addEventListener('change', () => {
-      const { value } = this.#lista;
-      this.#lista.blur();
-      void this.abrir(value);
-    });
+    this.#niveles.classList.add('cual');
     const rotulo = (texto: string, campo: HTMLElement): HTMLElement => {
       const etiqueta = elemento('label', '', texto);
       etiqueta.append(campo);
@@ -892,11 +1165,11 @@ export class Editor {
     const probar = this.#boton('▶ Probar', () => this.#probar(), 'F5', 'Probar el nivel desde el inicio');
     probar.classList.add('probar');
     barra.append(
-      rotulo('Nivel', this.#lista),
-      this.#boton('Nuevo', () => this.nuevo(), '', 'Nivel nuevo'),
+      this.#boton('← Juego', () => location.assign('index.html'), '', 'Volver al juego'),
       elemento('i'),
-      this.#boton('Guardar'),
-      this.#boton('Guardar como'),
+      this.#niveles,
+      this.#boton('Guardar', () => void this.#guardar(), 'Ctrl+S', 'Guardar en el proyecto'),
+      this.#boton('Guardar como', () => void this.#guardarComo(), 'Ctrl+Mayús+S', 'Guardar con otro nombre'),
       elemento('i'),
       this.#deshacer,
       this.#rehacer,
@@ -968,5 +1241,11 @@ const textoTrazo = ({ nuevas, cortes }: Trazo): string =>
 
 /** Con un punto si tiene cambios sin guardar. */
 const rotuloNivel = (nombre: string, conCambios = false): string => `${conCambios ? '• ' : ''}${nombre}`;
+
+/** Por qué no se puede abrir un archivo, con sus fallos. */
+async function informarFallo(titulo: string, error: unknown): Promise<void> {
+  const fallos = error instanceof ErrorNivel ? error.errores : [(error as Error).message];
+  await preguntar(titulo, [...fallos.slice(0, FALLOS_MAX), ...(fallos.length > FALLOS_MAX ? [`Y ${fallos.length - FALLOS_MAX} fallos más.`] : [])], []);
+}
 
 const nivelNuevo = (id: string): Nivel => ({ id, ancho: TAMANO_NUEVO, alto: TAMANO_NUEVO, pistas: [] });

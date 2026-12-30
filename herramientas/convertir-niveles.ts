@@ -1,6 +1,6 @@
 // Genera src/datos/niveles/<id>.json a partir de referencia/niveles.json.
 // Uso, desde la raíz del repo:  node herramientas/convertir-niveles.ts
-// Sobrescribe lo que haya: los cambios hechos a mano en esos niveles se pierden.
+// Sobrescribe n0, n1 y prueba: los cambios hechos en ellos, también desde el editor, se pierden.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { escribirNivel } from '../src/nucleo/nivel.ts';
 import { convertirNivel, type NivelV1 } from './niveles-v1.ts';

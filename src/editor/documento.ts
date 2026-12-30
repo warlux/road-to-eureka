@@ -75,9 +75,9 @@ export class Documento {
     return () => this.#oyentes.delete(oyente);
   }
 
-  /** El nivel se ha guardado como está ahora. */
-  marcarGuardado(): void {
-    this.#guardado = this.texto;
+  /** Eso es lo que hay ahora en su archivo. Puede haber cambios posteriores, hechos mientras se guardaba. */
+  marcarGuardado(texto = this.texto): void {
+    this.#guardado = texto;
     this.#avisar(QUIETO);
   }
 
@@ -109,6 +109,18 @@ export class Documento {
     this.#deshechos = [];
     this.#llevar(nuevo, 'despues');
     return true;
+  }
+
+  /** Le cambia el id sin que sea un paso: deshacer no le devuelve el de antes. */
+  renombrar(id: string): void {
+    const con = (cabecera: Cabecera): Cabecera => ({ ...cabecera, id });
+    const pasos = (lista: Paso[]): Paso[] => lista.map((p) => ({ ...p, cabecera: { antes: con(p.cabecera.antes), despues: con(p.cabecera.despues) } }));
+    this.#cabecera = con(this.#cabecera);
+    this.#hechos = pasos(this.#hechos);
+    this.#deshechos = pasos(this.#deshechos);
+    this.#nivel = null;
+    this.#texto = null;
+    this.#avisar(QUIETO);
   }
 
   deshacer(): boolean {

@@ -30,6 +30,7 @@ export class PanelAvisos {
   readonly #resumen = elemento('p', 'resumen');
   readonly #lista = elemento('ul');
   readonly #desarrollo = this.#casilla('Nivel de desarrollo', 'No está pensado para completarse: no se avisa de la meta ni se publica', (si) => this.#oyentes.desarrollo(si));
+  readonly #nota = elemento('p', 'nota');
   #avisos: readonly Aviso[] | null = null;
 
   constructor(oyentes: OyentesAvisos) {
@@ -45,7 +46,13 @@ export class PanelAvisos {
     const botones = elemento('div', 'fila');
     botones.append(this.#validar, this.#ocultar);
     const automatico = this.#casilla('Validar al editar', 'Repetir la validación después de cada cambio', oyentes.automatico);
-    this.caja.append(botones, automatico.parentElement!, this.#desarrollo.parentElement!, this.#resumen, this.#lista, elemento('p', 'nota', 'Todavía no se guarda: los cambios duran hasta recargar la página.'));
+    this.caja.append(botones, automatico.parentElement!, this.#desarrollo.parentElement!, this.#resumen, this.#lista, this.#nota);
+  }
+
+  /** Si lo que se está haciendo está a salvo. */
+  anotar(texto: string, mal: boolean): void {
+    this.#nota.textContent = texto;
+    this.#nota.classList.toggle('mal', mal);
   }
 
   mostrar(estado: EstadoValidacion, desarrollo: boolean): void {

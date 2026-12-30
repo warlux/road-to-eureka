@@ -26,11 +26,11 @@ const mismo = (a: string | null, b: string | null): boolean => a?.replaceAll('\r
 
 let serie = 0;
 
-/** `peticion`: `{ id, texto, base, pisar }`. `base` es lo que había en el archivo al abrirlo, o `null` si se cree que no existe. */
+/** `peticion`: `{ id, texto, base }`. `base` es lo que se cree que hay en el archivo, o `null` si se cree que no existe: para sustituir otra cosa hay que haberla visto. */
 export function guardarNivel(carpeta: string, peticion: unknown): Guardado {
   const rechazar = (motivo: string): Guardado => ({ estado: 'rechazado', motivo });
   if (typeof peticion !== 'object' || peticion === null) return rechazar('la petición no se entiende');
-  const { id, texto, base, pisar } = peticion as Record<string, unknown>;
+  const { id, texto, base } = peticion as Record<string, unknown>;
   if (typeof id !== 'string' || !idValido(id)) return rechazar('el nombre no vale para un archivo');
   if (typeof texto !== 'string' || (base !== null && typeof base !== 'string')) return rechazar('la petición no se entiende');
   let limpio: string;
@@ -47,7 +47,7 @@ export function guardarNivel(carpeta: string, peticion: unknown): Guardado {
   const ruta = `${carpeta}/${id}.json`;
   if (nombre !== undefined && (nombre !== `${id}.json` || !lstatSync(ruta).isFile())) return rechazar(`"${nombre}" no es un archivo de nivel normal`);
   const actual = nombre === undefined ? null : readFileSync(ruta, 'utf8');
-  if (pisar !== true && !mismo(actual, base as string | null)) return { estado: base === null ? 'existe' : 'cambiado', texto: actual };
+  if (!mismo(actual, base as string | null)) return { estado: base === null ? 'existe' : 'cambiado', texto: actual };
 
   escribirEntero(ruta, limpio);
   return { estado: 'guardado', texto: limpio };

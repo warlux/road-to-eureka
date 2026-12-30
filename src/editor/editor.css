@@ -17,9 +17,10 @@
 }
 #editor .ventana {
   display: grid;
-  grid-template: auto minmax(0, 1fr) auto / auto minmax(0, 1fr) auto;
+  grid-template: auto auto minmax(0, 1fr) auto / auto minmax(0, 1fr) auto;
   grid-template-areas:
     'barra barra barra'
+    'oferta oferta oferta'
     'mandos lienzo lateral'
     'pie pie pie';
   height: 100%;
@@ -59,8 +60,7 @@
 }
 
 #editor button,
-#editor input,
-#editor select {
+#editor input {
   box-sizing: border-box;
   height: 32px;
   border: 2px solid #ffffff33;
@@ -117,9 +117,28 @@
   margin: 0 1px;
   background: var(--linea);
 }
-.barra select {
-  width: 132px;
-  padding: 0 4px;
+#editor .barra .cual {
+  min-width: 96px;
+  max-width: 210px;
+  overflow: hidden;
+  border-color: #ffd21f80;
+  text-overflow: ellipsis;
+}
+.oferta {
+  display: flex;
+  grid-area: oferta;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--linea);
+  background: #4a4014;
+}
+.oferta[hidden] {
+  display: none;
+}
+.oferta span {
+  flex: 1;
 }
 .barra input {
   width: 54px;
@@ -154,8 +173,8 @@
   #editor .mandos .numero :is(button, input) {
     height: 28px;
   }
-  .avisos .nota {
-    display: none; /* también lo dice Guardar */
+  .avisos .nota:not(.mal) {
+    display: none; /* el punto del nombre dice lo mismo */
   }
 }
 
@@ -419,6 +438,134 @@
   padding: 0;
 }
 
+.avisos .nota.mal {
+  color: #ff8a78;
+}
+
+/* Ventanas encima del editor. */
+#editor .dialogo {
+  box-sizing: border-box;
+  width: min(440px, 94vw);
+  max-height: 92vh;
+  padding: 18px 20px 20px;
+  overflow: hidden auto;
+  border: 3px solid var(--oro);
+  border-radius: 14px;
+  background: var(--panel);
+  color: var(--texto);
+  user-select: text;
+}
+.dialogo::backdrop {
+  background: rgb(6 10 9 / 0.65);
+}
+.dialogo h2 {
+  margin: 0 0 10px;
+  font-size: 20px;
+}
+.dialogo h3 {
+  margin: 0 0 6px;
+  color: var(--oro);
+  font-size: 14px;
+}
+.dialogo p {
+  margin: 0 0 8px;
+  color: #d5ddd8;
+  overflow-wrap: anywhere;
+}
+.dialogo .fallo {
+  min-height: 1.3em;
+  margin: 6px 0 0;
+  color: #ff8a78;
+}
+#editor .dialogo input {
+  width: 100%;
+}
+.dialogo .botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+#editor .dialogo .peligro {
+  border-color: #ff5a4580;
+  color: #ffb0a4;
+}
+#editor .dialogo.niveles {
+  display: flex;
+  flex-direction: column;
+  width: min(900px, 94vw);
+  overflow: hidden;
+}
+.tarjetas {
+  display: grid;
+  grid-auto-rows: max-content;
+  grid-template-columns: repeat(auto-fill, minmax(166px, 1fr));
+  gap: 10px;
+  min-height: 0;
+  padding: 3px;
+  overflow: hidden auto;
+}
+#editor .tarjeta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  height: auto;
+  padding: 7px;
+  overflow: hidden;
+  font-weight: 500;
+}
+#editor .tarjeta[aria-current] {
+  border-color: var(--oro);
+}
+.tarjeta .miniatura {
+  display: grid;
+  place-items: center;
+  width: 150px;
+  height: 104px;
+  border-radius: 5px;
+  background: #101614;
+  color: var(--suave);
+  font-size: 34px;
+}
+.tarjeta .rota,
+.tarjeta .mal {
+  color: #ff8a78;
+}
+.tarjeta strong {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 15px;
+  text-overflow: ellipsis;
+}
+.tarjeta span {
+  color: var(--suave);
+  font-size: 12.5px;
+}
+.tarjeta small {
+  min-height: 1.3em;
+  color: var(--oro);
+  font-size: 12px;
+}
+.borradores {
+  flex: none;
+  max-height: 30%;
+  margin-bottom: 12px;
+  padding: 10px;
+  overflow: hidden auto;
+  border-radius: 8px;
+  background: #4a4014;
+}
+.borradores .fila {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+.borradores .fila span {
+  flex: 1;
+}
+
 @media (min-width: 1400px) {
   .lateral {
     width: 306px;
@@ -428,8 +575,5 @@
   }
   .mandos > button {
     min-width: 118px;
-  }
-  .barra select {
-    width: 220px;
   }
 }

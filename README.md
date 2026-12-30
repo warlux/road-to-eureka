@@ -31,7 +31,21 @@ Requiere Node 26 (sirven también 24 y 22.12+).
 
 ## Editor de niveles
 
-En http://localhost:5173/editor.html, o con `?nivel=n0` para abrir uno directamente. **Todavía no guarda**: los cambios duran hasta recargar la página.
+Con `npm run dev`, en el botón **Editor** de la portada o en http://localhost:5173/editor.html. `?nivel=n0` abre uno directamente.
+
+### Hacer un nivel y ponerlo en el mapa
+
+1. **Crear.** Pulsa el nombre del nivel, arriba (o `O`), y elige **Nuevo**. Si vas a hacer el del siguiente nodo del mapa, elige su tarjeta, por ejemplo **n2, Crearlo**.
+2. **Dibujar.** Arrastra para trazar. Pon el **Inicio** y el **Túnel EUREKA**, que están en Especiales, y una **Llave** para abrirlo.
+3. **Probar.** `F5` lo juega sin guardarlo, y `F5` otra vez vuelve. **Validar** avisa de lo que falte.
+4. **Guardar.** `Ctrl + S`. La primera vez pide el nombre. Queda en `src/datos/niveles/<nombre>.json`.
+5. **Jugarlo desde el mapa.** Basta con que se llame como su nodo: guardado como `n2`, es el Nivel 2, y se llega a él tras completar el 1. Recarga el juego si ya lo tenías abierto. Con otro nombre se juega en `http://localhost:5173/?nivel=nombre`.
+
+Si el nodo sigue en «Próximamente», el nivel no tiene inicio, está marcado como de desarrollo o no se puede leer: la consola del navegador (`F12`) dice cuál. Los nodos del mapa están en `src/datos/overworld.json`.
+
+**Si se cierra sin guardar**, al volver al editor sale una barra para recuperarlo. Para guardarlo en Git hay que hacer un commit, como con cualquier archivo.
+
+### Teclas
 
 | Ratón o tecla | Qué hace |
 |---|---|
@@ -50,6 +64,8 @@ En http://localhost:5173/editor.html, o con `?nivel=n0` para abrir uno directame
 | Botón central, o Espacio y arrastrar | Mover la vista. También las flechas |
 | V | Validar: lista los avisos, y al pulsar uno se va a su casilla. Nunca impiden nada |
 | F5, Mayús + F5 | Probar el nivel desde el inicio, o desde la pista seleccionada. F5 otra vez vuelve |
+| O | Niveles: abrir, crear, importar, exportar y recuperar |
+| Ctrl + S, Ctrl + Mayús + S | Guardar, y guardar con otro nombre |
 | 0, +, − | Ver el nivel entero, acercar, alejar |
 | G | Ir a una casilla, por ejemplo `6,19` |
 

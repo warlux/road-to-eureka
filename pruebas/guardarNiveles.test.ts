@@ -40,10 +40,10 @@ describe('guardarNivel', () => {
     writeFileSync(`${carpeta}/x1.json`, a);
     expect(guardarNivel(carpeta, { id: 'x1', texto: b, base: null })).toEqual({ estado: 'existe', texto: a });
     expect(guardarNivel(carpeta, { id: 'x1', texto: b, base: c })).toEqual({ estado: 'cambiado', texto: a });
-    expect(guardarNivel(carpeta, { id: 'x1', texto: b, base: c, pisar: 'sí' })).toMatchObject({ estado: 'cambiado' });
     expect(enDisco('x1')).toBe(a);
     expect(guardarNivel(carpeta, { id: 'x1', texto: b, base: a })).toMatchObject({ estado: 'guardado' });
-    expect(guardarNivel(carpeta, { id: 'x1', texto: c, base: a, pisar: true })).toMatchObject({ estado: 'guardado' });
+    expect(guardarNivel(carpeta, { id: 'x1', texto: c, base: a })).toMatchObject({ estado: 'cambiado' }); // ya no es el que vio
+    expect(guardarNivel(carpeta, { id: 'x1', texto: c, base: b })).toMatchObject({ estado: 'guardado' });
     expect(enDisco('x1')).toBe(c);
   });
 
@@ -60,7 +60,7 @@ describe('guardarNivel', () => {
     const antes = todo();
     // También si el nivel lleva ese mismo nombre.
     const conId = texto('x1').replace('"x1"', JSON.stringify(id));
-    for (const t of [texto('x1'), conId]) expect(guardarNivel(carpeta, { id, texto: t, base: null, pisar: true })).toMatchObject({ estado: 'rechazado' });
+    for (const t of [texto('x1'), conId]) expect(guardarNivel(carpeta, { id, texto: t, base: null })).toMatchObject({ estado: 'rechazado' });
     expect(todo()).toBe(antes);
   });
 
@@ -77,7 +77,7 @@ describe('guardarNivel', () => {
   test('un archivo con el nombre en mayúsculas o una carpeta no se pisan', () => {
     writeFileSync(`${carpeta}/X1.json`, 'mío');
     mkdirSync(`${carpeta}/x2.json`, { recursive: true });
-    for (const id of ['x1', 'x2']) expect(guardarNivel(carpeta, { id, texto: texto(id), base: null, pisar: true })).toMatchObject({ estado: 'rechazado' });
+    for (const id of ['x1', 'x2']) expect(guardarNivel(carpeta, { id, texto: texto(id), base: null })).toMatchObject({ estado: 'rechazado' });
     expect(readFileSync(`${carpeta}/X1.json`, 'utf8')).toBe('mío');
   });
 

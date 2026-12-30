@@ -163,12 +163,14 @@ export interface Aspecto {
   /** Uno por bloque; si no, como en el juego. */
   readonly colores: boolean;
   readonly marcas: Marcas | null;
+  /** Miniatura: sin líneas, marco ni marcas, que a ese tamaño taparían las pistas. */
+  readonly sinRejilla?: boolean;
 }
 
 /** Dibuja el nivel entero en un canvas de `lienzo` px. */
-export function pintarNivel(ctx: Ctx, plano: Plano, imagenes: Imagenes, e: Encuadre, lienzo: Medidas, { colores: conColores, marcas }: Aspecto): void {
+export function pintarNivel(ctx: Ctx, plano: Plano, imagenes: Imagenes, e: Encuadre, lienzo: Medidas, { colores: conColores, marcas, sinRejilla = false }: Aspecto): void {
   const { nivel, cerrados } = plano;
-  ctx.fillStyle = COLORES.fuera;
+  ctx.fillStyle = sinRejilla ? COLORES.fondo : COLORES.fuera;
   ctx.fillRect(0, 0, lienzo.ancho, lienzo.alto);
   const px = (v: number, origen: number): number => Math.round(origen + v * e.lado);
   const [x0, y0, x1, y1] = [px(0, e.x), px(0, e.y), px(nivel.ancho, e.x), px(nivel.alto, e.y)];
@@ -176,11 +178,11 @@ export function pintarNivel(ctx: Ctx, plano: Plano, imagenes: Imagenes, e: Encua
   ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
   ctx.fillStyle = COLORES.linea;
   const fino = Math.max(1, Math.round(e.escala));
-  for (let i = 1; i < nivel.ancho; i++) ctx.fillRect(px(i, e.x), y0, fino, y1 - y0);
-  for (let i = 1; i < nivel.alto; i++) ctx.fillRect(x0, px(i, e.y), x1 - x0, fino);
+  if (!sinRejilla) for (let i = 1; i < nivel.ancho; i++) ctx.fillRect(px(i, e.x), y0, fino, y1 - y0);
+  if (!sinRejilla) for (let i = 1; i < nivel.alto; i++) ctx.fillRect(x0, px(i, e.y), x1 - x0, fino);
   ctx.strokeStyle = COLORES.borde;
   ctx.lineWidth = 2 * fino;
-  ctx.strokeRect(x0 - fino, y0 - fino, x1 - x0 + 2 * fino, y1 - y0 + 2 * fino);
+  if (!sinRejilla) ctx.strokeRect(x0 - fino, y0 - fino, x1 - x0 + 2 * fino, y1 - y0 + 2 * fino);
 
   const seVe = visibles(e, lienzo);
   const pistas = nivel.pistas.filter(seVe);
@@ -198,7 +200,7 @@ export function pintarNivel(ctx: Ctx, plano: Plano, imagenes: Imagenes, e: Encua
   for (const { pista: t } of plano.techos) for (const p of pistas) if (p.y === t.y && p.x === t.x + 1 && p.item) imagenes.pintar(ctx, p.item, destino(e, p));
   ctx.globalAlpha = 1;
   if (e.lado / e.escala >= LADO_CON_BLOQUE) for (const p of pistas) pintarBloque(ctx, p, destino(e, p), e.escala);
-  for (const p of pistas) if (p.secreto) pintarSecreto(ctx, destino(e, p), e.escala);
+  if (!sinRejilla) for (const p of pistas) if (p.secreto) pintarSecreto(ctx, destino(e, p), e.escala);
   ctx.globalAlpha = marcas?.viejas ? 0.4 : 1;
   for (const c of marcas?.casillas ?? []) if (seVe(c)) pintarAviso(ctx, destino(e, c), c.importante, e.escala);
   ctx.globalAlpha = 1;

@@ -208,7 +208,7 @@ road-to-eureka/                      repositorio nuevo, junto a JuegoWarlux en e
 ├─ probar.html                       el nivel en prueba, dentro del editor
 ├─ docs/                             este plan y el prototipo
 ├─ referencia/                       copia de v1: niveles.json, capturas e imágenes (no se publica)
-├─ herramientas/                     scripts de Node (convertir niveles)
+├─ herramientas/                     scripts de Node (convertir niveles) y complemento de Vite que los lee y los guarda
 ├─ src/
 │  ├─ sonido/                        recetas, qué suena con cada evento y reproductor (5.12)
 │  ├─ nucleo/                        REGLAS. TypeScript puro
@@ -699,6 +699,8 @@ Coordenadas de v1: esquina superior izquierda de una caja de 100×100 sobre `ove
 - **Nodos de desarrollo.** `n0` es un banco de pruebas: lleva `"desarrollo": true` y no aparece, ni él ni sus caminos, salvo con `?dev` en la dirección. Ese modo usa su propia partida, `partida:dev`, para no mezclarla con la de jugar, y lo dice en la portada. Una partida parada en `n0` sigue sin él desde el inicio, con todo lo demás. Con `?dev`, `n0` se puede repetir, y no da ni quita nada (6.6).
 - **Detalles de explorar (T6.6).** También hay un botón «Explorar · M». La ficha del nodo deja su sitio a «Volver al coche». `M` otra vez y Enter también vuelven. Con `M`, las flechas mueven la vista y no el carro; tras arrastrar con el ratón, conducen y la vista vuelve.
 
+**Qué niveles hay (T7.6).** Un nodo se puede jugar si existe `src/datos/niveles/<nivel>.json`, se lee y su inicio tiene una pista que no sea un hueco. Si no, se ve «Próximamente», aunque estuviera completado, y nunca impide abrir el juego; la consola dice por qué. Un nivel marcado como `desarrollo` solo vale en un nodo de desarrollo. El `proximamente` del archivo del mapa ya no hace falta: lo decide lo que haya. Solo se publican los niveles de los nodos del mapa.
+
 ### 6.5 Formato de nivel v2
 
 Un archivo por nivel en `src/datos/niveles/<id>.json`:
@@ -917,9 +919,19 @@ Objetivo: conservar lo bueno (rejilla, paleta, arrastrar y soltar, simple) y qui
   - **La partida y las opciones del jugador no se tocan.** Antes de crear nada, esa página cambia su `localStorage` por uno en memoria. Empieza con el volumen y las preferencias del jugador, y lo que se cambie probando vale solo para las siguientes pruebas.
   - Solo impiden empezar no tener inicio, que el inicio no tenga pista o que esté en un abismo o en agua, y se explica. Si el juego fallara con un nivel, lo dice la barra de la prueba.
   - En el juego: `principal.ts` comparte con la prueba el montaje de Phaser (`montaje.ts`), y los menús admiten otro nombre para la salida. Nada más cambia.
-- [ ] **T7.6 Archivos.** *(S, medium)* Lista de niveles con miniatura, Guardar, **Guardar como** (corrige E4), exportar e importar. En desarrollo, un complemento de Vite escribe en `datos/niveles` (solo ids `[a-z0-9_-]+`, solo en esa carpeta y solo en modo desarrollo). Autoguardado en `localStorage` y aviso al cerrar con cambios.
+- [x] **T7.6 Archivos.** *(S, medium)* Lista de niveles con miniatura, Guardar, **Guardar como** (corrige E4), exportar e importar. En desarrollo, un complemento de Vite escribe en `datos/niveles` (solo ids `[a-z0-9_-]+`, solo en esa carpeta y solo en modo desarrollo). Autoguardado en `localStorage` y aviso al cerrar con cambios.
   Retirar entonces de `pruebas/nivel.test.ts` la comparación de `src/datos/niveles` con v1: deja de tener sentido en cuanto el autor edite un nivel. En su lugar, comprobar que todos los niveles se leen y se vuelven a escribir igual.
   Aceptación: guardar n0 sin tocarlo no produce diferencias en git.
+  **Hecho.** `herramientas/plugin-niveles.ts` y `archivos-niveles.ts` leen y escriben; en el editor, `disco.ts`, `borradores.ts`, `ListaNiveles.ts` y `Dialogo.ts`. Decisiones:
+  - **Guardar no recarga ninguna página.** Los niveles llegan como texto en dos módulos que genera el complemento, no como archivos importados: ni guardar ni editar uno a mano recarga el editor o el juego, y uno roto no rompe la página. **Una pestaña del juego abierta sigue como estaba**, para no cortar una partida, y ve lo nuevo al recargarla.
+  - **Lo que se escribe.** Solo con `npm run dev`, a petición de una página del mismo servidor, en `src/datos/niveles`, con ids `[a-z0-9_-]+` de hasta 40 letras que Windows admita, y solo un nivel que `leerNivel` acepte y que se llame así. Se escribe aparte y se cambia el nombre al final: un corte a medias deja el archivo de antes.
+  - **Nada se pisa sin verlo.** Quien guarda dice qué cree que hay en el archivo. Si hay otra cosa, no se escribe y se pregunta. El botón que hace perder algo nunca es el que tiene el foco.
+  - **Guardar como** sigue con la copia, con su historia, y el original queda en su archivo como estaba (E4). Un nivel nuevo pide su nombre la primera vez.
+  - **Autoguardado.** Lo que falte por guardar se apunta en `editor:borrador:…` medio segundo después de cada cambio, y al cerrar. Cada página abierta escribe solo en lo suyo. Al volver, una barra dice qué quedó y de cuándo, y se recupera como un cambio que se puede deshacer; no se ofrece lo de otra pestaña del editor que siga abierta. Si el navegador no deja apuntar, se dice en rojo y todo lo demás funciona.
+  - **Importar** abre el archivo como un nivel sin guardar, con otro nombre si el suyo está ocupado. **Exportar** baja lo mismo que se guardaría.
+  - **En la versión publicada** el editor abre los niveles del mapa y permite exportar, importar y recuperar, pero no guardar en el proyecto.
+  - Editor de la portada, activado; `← Juego` vuelve.
+  - Las pruebas usan los niveles de v1 y una copia de `prueba-jefe` (`pruebas/copias`): el autor puede cambiar cualquiera de los suyos.
 
 ### Fase 8 — Arte
 
