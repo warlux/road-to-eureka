@@ -8,8 +8,8 @@ son normativas: si el código Java y el plan difieren, manda el plan.
 
 ## Cómo se trabaja
 
-- Una sesión = una sola tarea del plan. Leer las secciones 0, 4, 5 y 6 y la tarea.
-- Al terminar: ejecutar sus criterios de aceptación y marcar su casilla en el plan.
+- Una sesión = un grupo de tareas de la tabla de la sección 8. Leer las secciones 0, 4, 5 y 6 y sus tareas.
+- Por cada tarea: cumplir sus criterios de aceptación, marcar su casilla en el plan y hacer un commit.
 
 ## Reglas
 
