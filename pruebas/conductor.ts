@@ -95,6 +95,12 @@ export class Conductor {
   }
 }
 
+/** Los jefes atacan ya, sin presentación. */
+export function despertar(c: Conductor): Conductor {
+  for (const jefe of c.mundo.estado.jefes) Object.assign(jefe, { modo: 'entrando', despiertaEn: 0, presentado: true });
+  return c;
+}
+
 export function hacia(lados: string): Partial<Entrada> {
   let dx = 0;
   let dy = 0;

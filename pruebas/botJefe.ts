@@ -4,9 +4,10 @@ import { intersecta, moverEje, tocaCirculo, type Circulo } from '../src/nucleo/g
 import type { ItemContable, ItemId } from '../src/nucleo/items.ts';
 import { esHueco, LADOS, OPUESTO, VECINO, type Lado } from '../src/nucleo/pistas.ts';
 import { muerto } from '../src/nucleo/sim/danio.ts';
-import type { Carga, Entrada, Mundo } from '../src/nucleo/sim/estado.ts';
+import type { Carga, Entrada, Mundo, Proyectil, SoloLectura } from '../src/nucleo/sim/estado.ts';
 import { invulnerable, pistaDelJefe } from '../src/nucleo/sim/jefe.ts';
-import { murosCerca, salidaCerrada, type Laberinto } from '../src/nucleo/sim/laberinto.ts';
+import { sierraActiva } from '../src/nucleo/sim/recoger.ts';
+import { itemEn, murosCerca, salidaCerrada, type Laberinto } from '../src/nucleo/sim/laberinto.ts';
 import { esCarga, estallando } from '../src/nucleo/sim/proyectiles.ts';
 import { hacia, type Conductor } from './conductor.ts';
 
@@ -20,6 +21,8 @@ export interface OpcionesBot {
   readonly escudos?: boolean;
   /** Mira lo que le viene encima. */
   readonly esquiva?: boolean;
+  /** Pasos que tarda en darse cuenta de algo nuevo. Una persona, unos 18 (300 ms). */
+  readonly reaccion?: number;
   /** Se detiene al derrotar a todos, sin ir a por la llave. */
   readonly soloPelea?: boolean;
   readonly limite?: number;
@@ -29,14 +32,21 @@ export class BotJefe {
   readonly #c: Conductor;
   readonly #conEscudos: boolean;
   readonly #esquiva: boolean;
+  readonly #reaccion: number;
+  /** Paso en que vio cada proyectil por primera vez. */
+  readonly #visto = new WeakMap<object, number>();
   /** Dónde espera, dando vueltas entre dos pistas para que no le acierte el mortero. */
   #vaiven: number | null = null;
   readonly #conocidas = new Map<number, readonly number[]>();
-  #abiertos = 0;
+  /** De qué dependen las vecinas recordadas. */
+  #firma = '';
+  /** Va a por el jefe: no lo esquiva. */
+  #embiste = false;
 
-  constructor(c: Conductor, { escudos = true, esquiva = true }: OpcionesBot = {}) {
+  constructor(c: Conductor, { escudos = true, esquiva = true, reaccion = 0 }: OpcionesBot = {}) {
     this.#c = c;
     this.#esquiva = esquiva;
+    this.#reaccion = reaccion;
     this.#conEscudos = escudos;
   }
 
@@ -50,6 +60,10 @@ export class BotJefe {
     if (!estado.jefes.length) return this.#salir();
 
     const jefe = estado.jefes[0]!;
+    if (jefe.modo === 'dormido') {
+      this.#vaiven = null;
+      return this.#ir(jefe.casa, null);
+    }
     const suya = pistaDelJefe(jefe);
     const desdeJefe = this.#distancias(suya);
     const lejos = desdeJefe.get(estado.actual) ?? 99;
@@ -60,9 +74,28 @@ export class BotJefe {
       if (lejos === 4 && this.#centrado()) return this.#usar('tnt');
       return lejos < 4 ? this.#huir(suya, desdeJefe) : this.#pasear(suya);
     }
-    const pista = this.#masCercana(['tnt', ...(this.#conEscudos ? ['escudo' as const] : [])], suya);
+    const { sierra } = estado.jugador.bolsa;
+    if (sierraActiva(estado) || (sierra > 0 && !invulnerable(jefe, estado.paso + 20))) return this.#embestir(suya);
+    const pista = this.#masCercana(['tnt', 'sierra', ...(this.#conEscudos ? ['escudo' as const] : [])], suya);
     if (pista !== null) return this.#ir(pista, suya);
     this.#huir(suya, desdeJefe);
+  }
+
+  /** Va de frente hacia el jefe y enciende la sierra al tenerlo cerca y delante. */
+  #embestir(suya: number): void {
+    const { estado } = this.#c;
+    const [jefe, { carro }] = [estado.jefes[0]!, estado];
+    const [dx, dy] = [jefe.x + 10 - carro.x, jefe.y + 10 - carro.y];
+    const lado: Lado = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'E' : 'O') : dy > 0 ? 'S' : 'N';
+    const alineado = Math.min(Math.abs(dx), Math.abs(dy)) < 12;
+    this.#embiste = true;
+    if (alineado && Math.max(Math.abs(dx), Math.abs(dy)) < 110) {
+      if (!sierraActiva(estado)) {
+        if (estado.seleccionado !== 'sierra') this.#c.paso({ elegir: 'sierra' });
+        else this.#c.paso({ mira: lado, usarItem: true });
+      } else this.#c.paso(hacia(lado));
+    } else this.#ir(suya, null);
+    this.#embiste = false;
   }
 
   /** Coge la llave, abre el túnel y llega a la meta. */
@@ -124,32 +157,36 @@ export class BotJefe {
   }
 
   #masCercana(items: readonly ItemId[], jefe: number): number | null {
-    const { pistas } = this.#c.laberinto;
-    const { itemsGastados, actual } = this.#c.estado;
+    const { laberinto, estado } = this.#c;
+    const { itemsGastados, actual } = estado;
     // En el orden en que se dan: primero la TNT.
     for (const item of items) {
-      for (const [i] of this.#distancias(actual, jefe)) if (pistas[i]!.item === item && !itemsGastados[i]) return i;
+      for (const [i] of this.#distancias(actual, jefe)) if (itemEn(laberinto, estado, i) === item && !itemsGastados[i]) return i;
     }
     return null;
   }
 
-  /** Se recuerdan: solo cambian al abrir un túnel. */
+  /** Se recuerdan: solo cambian al abrir un túnel, al cerrarse una puerta o al empezar y acabar la pelea, en la que no sale de la arena. */
   #vecinas(i: number): readonly number[] {
     const { laberinto, mundo } = this.#c;
-    const abiertos = mundo.estado.tunelesAbiertos.length;
-    if (abiertos !== this.#abiertos) this.#conocidas.clear();
-    this.#abiertos = abiertos;
+    const { tunelesAbiertos, puerta, jefes } = mundo.estado;
+    const arena = jefes[0] && jefes[0].modo !== 'dormido' ? laberinto.pistas[jefes[0].casa]!.bloque : '';
+    const firma = `${tunelesAbiertos.length},${puerta?.pista},${arena}`;
+    if (firma !== this.#firma) this.#conocidas.clear();
+    this.#firma = firma;
     let vecinas = this.#conocidas.get(i);
-    if (!vecinas) this.#conocidas.set(i, (vecinas = this.#calcularVecinas(laberinto, mundo, i)));
+    if (!vecinas) this.#conocidas.set(i, (vecinas = this.#calcularVecinas(laberinto, mundo, i, arena)));
     return vecinas;
   }
 
-  #calcularVecinas(laberinto: Laberinto, mundo: Mundo, i: number): number[] {
+  #calcularVecinas(laberinto: Laberinto, mundo: Mundo, i: number, arena: string): number[] {
     const { x, y } = laberinto.pistas[i]!;
+    const { puerta } = mundo.estado;
     return LADOS.flatMap((lado) => {
       const j = laberinto.en(x + VECINO[lado][0], y + VECINO[lado][1]);
       const q = laberinto.pistas[j ?? -1];
-      return j === undefined || !q || esHueco(q) || salidaCerrada(mundo, i, lado) || !q.brazos.includes(OPUESTO[lado]) ? [] : [j];
+      const cerrada = (puerta?.pista === i && puerta.lado === lado) || (puerta?.pista === j && puerta?.lado === OPUESTO[lado]);
+      return j === undefined || !q || cerrada || (arena && q.bloque !== arena) || esHueco(q) || salidaCerrada(mundo, i, lado) || !q.brazos.includes(OPUESTO[lado]) ? [] : [j];
     });
   }
 
@@ -192,7 +229,12 @@ export class BotJefe {
     const carro = { ...estado.carro };
     const v = estado.jugador.vehiculo.velocidad / 60;
     const vista = { x: carro.x + 10 - 275, y: carro.y + 10 - 250, w: 550, h: 500 };
-    const peligros = [...estado.proyectiles.filter((p) => !p.haDaniado), ...estado.jefes].filter((p) => (enCirculo(p) ? tocaCirculo(p, vista) : intersecta(vista, p)));
+    const advertido = (p: SoloLectura<Proyectil>): boolean => {
+      if (!(enCirculo(p) ? tocaCirculo(p, vista) : intersecta(vista, p))) return false;
+      if (!this.#visto.has(p)) this.#visto.set(p, estado.paso);
+      return estado.paso - this.#visto.get(p)! >= this.#reaccion;
+    };
+    const peligros = [...estado.proyectiles.filter((p) => !p.haDaniado && advertido(p)), ...(this.#embiste ? [] : estado.jefes)].filter((p) => (enCirculo(p) ? tocaCirculo(p, vista) : intersecta(vista, p)));
     const muros = murosCerca(laberinto, estado, { x: carro.x - 100, y: carro.y - 100, w: 220, h: 220 });
     for (let n = 1; n <= HORIZONTE; n++) {
       moverEje(carro, 'x', dx * v, muros);
@@ -237,6 +279,7 @@ export interface Pelea {
   readonly gana: boolean;
   readonly vidasPerdidas: number;
   readonly tnt: number;
+  readonly sierras: number;
   readonly escudos: number;
   readonly segundos: number;
   /** Golpes recibidos sin escudo, y los que absorbió. */
@@ -249,12 +292,13 @@ export function pelear(c: Conductor, opciones: OpcionesBot = {}): Pelea {
   const { limite = 60 * 60 * 10, soloPelea = false } = opciones;
   while (!c.estado.fin && c.estado.paso < limite && !(soloPelea && !c.estado.jefes.length)) bot.paso();
   const golpes: Record<string, number> = {};
-  let [tnt, escudos] = [0, 0];
+  let [tnt, sierras, escudos] = [0, 0, 0];
   for (const e of c.eventos) {
     if (e.tipo === 'golpe' || e.tipo === 'escudoGastado') golpes[e.origen] = (golpes[e.origen] ?? 0) + 1;
     if (e.tipo === 'escudoGastado') escudos++;
     if (e.tipo === 'itemUsado' && e.item === 'tnt') tnt++;
+    if (e.tipo === 'itemUsado' && e.item === 'sierra') sierras++;
   }
   const gana = soloPelea ? !c.estado.jefes.length : c.estado.fin === 'nivelCompleto';
-  return { gana, vidasPerdidas: c.tipos().filter((t) => t === 'muerte').length, tnt, escudos, segundos: c.estado.paso / 60, golpes };
+  return { gana, vidasPerdidas: c.tipos().filter((t) => t === 'muerte').length, tnt, sierras, escudos, segundos: c.estado.paso / 60, golpes };
 }

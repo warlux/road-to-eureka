@@ -15,6 +15,8 @@ import type { EscenaNivel, Fotograma } from './EscenaNivel.ts';
 import { Hud } from './Hud.ts';
 import './interfaz.css';
 import { Mapa } from './Mapa.ts';
+import { PanelJefe } from './PanelJefe.ts';
+import type { Rect } from './guia.ts';
 import { Menu, type DatosMenu, type Opcion } from './Menu.ts';
 import { pantallaSegun, siguientePantalla, type Aviso, type Pantalla } from './pantallas.ts';
 import { textoDinero } from './resumenHud.ts';
@@ -30,6 +32,7 @@ export class Interfaz {
   readonly #menu: Menu;
   readonly #avisos: CapaAvisos;
   readonly #hallazgo = new CapaHallazgo();
+  readonly #jefe = new PanelJefe();
   readonly #sonido: Reproductor;
   readonly #cambios = new Cambios();
   readonly #botonSonido: HTMLButtonElement;
@@ -40,6 +43,7 @@ export class Interfaz {
   readonly #saltar = elemento('div', 'saltar');
   /** Esquina del canvas del juego, en px de la página respecto al contenedor. */
   #esquina = { x: 0, y: 0 };
+  #area: Rect = { x: 0, y: 0, ancho: 0, alto: 0 };
   /** Donde se ve el mapa abierto. */
   readonly #velo = elemento('div', 'velo');
   #mapa: Mapa | null = null;
@@ -63,7 +67,7 @@ export class Interfaz {
     this.#avisos = new CapaAvisos((item) => this.#hud.destino(item), (item) => this.#hud.iluminar(item));
     this.#saltar.append(elemento('kbd', '', 'Espacio'), ' seguir');
     this.#capa.append(accesos, this.#avisos.raiz, this.#saltar, this.#velo);
-    this.#capa.prepend(this.#hallazgo.raiz); // su resplandor no tiñe los marcadores
+    this.#capa.prepend(this.#jefe.raiz, this.#hallazgo.raiz); // su resplandor no tiñe los marcadores
     this.#menu = new Menu(this.#capa, (que) => this.#sonido.sonar(que, { deMenu: true }));
     const sinFoco = (): void => this.#avisar('sinFoco');
     window.addEventListener('blur', sinFoco);
@@ -78,6 +82,7 @@ export class Interfaz {
    */
   encuadrar({ x, y, ancho, alto }: { x: number; y: number; ancho: number; alto: number }): void {
     this.#esquina = { x, y };
+    this.#area = { x, y, ancho, alto };
     for (const [nombre, v] of Object.entries({ x, y, ancho, alto })) this.#capa.parentElement!.style.setProperty(`--area-${nombre}`, `${v}px`);
     this.#capa.classList.toggle('con-marco', x >= MARCO_PARA_MARCADORES);
   }
@@ -104,6 +109,7 @@ export class Interfaz {
       this.#avisos.limpiar();
       this.#hallazgo.limpiar();
     }
+    if (this.#sim !== escena.sim) this.#jefe.limpiar();
     if (this.#sim !== escena.sim) this.#hud.olvidar();
     this.#sim = escena.sim;
     this.#hud.mostrar(estado);
@@ -114,11 +120,31 @@ export class Interfaz {
     }
     this.#avisos.pintar(delta, this.#enPagina(escena, escena.centroCarro), escena.ladoEnPagina);
     this.#hallazgo.pintar(delta);
+    this.#jefe.mostrar(
+      estado,
+      eventos,
+      delta === 0,
+      {
+        area: this.#area,
+        jefes: new Map(estado.jefes.map((j) => [j.casa, this.#enPagina(escena, { x: (j.x + j.w / 2) / PISTA, y: (j.y + j.h / 2) / PISTA })])),
+        medio: escena.ladoEnPagina * 0.2,
+      },
+      () => this.#marcadores(),
+    );
     this.#mapa ??= this.#crearMapa(escena);
     this.#mapa.mostrar(estado, escena.centroCarro, escena.ultimaMuerte);
     if (this.#pantalla === 'mapa') {
       this.#mapa.mostrarAbierto(estado, escena.centroCarro, escena.ultimaMuerte, this.#capa.clientWidth, this.#capa.clientHeight);
     }
+  }
+
+  /** Lo que ocupan ahora los marcadores, en px de la página respecto al contenedor. */
+  #marcadores(): Rect[] {
+    const base = this.#capa.getBoundingClientRect();
+    return [...this.#capa.querySelectorAll('.estado, .items, .minimapa, .accesos, .vidas-jefe, .cuenta:not([hidden])')].map((m) => {
+      const r = m.getBoundingClientRect();
+      return { x: r.x - base.x, y: r.y - base.y, ancho: r.width, alto: r.height };
+    });
   }
 
   /** Tras decidir la pantalla: en pausa y con el mapa no suena nada del juego; con un final, sí, que acaba de ocurrir. */

@@ -87,8 +87,10 @@ export const FUEGO = { gastado: 0.35, grosorLaser: 1.4 } as const;
 export const GIRO_JEFE = 9;
 /** Brillo en el cañón antes de disparar. */
 export const AVISO_ATAQUE = { ms: 420, radio: 9 } as const;
-/** Sobre el jefe, a `subida` de su centro. */
-export const BARRA_JEFE = { ancho: 38, alto: 5, subida: 34, separacion: 2, pierdeMs: 700 } as const;
+/** Dormido, se ve apagado. Despierto, su color se calienta en cada fase. */
+export const COLOR_JEFE = { dormido: 0x8f979c, fases: [0xffffff, 0xffcfa6, 0xff9c86] } as const;
+/** Círculo del borde que dice dónde está, en px de la página. `flecha`: lo que sobresale. */
+export const GUIA_JEFE = { radio: 24, flecha: 17 } as const;
 /** Tiembla con estallidos pequeños, vuela a los `estallaMs` y entonces aparece su llave. */
 export const DERROTA = { estallidos: 4, estallaMs: 720, llaveMs: 420 } as const;
 /** Radio de los estallidos, en casillas. */

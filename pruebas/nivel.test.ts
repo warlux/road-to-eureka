@@ -54,8 +54,9 @@ describe.each([
   });
 });
 
-test('hay un archivo por cada nivel de v1', () => {
-  expect(Object.keys(archivos).sort()).toEqual(v1.niveles.map((n) => `../src/datos/niveles/${n.idNivel}.json`).sort());
+test('hay un archivo por cada nivel de v1, además de los de prueba nuevos', () => {
+  const nuevos = ['prueba-jefe'].map((id) => `../src/datos/niveles/${id}.json`);
+  expect(Object.keys(archivos).filter((ruta) => !nuevos.includes(ruta)).sort()).toEqual(v1.niveles.map((n) => `../src/datos/niveles/${n.idNivel}.json`).sort());
 });
 
 describe('escribirNivel', () => {

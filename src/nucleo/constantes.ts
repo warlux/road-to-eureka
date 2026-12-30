@@ -70,18 +70,29 @@ export const TNT_DANIO_JEFE = 1;
 export const EXPLOSION_RADIO = 22;
 
 // Mortero.
-export const MORTERO_PROYECTILES = 5;
 /** Los proyectiles caen a ± esta distancia del carro. */
 export const MORTERO_DISPERSION = 100;
 export const MORTERO_AVISO_MS = 1500;
 export const MORTERO_EXPLOSION_MS = 700;
 
 // Ataques del jefe.
-export const LASER_CADA_MS = 2000;
-/** Espera aleatoria entre 0 y este máximo. */
-export const BOLA_FUEGO_ESPERA_MAX_MS = 10_000;
-/** Espera aleatoria entre 0 y este máximo. */
-export const RAFAGA_MORTERO_ESPERA_MAX_MS = 5000;
+/**
+ * Ritmo del jefe según la vida que le queda (5.14): se usa la última fila cuyo `hasta`, parte de su vida, la incluye. La bola
+ * de fuego y el mortero esperan al azar entre `ESPERA_MINIMA` de su máximo y su máximo.
+ */
+export const FASES_JEFE = [
+  { hasta: 1, laserMs: 2800, bolaFuegoMs: 8000, morteroMs: 4500, morteros: 3 },
+  { hasta: 0.5, laserMs: 2000, bolaFuegoMs: 5500, morteroMs: 3200, morteros: 4 },
+  { hasta: 0.25, laserMs: 1400, bolaFuegoMs: 4000, morteroMs: 2100, morteros: 6 },
+] as const;
+export const ESPERA_MINIMA = 0.25;
+
+// Modo jefe (5.14).
+/** Desde que se entra en su bloque hasta que ataca. La segunda, al volver o tras perder una vida. */
+export const PRESENTACION_MS = 1200;
+export const DESPERTAR_MS = 500;
+/** Lo que tarda en aparecer otra arma cuando no queda ninguna. */
+export const REARME_MS = 5000;
 
 // Cajas de proyectiles, centradas en su dibujo. Cambio deliberado: en v1 el láser usaba la imagen entera (70×40).
 export const LASER_CAJA = { w: 70, h: 12 } as const;

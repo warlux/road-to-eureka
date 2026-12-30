@@ -2,7 +2,7 @@
 // Ningún muro los detiene, como en v1.
 import {
   BOLA_FUEGO_CAJA, BOLA_FUEGO_SALIDA, EXPLOSION_RADIO, LASER_CAJA, LASER_SALIDA, MORTERO_AVISO_MS, MORTERO_DISPERSION, MORTERO_EXPLOSION_MS,
-  MORTERO_PROYECTILES, PASOS_POR_SEGUNDO, TNT_EXPLOSION_MS, TNT_MECHA_MS, VELOCIDAD_PROYECTIL, pasos,
+  PASOS_POR_SEGUNDO, TNT_EXPLOSION_MS, TNT_MECHA_MS, VELOCIDAD_PROYECTIL, pasos,
 } from '../constantes.ts';
 import { siguienteAzar } from '../azar.ts';
 import { intersecta, tocaCirculo, type Caja } from '../geometria.ts';
@@ -41,13 +41,13 @@ export function ponerTnt({ estado }: Mundo): boolean {
   return true;
 }
 
-/** Ráfaga alrededor de donde está ahora el carro. Todos caen a la vez. */
-export function dispararMortero({ estado, eventos }: Mundo): void {
+/** Ráfaga de `cuantos` alrededor de donde está ahora el carro. Todos caen a la vez. */
+export function dispararMortero({ estado, eventos }: Mundo, cuantos: number): void {
   const { carro, paso } = estado;
   const blanco = centroDe(carro);
   const explotaEn = paso + pasos(MORTERO_AVISO_MS);
   const desvio = (): number => (2 * siguienteAzar(estado) - 1) * MORTERO_DISPERSION;
-  for (let i = 0; i < MORTERO_PROYECTILES; i++) {
+  for (let i = 0; i < cuantos; i++) {
     estado.proyectiles.push({
       tipo: 'mortero', x: blanco.x + desvio(), y: blanco.y + desvio(), radio: EXPLOSION_RADIO, puestoEn: paso, explotaEn, acabaEn: explotaEn + pasos(MORTERO_EXPLOSION_MS), haDaniado: false, jefesHeridos: [], vivo: true,
     });

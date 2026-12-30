@@ -233,6 +233,34 @@ const RECETAS = {
       ...notas([64, 71], 90, 110, { onda: 'square', vol: 0.09 }, { desde: 260, ultima: 240 }),
     ],
   },
+  modoJefe: {
+    que: 'Empieza el modo jefe: el motor arranca y suena la alarma',
+    capas: [
+      { onda: 'sawtooth', tono: [42, 96], vol: 0.15, dura: 1250, ataque: 120, aguanta: 0.7, vibrato: { hz: 24, cents: 130 } },
+      estruendo(0.3, 520, 900),
+      ...notas([58, 57, 58, 57], 270, 240, { onda: 'square', vol: 0.09, aguanta: 0.5 }, { desde: 120, ultima: 380 }),
+      ...notas([46, 45, 46, 45], 270, 240, { onda: 'triangle', vol: 0.2, aguanta: 0.5 }, { desde: 120, ultima: 380 }),
+    ],
+  },
+  jefeVuelve: {
+    que: 'Vuelve el modo jefe: solo el motor',
+    capas: [{ onda: 'sawtooth', tono: [45, 92], vol: 0.14, dura: 480, ataque: 60, aguanta: 0.6, vibrato: { hz: 24, cents: 120 } }, estruendo(0.18, 260, 800)],
+  },
+  jefeFase: {
+    que: 'El jefe se enfurece y ataca más deprisa',
+    capas: [
+      { onda: 'sawtooth', tono: [70, 210], vol: 0.15, desde: 140, dura: 560, ataque: 60, aguanta: 0.6, vibrato: { hz: 28, cents: 160 } },
+      ...notas([53, 59, 65], 120, 150, { onda: 'square', vol: 0.09, aguanta: 0.4 }, { desde: 160, ultima: 320 }),
+    ],
+  },
+  cuenta: { que: 'No quedan armas: empieza la cuenta de otra', capas: notas([67, 71], 110, 120, { onda: 'triangle', vol: 0.17 }, { ultima: 220 }) },
+  armaAparece: {
+    que: 'Aparece un arma en la arena',
+    capas: [
+      ...notas([71, 76, 83], 60, 110, { onda: 'square', vol: 0.11 }, { ultima: 340 }),
+      { onda: 'ruido', tono: 1, vol: 0.06, dura: 480, ataque: 160, filtro: { tipo: 'bandpass', hz: [1600, 6000], q: 3 } },
+    ],
+  },
   corte: {
     que: 'La sierra corta al jefe: metal que chirría y cede',
     varia: 0.03,

@@ -8,7 +8,7 @@ import { aturdido, aturdir } from './choque.ts';
 import { caerEnHueco, morir, muerto, recibirDanio } from './danio.ts';
 import { terminar, type EstadoSim, type Ganable, type Mundo, type SoloLectura } from './estado.ts';
 import { cortarJefe } from './jefe.ts';
-import { caerDelTablero, enMundo, enTablero, tunelCerrado } from './laberinto.ts';
+import { caerDelTablero, enMundo, enTablero, itemEn, tunelCerrado } from './laberinto.ts';
 import { ponerTnt } from './proyectiles.ts';
 import { buscarSecreto } from './secretos.ts';
 import { saltar } from './vuelo.ts';
@@ -89,6 +89,7 @@ export function golpearFrente(mundo: Mundo): void {
   const { actual, itemsGastados } = estado;
   if (!sierraActiva(estado)) return;
   const p = laberinto.pistas[actual]!;
+  const item = itemEn(laberinto, estado, actual);
   const centro = enMundo(p, ZONA_CENTRAL);
   const sierra = cajaSierra(estado);
   if (cortarJefe(mundo, sierra)) {
@@ -100,10 +101,10 @@ export function golpearFrente(mundo: Mundo): void {
     estado.sierraHasta = 0;
     eventos.push({ tipo: 'puenteRoto', pista: actual });
     caerDelTablero(mundo);
-  } else if (p.item && !itemsGastados[actual] && ITEMS[p.item].sierraLoDestruye && intersecta(centro, sierra)) {
+  } else if (item && !itemsGastados[actual] && ITEMS[item].sierraLoDestruye && intersecta(centro, sierra)) {
     itemsGastados[actual] = 'destruido';
     estado.sierraHasta = 0;
-    eventos.push({ tipo: 'itemDestruido', item: p.item, ...centroDe(p) });
+    eventos.push({ tipo: 'itemDestruido', item, ...centroDe(p) });
   }
 }
 
@@ -115,13 +116,14 @@ export function tocarCentro(mundo: Mundo): void {
   const { laberinto, estado } = mundo;
   const { actual, itemsGastados } = estado;
   const p = laberinto.pistas[actual]!;
+  const item = itemEn(laberinto, estado, actual);
   if (!intersecta(enMundo(p, ZONA_CENTRAL), estado.carro)) return;
   if (esHueco(p)) caerEnHueco(mundo, actual);
   else if (aturdido(estado)) return; // el choque con un jefe puede empujarlo hasta un item: lo coge al recuperarse
-  else if (p.item === 'pasarNivel') terminar(mundo, 'nivelCompleto');
-  else if (p.item && !itemsGastados[actual] && seRecoge(p.item)) {
+  else if (item === 'pasarNivel') terminar(mundo, 'nivelCompleto');
+  else if (item && !itemsGastados[actual] && seRecoge(item)) {
     itemsGastados[actual] = 'usado';
-    recoger(mundo, p.item, centroDe(p));
+    recoger(mundo, item, centroDe(p));
     buscarSecreto(mundo, actual, 'recoger');
   }
 }

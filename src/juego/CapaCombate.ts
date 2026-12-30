@@ -3,15 +3,15 @@
 //
 // Una zona que daña se dibuja siempre con la medida exacta de su círculo.
 import * as Phaser from 'phaser';
-import { JEFE_INVULNERABLE_MS, JEFE_VIDA, PASO_MS, PISTA, pasos } from '../nucleo/constantes.ts';
+import { JEFE_INVULNERABLE_MS, PASO_MS, PISTA, pasos } from '../nucleo/constantes.ts';
 import type { Carga, Disparo, EstadoSim, Jefe, SoloLectura } from '../nucleo/sim/estado.ts';
 import { muerto } from '../nucleo/sim/danio.ts';
-import { bajoTablero, invulnerable } from '../nucleo/sim/jefe.ts';
+import { bajoTablero, faseDe, invulnerable } from '../nucleo/sim/jefe.ts';
 import type { Laberinto } from '../nucleo/sim/laberinto.ts';
 import { esCarga, estallando } from '../nucleo/sim/proyectiles.ts';
 import { VECINO } from '../nucleo/pistas.ts';
 import { GIRO } from '../pintor/pintor.ts';
-import { AVISO_ATAQUE, BARRA_JEFE, DERROTA, DESTELLO, FUEGO, GIRO_JEFE, ZONA } from './ajustes.ts';
+import { AVISO_ATAQUE, COLOR_JEFE, DERROTA, DESTELLO, FUEGO, GIRO_JEFE, ZONA } from './ajustes.ts';
 import { conContorno } from './CapaItems.ts';
 import type { DibujoItem } from './imagenesItems.ts';
 import imagenJefe from './imagenes/jefe.png';
@@ -57,7 +57,6 @@ export class CapaCombate {
   readonly #zonas: Phaser.GameObjects.Graphics;
   readonly #fuego: Phaser.GameObjects.Graphics;
   readonly #vuelo: Phaser.GameObjects.Graphics;
-  readonly #barras: Phaser.GameObjects.Graphics;
   /** Por jefe, según su `casa`. */
   readonly #jefes = new Map<number, Ficha>();
   /** Láseres, TNT y llaves, por el objeto del estado al que dibujan. */
@@ -82,7 +81,6 @@ export class CapaCombate {
     this.#zonas = escena.add.graphics().setDepth(capas.zona);
     this.#fuego = escena.add.graphics().setDepth(capas.zona + 0.2);
     this.#vuelo = escena.add.graphics().setDepth(capas.disparo);
-    this.#barras = escena.add.graphics().setDepth(capas.disparo + 0.1);
   }
 
   /** Olvida lo dibujado: al empezar otra partida y al cambiar de tamaño. */
@@ -92,7 +90,7 @@ export class CapaCombate {
     this.#jefes.clear();
     this.#sueltas.clear();
     this.#llaves.clear();
-    for (const g of [this.#zonas, this.#fuego, this.#vuelo, this.#barras]) g.clear();
+    for (const g of [this.#zonas, this.#fuego, this.#vuelo]) g.clear();
   }
 
   /** Imagen suelta de un jefe, tal como se ve ahora, para deshacerla. `null` si no estaba a la vista. */
@@ -107,7 +105,7 @@ export class CapaCombate {
   pintar(estado: Estado, alfa: number, lado: number, carro: { readonly x: number; readonly y: number }, delta: number): void {
     const escala = lado / PISTA;
     const ahora = estado.paso - 1 + alfa;
-    for (const g of [this.#zonas, this.#fuego, this.#vuelo, this.#barras]) g.clear();
+    for (const g of [this.#zonas, this.#fuego, this.#vuelo]) g.clear();
     const vivas = new Set<object>();
 
     for (const p of estado.proyectiles) {
@@ -263,11 +261,28 @@ export class CapaCombate {
     const desde = herido ? (pasos(JEFE_INVULNERABLE_MS) - (jefe.invulnerableHasta - estado.paso)) * PASO_MS : Infinity;
     const blanco = desde < DESTELLO.ms && Math.floor(desde / DESTELLO.parpadeoMs) % 2 === 0;
     if (blanco) imagen.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
-    else imagen.clearTint().setTintMode(Phaser.TintModes.MULTIPLY);
+    else imagen.setTint(jefe.modo === 'dormido' ? COLOR_JEFE.dormido : COLOR_JEFE.fases[faseDe(jefe)]!).setTintMode(Phaser.TintModes.MULTIPLY);
     imagen.setAlpha(herido && !blanco && Math.floor(desde / 130) % 2 ? 0.5 : 1);
 
-    if (!muerto(estado) && !estado.fin && !abajo) this.#cargar(jefe, estado.paso - 1 + alfa, x, y, ficha.giro, e);
-    this.#pintarBarra(jefe, x, y, desde, e);
+    const ahora = estado.paso - 1 + alfa;
+    if (jefe.modo === 'dormido') this.#roncar(ahora, x, y, e);
+    else if (jefe.modo === 'entrando') {
+      // Arranca: da un par de tirones cada vez más fuertes.
+      const t = Math.max(0, 1 - (jefe.despiertaEn - ahora) / 40);
+      imagen.setPosition(x + Math.sin(ahora * 1.9) * 1.6 * t * e, y).setScale(imagen.scale * (1 + 0.16 * t * Math.abs(Math.sin(ahora * 0.3))));
+    } else if (!muerto(estado) && !estado.fin && !abajo) this.#cargar(jefe, ahora, x, y, ficha.giro, e);
+  }
+
+  /** Tres zetas que suben y se desvanecen. */
+  #roncar(ahora: number, x: number, y: number, e: number): void {
+    for (let i = 0; i < 3; i++) {
+      const t = (ahora / 150 + i / 3) % 1;
+      const [cx, cy, r] = [x + (12 + 10 * t + 2 * Math.sin(t * 9)) * e, y - (14 + 24 * t) * e, (2 + 2.6 * t) * e];
+      const alfa = Math.min(1, 4 * t, 3 * (1 - t));
+      for (const [grosor, color] of [[3 * e, 0x10160f], [1.4 * e, 0xe9f4ff]] as const) {
+        this.#vuelo.lineStyle(grosor, color, alfa).beginPath().moveTo(cx - r, cy - r).lineTo(cx + r, cy - r).lineTo(cx - r, cy + r).lineTo(cx + r, cy + r).strokePath();
+      }
+    }
   }
 
   /** Un brillo en el cañón antes del láser, azul, y de la bola de fuego, naranja. */
@@ -280,22 +295,6 @@ export class CapaCombate {
       if (t <= 0 || t > 1) continue;
       this.#vuelo.fillStyle(colores[0], 0.55 * t).fillCircle(boca.x, boca.y, AVISO_ATAQUE.radio * t * e);
       this.#vuelo.fillStyle(colores[1], 0.9 * t).fillCircle(boca.x, boca.y, AVISO_ATAQUE.radio * 0.5 * t * e);
-    }
-  }
-
-  /** Un tramo por cada vida. El que acaba de perder destella. */
-  #pintarBarra({ vida }: SoloLectura<Jefe>, x: number, y: number, desdeHerida: number, e: number): void {
-    const g = this.#barras;
-    const { ancho, alto, subida, separacion } = BARRA_JEFE;
-    const [bx, by] = [Math.round(x - (ancho * e) / 2), Math.round(y - subida * e)];
-    const borde = Math.max(1, Math.round(1.5 * e));
-    g.fillStyle(0x140c08, 0.85).fillRect(bx - borde, by - borde, ancho * e + 2 * borde, alto * e + 2 * borde);
-    const tramo = (ancho - separacion * (JEFE_VIDA - 1)) / JEFE_VIDA;
-    for (let i = 0; i < JEFE_VIDA; i++) {
-      const perdiendo = i === vida && desdeHerida < BARRA_JEFE.pierdeMs;
-      if (i >= vida && !perdiendo) continue;
-      const alfa = perdiendo ? 1 - desdeHerida / BARRA_JEFE.pierdeMs : 1;
-      g.fillStyle(perdiendo ? 0xffffff : vida === 1 ? 0xff4a2e : 0xffb02e, alfa).fillRect(bx + i * (tramo + separacion) * e, by, tramo * e, alto * e);
     }
   }
 

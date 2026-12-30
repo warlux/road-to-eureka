@@ -2,7 +2,7 @@
 // `JSON.stringify` y los tiempos son números de paso. Las pistas se citan por su índice en `nivel.pistas`.
 import { LLANTAS_INICIALES, VIDAS_INICIALES } from '../constantes.ts';
 import type { Caja, Circulo } from '../geometria.ts';
-import type { ItemContable, ItemId } from '../items.ts';
+import type { Arma, ItemContable, ItemId } from '../items.ts';
 import type { Lado, Tablero } from '../pistas.ts';
 import { VEHICULO_V1, type Vehiculo } from '../vehiculos.ts';
 import type { Laberinto } from './laberinto.ts';
@@ -93,8 +93,14 @@ export type Proyectil = Carga | Disparo;
 
 /** Va siempre por la línea que une los centros de las pistas. */
 export interface Jefe extends Caja {
-  /** Pista en la que apareció. Lo distingue de los demás. */
+  /** Pista en la que apareció. Lo distingue de los demás, y su bloque es la arena, de la que no sale. */
   casa: number;
+  /** Solo `despierto` se mueve, ataca, golpea y se le puede herir. `entrando`: empieza el modo jefe. */
+  modo: 'dormido' | 'entrando' | 'despierto';
+  /** Paso en el que termina de entrar. */
+  despiertaEn: number;
+  /** Ya ha hecho su presentación entera. */
+  presentado: boolean;
   vida: number;
   /** Posición al empezar el paso, para dibujar interpolando. */
   previa: { x: number; y: number };
@@ -116,13 +122,17 @@ export interface Jefe extends Caja {
   vivo: boolean;
 }
 
+/** Cuenta para que aparezca un arma en la arena. */
+export interface Rearme {
+  arma: Arma;
+  desde: number;
+  apareceEn: number;
+}
+
 /** Item que no está en el centro de una pista. */
 export interface ItemSuelto extends Caja {
   item: ItemId;
 }
-
-/** Items con los que se hiere a un jefe. */
-export type Arma = 'tnt' | 'sierra';
 
 /** Lo que puede dañar al jugador. */
 export type Origen = ItemId | Proyectil['tipo'] | 'jefe';
@@ -189,6 +199,10 @@ export interface EstadoSim {
   proyectiles: Proyectil[];
   jefes: Jefe[];
   sueltos: ItemSuelto[];
+  /** `null` mientras quede alguna a mano, o fuera del modo jefe. */
+  rearme: Rearme | null;
+  /** Arma que ha aparecido en una pista en lugar de la que tuvo. */
+  repuestos: Record<number, Arma>;
 }
 
 export type Evento =
@@ -221,6 +235,15 @@ export type Evento =
   | { readonly tipo: 'jefeHerido'; readonly con: Arma; readonly casa: number; readonly vida: number; readonly x: number; readonly y: number }
   /** Deja su llave en ese sitio. */
   | { readonly tipo: 'jefeDerrotado'; readonly con: Arma; readonly casa: number; readonly x: number; readonly y: number }
+  /** Empieza o sigue el modo jefe. `primera`: con su presentación entera. */
+  | { readonly tipo: 'jefeDespierta'; readonly casa: number; readonly primera: boolean; readonly x: number; readonly y: number }
+  /** El carro se ha ido. `x`, `y`: de dónde desaparece para volver a su casilla. */
+  | { readonly tipo: 'jefeDuerme'; readonly casa: number; readonly x: number; readonly y: number }
+  /** Ataca más deprisa. `fase`: 1 o 2. */
+  | { readonly tipo: 'jefeFase'; readonly casa: number; readonly fase: number; readonly x: number; readonly y: number }
+  /** No queda ninguna arma: empieza la cuenta. */
+  | { readonly tipo: 'rearme'; readonly arma: Arma }
+  | { readonly tipo: 'armaAparece'; readonly arma: Arma; readonly pista: number; readonly x: number; readonly y: number }
   /** La sierra toca a un jefe invulnerable. */
   | { readonly tipo: 'sierraChispas'; readonly x: number; readonly y: number }
   | { readonly tipo: 'muerte' }

@@ -7,7 +7,7 @@
 //
 // Como el prototipo, simplifica las reglas de 5.4: en un puente sigue siempre de frente y no lo rompe
 // con la sierra.
-import type { ItemId } from './items.ts';
+import { esArma, type ItemId } from './items.ts';
 import { esEntrada, indexar, interiorDe, tunelDe, type Buscar, type Casilla, type Nivel, type PistaNivel } from './nivel.ts';
 import { esHueco, LADOS, OPUESTO, VECINO, type Lado } from './pistas.ts';
 
@@ -25,7 +25,8 @@ export type CodigoAviso =
   | 'bloquePartido'
   | 'brazoSinPareja'
   | 'brazoAHueco'
-  | 'salidaSuelta';
+  | 'salidaSuelta'
+  | 'jefeSinArmas';
 
 export type Importancia = 'importante' | 'leve';
 
@@ -523,6 +524,13 @@ export function analizar(nivel: Nivel, { limiteEstados = LIMITE_ESTADOS }: Opcio
     (n) =>
       `${cuantas(n, 'salida de túnel', 'salidas de túnel')} sin su entrada dos casillas a la izquierda: ` +
       'no tiene cierre (es inofensiva).',
+  );
+
+  const conArmas = new Set(pistas.filter((p) => esArma(p.item)).map((p) => p.bloque));
+  avisarSiHay(
+    'jefeSinArmas',
+    pistas.filter((p) => p.item === 'jefe1' && !conArmas.has(p.bloque)),
+    (n) => `${cuantas(n, 'jefe', 'jefes')} sin ninguna TNT ni sierra en su bloque: si al jugador se le acaban, no aparecerán más.`,
   );
 
   // Primero los importantes; entre iguales, el orden en que se han comprobado.

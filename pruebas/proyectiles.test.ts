@@ -82,7 +82,7 @@ describe('mortero', () => {
     const c = conductor();
     const carro = centroDe(c.estado.carro);
     const { paso } = c.estado;
-    dispararMortero(c.mundo);
+    dispararMortero(c.mundo, 5);
     expect(c.eventos).toEqual([{ tipo: 'morteroAviso', ...carro }]);
     expect(c.estado.proyectiles).toHaveLength(5);
     for (const p of cargas(c)) {
@@ -104,7 +104,7 @@ describe('mortero', () => {
   test('caen por todo el cuadrado, no en un rincón', () => {
     const c = conductor();
     const carro = centroDe(c.estado.carro);
-    for (let i = 0; i < 200; i++) dispararMortero(c.mundo);
+    for (let i = 0; i < 200; i++) dispararMortero(c.mundo, 5);
     const cuadrantes = [0, 0, 0, 0];
     for (const p of cargas(c)) cuadrantes[(p.x > carro.x ? 1 : 0) + (p.y > carro.y ? 2 : 0)]!++;
 
@@ -240,7 +240,7 @@ test('C4: tras 10 minutos de fuego constante en n0 no queda nada más allá de s
   for (let n = 0; n < 36_000; n++) {
     const suerte = siguienteAzar(serie);
     const desde = { x: 100 + 600 * siguienteAzar(serie), y: 200 + 700 * siguienteAzar(serie) };
-    if (suerte < 1 / 150) dispararMortero(c.mundo);
+    if (suerte < 1 / 150) dispararMortero(c.mundo, 5);
     else if (suerte < 2 / 150) dispararLaser(c.mundo, desde, 'E');
     else if (suerte < 3 / 150) dispararBolaFuego(c.mundo, desde, 'E');
     if (n % 200 === 0) c.usarItem('tnt');

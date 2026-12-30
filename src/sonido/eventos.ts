@@ -68,6 +68,11 @@ export const SONIDO_DE_EVENTO: TablaEventos = {
   disparo: (e) => e.arma,
   morteroAviso: 'morteroAviso',
   explosion: (e) => (e.arma === 'tnt' ? 'tntExplota' : 'mortero'),
+  jefeDespierta: (e) => (e.primera ? 'modoJefe' : 'jefeVuelve'),
+  jefeDuerme: MUDO, // irse de la arena ya es un alivio
+  jefeFase: 'jefeFase',
+  rearme: 'cuenta',
+  armaAparece: 'armaAparece',
   sierraChispas: 'chispas',
   jefeHerido: (e) => (e.con === 'sierra' ? 'corte' : 'jefeHerido'),
   jefeDerrotado: 'jefeDerrotado',

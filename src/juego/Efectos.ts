@@ -103,6 +103,42 @@ export class Efectos {
     this.#chispas(x, y, 9, 0.42, [0xffffff, 0xffe27a, 0xff8a2b], this.#lienzo.capaCombate);
   }
 
+  /** Un aro que se abre: el jefe despierta o se enfurece. */
+  onda(x: number, y: number, color: number, radio = 1.1): void {
+    const lado = this.#lienzo.lado();
+    for (const [parte, retraso] of [[1, 0], [0.7, 120]] as const) {
+      const aro = this.#escena.add.circle(x * lado, y * lado, radio * parte * lado).setStrokeStyle(0.05 * lado, color).setScale(0.15);
+      this.#animar(aro, { scale: 1, alpha: { value: 0, ease: 'Cubic.easeIn' }, ease: 'Quad.easeOut', delay: retraso, duration: 520 }, { capa: this.#lienzo.capaCombate });
+    }
+    this.sacudir(SACUDIDA.golpe);
+  }
+
+  /** Se va en una nube: el jefe vuelve a su casilla. */
+  esfumar(x: number, y: number): void {
+    const lado = this.#lienzo.lado();
+    for (let i = 0; i < 9; i++) {
+      const a = (2 * Math.PI * i) / 9;
+      const nube = this.#escena.add.circle((x + 0.1 * Math.cos(a)) * lado, (y + 0.1 * Math.sin(a)) * lado, entre(0.09, 0.15) * lado, 0xd9dfda, 0.8);
+      this.#animar(nube, { x: nube.x + Math.cos(a) * 0.22 * lado, y: nube.y + (Math.sin(a) * 0.22 - 0.1) * lado, scale: 1.5, alpha: { value: 0, ease: 'Quad.easeIn' }, ease: 'Quad.easeOut', duration: 480 }, { capa: this.#lienzo.capaCombate });
+    }
+  }
+
+  /** Aparece un arma: una columna de luz y chispas que suben. */
+  aparecer(x: number, y: number): void {
+    const lado = this.#lienzo.lado();
+    const capa = this.#lienzo.capaCombate;
+    const luz = this.#escena.add.graphics({ x: x * lado, y: (y + 0.16) * lado });
+    luz.fillGradientStyle(0xfff3b0, 0xfff3b0, 0xffe27a, 0xffe27a, 0, 0, 0.85, 0.85).fillRect(-0.17 * lado, -1.1 * lado, 0.34 * lado, 1.1 * lado);
+    this.#animar(luz, { scaleX: { from: 0.2, to: 1, duration: 160, ease: 'Quad.easeOut' }, alpha: { value: 0, delay: 350, duration: 550 } }, { capa });
+    const aro = this.#escena.add.circle(x * lado, y * lado, 0.42 * lado).setStrokeStyle(0.035 * lado, 0xffe27a).setScale(0.2);
+    this.#animar(aro, { scale: 1, alpha: { value: 0, ease: 'Quad.easeIn' }, ease: 'Quad.easeOut', duration: 600 }, { capa });
+    for (let i = 0; i < 12; i++) {
+      const t = entre(0.025, 0.045) * lado;
+      const chispa = this.#escena.add.rectangle((x + entre(-0.2, 0.2)) * lado, (y + entre(-0.05, 0.2)) * lado, t, t, i % 2 ? 0xffffff : 0xffe27a);
+      this.#animar(chispa, { y: chispa.y - entre(0.4, 0.95) * lado, alpha: { value: 0, ease: 'Cubic.easeIn' }, ease: 'Quad.easeOut', delay: entre(0, 250), duration: entre(500, 850) }, { capa });
+    }
+  }
+
   /** La sierra corta: un tajo de través, blanco, y un chorro de chispas hacia atrás. `rumbo`: hacia dónde cortaba, en radianes. */
   corte(x: number, y: number, rumbo: number): void {
     const lado = this.#lienzo.lado();

@@ -154,7 +154,7 @@ const MUERTES = new WeakMap<Conductor, number>();
 /** Dañan sin aturdir. */
 const DE_PROYECTIL: ReadonlySet<Origen> = new Set<Origen>(['tnt', 'mortero', 'laser', 'bolaFuego']);
 /** Lo que sigue ocurriendo con el jugador muerto. */
-const DEL_COMBATE: ReadonlySet<Evento['tipo']> = new Set<Evento['tipo']>(['explosion', 'jefeHerido', 'jefeDerrotado']);
+const DEL_COMBATE: ReadonlySet<Evento['tipo']> = new Set<Evento['tipo']>(['explosion', 'jefeHerido', 'jefeDerrotado', 'jefeFase', 'jefeDespierta', 'jefeDuerme']);
 
 /** Ninguno vive más de lo suyo ni daña dos veces. Lo que ha dañado cada uno se apunta aparte de su `haDaniado`. */
 function vigilarProyectiles(c: Conductor, nuevos: readonly Evento[], fallo: (motivo: string) => never): void {
@@ -181,6 +181,25 @@ function vigilarProyectiles(c: Conductor, nuevos: readonly Evento[], fallo: (mot
   VISTOS.set(c, ahora);
 }
 const VISTOS = new WeakMap<Conductor, Map<object, { desde: number; haDaniado: boolean }>>();
+
+/** En modo jefe no se está más de 5 s sin ninguna arma a mano, salvo que el único sitio donde aparecería sea el del carro. */
+function vigilarArmas(c: Conductor, nuevos: readonly Evento[], fallo: (motivo: string) => never): void {
+  const { nivel, estado } = c;
+  const { bolsa } = estado.jugador;
+  const arena = nivel.pistas.flatMap((p, i) => (p.bloque === estado.bloqueActivo && (p.item === 'tnt' || p.item === 'sierra') ? [i] : []));
+  const enModo = !muerto(estado) && !estado.fin && estado.jefes.some((j) => j.modo !== 'dormido');
+  const hay = bolsa.tnt + bolsa.sierra > 0 || sierraActiva(estado) || estado.proyectiles.some((p) => p.tipo === 'tnt') || arena.some((i) => !estado.itemsGastados[i]);
+  const sin = enModo && arena.length && !hay ? (SIN_ARMAS.get(c) ?? 0) + 1 : 0;
+  SIN_ARMAS.set(c, sin);
+  if (sin > 0 !== (estado.rearme !== null)) fallo('La cuenta no corresponde');
+  const unico = arena.length === 1 || arena.every((i) => i === estado.actual || Math.abs(nivel.pistas[i]!.x * 100 + 40 - estado.carro.x) + Math.abs(nivel.pistas[i]!.y * 100 + 40 - estado.carro.y) < 110);
+  if (sin > 301 && !unico) fallo('Demasiado tiempo sin armas');
+  for (const e of nuevos) {
+    if (e.tipo !== 'armaAparece') continue;
+    if (!arena.includes(e.pista) || e.pista === estado.actual || estado.repuestos[e.pista] !== e.arma) fallo('Arma donde no toca');
+  }
+}
+const SIN_ARMAS = new WeakMap<Conductor, number>();
 
 /** Nunca hay elegido algo que no se tiene, y solo no hay nada elegido con la bolsa vacía (5.13). */
 function vigilarEleccion({ estado }: Conductor, fallo: (motivo: string) => never): void {
@@ -221,11 +240,14 @@ function vigilarJefes(c: Conductor, nuevos: readonly Evento[], fallo: (motivo: s
   /** En el paso en que muere, los jefes ya se habían movido. */
   const yaMuerto = muerto(estado) && !nuevos.some((e) => e.tipo === 'muerte');
   const ahora = new Map<number, JefeVisto>();
-  for (const { casa, x, y, vida } of estado.jefes) {
+  for (const { casa, x, y, vida, modo } of estado.jefes) {
     const [px, py] = [Math.floor((x + 20) / 100), Math.floor((y + 20) / 100)];
     const p = nivel.pistas[laberinto.en(px, py) ?? -1];
     if (!p || p.tipo === 'abismo' || p.tipo === 'agua') return fallo('Jefe fuera de las pistas');
     const [dx, dy] = [x - px * 100 - 30, y - py * 100 - 30];
+    if (p.bloque !== nivel.pistas[casa]!.bloque) fallo('Jefe fuera de su bloque');
+    const enArena = estado.fase === 'activo' && estado.bloqueActivo === p.bloque;
+    if (!muerto(estado) && !estado.fin && (modo === 'dormido') === enArena) fallo(`Jefe ${modo}`);
     if (Math.min(Math.abs(dx), Math.abs(dy)) > 1e-6) fallo('Jefe fuera del centro del pasillo');
     const brazo = Math.abs(dx) > 1e-6 ? (dx > 0 ? 'E' : 'O') : Math.abs(dy) > 1e-6 ? (dy > 0 ? 'S' : 'N') : null;
     if (brazo && !p.brazos.includes(brazo)) fallo('Jefe dentro de un muro');
@@ -235,9 +257,13 @@ function vigilarJefes(c: Conductor, nuevos: readonly Evento[], fallo: (motivo: s
     let herido = reaparece ? -Infinity : (previo?.herido ?? -Infinity);
     if (previo) {
       const salto = Math.abs(x - previo.x) + Math.abs(y - previo.y);
-      if (!reaparece && salto > (yaMuerto ? 0 : 94 / 60 + 1e-6)) fallo('Jefe a otra velocidad');
+      const seFue = nuevos.some((e) => e.tipo === 'jefeDuerme' && e.casa === casa);
+      if (seFue) herido = -Infinity;
+      if (!reaparece && !seFue && salto > (yaMuerto || modo !== 'despierto' ? 0 : 94 / 60 + 1e-6)) fallo('Jefe a otra velocidad');
+      if (modo !== 'despierto' && vida !== previo.vida) fallo('Herido sin estar despierto');
       const casilla = nivel.pistas[casa]!;
-      if (reaparece && Math.abs(x - casilla.x * 100 - 30) + Math.abs(y - casilla.y * 100 - 30) > 94 / 60 + 1e-6) fallo('Jefe que no vuelve a su casilla');
+      const vuelve = reaparece || nuevos.some((e) => e.tipo === 'jefeDuerme' && e.casa === casa);
+      if (vuelve && Math.abs(x - casilla.x * 100 - 30) + Math.abs(y - casilla.y * 100 - 30) > 94 / 60 + 1e-6) fallo('Jefe que no vuelve a su casilla');
       if (vida !== previo.vida) {
         if (vida !== previo.vida - 1 || estado.paso - herido < 186) fallo('Jefe herido de más');
         herido = estado.paso;
@@ -251,7 +277,8 @@ function vigilarJefes(c: Conductor, nuevos: readonly Evento[], fallo: (motivo: s
     if (previo.vida !== 1 || !nuevos.some((e) => e.tipo === 'jefeDerrotado' && e.casa === casa)) fallo('Jefe que desaparece');
   }
   JEFES.set(c, ahora);
-  if (yaMuerto && nuevos.some((e) => e.tipo === 'disparo' || e.tipo === 'morteroAviso')) fallo('Atacan a un muerto');
+  const nadie = !estado.jefes.some((j) => j.modo === 'despierto');
+  if ((yaMuerto || nadie) && nuevos.some((e) => e.tipo === 'disparo' || e.tipo === 'morteroAviso')) fallo('Atacan a un muerto');
   const suyas = c.eventos.filter((e) => e.tipo === 'jefeDerrotado').length;
   if (estado.sueltos.length > suyas) fallo('Llaves de más');
   // Con n jefes, a lo sumo n choques cada 120 pasos, salvo que al reaparecer empiecen de cero.
@@ -300,6 +327,7 @@ function vigilar(c: Conductor, entrada: Partial<Entrada>, nuevos: readonly Event
   vigilarProyectiles(c, nuevos, fallo);
   vigilarJefes(c, nuevos, fallo);
   vigilarEleccion(c, fallo);
+  vigilarArmas(c, nuevos, fallo);
   vigilarSierra(c, nuevos, fallo);
   if (![carro.x, carro.y].every(Number.isFinite)) fallo('Posición no válida');
   const { jugador, ganado, escudoActivo } = estado;
@@ -381,7 +409,7 @@ function* pulsaciones(serie: Azar): Generator<Partial<Entrada>, never> {
 }
 
 const REPARTIBLES: readonly ItemId[] = [
-  'moneda', 'escudo', 'llanta', 'bomba', 'muro', 'muroGrande', 'clavos', 'peaje', 'robaObjetos', 'bomba', 'muroGrande',
+  'moneda', 'escudo', 'tnt', 'sierra', 'llanta', 'bomba', 'muro', 'muroGrande', 'clavos', 'peaje', 'robaObjetos', 'bomba', 'muroGrande',
 ];
 
 /**
@@ -443,6 +471,8 @@ function jugarAlAzar(id: string, pasos: number, velocidad: number, semilla: numb
   return { visitadas: visitadas.size / base.pistas.length, cuenta, finales };
 }
 
+const ARMAS = ['tnt', 'sierra', 'tnt', 'sierra', 'tnt', 'sierra', 'tnt', 'sierra'] as const;
+
 /** Laberinto de 5×4 con dos jefes, casi todo conectado, con alguna flecha, algún abismo y varios bloques. */
 function conDosJefes(serie: Azar): Nivel {
   const entero = (n: number): number => Math.floor(siguienteAzar(serie) * n);
@@ -478,7 +508,7 @@ function conDosJefes(serie: Azar): Nivel {
   const [inicio, uno, dos] = [entero(5), 5 + entero(7), 12 + entero(8)];
   const abismo = entero(brazos.length);
   const pistas = brazos.map((lados, i): PistaNivel => {
-    const item = i === uno || i === dos ? 'jefe1' : i !== inicio && entero(4) === 0 ? REPARTIBLES[entero(REPARTIBLES.length)] : undefined;
+    const item = i === uno || i === dos ? 'jefe1' : i !== inicio && entero(3) === 0 ? [...REPARTIBLES, ...ARMAS][entero(REPARTIBLES.length + ARMAS.length)] : undefined;
     const hueco = i === abismo && ![inicio, uno, dos].includes(i);
     const extra = { bloque: String(Math.floor((i % ancho) / 2)), flechas: LADOS.filter((l) => flechas[i]!.has(l)), ...(item && !hueco && { item }) };
     return pista(i % ancho, Math.floor(i / ancho), [...lados].join(''), hueco ? { ...extra, tipo: 'abismo', flechas: [] } : extra);
@@ -494,7 +524,8 @@ function pelearAlAzar(partidas: number, pasos: number, semilla: number, revisar 
   const finales: string[] = [];
   let maximo = 0;
   for (let i = 0; i < partidas; i++) {
-    const jugador = { ...jugadorInicial({ tnt: 200, escudo: 20, salto: 50, sierra: 20 }), vidas: 100 };
+    // Con la bolsa llena se le hiere mucho; vacía, hay que esperar a que aparezcan armas.
+    const jugador = { ...jugadorInicial(i % 2 ? { salto: 50 } : { tnt: 200, escudo: 20, salto: 50, sierra: 60 }), vidas: 100 };
     const c = new Conductor(conDosJefes(serie), jugador, semilla + i);
     for (let n = 0; n < pasos && !c.estado.fin; n++) {
       const entrada = teclas.next().value;
@@ -518,7 +549,8 @@ describe('peleas al azar', () => {
     // Todo lo que puede pasar en una pelea ha pasado.
     expect(Object.keys(cuenta)).toEqual(
       expect.arrayContaining([
-        'disparo', 'morteroAviso', 'explosion', 'jefeHerido:tnt', 'jefeHerido:sierra', 'jefeDerrotado:tnt', 'sierraChispas', 'muerte', 'reaparicion', 'itemRecogido',
+        'disparo', 'morteroAviso', 'explosion', 'jefeHerido:tnt', 'jefeHerido:sierra', 'jefeDerrotado:tnt', 'sierraChispas',
+        'jefeDespierta', 'jefeDuerme', 'jefeFase', 'rearme', 'armaAparece', 'muerte', 'reaparicion', 'itemRecogido',
         ...['tnt', 'mortero', 'laser', 'bolaFuego', 'jefe'].map((o) => `golpe:${o}`), 'escudoGastado:jefe',
       ]),
     );

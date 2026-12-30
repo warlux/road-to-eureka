@@ -385,7 +385,7 @@ Pedidas por el autor tras jugar la fase 4. Dos ideas las ordenan: que el jugador
 **Combate (T5.3).** Con las mismas dos ideas: que se entienda qué va a doler, dónde y cuándo, y que se sienta.
 
 - **Una zona que daña se dibuja con la medida exacta de su caja.** Mortero y TNT comparten señal: un cuadro con un cuadrado dentro que crece y, cuando lo llena, estalla. En los últimos 0,4 s parpadea, y el proyectil del mortero se ve caer. Mientras daña, la caja está llena de fuego hasta el último paso. La TNT, que la pone uno mismo, es más discreta al principio; además late y se le acorta la mecha.
-- **El jefe** es un solo dibujo que se rota, con el contorno oscuro de los items para que no se pierda en el verde. Antes de disparar le brilla el cañón, azul para el láser y naranja para la bola. Herido, destella en blanco y luego parpadea mientras no se le puede volver a herir. Su barra tiene un tramo por vida.
+- **El jefe** es un solo dibujo que se rota, con el contorno oscuro de los items para que no se pierda en el verde. Antes de disparar le brilla el cañón, azul para el láser y naranja para la bola. Herido, destella en blanco y luego parpadea mientras no se le puede volver a herir. Su vida va arriba (5.14).
 - **Derrotarlo** es un momento: tiembla entre estallidos, vuela en pedazos y de los restos sale la llave.
 - **No delata pistas ocultas.** El jefe y su llave solo se ven si tocan una pista descubierta, o si el jefe está a punto de tocar al carro. Un disparo se ve según lo lejos que esté de lo descubierto, igual sobre una pista oculta que sobre el césped.
 - **Detalles de la primera versión.** Los carros van por encima de las zonas y del jefe; los disparos, por encima de todo, también del techo de los túneles, que se aclara si hay debajo un jefe o algo a punto de estallar. Un disparo que ya ha dado se ve tenue. La cámara no se sacude con el mortero, porque las ráfagas son muchas.
@@ -421,6 +421,7 @@ Pedido por el autor; se adelanta desde la fase 9. Efectos cortos con carácter d
 | Chocar | bomba, muro, muro grande, clavos, y un toque muy leve al topar con una pared, solo al empezar a tocarla |
 | Perder | peaje, ladrón, golpe absorbido por el escudo, caer al abismo, estallar, GAME OVER |
 | Usar | salto, rampa, salto largo, aterrizar, sierra mientras corta, romper con ella, escudo encendido y apagado, abrir un túnel, cambiar de item, usar algo sin tenerlo |
+| Modo jefe | empezar, volver a él, cambio de fase, la cuenta de un arma y su aparición, cortar al jefe y las chispas si no se le puede herir |
 | Combate | láser, bola de fuego, mortero al avisar y al estallar, dejar una TNT, su mecha y su explosión, recibir un proyectil, chocar con el jefe, jefe herido y jefe derrotado |
 | Camino | descubrir un bloque, puerta que se cierra, romper un puente, reaparecer, nivel completo |
 | Menús | moverse, aceptar, abrir y cerrar el mapa y la pausa |
@@ -451,16 +452,19 @@ Visión del autor: un nivel puede tener un bloque con un jefe. Antes de llegar, 
 - **Su bloque es la arena.** El jefe no sale de él. Si el carro se va o muere, el modo se suspende: el jefe vuelve a su casilla y se duerme, con la vida que le quede. Al volver, continúa, sin repetir la presentación entera.
 - **Vida siempre a la vista.** Una barra en la parte superior, centrada, con un tramo por vida. Con varios jefes, una por jefe. Sustituye a la que iba sobre el jefe.
 - **Dónde está.** Si el jefe queda fuera de la vista, en el borde del área de juego aparece un círculo con su dibujo y una flecha hacia él. No tapa los marcadores.
-- **Evoluciona en tres momentos.** «100 %» es la cadencia de la fase 5. Cada cambio se nota: destello, sonido y la barra reacciona.
+- **Evoluciona en tres momentos.** Cada cambio se nota: destello, sonido y la barra reacciona.
 
 | Vida | Cadencia | Láser | Bola de fuego, espera máxima | Mortero, espera máxima | Proyectiles por ráfaga |
 |---|---|---|---|---|---|
-| Más de la mitad | 50 % | 4000 ms | 20 s | 10 s | 2 |
-| La mitad o menos | 75 % | 2700 ms | 13 s | 6,7 s | 3 |
-| Un cuarto o menos | 100 % | 2000 ms | 10 s | 5 s | 5 |
+| Más de la mitad | 50 % | 2800 ms | 8 s | 4,5 s | 3 |
+| La mitad o menos | 70 % | 2000 ms | 5,5 s | 3,2 s | 4 |
+| Un cuarto o menos | 100 % | 1400 ms | 4 s | 2,1 s | 6 |
+
+  **Cifras ajustadas en T5.5.** La propuesta inicial (láser cada 4000, 2700 y 2000 ms; bola 20, 13 y 10 s; mortero 10, 6,7 y 5 s; 2, 3 y 5 proyectiles) quedaba muy blanda, porque el fuego dura la mitad y la sierra también hiere: el bot ganaba en `prueba-jefe` siempre y en `n0` dos de cada tres veces **sin esquivar nada**. Se conservan las proporciones y se acelera todo.
 
   Las esperas al azar van de un cuarto del máximo al máximo, no desde 0: así no se amontonan varias ráfagas.
 - **Nunca sin armas.** Si en la arena no queda ninguna TNT ni sierra por coger, el jugador tampoco lleva, y no hay ninguna encendida, empieza una cuenta de 5 s. Al acabar aparece una de las dos, al azar con semilla, en una casilla de la arena que tuviera originalmente TNT o sierra, y nunca en la que está el carro. La cuenta se ve arriba, bajo la vida del jefe: el dibujo de lo que va a salir dentro de un círculo que se llena, se resalta un poco al completarse y desaparece. El item surge con su propio efecto, para que se vea dónde. La cuenta se cancela si el modo se suspende.
+- **Detalles de la primera versión (T5.5).** La presentación dura 1200 ms, y 500 al volver o tras perder una vida; mientras dura tampoco se le puede herir. Al cambiar de fase, los ataques pendientes se adelantan a su nuevo ritmo. Lo que ya estaba en el aire al irse el carro sigue su curso. Cada jefe despierta solo en su arena, así que un nivel puede tener varias. El arma se decide al empezar la cuenta, para poder enseñarla; si el único sitio es el del carro, espera a que se aparte. En la guía, el aro brilla azul o naranja cuando el jefe va a disparar, como su cañón. Si un marcador estorba, se corre por el borde. Dormido, el jefe se ve apagado y con unas zetas, si su bloque ya se conoce.
 - El analizador avisa, como leve, si el bloque de un jefe no tiene ninguna TNT ni sierra: no habría dónde reponerlas.
 
 **Armas.**
@@ -489,9 +493,9 @@ Velocidades en px/s, calculadas con los 94 ticks/s medidos en v1. Son el punto d
 | Sierra activa | 1500 ms; caja de 20×20 desplazada 17 px hacia la mira | igual |
 | TNT | mecha 3000 ms, explosión 1500 ms, círculo de 22 px de radio en el centro del carro (5.14) | explosión 3000 ms, caja 40×40 |
 | Mortero | en ±100 px del carro; aviso 1500 ms, explosión 700 ms, círculo de 22 px de radio (5.14) | 5 proyectiles, explosión 1500 ms, caja 40×40 |
-| Láser del jefe | cada 2000 ms, en la dirección del jefe | igual |
-| Bola de fuego | espera aleatoria de 0 a 10 s, apuntada al carro | igual |
-| Ráfaga de mortero | espera aleatoria de 0 a 5 s | igual |
+| Láser del jefe | en la dirección del jefe, cada 2800 a 1400 ms según su vida (5.14) | cada 2000 ms |
+| Bola de fuego | apuntada al carro, tras una espera aleatoria según su vida (5.14) | espera de 0 a 10 s |
+| Ráfaga de mortero | de 3 a 6 proyectiles, tras una espera aleatoria según su vida (5.14) | 5 proyectiles, espera de 0 a 5 s |
 | Jefe | 4 de vida, caja 40×40, invulnerable 3100 ms tras un golpe | igual |
 | Golpe por contacto con el jefe | 1 de energía, con 2000 ms de espera | igual |
 
@@ -678,7 +682,7 @@ Las pruebas de las reglas no leen `src/datos/niveles`, que el autor irá editand
   Aceptación: el aviso visual coincide con el momento en que la caja de daño se activa.
 - [x] **T5.4 Elegir items y armas.** *(O, medium)* 5.13, y de 5.14 la parte de armas: sierra contra el jefe, explosiones más cortas y zonas redondas.
   Aceptación: con cualquier combinación de la bolsa, `Q` nunca elige una casilla vacía y `null` solo aparece con la bolsa vacía; la sierra quita exactamente 1 y no vuelve a dañar en ese uso; las zonas que se dibujan y las que dañan coinciden.
-- [ ] **T5.5 Modo jefe.** *(O, medium)* El resto de 5.14. Incluye un nivel de desarrollo, `prueba-jefe`, donde se llega a la arena después de otros bloques.
+- [x] **T5.5 Modo jefe.** *(O, medium)* El resto de 5.14. Incluye un nivel de desarrollo, `prueba-jefe`, donde se llega a la arena después de otros bloques.
   Aceptación: dormido no hace nada ni se le puede herir; nunca sale de su bloque; las tres fases cambian en el golpe que toca; en ninguna partida al azar se queda el jugador en modo jefe sin arma posible más de 5 s y lo que tarde en llegar a ella; el bot gana en `n0` y en `prueba-jefe`, con cifras para juzgar la dificultad.
 - [ ] **T5.6 Aspecto de los ataques.** *(O, medium)* Último párrafo de 5.14.
   Aceptación: capturas de cada ataque en varios instantes, en color y en gris; ningún borde recto en avisos ni explosiones.

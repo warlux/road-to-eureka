@@ -251,7 +251,13 @@ export class EscenaNivel extends Phaser.Scene {
       if (!(e.origen in ITEMS) || e.origen === 'tnt') this.#efectos.impacto(this.centroCarro.x, this.centroCarro.y);
     } else if (e.tipo === 'escudoGastado') this.#efectos.escudoRoto(this.centroCarro.x, this.centroCarro.y);
     else if (e.tipo === 'explosion') this.#efectos.estallido(e.arma, e.x / PISTA, e.y / PISTA);
-    else if (e.tipo === 'sierraChispas') this.#efectos.impacto(e.x / PISTA, e.y / PISTA);
+    else if (e.tipo === 'jefeDespierta') this.#efectos.onda(e.x / PISTA, e.y / PISTA, 0xff5a34, e.primera ? 1.3 : 0.7);
+    else if (e.tipo === 'jefeFase') this.#efectos.onda(e.x / PISTA, e.y / PISTA, e.fase > 1 ? 0xff2a18 : 0xff9a2e);
+    else if (e.tipo === 'jefeDuerme') this.#esfumar(e.x / PISTA, e.y / PISTA);
+    else if (e.tipo === 'armaAparece') {
+      this.#efectos.aparecer(e.x / PISTA, e.y / PISTA);
+      this.#items.surgir(e.pista);
+    } else if (e.tipo === 'sierraChispas') this.#efectos.impacto(e.x / PISTA, e.y / PISTA);
     else if (e.tipo === 'jefeHerido' && e.con === 'tnt') this.#efectos.impacto(e.x / PISTA, e.y / PISTA);
     else if (e.tipo === 'jefeDerrotado') {
       const restos = this.#combate.restos(e.casa);
@@ -282,6 +288,12 @@ export class EscenaNivel extends Phaser.Scene {
         break;
     }
     // Lo que se gana lo enseña `CapaAvisos`; el peaje se queda en su sitio.
+  }
+
+  /** Solo si el sitio se conoce: si no, diría que ahí hay algo. */
+  #esfumar(x: number, y: number): void {
+    const p = this.nivel.pistas[this.#en(Math.floor(x), Math.floor(y)) ?? -1];
+    if (p && estadoBloque(this.sim.estado, p.bloque) !== 'oculto') this.#efectos.esfumar(x, y);
   }
 
   /** Ajusta el tamaño de las casillas al del canvas, que ya tiene la proporción de `VISTA` (`areaDeJuego`). */
@@ -317,10 +329,10 @@ export class EscenaNivel extends Phaser.Scene {
   /** Rehace las pistas, tableros, techos y puerta si algo ha cambiado. */
   #pintarLaberinto(aparecer: boolean): void {
     const { estado } = this.sim;
-    const { bloqueActivo, fase, descubiertos, actual, ejePuente, puentesRotos, tunelesAbiertos, puerta, itemsGastados, huecosVistos } = estado;
+    const { bloqueActivo, fase, descubiertos, actual, ejePuente, puentesRotos, tunelesAbiertos, puerta, itemsGastados, repuestos, huecosVistos } = estado;
     const firma = JSON.stringify([
       this.#lado, bloqueActivo, fase, descubiertos.length, ejePuente && [actual, ejePuente], puentesRotos, tunelesAbiertos, puerta,
-      itemsGastados, huecosVistos, EN_PRUEBA.degradado,
+      itemsGastados, repuestos, huecosVistos, EN_PRUEBA.degradado,
     ]);
     if (firma === this.#firma || !this.#lado) return;
     this.#firma = firma;

@@ -3,7 +3,7 @@ import { CARRO, INICIO_CARRO, MARGEN_ENTRADA, PISTA, ZONA_CENTRAL } from '../con
 import { contiene, intersecta, type Caja, type Muro } from '../geometria.ts';
 import { indexar, interiorDe, tunelDe, type Buscar, type Casilla, type Nivel, type PistaNivel } from '../nivel.ts';
 import { BORDE_CENTRO, BRAZO, OPUESTO, PUERTA, solidosFijos, type Lado, type Tablero } from '../pistas.ts';
-import { ITEMS } from '../items.ts';
+import { ITEMS, type ItemId } from '../items.ts';
 import type { EstadoSim, Mundo, SoloLectura } from './estado.ts';
 import { buscarSecreto } from './secretos.ts';
 
@@ -37,6 +37,9 @@ export function crearLaberinto({ id, ancho, alto, inicio: casillaInicio, pistas 
     zona: { x: 0, y: 0, w: ancho * PISTA, h: alto * PISTA },
   };
 }
+
+/** Item de la pista `i`: el del nivel, o el arma que ha aparecido después en su lugar (5.14). */
+export const itemEn = ({ pistas }: Laberinto, { repuestos }: Pick<SoloLectura<EstadoSim>, 'repuestos'>, i: number): ItemId | undefined => repuestos[i] ?? pistas[i]!.item;
 
 /** Esquina del carro al empezar y al reaparecer, en px de mundo. */
 export function posicionInicial({ pistas, inicio }: Laberinto): { x: number; y: number } {

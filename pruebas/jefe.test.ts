@@ -10,7 +10,7 @@ import { jugadorInicial, type EstadoSim, type Evento, type Jefe, type Jugador } 
 import { sierraActiva } from '../src/nucleo/sim/recoger.ts';
 import { bajoTablero, rumbo } from '../src/nucleo/sim/jefe.ts';
 import { pelear } from './botJefe.ts';
-import { Conductor, hacia } from './conductor.ts';
+import { Conductor, despertar, hacia } from './conductor.ts';
 import { eureka, nivel, original, pista } from './niveles.ts';
 
 const V = 94 / 60;
@@ -18,11 +18,11 @@ interface Cambios extends Partial<Omit<Jugador, 'bolsa'>> {
   bolsa?: Partial<Jugador['bolsa']>;
 }
 const conductor = (pistas: PistaNivel[], { bolsa, ...resto }: Cambios = {}, extra: Partial<Nivel> = {}, semilla = 1): Conductor =>
-  new Conductor(nivel(pistas, extra), { ...jugadorInicial(bolsa), ...resto }, semilla);
+  despertar(new Conductor(nivel(pistas, extra), { ...jugadorInicial(bolsa), ...resto }, semilla));
 const jefe = (c: Conductor, i = 0): Jefe => c.estado.jefes[i] as Jefe;
 /** Aplaza sus ataques para probar lo demás sin que estorben. */
 const callar = (c: Conductor): Conductor => {
-  for (const j of c.estado.jefes) Object.assign(j, { laserEn: 1e9, bolaFuegoEn: 1e9, morteroEn: 1e9 });
+  for (const j of c.estado.jefes) Object.assign(j, { modo: 'despierto', laserEn: 1e9, bolaFuegoEn: 1e9, morteroEn: 1e9 });
   return c;
 };
 const de = <T extends Evento['tipo']>(c: Conductor, tipo: T) => c.eventos.filter((e): e is Extract<Evento, { tipo: T }> => e.tipo === tipo);
@@ -100,7 +100,8 @@ describe('persecución', () => {
     let comprobadas = 0;
     for (const [id, metas] of [['n0', 40], ['n1', 25]] as const) {
       const base = original(id);
-      const n = { ...base, pistas: base.pistas.filter((p) => p.tipo !== 'puente') };
+      // Todo en un solo bloque, porque no sale del suyo.
+      const n = { ...base, pistas: base.pistas.filter((p) => p.tipo !== 'puente').map((p) => ({ ...p, bloque: '1' })) };
       const c = new Conductor(n);
       const estado = c.estado as EstadoSim;
       for (let k = 0; k < metas; k++) {
@@ -203,8 +204,9 @@ describe('persecución', () => {
 describe('ataques', () => {
   /** El carro en una isla y el jefe en otra: se ve cada ataque sin que nada termine. */
   const ISLAS = [pista(0, 0, ''), pista(9, 9, '', { item: 'jefe1' })];
-  const pasosDe = (semilla: number, pasos: number) => {
+  const pasosDe = (semilla: number, pasos: number, vida: number) => {
     const c = conductor(ISLAS, { vidas: 1000, energia: 1000 }, {}, semilla);
+    jefe(c).vida = vida;
     const cuando: Record<'laser' | 'bolaFuego' | 'mortero', number[]> = { laser: [], bolaFuego: [], mortero: [] };
     for (let n = 0; n < pasos; n++) {
       for (const e of c.paso()) {
@@ -214,10 +216,14 @@ describe('ataques', () => {
     }
     return cuando;
   };
-  const esperas = (pasos: readonly number[]): number[] => pasos.map((p, i) => p - (pasos[i - 1] ?? 0));
+  /** Despierta en el paso 1. */
+  const esperas = (pasos: readonly number[]): number[] => pasos.map((p, i) => p - (pasos[i - 1] ?? 1));
 
-  test('un láser cada 120 pasos, también el primero, hacia donde mira', () => {
-    expect(new Set(esperas(pasosDe(1, 3000).laser))).toEqual(new Set([120]));
+  test.each([[4, 168], [3, 168], [2, 120], [1, 84]])('con %i de vida, un láser cada %i pasos, también el primero', (vida, cada) => {
+    expect(new Set(esperas(pasosDe(1, 3000, vida).laser))).toEqual(new Set([cada]));
+  });
+
+  test('el láser va hacia donde mira', () => {
     const c = conductor(recta(6));
     c.hasta('', () => c.tipos().includes('disparo'));
     const laser = c.estado.proyectiles.find((p) => p.tipo === 'laser')!;
@@ -226,16 +232,24 @@ describe('ataques', () => {
     expect(laser.y + 6).toBe(50);
   });
 
-  test('bola de fuego y mortero, tras esperas al azar de hasta 10 y 5 s', () => {
-    const { bolaFuego, mortero } = pasosDe(3, 60_000);
-    for (const [pasos, max] of [[bolaFuego, 600], [mortero, 300]] as const) {
+  test.each([[4, 480, 270], [2, 330, 192], [1, 240, 126]])('con %i de vida, bola de fuego y mortero esperan de un cuarto a %i y %i pasos', (vida, bola, morteros) => {
+    const { bolaFuego, mortero } = pasosDe(3, 60_000, vida);
+    for (const [pasos, max] of [[bolaFuego, bola], [mortero, morteros]] as const) {
       const e = esperas(pasos);
-      expect(Math.min(...e)).toBeGreaterThanOrEqual(1);
+      expect(Math.min(...e)).toBeGreaterThanOrEqual(Math.floor(max / 4));
       expect(Math.max(...e)).toBeLessThanOrEqual(max);
       const media = e.reduce((a, b) => a + b) / e.length;
-      expect(media).toBeGreaterThan(max * 0.42);
-      expect(media).toBeLessThan(max * 0.58);
+      expect(media).toBeGreaterThan(max * 0.55);
+      expect(media).toBeLessThan(max * 0.7);
     }
+  });
+
+  test.each([[4, 3], [3, 3], [2, 4], [1, 6]])('con %i de vida, %i morteros por ráfaga', (vida, cuantos) => {
+    const c = conductor(ISLAS);
+    jefe(c).vida = vida;
+    c.hasta('', () => c.tipos().includes('morteroAviso'), 700);
+
+    expect(c.estado.proyectiles.filter((p) => p.tipo === 'mortero')).toHaveLength(cuantos);
   });
 
   test('con el jugador muerto o el nivel terminado nadie ataca ni se mueve', () => {
@@ -499,10 +513,9 @@ test('al reaparecer, cada jefe vuelve a su casilla con la vida que le quede y su
   const { paso } = c.estado;
 
   expect(c.estado.jefes).toHaveLength(1);
-  expect(jefe(c)).toMatchObject({ casa: 5, vida: 2, invulnerableHasta: 0, contactoDesde: 0, laserEn: paso + 120 });
-  expect(jefe(c).x).toBeGreaterThan(530 - 2 * V);
-  expect(c.estado.proyectiles.every((p) => p.tipo === 'mortero')).toBe(true); // de antes no queda ninguno
-  expect(jefe(c).morteroEn).toBeGreaterThan(paso);
+  // El inicio está en la arena: vuelve a despertar, sin la presentación entera.
+  expect(jefe(c)).toMatchObject({ casa: 5, x: 530, vida: 2, invulnerableHasta: 0, contactoDesde: 0, modo: 'entrando', despiertaEn: paso + 30 });
+  expect(c.estado.proyectiles).toEqual([]);
 });
 
 describe('la pelea de n0', () => {

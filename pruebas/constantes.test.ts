@@ -9,15 +9,16 @@ const TIEMPOS: [number, number][] = [
   [300, 18],
   [1000, 60],
   [200, 12],
+  [500, 30],
   [700, 42],
   [750, 45],
+  [1200, 72],
   [1500, 90],
   [2000, 120],
   [2200, 132],
   [3000, 180],
   [3100, 186],
   [5000, 300],
-  [10000, 600],
 ];
 
 describe('pasos', () => {
@@ -65,10 +66,16 @@ describe('valores del plan', () => {
     expect([c.SIERRA_MS, c.SIERRA_CAJA, c.SIERRA_DESPLAZAMIENTO]).toEqual([1500, { w: 20, h: 20 }, 17]);
     expect([c.SIERRA_DANIO_JEFE, c.SIERRA_TREGUA_MS]).toEqual([1, 1000]);
     expect([c.TNT_MECHA_MS, c.TNT_EXPLOSION_MS, c.EXPLOSION_RADIO, c.TNT_DANIO_JEFE]).toEqual([3000, 1500, 22, 1]);
-    expect([c.MORTERO_PROYECTILES, c.MORTERO_DISPERSION, c.MORTERO_AVISO_MS, c.MORTERO_EXPLOSION_MS]).toEqual([
-      5, 100, 1500, 700,
+    expect([c.MORTERO_DISPERSION, c.MORTERO_AVISO_MS, c.MORTERO_EXPLOSION_MS]).toEqual([
+      100, 1500, 700,
     ]);
-    expect([c.LASER_CADA_MS, c.BOLA_FUEGO_ESPERA_MAX_MS, c.RAFAGA_MORTERO_ESPERA_MAX_MS]).toEqual([2000, 10000, 5000]);
+    expect([c.PRESENTACION_MS, c.DESPERTAR_MS, c.REARME_MS, c.ESPERA_MINIMA]).toEqual([1200, 500, 5000, 0.25]);
+    expect(c.FASES_JEFE.map((f) => [f.hasta, f.laserMs, f.bolaFuegoMs, f.morteroMs, f.morteros])).toEqual([
+      [1, 2800, 8000, 4500, 3],
+      [0.5, 2000, 5500, 3200, 4],
+      [0.25, 1400, 4000, 2100, 6],
+    ]);
+    for (const f of c.FASES_JEFE) for (const ms of [f.laserMs, f.bolaFuegoMs, f.morteroMs]) expect((ms * 60) / 1000 % 1).toBe(0);
     expect(c.LASER_CAJA).toEqual({ w: 70, h: 12 });
     expect(c.BOLA_FUEGO_CAJA).toEqual({ w: 30, h: 30 });
     expect([c.JEFE_VIDA, c.JEFE_CAJA, c.JEFE_INVULNERABLE_MS]).toEqual([4, { w: 40, h: 40 }, 3100]);

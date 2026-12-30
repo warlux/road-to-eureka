@@ -1,16 +1,17 @@
-// El jefe (plan, 6.1 y 6.3): va por el centro del pasillo hacia el carro, dispara y, al morir, suelta una llave.
+// El jefe (plan, 5.14, 6.1 y 6.3): duerme hasta que el carro entra en su bloque. Entonces va por el centro del pasillo hacia
+// él, sin salir de ese bloque, y dispara cada vez más deprisa. Al morir suelta una llave.
 import {
-  BOLA_FUEGO_ESPERA_MAX_MS, CONTACTO_JEFE_DANIO, CONTACTO_JEFE_ESPERA_MS, ITEM_SUELTO_CAJA, JEFE_CAJA, JEFE_INVULNERABLE_MS, JEFE_VIDA, LASER_CADA_MS,
-  PASOS_POR_SEGUNDO, PISTA, RAFAGA_MORTERO_ESPERA_MAX_MS, SIERRA_CHISPAS_MS, SIERRA_DANIO_JEFE, SIERRA_TREGUA_MS, TNT_DANIO_JEFE, VELOCIDAD_JEFE, ZONA_CENTRAL, pasos,
+  CONTACTO_JEFE_DANIO, CONTACTO_JEFE_ESPERA_MS, DESPERTAR_MS, ESPERA_MINIMA, FASES_JEFE, ITEM_SUELTO_CAJA, JEFE_CAJA, JEFE_INVULNERABLE_MS, JEFE_VIDA,
+  PASOS_POR_SEGUNDO, PISTA, PRESENTACION_MS, SIERRA_CHISPAS_MS, SIERRA_DANIO_JEFE, SIERRA_TREGUA_MS, TNT_DANIO_JEFE, VELOCIDAD_JEFE, ZONA_CENTRAL, pasos,
 } from '../constantes.ts';
 import { siguienteAzar } from '../azar.ts';
 import { intersecta, tocaCirculo, type Caja } from '../geometria.ts';
-import type { ItemId } from '../items.ts';
+import type { Arma, ItemId } from '../items.ts';
 import type { PistaNivel } from '../nivel.ts';
 import { esHueco, LADOS, OPUESTO, VECINO, type Lado, type Tablero } from '../pistas.ts';
 import { aturdido, aturdir, empujar } from './choque.ts';
 import { muerto, recibirDanio } from './danio.ts';
-import type { Arma, EstadoSim, Jefe, Mundo, SoloLectura } from './estado.ts';
+import type { EstadoSim, Jefe, Mundo, SoloLectura } from './estado.ts';
 import { pistaBajo, salidaCerrada, type Laberinto } from './laberinto.ts';
 import { centroDe, dispararBolaFuego, dispararLaser, dispararMortero, esCarga, estallando, type Punto } from './proyectiles.ts';
 
@@ -18,42 +19,77 @@ const RECOMPENSA: ItemId = 'llaveN';
 
 const ejeDe = (lado: Lado): Tablero => (lado === 'E' || lado === 'O' ? 'H' : 'V');
 
-/** Uno en cada pista con `jefe1`, desde el principio aunque su bloque no se haya descubierto. */
-export function crearJefes(pistas: readonly PistaNivel[], serie: { azar: number }): Jefe[] {
-  return pistas.flatMap((p, casa) => (p.item === 'jefe1' ? [enCasa(pistas, casa, JEFE_VIDA, 0, serie)] : []));
+/** Uno dormido en cada pista con `jefe1`. */
+export function crearJefes(pistas: readonly PistaNivel[]): Jefe[] {
+  return pistas.flatMap((p, casa) => (p.item === 'jefe1' ? [enCasa(pistas, { casa, vida: JEFE_VIDA, presentado: false })] : []));
 }
 
-function enCasa(pistas: readonly PistaNivel[], casa: number, vida: number, paso: number, serie: { azar: number }): Jefe {
+function enCasa(pistas: readonly PistaNivel[], { casa, vida, presentado }: Pick<Jefe, 'casa' | 'vida' | 'presentado'>): Jefe {
   const { x, y } = esquinaEn(pistas[casa]!);
   return {
-    casa, vida, x, y, ...JEFE_CAJA, previa: { x, y }, mira: 'N', pista: casa, destino: null, avance: 0,
-    invulnerableHasta: 0, contactoDesde: 0, vivo: true,
-    // Antes de cada ataque hay una espera, también del primero: así nadie dispara nada más empezar.
-    laserEn: paso + pasos(LASER_CADA_MS),
-    bolaFuegoEn: paso + espera(serie, BOLA_FUEGO_ESPERA_MAX_MS),
-    morteroEn: paso + espera(serie, RAFAGA_MORTERO_ESPERA_MAX_MS),
+    casa, vida, presentado, modo: 'dormido', despiertaEn: 0, x, y, ...JEFE_CAJA, previa: { x, y }, mira: 'N', pista: casa, destino: null, avance: 0,
+    invulnerableHasta: 0, contactoDesde: 0, laserEn: 0, bolaFuegoEn: 0, morteroEn: 0, vivo: true,
   };
 }
 
-/** Cada jefe que siga vivo, a su casilla con la vida que le quede. */
-export function volverACasa({ laberinto, estado }: Mundo): void {
-  estado.jefes = estado.jefes.map(({ casa, vida }) => enCasa(laberinto.pistas, casa, vida, estado.paso, estado));
+/** Su bloque es el activo, y ya se ha descubierto: el carro está en la arena. */
+export const enSuArena = ({ pistas }: Pick<Laberinto, 'pistas'>, { bloqueActivo, fase }: Pick<SoloLectura<EstadoSim>, 'bloqueActivo' | 'fase'>, { casa }: Pick<Jefe, 'casa'>): boolean =>
+  fase === 'activo' && pistas[casa]!.bloque === bloqueActivo;
+
+/** Despierta a los jefes de la arena en la que está el carro, y duerme en su casilla a los de las demás. */
+export function actualizarModo(mundo: Mundo): void {
+  const { laberinto, estado, eventos } = mundo;
+  if (muerto(estado)) return;
+  estado.jefes = estado.jefes.map((jefe) => {
+    const { casa, modo, presentado } = jefe;
+    if (!enSuArena(laberinto, estado, jefe)) {
+      if (modo === 'dormido') return jefe;
+      eventos.push({ tipo: 'jefeDuerme', casa, ...centroDe(jefe) });
+      return enCasa(laberinto.pistas, jefe);
+    }
+    if (modo === 'dormido') {
+      jefe.modo = 'entrando';
+      jefe.despiertaEn = estado.paso + pasos(presentado ? DESPERTAR_MS : PRESENTACION_MS);
+      jefe.presentado = true;
+      eventos.push({ tipo: 'jefeDespierta', casa, primera: !presentado, ...centroDe(jefe) });
+    } else if (modo === 'entrando' && estado.paso >= jefe.despiertaEn) {
+      jefe.modo = 'despierto';
+      // Antes de cada ataque hay una espera, también del primero.
+      const ritmo = ritmoDe(jefe);
+      jefe.laserEn = estado.paso + pasos(ritmo.laserMs);
+      jefe.bolaFuegoEn = estado.paso + espera(estado, ritmo.bolaFuegoMs);
+      jefe.morteroEn = estado.paso + espera(estado, ritmo.morteroMs);
+    }
+    return jefe;
+  });
 }
 
-/** Al azar entre 0 y `maximoMs`, y nunca menos de un paso. */
-const espera = (serie: { azar: number }, maximoMs: number): number => 1 + Math.floor(siguienteAzar(serie) * pasos(maximoMs));
+const despierto = ({ modo, vivo }: SoloLectura<Jefe>): boolean => vivo && modo === 'despierto';
+
+/** De 0 a 2, según la parte de su vida que le queda. */
+export const faseDe = ({ vida }: Pick<Jefe, 'vida'>): number => FASES_JEFE.filter(({ hasta }) => vida <= hasta * JEFE_VIDA).length - 1;
+const ritmoDe = (jefe: Pick<Jefe, 'vida'>): (typeof FASES_JEFE)[number] => FASES_JEFE[faseDe(jefe)]!;
+
+/** Cada jefe que siga vivo, a su casilla con la vida que le quede. */
+export function volverACasa({ laberinto, estado }: Mundo): void {
+  estado.jefes = estado.jefes.map((jefe) => enCasa(laberinto.pistas, jefe));
+}
+
+/** Al azar entre una parte de `maximoMs` y él entero: así no se amontonan varias ráfagas. */
+const espera = (serie: { azar: number }, maximoMs: number): number =>
+  Math.round(pasos(maximoMs) * (ESPERA_MINIMA + (1 - ESPERA_MINIMA) * siguienteAzar(serie)));
 
 const esquinaEn = ({ x, y }: { readonly x: number; readonly y: number }): Punto => ({ x: x * PISTA + ZONA_CENTRAL.x, y: y * PISTA + ZONA_CENTRAL.y });
 
 /** Aún no se le puede volver a herir. */
 export const invulnerable = ({ invulnerableHasta }: SoloLectura<Jefe>, paso: number): boolean => paso < invulnerableHasta;
 
-/** Se mueven y disparan. Con el jugador muerto se quedan quietos. */
+/** Los despiertos se mueven y disparan. Con el jugador muerto se quedan quietos. */
 export function avanzarJefes(mundo: Mundo): void {
   const { estado } = mundo;
   for (const jefe of estado.jefes) {
     jefe.previa = { x: jefe.x, y: jefe.y };
-    if (muerto(estado)) continue;
+    if (muerto(estado) || !despierto(jefe)) continue;
     mover(mundo, jefe);
     atacar(mundo, jefe);
   }
@@ -92,14 +128,14 @@ function vecina({ pistas, en }: Laberinto, i: number, lado: Lado): number | unde
   return en(x + VECINO[lado][0], y + VECINO[lado][1]);
 }
 
-/** Pista a la que un jefe puede pasar desde `i` por `lado`. Las puertas, que solo se cierran tras el jugador, no lo frenan. */
+/** Pista de su mismo bloque a la que un jefe puede pasar desde `i` por `lado`. Las puertas, que solo se cierran tras el jugador, no lo frenan. */
 function pasoA(mundo: Mundo, i: number, lado: Lado): number | undefined {
   const { laberinto, estado } = mundo;
   // El extremo de salida de una rampa no se cruza en ningún sentido.
   if (salidaCerrada(mundo, i, lado) || laberinto.pistas[i]!.rampa === lado) return undefined;
   const j = vecina(laberinto, i, lado);
   const q = laberinto.pistas[j ?? -1];
-  if (j === undefined || !q || esHueco(q) || !q.brazos.includes(OPUESTO[lado]) || q.rampa === OPUESTO[lado]) return undefined;
+  if (j === undefined || !q || q.bloque !== laberinto.pistas[i]!.bloque || esHueco(q) || !q.brazos.includes(OPUESTO[lado]) || q.rampa === OPUESTO[lado]) return undefined;
   if (q.tablero === ejeDe(lado) && estado.puentesRotos.includes(j)) return undefined;
   return j;
 }
@@ -163,17 +199,18 @@ function ladoEntre(a: Punto, b: Punto): Lado | null {
 function atacar(mundo: Mundo, jefe: Jefe): void {
   const { estado } = mundo;
   const { paso } = estado;
+  const ritmo = ritmoDe(jefe);
   if (paso >= jefe.laserEn) {
     dispararLaser(mundo, centroDe(jefe), jefe.mira);
-    jefe.laserEn = paso + pasos(LASER_CADA_MS);
+    jefe.laserEn = paso + pasos(ritmo.laserMs);
   }
   if (paso >= jefe.bolaFuegoEn) {
     dispararBolaFuego(mundo, centroDe(jefe), jefe.mira);
-    jefe.bolaFuegoEn = paso + espera(estado, BOLA_FUEGO_ESPERA_MAX_MS);
+    jefe.bolaFuegoEn = paso + espera(estado, ritmo.bolaFuegoMs);
   }
   if (paso >= jefe.morteroEn) {
-    dispararMortero(mundo);
-    jefe.morteroEn = paso + espera(estado, RAFAGA_MORTERO_ESPERA_MAX_MS);
+    dispararMortero(mundo, ritmo.morteros);
+    jefe.morteroEn = paso + espera(estado, ritmo.morteroMs);
   }
 }
 
@@ -183,7 +220,7 @@ export function herirJefes(mundo: Mundo): void {
   for (const tnt of estado.proyectiles) {
     if (!esCarga(tnt) || tnt.tipo !== 'tnt' || !estallando(tnt, estado.paso)) continue;
     for (const jefe of estado.jefes) {
-      if (!jefe.vivo || invulnerable(jefe, estado.paso) || tnt.jefesHeridos.includes(jefe.casa) || !tocaCirculo(tnt, jefe)) continue;
+      if (!despierto(jefe) || invulnerable(jefe, estado.paso) || tnt.jefesHeridos.includes(jefe.casa) || !tocaCirculo(tnt, jefe)) continue;
       tnt.jefesHeridos.push(jefe.casa);
       herir(mundo, jefe, TNT_DANIO_JEFE, 'tnt');
     }
@@ -191,10 +228,23 @@ export function herirJefes(mundo: Mundo): void {
 }
 
 function herir({ estado, eventos }: Mundo, jefe: Jefe, unidades: number, con: Arma): void {
+  const antes = faseDe(jefe);
   jefe.vida = Math.max(0, jefe.vida - unidades);
   jefe.invulnerableHasta = estado.paso + pasos(JEFE_INVULNERABLE_MS);
   const { casa, vida } = jefe;
-  if (vida > 0) return void eventos.push({ tipo: 'jefeHerido', con, casa, vida, ...centroDe(jefe) });
+  if (vida > 0) {
+    eventos.push({ tipo: 'jefeHerido', con, casa, vida, ...centroDe(jefe) });
+    const fase = faseDe(jefe);
+    if (fase === antes) return;
+    eventos.push({ tipo: 'jefeFase', casa, fase, ...centroDe(jefe) });
+    // Lo que tenía pendiente se adelanta a su nuevo ritmo.
+    const { paso } = estado;
+    const { laserMs, bolaFuegoMs, morteroMs } = ritmoDe(jefe);
+    jefe.laserEn = Math.min(jefe.laserEn, paso + pasos(laserMs));
+    jefe.bolaFuegoEn = Math.min(jefe.bolaFuegoEn, paso + espera(estado, bolaFuegoMs));
+    jefe.morteroEn = Math.min(jefe.morteroEn, paso + espera(estado, morteroMs));
+    return;
+  }
   jefe.vivo = false;
   estado.sueltos.push({ item: RECOMPENSA, x: jefe.x, y: jefe.y, ...ITEM_SUELTO_CAJA });
   eventos.push({ tipo: 'jefeDerrotado', con, casa, ...centroDe(jefe) });
@@ -207,7 +257,7 @@ function herir({ estado, eventos }: Mundo, jefe: Jefe, unidades: number, con: Ar
 export function cortarJefe(mundo: Mundo, caja: Caja): boolean {
   const { laberinto, estado, eventos } = mundo;
   for (const jefe of estado.jefes) {
-    if (!jefe.vivo || !intersecta(caja, jefe) || aOtraAltura(laberinto, estado, jefe)) continue;
+    if (!despierto(jefe) || !intersecta(caja, jefe) || aOtraAltura(laberinto, estado, jefe)) continue;
     if (invulnerable(jefe, estado.paso)) {
       if ((estado.sierraHasta - estado.paso) % pasos(SIERRA_CHISPAS_MS) === 0) eventos.push({ tipo: 'sierraChispas', ...centroDe(caja) });
       continue;
@@ -225,7 +275,7 @@ export function chocarConJefes(mundo: Mundo): void {
   const { estado } = mundo;
   for (const jefe of estado.jefes) {
     if (estado.vuelo || muerto(estado) || aturdido(estado)) return;
-    if (!jefe.vivo || estado.paso < jefe.contactoDesde || !intersecta(jefe, estado.carro) || aOtraAltura(mundo.laberinto, estado, jefe)) continue;
+    if (!despierto(jefe) || estado.paso < jefe.contactoDesde || !intersecta(jefe, estado.carro) || aOtraAltura(mundo.laberinto, estado, jefe)) continue;
     jefe.contactoDesde = estado.paso + pasos(CONTACTO_JEFE_ESPERA_MS);
     const protegido = estado.escudoActivo;
     recibirDanio(mundo, CONTACTO_JEFE_DANIO, 'jefe');

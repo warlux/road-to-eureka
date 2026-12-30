@@ -85,6 +85,10 @@ export const ITEMS: Readonly<Record<ItemId, DatosItem>> = {
   jefe1: item({ tipo: 'aparicionJefe' }),
 };
 
+/** Items con los que se hiere a un jefe. */
+export type Arma = Extract<ItemId, 'tnt' | 'sierra'>;
+export const esArma = (id: ItemId | undefined): id is Arma => id === 'tnt' || id === 'sierra';
+
 /** Orden en que se recorren los items que se pueden usar. `llaveN` vale por todas las llaves: la fantasma no se anuncia (5.9). */
 export const SELECTOR: readonly ItemContable[] = ['salto', 'escudo', 'sierra', 'tnt', 'llaveN'];
 

@@ -15,7 +15,8 @@ const claveImagen = (dibujo: DibujoItem): string => `item-${dibujo}`;
 
 /** Dibujo que corresponde a la pista `i`, o `null` si no hay nada que ver en ella. */
 export function dibujoDe(pistas: readonly PistaNivel[], estado: SoloLectura<EstadoSim>, i: number): DibujoItem | null {
-  const { bloque, item } = pistas[i]!;
+  const { bloque } = pistas[i]!;
+  const item = estado.repuestos[i] ?? pistas[i]!.item;
   const gastado = estado.itemsGastados[i];
   if (!item || gastado === 'destruido' || estadoBloque(estado, bloque) === 'oculto') return null;
   if (gastado && !ITEMS[item].permanente) return null;
@@ -86,6 +87,12 @@ export class CapaItems {
         .setAlpha(encendido ? 1 : ITEM_APAGADO.opacidad);
       if (nuevo) this.#escena.tweens.add({ targets: imagen, alpha: { from: 0, to: imagen.alpha }, duration: DESCUBRIR_MS });
     }
+  }
+
+  /** El item de la pista `i` sale del suelo. */
+  surgir(i: number): void {
+    const imagen = this.#imagenes.get(i);
+    if (imagen?.visible) this.#escena.tweens.add({ targets: imagen, scale: { from: 0, to: 1 }, ease: 'Back.easeOut', duration: 520 });
   }
 
   /** Una imagen suelta de un item, del tamaño de una casilla. */

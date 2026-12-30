@@ -5,7 +5,8 @@ import type { Nivel } from '../nivel.ts';
 import { aturdido, rebotando, rebotar } from './choque.ts';
 import { avanzarMuerte, muerto } from './danio.ts';
 import type { Entrada, EstadoSim, Evento, Jugador, Mundo, SoloLectura } from './estado.ts';
-import { avanzarJefes, chocarConJefes, crearJefes, herirJefes, limpiarJefes, volverACasa } from './jefe.ts';
+import { rearmar } from './rearme.ts';
+import { actualizarModo, avanzarJefes, chocarConJefes, crearJefes, herirJefes, limpiarJefes, volverACasa } from './jefe.ts';
 import { actualizarPista, caerDelTablero, crearLaberinto, murosCerca, posicionInicial, type Laberinto } from './laberinto.ts';
 import { avanzarProyectiles, daniarJugador, limpiarProyectiles } from './proyectiles.ts';
 import { elegirItem, golpearFrente, recogerSueltos, revisarEleccion, siguienteItem, tocarCentro, usarItem } from './recoger.ts';
@@ -81,6 +82,7 @@ export class Simulacion {
 
 /** Puntos 7 y 8 de 5.2. También con el carro en vuelo o muerto: el resto del mundo sigue. */
 function combatir(mundo: Mundo): void {
+  actualizarModo(mundo);
   avanzarJefes(mundo);
   avanzarProyectiles(mundo);
   herirJefes(mundo);
@@ -88,17 +90,16 @@ function combatir(mundo: Mundo): void {
   chocarConJefes(mundo);
   limpiarProyectiles(mundo.estado);
   limpiarJefes(mundo.estado);
+  rearmar(mundo);
 }
 
 function estadoInicial(laberinto: Laberinto, jugador: Jugador, semilla: number): EstadoSim {
   const { x, y } = posicionInicial(laberinto);
   const { bloque } = laberinto.pistas[laberinto.inicio]!;
-  const serie = { azar: semilla };
-  const jefes = crearJefes(laberinto.pistas, serie);
   const estado: EstadoSim = {
     paso: 0,
     fin: null,
-    azar: serie.azar,
+    azar: semilla,
     jugador: { ...jugador, vehiculo: { ...jugador.vehiculo }, bolsa: { ...jugador.bolsa } },
     seleccionado: null,
     carro: { x, y, w: CARRO, h: CARRO, previa: { x, y }, mira: 'N' },
@@ -124,8 +125,10 @@ function estadoInicial(laberinto: Laberinto, jugador: Jugador, semilla: number):
     huecosVistos: [],
     secretos: [],
     proyectiles: [],
-    jefes,
+    jefes: crearJefes(laberinto.pistas),
     sueltos: [],
+    rearme: null,
+    repuestos: {},
   };
   revisarEleccion(estado);
   return estado;
