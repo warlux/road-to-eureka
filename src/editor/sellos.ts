@@ -17,7 +17,7 @@ export interface Recorte extends Medidas {
   readonly pistas: readonly PistaNivel[];
 }
 
-type En = (c: Casilla) => PistaNivel | undefined;
+export type En = (c: Casilla) => PistaNivel | undefined;
 
 export function medidas(sello: Sello): Medidas {
   if (sello.clase === 'recorte') return sello;

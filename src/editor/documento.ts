@@ -31,6 +31,7 @@ export class Documento {
   #nivel: Nivel | null;
   #texto: string | null = null;
   #guardado: string;
+  #callado = false;
   readonly #oyentes = new Set<AlCambiar>();
 
   constructor(nivel: Nivel) {
@@ -134,6 +135,21 @@ export class Documento {
     this.#llevar(paso, 'antes');
   }
 
+  /** Lo que un gesto llevaba hecho se cambia por esto, contado desde el nivel que había al empezarlo. Avisa una sola vez. */
+  sustituir(comandos: readonly Comando[], gesto: symbol): void {
+    const paso = this.#hechos.at(-1);
+    if (paso?.gesto !== gesto) return void this.aplicar(comandos, gesto);
+    this.#hechos.pop();
+    const { nivel } = this;
+    this.#callado = true;
+    this.#llevar(paso, 'antes');
+    this.aplicar(comandos, gesto);
+    this.#callado = false;
+    const ahora = this.#hechos.at(-1);
+    const corrido = ahora?.gesto === gesto ? ahora.corrido : QUIETO;
+    if (nivel !== this.nivel) this.#avisar({ x: corrido.x - paso.corrido.x, y: corrido.y - paso.corrido.y });
+  }
+
   #llevar({ casillas, cabecera, corrido }: Paso, a: 'antes' | 'despues'): void {
     this.#cabecera = cabecera[a];
     for (const [k, cambio] of casillas) {
@@ -148,6 +164,7 @@ export class Documento {
   }
 
   #avisar(corrido: Casilla): void {
+    if (this.#callado) return;
     for (const oyente of [...this.#oyentes]) oyente(corrido);
   }
 }

@@ -37,6 +37,8 @@ En http://localhost:5173/editor.html, o con `?nivel=n0` para abrir uno directame
 |---|---|
 | Arrastrar una pieza de la paleta, o elegirla y hacer clic | Ponerla. Elegida, también se pinta arrastrando; `Escape` la suelta |
 | Clic derecho | Borrar el objeto y, si no hay, la pista. También arrastrando |
+| T y arrastrar | Trazar un camino. Se une a las pistas por las que pasa; volver atrás lo corrige |
+| Con T: clic, Ctrl + clic, Mayús + clic en un brazo | Poner o quitar su flecha, su compuerta, o el propio brazo. Un clic donde no hay brazo lo pone |
 | S, E, I | Seleccionar, borrar, inicio |
 | Arrastrar con Seleccionar | Elegir una zona; desde dentro de ella, moverla |
 | Ctrl + C, X, V, A y Supr | Copiar, cortar, pegar, seleccionar todo y borrar lo seleccionado |

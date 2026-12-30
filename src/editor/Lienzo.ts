@@ -2,10 +2,12 @@
 // Dos canvas: el nivel, que solo se rehace si cambia él o la vista, y encima lo que sigue al cursor.
 import { elemento } from '../juego/dom.ts';
 import type { Casilla, Nivel } from '../nucleo/nivel.ts';
-import { LADOS, type Lado } from '../nucleo/pistas.ts';
+import { PISTA } from '../nucleo/constantes.ts';
+import { BRAZO, LADOS, VECINO, type Lado } from '../nucleo/pistas.ts';
 import { dentro } from './comandos.ts';
 import { destino, pintarNivel, pintarSello, trazarPlano, type Ctx, type Encuadre, type Imagenes, type Plano } from './dibujo.ts';
 import { medidas, type Sello } from './sellos.ts';
+import type { Corte } from './trazo.ts';
 import { ajustar, ampliar, casillaDe, casillasEntre, centrar, enRejilla, limitar, pasoRegla, REGLA, type Medidas, type Vista, type Zona } from './vista.ts';
 
 /** Lo que hace el botón del ratón mientras está pulsado. */
@@ -26,13 +28,23 @@ export interface Encima {
   readonly destino: Zona | null;
   readonly resaltada: Casilla | null;
   readonly borrando: boolean;
+  /** Camino que se está trazando, y dónde no se ha podido unir. */
+  readonly trazo: { readonly camino: readonly Casilla[]; readonly cortes: readonly Corte[] } | null;
+  /** Brazo que se tocaría con un clic. */
+  readonly brazo: { readonly casilla: Casilla; readonly lado: Lado; readonly quita: boolean } | null;
+}
+
+/** Teclas pulsadas la última vez que se movió el ratón. */
+export interface Modificadores {
+  readonly control: boolean;
+  readonly mayusculas: boolean;
 }
 
 export interface Oyentes {
   /** `null`: no hace nada. */
   readonly empezar: (boton: 'izquierdo' | 'derecho', punto: Casilla) => Gesto | null;
-  /** El cursor ha cambiado de casilla, o ha salido (`null`). */
-  readonly apuntar: (casilla: Casilla | null) => void;
+  /** El cursor se ha movido, o ha salido (`null`). `punto`: dónde está, en casillas y con decimales. */
+  readonly apuntar: (punto: Casilla | null, teclas: Modificadores) => void;
   readonly redimensionar: (lado: Lado, cuanto: 1 | -1) => void;
   readonly encima: () => Encima;
   readonly alMoverVista: (vista: Vista) => void;
@@ -71,7 +83,7 @@ export class Lienzo {
   #fotograma = 0;
   /** Último punto del cursor, en px desde la esquina del lienzo. */
   #raton: { readonly px: number; readonly py: number } | null = null;
-  #apuntada: Casilla | null = null;
+  #teclas: Modificadores = { control: false, mayusculas: false };
   #gesto: { readonly gesto: Gesto; readonly puntero: number; punto: Casilla } | null = null;
   #arrastreVista: { readonly puntero: number; px: number; py: number } | null = null;
   #espacio = false;
@@ -99,6 +111,11 @@ export class Lienzo {
     f.addEventListener('contextmenu', (e) => e.preventDefault());
     f.addEventListener('mousedown', (e) => e.preventDefault()); // el botón central abriría el desplazamiento del navegador
     this.caja.addEventListener('wheel', (e) => this.#rueda(e), { passive: false });
+  }
+
+  /** Tamaño de una casilla en la pantalla. */
+  get lado(): number {
+    return this.#vista.lado;
   }
 
   get vista(): Vista {
@@ -214,6 +231,7 @@ export class Lienzo {
     if (this.ocupado) return;
     (document.activeElement as HTMLElement | null)?.blur?.(); // los atajos vuelven a la rejilla
     const raton = this.#local(e.clientX, e.clientY);
+    this.#teclas = { control: e.ctrlKey || e.metaKey, mayusculas: e.shiftKey };
     this.#situar(raton);
     if (e.button === 1 || (e.button === 0 && this.#espacio)) {
       this.#arrastreVista = { puntero: e.pointerId, ...raton };
@@ -231,6 +249,7 @@ export class Lienzo {
 
   #mover(e: PointerEvent): void {
     const raton = this.#local(e.clientX, e.clientY);
+    this.#teclas = { control: e.ctrlKey || e.metaKey, mayusculas: e.shiftKey };
     const a = this.#arrastreVista;
     if (a?.puntero === e.pointerId) {
       const { x, y, lado } = this.#vista;
@@ -281,11 +300,7 @@ export class Lienzo {
   #situar(raton: { readonly px: number; readonly py: number } | null): void {
     this.#raton = raton;
     const enRegla = raton !== null && (raton.px < REGLA || raton.py < REGLA);
-    const c = raton && !enRegla ? casillaDe(enRejilla(this.#vista, raton.px, raton.py)) : null;
-    if (c?.x === this.#apuntada?.x && c?.y === this.#apuntada?.y) return;
-    this.#apuntada = c;
-    this.#oyentes.apuntar(c);
-    this.refrescar();
+    this.#oyentes.apuntar(raton && !enRegla ? enRejilla(this.#vista, raton.px, raton.py) : null, this.#teclas);
   }
 
   #ponerCursor(): void {
@@ -361,7 +376,7 @@ export class Lienzo {
   }
 
   #pintarFrente(ctx: Ctx, e: Encuadre): void {
-    const { cursor, sello, seleccion, destino: aDonde, resaltada, borrando } = this.#oyentes.encima();
+    const { cursor, sello, seleccion, destino: aDonde, resaltada, borrando, trazo, brazo } = this.#oyentes.encima();
     ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
     const marco = (z: Zona, color: string, { relleno = 0, grosor = 2, rayas = false, fuera = 0 } = {}): void => {
       const d = destino(e, z);
@@ -396,6 +411,8 @@ export class Lienzo {
       marco(una(cursor), borrando ? COLOR.no : COLOR.cursor, { relleno: borrando ? 0.25 : 0 });
     }
     if (aDonde) marco(aDonde, COLOR.seleccion);
+    if (brazo) this.#pintarBrazo(ctx, e, brazo);
+    if (trazo) this.#pintarTrazo(ctx, e, trazo);
     if (resaltada) {
       const t = (performance.now() - this.#latido) / LATIDO_MS;
       const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -408,6 +425,55 @@ export class Lienzo {
       marco(una(resaltada), COLOR.aqui, { grosor: 4, fuera: 3 * e.escala });
     }
     this.#pintarReglas(ctx, e, cursor);
+  }
+
+  /** La parte del pasillo que ocupa, o que ocuparía, el brazo. */
+  #pintarBrazo(ctx: Ctx, e: Encuadre, { casilla, lado, quita }: NonNullable<Encima['brazo']>): void {
+    const d = destino(e, casilla);
+    const { x, y, w, h } = BRAZO[lado];
+    const k = d.lado / PISTA;
+    ctx.save();
+    ctx.fillStyle = ctx.strokeStyle = quita ? COLOR.no : COLOR.seleccion;
+    ctx.globalAlpha = 0.45;
+    ctx.fillRect(d.x + x * k, d.y + y * k, w * k, h * k);
+    ctx.globalAlpha = 1;
+    ctx.lineWidth = 2 * e.escala;
+    ctx.strokeRect(d.x + x * k, d.y + y * k, w * k, h * k);
+    ctx.restore();
+  }
+
+  #pintarTrazo(ctx: Ctx, e: Encuadre, { camino, cortes }: NonNullable<Encima['trazo']>): void {
+    const centro = (c: Casilla): [number, number] => {
+      const d = destino(e, c);
+      return [d.x + d.lado / 2, d.y + d.lado / 2];
+    };
+    ctx.save();
+    ctx.lineCap = ctx.lineJoin = 'round';
+    for (const [color, grosor] of [['rgb(0 0 0 / 0.6)', 6], [COLOR.seleccion, 3]] as const) {
+      ctx.strokeStyle = ctx.fillStyle = color;
+      ctx.lineWidth = grosor * e.escala;
+      ctx.beginPath();
+      for (const c of camino) ctx.lineTo(...centro(c));
+      ctx.stroke();
+      const [x, y] = centro(camino.at(-1)!);
+      ctx.beginPath();
+      ctx.arc(x, y, (3 + grosor) * e.escala, 0, 2 * Math.PI);
+      ctx.fill();
+    }
+    // Una barra en el borde por el que no se han unido.
+    ctx.lineCap = 'butt';
+    ctx.strokeStyle = COLOR.no;
+    ctx.lineWidth = 5 * e.escala;
+    for (const { casilla, lado } of cortes) {
+      const [x, y] = centro(casilla);
+      const [dx, dy] = VECINO[lado];
+      const m = e.lado / 2;
+      ctx.beginPath();
+      ctx.moveTo(x + dx * m - dy * m * 0.6, y + dy * m - dx * m * 0.6);
+      ctx.lineTo(x + dx * m + dy * m * 0.6, y + dy * m + dx * m * 0.6);
+      ctx.stroke();
+    }
+    ctx.restore();
   }
 
   /** Números de columna y de fila, siempre a la vista. El de la casilla del cursor sale entero aunque no le toque. */

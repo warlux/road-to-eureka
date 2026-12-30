@@ -884,12 +884,21 @@ Objetivo: conservar lo bueno (rejilla, paleta, arrastrar y soltar, simple) y qui
   - **Ver.** Rueda para desplazarse, `Control` + rueda para el zoom, y botón central o `Espacio` y arrastrar para mover la vista. El centro de la ventana nunca sale del nivel. Con mucho zoom hacia fuera, las reglas llevan un número de cada 2, 5 o 10, y el de la casilla del cursor sale siempre.
   - **Varios niveles a la vez.** Al pasar a otro, el anterior conserva sus cambios, su historia y su vista hasta recargar la página. Un punto marca los que tienen cambios.
   - **Nuevo** crea uno de 10 × 10 sin preguntar nada. El tamaño se cambia con los botones de los bordes o escribiéndolo, hasta 200 por lado; si se recortan pistas, lo dice y se puede deshacer.
-  - Las pistas nuevas van al bloque 0, como en v1, hasta que llegue el pincel (T7.4). La paleta no trae las T con flechas de v1: se harán con un clic (T7.3).
+  - Las pistas nuevas van al bloque 0, como en v1, hasta que llegue el pincel (T7.4). La paleta no trae las T con flechas de v1: se hacen con un clic (T7.3).
   - Guardar, Guardar como, Trazar, Bloque y Probar están en su sitio, apagados. `Ctrl+S`, `F5` y `B` dicen que aún no están, en vez de guardar la página o recargarla.
   - El inicio, las compuertas y las piezas de túnel sueltas, que en el juego dibuja Phaser o no se ven, los pinta `dibujo.ts`.
   - Además de los de 9.1: `S` seleccionar, `I` inicio, `G` ir a, `Ctrl` + `C`, `X`, `V` y `A`, `Supr`, `+`, `−`, `0` nivel entero y flechas.
-- [ ] **T7.3 Trazar pistas.** *(O, medium)* Arrastrar sobre la rejilla crea el camino y une los brazos solo. Clic en un brazo alterna su flecha; con un modificador, su **compuerta** (5.14), que se ve distinta. Un brazo se puede quitar y poner, y el que no lleva a ninguna parte se ve cerrado (5.3).
+- [x] **T7.3 Trazar pistas.** *(O, medium)* Arrastrar sobre la rejilla crea el camino y une los brazos solo. Clic en un brazo alterna su flecha; con un modificador, su **compuerta** (5.14), que se ve distinta. Un brazo se puede quitar y poner, y el que no lleva a ninguna parte se ve cerrado (5.3).
   Aceptación: pruebas de unión en los 4 sentidos, cruces y borrado; una pista reemplazada conserva item y bloque (corrige E6).
+  **Hecho.** `editor/trazo.ts`, sin DOM. El camino se ve en el propio nivel mientras se arrastra, y `Esc` lo deja como estaba. Decisiones:
+  - **Trazar nunca quita nada.** Crea pistas donde no las hay y añade brazos a las normales, que conservan todo lo demás. Cruzar una pista la convierte en cruce.
+  - **Solo se une lo que el cursor cruza.** Pasar junto a otra pista no la une, aunque tenga un brazo que dé al camino. Para unir, se empieza o se acaba encima.
+  - **Volver atrás desanda** sin soltar, y devuelve lo que hubiera debajo. Pasar otra vez por el camino, en cambio, lo cruza.
+  - **Rampas, puentes, túneles, abismos y agua no cambian**: se unen solo por los brazos que ya tienen. Donde no se puede, sale una barra roja y ninguno de los dos lados gana un brazo. No se crean pistas sin brazos.
+  - **Tocar un brazo.** Clic, su flecha; `Control` y clic, su compuerta; `Mayúsculas` y clic, quitarlo. Donde no lo hay, un clic lo pone. El brazo se resalta, en rojo si se va a quitar algo, y la barra inferior dice las tres cosas. Con casillas de menos de 24 px no se tocan, para no cambiar una flecha sin querer.
+  - En la salida de una rampa y dentro de un túnel no hay flechas ni compuertas: no se verían ni servirían.
+  - Trazando, el clic derecho retira también los brazos de las vecinas que daban a lo borrado. Con las demás herramientas borra solo la pieza.
+  - Un nivel nuevo se abre ya con Trazar elegido; uno que existe, con Seleccionar. Tecla `T`.
 - [ ] **T7.4 Bloques.** *(O, medium)* Pincel de bloque, relleno de zona y color distinto por bloque. Botón «siguiente bloque libre». Un interruptor **Secreto** para la pista o el item seleccionado (5.11), con una marca que solo se ve en el editor.
   Aceptación: asignar un bloque a 20 pistas con un solo arrastre.
 - [ ] **T7.5 Validar y probar.** *(O, medium)* Botón **Validar nivel** que ejecuta T1.4 en un Web Worker, marca las casillas con un icono de aviso y las lista en un panel; al pulsar un aviso se centra su casilla. Son avisos: nunca impiden guardar ni probar. Un interruptor «validar al editar», apagado por defecto, y una casilla **Nivel de desarrollo** que fija `desarrollo` (6.5). Botón **Probar** que abre el nivel sin guardar en la escena real, desde el inicio o desde la casilla elegida, y vuelve al editor donde estaba. Aviso leve si una pista marcada como secreto no se puede alcanzar.
