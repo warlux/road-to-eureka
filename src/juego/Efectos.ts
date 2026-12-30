@@ -1,0 +1,257 @@
+// Efectos de choques y destrucción (plan, T4.7 y 5.9). No sabe de reglas: la escena le dice qué ha pasado y dónde.
+// Las posiciones van en casillas y los tamaños de `explosion`, también. Todo se detiene con la pausa.
+import type * as Phaser from 'phaser';
+import { OPUESTO, VECINO, type Lado } from '../nucleo/pistas.ts';
+import { DESTELLO, ESCUDO, OBSTACULO, SACUDIDA } from './ajustes.ts';
+import type { DibujoItem } from './imagenesItems.ts';
+
+/** Lo que necesita de la escena. */
+export interface Lienzo {
+  /** Tamaño actual de una casilla, en px. */
+  readonly lado: () => number;
+  /** Imagen de un item del tamaño de una casilla. */
+  readonly imagen: (dibujo: DibujoItem) => Phaser.GameObjects.Image;
+  /** Para lo que va por encima del carro. */
+  readonly capa: number;
+  /** Para un obstáculo aún entero: por debajo del carro. */
+  readonly capaObstaculo: number;
+}
+
+/** Parte de la casilla que ocupa el dibujo de cualquier obstáculo. */
+const DIBUJO = { x: 0.1, y: 0.2, w: 0.8, h: 0.6 } as const;
+
+const entre = (a: number, b: number): number => a + Math.random() * (b - a);
+
+type Animacion = Omit<Phaser.Types.Tweens.TweenBuilderConfig, 'targets'>;
+type Pieza = Phaser.GameObjects.Image | Phaser.GameObjects.Arc | Phaser.GameObjects.Rectangle | Phaser.GameObjects.Graphics;
+
+export class Efectos {
+  readonly #escena: Phaser.Scene;
+  readonly #lienzo: Lienzo;
+  /** Quien pide menos movimiento al sistema no tiene sacudidas. */
+  readonly #movimientoReducido = window.matchMedia('(prefers-reduced-motion: reduce)');
+  readonly #vivos = new Set<Pieza>();
+  #sacudida = { queda: 0, fuerza: 0 };
+  #destello = 0;
+
+  constructor(escena: Phaser.Scene, lienzo: Lienzo) {
+    this.#escena = escena;
+    this.#lienzo = lienzo;
+  }
+
+  /** Quita todo lo que esté a medias. */
+  limpiar(): void {
+    for (const pieza of this.#vivos) {
+      this.#escena.tweens.killTweensOf(pieza);
+      pieza.destroy();
+    }
+    this.#vivos.clear();
+    this.#sacudida = { queda: 0, fuerza: 0 };
+    this.#destello = 0;
+  }
+
+  avanzar(delta: number): void {
+    this.#sacudida.queda = Math.max(0, this.#sacudida.queda - delta);
+    this.#destello = Math.max(0, this.#destello - delta);
+  }
+
+  /** Cuánto mover la cámara, en px enteros. */
+  get camara(): { readonly x: number; readonly y: number } {
+    const { queda, fuerza } = this.#sacudida;
+    if (!queda) return { x: 0, y: 0 };
+    const t = SACUDIDA.ms - queda;
+    const amplitud = (fuerza * this.#lienzo.lado() * queda) / SACUDIDA.ms;
+    return { x: Math.round(Math.sin(t * 0.11) * amplitud), y: Math.round(Math.cos(t * 0.083) * amplitud) };
+  }
+
+  /** El carro se dibuja en blanco. */
+  get carroBlanco(): boolean {
+    return this.#destello > 0 && Math.floor(this.#destello / DESTELLO.parpadeoMs) % 2 === 0;
+  }
+
+  /** Giro añadido al carro, en radianes. */
+  get tambaleo(): number {
+    if (this.#movimientoReducido.matches) return 0;
+    return DESTELLO.tambaleo * (this.#destello / DESTELLO.ms) * Math.sin((DESTELLO.ms - this.#destello) * 0.045);
+  }
+
+  /** El carro recibe un golpe. `unidades`: cuánto daño, para que se note más el fuerte. */
+  golpe(unidades = 1): void {
+    this.#destello = DESTELLO.ms;
+    this.sacudir(SACUDIDA.golpe * (unidades > 1 ? SACUDIDA.fuerte : 1));
+  }
+
+  /** `fuerza`: desplazamiento máximo, en casillas. */
+  sacudir(fuerza: number): void {
+    if (!this.#movimientoReducido.matches) this.#sacudida = { queda: SACUDIDA.ms, fuerza };
+  }
+
+  /**
+   * Reacción de un obstáculo a que el carro choque con él. `empuje`: hacia dónde ha rebotado el carro. Con `null` no lo
+   * ha frenado, y el muro cae ya para dejarlo a la vista.
+   */
+  obstaculo(dibujo: DibujoItem, x: number, y: number, empuje: Lado | null): void {
+    if (dibujo === 'bomba') this.#estallar(x, y);
+    else if (dibujo === 'clavos') this.#pinchar(x, y);
+    else this.#derrumbar(dibujo, x, y, empuje);
+  }
+
+  /** Explosión de `radio` casillas. */
+  explosion(x: number, y: number, radio: number): void {
+    const lado = this.#lienzo.lado();
+    const circulo = (r: number, color: number, alfa: number): Phaser.GameObjects.Arc =>
+      this.#escena.add.circle(x * lado, y * lado, r * lado, color, alfa).setScale(0.25);
+    const ms = OBSTACULO.explosionMs;
+    for (let i = 0; i < 7; i++) {
+      const a = (i / 7) * 2 * Math.PI + entre(-0.3, 0.3);
+      const humo = circulo(radio * entre(0.3, 0.5), 0x3a332c, 0.75);
+      this.#animar(humo, {
+        x: humo.x + Math.cos(a) * radio * 0.8 * lado, y: humo.y + Math.sin(a) * radio * 0.8 * lado,
+        scale: 1, alpha: { value: 0, ease: 'Quad.easeIn' }, ease: 'Quad.easeOut', duration: ms,
+      });
+    }
+    for (const [r, color, parte] of [[radio, 0xff5a1f, 0.8], [radio * 0.75, 0xffb52e, 0.65], [radio * 0.5, 0xfffbe0, 0.45]] as const) {
+      this.#animar(circulo(r, color, 1), { scale: 1, alpha: { value: 0, ease: 'Cubic.easeIn' }, ease: 'Cubic.easeOut', duration: ms * parte });
+    }
+    this.#chispas(x, y, 12, radio * 1.5, [0xffe27a, 0xff8a2b, 0x2a2320]);
+  }
+
+  /** El dibujo salta en pedazos. Es lo que hace la sierra. */
+  romper(dibujo: DibujoItem, x: number, y: number): void {
+    this.#pedazos(dibujo, x, y, 5, 4, (cx, cy) => ({
+      x: cx * 1.2, y: cy * 1.2, rotation: entre(-1.5, 1.5), alpha: 0, ease: 'Quad.easeOut', duration: OBSTACULO.romperMs,
+    }));
+  }
+
+  /** El dibujo sube y se desvanece. */
+  desvanecer(dibujo: DibujoItem, x: number, y: number): void {
+    const imagen = this.#item(dibujo, x, y);
+    this.#animar(imagen, { y: imagen.y - 0.35 * this.#lienzo.lado(), scale: 1.35, alpha: 0, ease: 'Quad.easeOut', duration: 350 });
+  }
+
+  /** El escudo absorbe el golpe: su aro se abre y desaparece. */
+  escudoRoto(x: number, y: number): void {
+    const lado = this.#lienzo.lado();
+    const aro = this.#escena.add.circle(x * lado, y * lado, (ESCUDO.radio / 100) * lado).setStrokeStyle(0.04 * lado, ESCUDO.color);
+    this.#animar(aro, { scale: 2.6, alpha: 0, ease: 'Quad.easeOut', duration: 400 });
+    this.#chispas(x, y, 10, 0.5, [ESCUDO.color, 0xffffff]);
+  }
+
+  /** La bomba se hincha y estalla. */
+  #estallar(x: number, y: number): void {
+    const bomba = this.#item('bomba', x, y);
+    this.#animar(bomba, { scale: 1.35, ease: 'Quad.easeIn', duration: OBSTACULO.verMs }, {
+      entero: true,
+      alTerminar: () => {
+        this.explosion(x, y, 0.42);
+        this.sacudir(SACUDIDA.golpe * SACUDIDA.fuerte);
+      },
+    });
+  }
+
+  /** Los clavos dan un salto y sueltan chispas. Siguen en su sitio, porque son permanentes. */
+  #pinchar(x: number, y: number): void {
+    const clavos = this.#item('clavos', x, y);
+    this.#animar(clavos, { scale: 1.4, yoyo: true, repeat: 1, ease: 'Quad.easeOut', duration: OBSTACULO.verMs * 0.75 }, { entero: true });
+    this.#chispas(x, y, 10, 0.5, [0xffffff, 0xd5dbe3, 0x8b949e]);
+  }
+
+  /** El muro aguanta un momento, se agrieta y cae en ladrillos hacia el lado contrario al carro. */
+  #derrumbar(dibujo: DibujoItem, x: number, y: number, empuje: Lado | null): void {
+    const [ex, ey] = empuje ? VECINO[OPUESTO[empuje]] : [0, 0];
+    const caer = (): void => {
+      this.#pedazos(dibujo, x, y, 7, 5, (cx, cy) => ({
+        x: { value: cx * 0.7 + ex * entre(0.05, 0.35) + entre(-0.05, 0.05), ease: 'Quad.easeOut' },
+        y: { value: cy * 0.5 + ey * entre(0.05, 0.25) + entre(0.12, 0.4), ease: 'Back.easeIn' },
+        rotation: entre(-2, 2),
+        alpha: { value: 0, ease: 'Cubic.easeIn' },
+        duration: OBSTACULO.caerMs * entre(0.8, 1),
+      }));
+      this.#polvo(x, y);
+    };
+    if (!empuje) return caer();
+    const lado = this.#lienzo.lado();
+    const muro = this.#item(dibujo, x, y);
+    const grietas = this.#escena.add.graphics({ x: x * lado, y: y * lado });
+    grietas.lineStyle(0.018 * lado, 0x1a0505);
+    // Parten del lado del golpe y cruzan el muro.
+    for (let i = 0; i < 5; i++) {
+      const inicio = { x: -ex * 0.3 * lado, y: -ey * 0.2 * lado };
+      let { x: gx, y: gy } = inicio;
+      const dentro = (v: number, max: number): number => Math.min(Math.max(v, -max), max);
+      const [fx, fy] = [dentro(ex * 0.25 + entre(-0.35, 0.35), 0.3), dentro(ey * 0.15 + entre(-0.25, 0.25), 0.17)];
+      for (let n = 1; n <= 4; n++) {
+        const x1 = inicio.x + ((fx * lado - inicio.x) * n) / 4 + entre(-0.04, 0.04) * lado;
+        const y1 = inicio.y + ((fy * lado - inicio.y) * n) / 4 + entre(-0.04, 0.04) * lado;
+        grietas.lineBetween(gx, gy, x1, y1);
+        [gx, gy] = [x1, y1];
+      }
+    }
+    const sacudon = { x: `+=${ex * 0.03 * lado}`, y: `+=${ey * 0.03 * lado}`, yoyo: true, repeat: 1, duration: OBSTACULO.verMs / 4 };
+    // Las grietas, después: con la misma capa, van encima.
+    this.#animar(muro, sacudon, { entero: true, alTerminar: caer });
+    this.#animar(grietas, sacudon, { entero: true });
+  }
+
+  #polvo(x: number, y: number): void {
+    const lado = this.#lienzo.lado();
+    for (let i = 0; i < 6; i++) {
+      const nube = this.#escena.add.circle((x + entre(-0.3, 0.3)) * lado, (y + entre(0, 0.25)) * lado, entre(0.06, 0.12) * lado, 0xe8c9b0, 0.55);
+      this.#animar(nube, { scale: 2, alpha: 0, y: nube.y - 0.1 * lado, ease: 'Quad.easeOut', duration: OBSTACULO.caerMs });
+    }
+  }
+
+  #chispas(x: number, y: number, cuantas: number, alcance: number, colores: readonly number[]): void {
+    const lado = this.#lienzo.lado();
+    for (let i = 0; i < cuantas; i++) {
+      const a = (i / cuantas) * 2 * Math.PI + entre(-0.2, 0.2);
+      const d = alcance * entre(0.6, 1) * lado;
+      const t = entre(0.03, 0.055) * lado;
+      const chispa = this.#escena.add.rectangle(x * lado, y * lado, t, t, colores[i % colores.length]!);
+      this.#animar(chispa, {
+        x: chispa.x + Math.cos(a) * d, y: chispa.y + Math.sin(a) * d, rotation: entre(-3, 3), alpha: { value: 0, ease: 'Cubic.easeIn' },
+        ease: 'Cubic.easeOut', duration: OBSTACULO.explosionMs * entre(0.6, 0.9),
+      });
+    }
+  }
+
+  /** Trocea el dibujo. `mover` recibe el centro del pedazo respecto al del dibujo y da su desplazamiento, en casillas. */
+  #pedazos(dibujo: DibujoItem, x: number, y: number, columnas: number, filas: number, mover: (cx: number, cy: number) => Animacion): void {
+    const lado = this.#lienzo.lado();
+    const [w, h] = [DIBUJO.w / columnas, DIBUJO.h / filas];
+    const aPx = (v: unknown): unknown => {
+      if (typeof v === 'number') return `+=${v * lado}`;
+      return { ...(v as { value: number }), value: `+=${(v as { value: number }).value * lado}` };
+    };
+    for (let f = 0; f < filas; f++) {
+      for (let c = 0; c < columnas; c++) {
+        const [px, py] = [DIBUJO.x + (c + 0.5) * w, DIBUJO.y + (f + 0.5) * h];
+        // Con el origen en el centro del pedazo, gira sobre sí mismo.
+        const pedazo = this.#item(dibujo, x + px - 0.5, y + py - 0.5).setOrigin(px, py);
+        pedazo.setCrop((px - w / 2) * lado, (py - h / 2) * lado, w * lado, h * lado);
+        const animacion = mover(px - 0.5, py - 0.5);
+        this.#animar(pedazo, { ...animacion, x: aPx(animacion.x), y: aPx(animacion.y) });
+      }
+    }
+  }
+
+  #item(dibujo: DibujoItem, x: number, y: number): Phaser.GameObjects.Image {
+    const lado = this.#lienzo.lado();
+    return this.#lienzo.imagen(dibujo).setPosition(x * lado, y * lado);
+  }
+
+  /** Anima la pieza y la quita al terminar. */
+  #animar(pieza: Pieza, animacion: Animacion, { entero = false, alTerminar }: { entero?: boolean; alTerminar?: () => void } = {}): void {
+    this.#vivos.add(pieza);
+    pieza.setDepth(entero ? this.#lienzo.capaObstaculo : this.#lienzo.capa);
+    this.#escena.tweens.add({
+      ...animacion,
+      targets: pieza,
+      onComplete: () => {
+        this.#vivos.delete(pieza);
+        pieza.destroy();
+        alTerminar?.();
+      },
+    });
+  }
+}

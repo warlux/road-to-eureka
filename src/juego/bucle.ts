@@ -2,7 +2,7 @@
 import { PASO_MS } from '../nucleo/constantes.ts';
 
 /** Al volver de otra pestaña no hay avalancha de pasos. */
-const DELTA_MAX_MS = 100;
+export const DELTA_MAX_MS = 100;
 
 export class Bucle {
   #acumulado = 0;

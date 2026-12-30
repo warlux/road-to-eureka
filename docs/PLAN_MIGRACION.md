@@ -179,6 +179,7 @@ road-to-eureka/                      repositorio nuevo, junto a JuegoWarlux en e
 │  │     ├─ vuelo.ts                 salto, rampa, cruce de puente roto
 │  │     ├─ recoger.ts               items y sierra
 │  │     ├─ danio.ts                 única vía para dañar al jugador (4.4)
+│  │     ├─ choque.ts                aturdimiento y rebote (5.9)
 │  │     ├─ proyectiles.ts           TNT, mortero, láser, bola de fuego
 │  │     └─ jefe.ts                  movimiento, ataques, daño
 │  ├─ pintor/                        dibuja una pista en un canvas (juego y editor)
@@ -346,6 +347,7 @@ Pedidas por el autor tras jugar la fase 4. Dos ideas las ordenan: que el jugador
 - **Contra qué he chocado.** El obstáculo no desaparece al tocarlo: se queda a la vista, reacciona a su manera (la bomba estalla, el muro se agrieta y cae en ladrillos, los clavos pinchan) y se deshace en algo más de medio segundo. Con un destello en el carro y una sacudida leve de la cámara, que no se aplica si el sistema pide movimiento reducido.
 - **Lo que consigo.** El item sube sobre el carro, ampliado y con su nombre y cantidad («Salto +1», «+100.000»), se queda ahí alrededor de un segundo aunque el carro siga, y luego vuela hasta su casilla, que se ilumina. Hoy duraba 0,35 s y se perdía si a la vez se descubría un bloque: el aviso va por encima de todo.
 - **Momentos especiales.** Con una llave, un diamante o la primera llave fantasma, el juego se detiene un instante (unos 350 ms) mientras el item brilla. Es una pausa de la vista, que deja de dar pasos: la simulación no cambia y sigue siendo determinista.
+- **Detalles de la primera versión.** Aturdido se puede cambiar de item, pero no usarlo. El rebote mide hasta 8 px y no sale de la pista ni entra en la zona que lanza de una rampa. Con el escudo encendido, los `clavos` no aturden pero quitan la llanta sin gastar el escudo, como hasta ahora. Los `clavos` se quedan en su sitio, porque son permanentes. El aviso acompaña al carro; lo recogido seguido del mismo item se suma en un solo aviso, y uno distinto despide al anterior.
 
 ---
 
@@ -525,7 +527,7 @@ Las pruebas de las reglas no leen `src/datos/niveles`, que el autor irá editand
   Aceptación: siguiendo en n1 la ruta sin rampas del prototipo, las casillas visibles pasan por 4, 6, 10, 18, 24, 34, 40, 47 y 51; en 60.000 pasos aleatorios por nivel el carro nunca sale de la ventana ni aparece una casilla de un bloque sin descubrir; pruebas del encuadre con niveles de 1×1, 7×8, 15×15, 16×4 y 60×60, incluidas las cuatro esquinas; capturas comparables a `minimapa-n1.svg`; `M` abre, pausa y cierra; se lee bien sobre césped y sobre fondo oscuro.
 - [x] **T4.6 Señales del camino.** *(O, medium)* Primera mitad de 5.9: inicio, tope, flecha y llave fantasma.
   Aceptación: `estado.topes` probado contra pared, puerta, flecha y túnel cerrado, y vacío al avanzar o en vuelo; una captura por señal; antes de coger la llave fantasma de n1, en (9,24), una búsqueda de «fantasma» en la página no encuentra nada; después, la casilla partida muestra las dos cantidades.
-- [ ] **T4.7 Choques y recogidas.** *(O, medium)* Segunda mitad de 5.9.
+- [x] **T4.7 Choques y recogidas.** *(O, medium)* Segunda mitad de 5.9.
   Aceptación: el aturdimiento dura exactamente sus pasos, no atraviesa muros ni saca al carro de su pista, no encadena un segundo golpe con el mismo obstáculo y no ocurre con el escudo; secuencia de capturas de un choque con cada obstáculo y de una recogida que coincide con descubrir un bloque, como la llave (11,19) de n1; las partidas al azar siguen cumpliendo todo.
 
 ### Fase 5 — Combate

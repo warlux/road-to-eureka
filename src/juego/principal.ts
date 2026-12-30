@@ -14,7 +14,7 @@ let opciones: OpcionesNivel = {
   jugador: jugadorInicial(),
   leerEntrada: () => teclas.leer(),
   enPausa: () => interfaz.enPausa,
-  alDibujar: (escena) => interfaz.mostrar(escena),
+  alDibujar: (escena, fotograma) => interfaz.mostrar(escena, fotograma),
 };
 if (import.meta.env.DEV) {
   const { conAyudas } = await import('./desarrollo.ts');

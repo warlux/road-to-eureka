@@ -1,0 +1,51 @@
+// Aturdimiento y rebote al chocar con un obstáculo (plan, 5.9).
+import { ATURDIDO_MS, CARRO, MARGEN_ENTRADA, PISTA, RAMPA_ZONA, REBOTE_MS, REBOTE_PX, ZONA_CENTRAL, pasos } from '../constantes.ts';
+import { moverEje } from '../geometria.ts';
+import type { Casilla } from '../nivel.ts';
+import { OPUESTO, VECINO, type Lado } from '../pistas.ts';
+import { muerto } from './danio.ts';
+import type { Carro, EstadoSim, Mundo, SoloLectura } from './estado.ts';
+import { enMundo, murosCerca } from './laberinto.ts';
+import { franja } from './vuelo.ts';
+
+/** Mientras dura, el carro no obedece a la dirección ni usa items. */
+export const aturdido = (estado: SoloLectura<EstadoSim>): boolean => estado.paso < estado.aturdidoHasta;
+
+/** El carro acaba de chocar con lo que hay en el centro de su pista. Si el golpe lo ha matado, no hace nada. */
+export function aturdir({ laberinto, estado }: Mundo): void {
+  if (estado.fin || muerto(estado)) return;
+  estado.aturdidoHasta = estado.paso + pasos(ATURDIDO_MS) + 1;
+  estado.rebote = ladoDeLlegada(laberinto.pistas[estado.actual]!, estado.carro);
+}
+
+/** Lado del centro por el que lo ha tocado. Si ya estaba encima, como al aterrizar, se va hacia atrás. */
+function ladoDeLlegada(p: Casilla, { previa, mira }: Carro): Lado {
+  const centro = enMundo(p, ZONA_CENTRAL);
+  const holgura = 1e-3;
+  if (previa.x + CARRO <= centro.x + holgura) return 'O';
+  if (previa.x >= centro.x + centro.w - holgura) return 'E';
+  if (previa.y + CARRO <= centro.y + holgura) return 'N';
+  if (previa.y >= centro.y + centro.h - holgura) return 'S';
+  return OPUESTO[mira];
+}
+
+/**
+ * Un paso del rebote: rápido al principio y cada vez más lento, hasta sumar `REBOTE_PX`. Lo frenan los muros, y no
+ * saca al carro de su pista ni lo deja donde la rampa lo lanzaría.
+ */
+export function rebotar({ laberinto, estado }: Mundo): void {
+  const { carro, rebote, aturdidoHasta, paso } = estado;
+  const total = Math.max(1, pasos(REBOTE_MS));
+  const n = paso - (aturdidoHasta - pasos(ATURDIDO_MS)); // desde 0
+  if (!rebote || n >= total) return;
+  const d = (REBOTE_PX * (2 * (total - n) - 1)) / total ** 2;
+  const p = laberinto.pistas[estado.actual]!;
+  const muros = murosCerca(laberinto, estado, { x: carro.x - d, y: carro.y - d, w: CARRO + 2 * d, h: CARRO + 2 * d });
+  if (p.rampa === rebote) muros.push(enMundo(p, franja(rebote, PISTA - RAMPA_ZONA + CARRO - 1, PISTA)));
+  const [dx, dy] = VECINO[rebote];
+  moverEje(carro, dx ? 'x' : 'y', (dx || dy) * d, muros);
+  const dentro = (v: number, inicio: number): number =>
+    Math.min(Math.max(v, inicio + MARGEN_ENTRADA), inicio + PISTA - MARGEN_ENTRADA - CARRO);
+  carro.x = dentro(carro.x, p.x * PISTA);
+  carro.y = dentro(carro.y, p.y * PISTA);
+}

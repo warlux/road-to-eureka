@@ -7,9 +7,10 @@ import { CARRO, PISTA } from '../nucleo/constantes.ts';
 import { intersecta } from '../nucleo/geometria.ts';
 import { esEntrada, indexar, type Buscar, type Nivel } from '../nucleo/nivel.ts';
 import { ITEMS } from '../nucleo/items.ts';
-import { esHueco, LADOS, PUERTA } from '../nucleo/pistas.ts';
+import { esHueco, LADOS, OPUESTO, PUERTA } from '../nucleo/pistas.ts';
 import { muerto } from '../nucleo/sim/danio.ts';
 import type { Entrada, Evento, Jugador } from '../nucleo/sim/estado.ts';
+import { aturdido } from '../nucleo/sim/choque.ts';
 import { cajaSierra, sierraActiva } from '../nucleo/sim/recoger.ts';
 import { Simulacion } from '../nucleo/sim/Simulacion.ts';
 import { ESTILO_V1 } from '../pintor/estilo.ts';
@@ -22,14 +23,17 @@ import {
   GIRO_CARRO,
   ladoCasilla,
   MARGEN_CESPED,
+  MOMENTO_MS,
   SIERRA,
   VUELO_ESCALA,
   VUELO_REFERENCIA_PASOS,
   VUELO_SOMBRA,
 } from './ajustes.ts';
-import { Bucle } from './bucle.ts';
+import { Bucle, DELTA_MAX_MS } from './bucle.ts';
+import { esMomento } from './avisos.ts';
 import { CapaItems } from './CapaItems.ts';
 import { CapaSenales } from './CapaSenales.ts';
+import { Efectos } from './Efectos.ts';
 import { IMAGENES_ITEMS, type DibujoItem } from './imagenesItems.ts';
 import imagenCarro from './imagenes/carro.png';
 import imagenCesped from './imagenes/cesped.png';
@@ -45,10 +49,17 @@ export interface OpcionesNivel {
   /** Mientras devuelva `true`, la escena se queda quieta. */
   readonly enPausa: () => boolean;
   /** Tras cada fotograma, también en pausa. */
-  readonly alDibujar?: (escena: EscenaNivel) => void;
+  readonly alDibujar?: (escena: EscenaNivel, fotograma: Fotograma) => void;
 }
 
-const CAPA = { cesped: 0, pista: 1, senal: 1.5, puerta: 2, tablero: 3, item: 4, tope: 4.9, carro: 5, tableroEncima: 7, techo: 8, sombraVuelo: 9, carroVuelo: 10 };
+/** Lo que ha pasado desde el fotograma anterior. */
+export interface Fotograma {
+  readonly eventos: readonly Evento[];
+  /** Ms de juego: 0 en pausa. */
+  readonly delta: number;
+}
+
+const CAPA = { cesped: 0, pista: 1, senal: 1.5, puerta: 2, tablero: 3, item: 4, tope: 4.9, carro: 5, efecto: 6, tableroEncima: 7, techo: 8, sombraVuelo: 9, carroVuelo: 10 };
 
 type Imagen = Phaser.GameObjects.Image;
 
@@ -71,6 +82,9 @@ export class EscenaNivel extends Phaser.Scene {
   #techos = new Map<number, Imagen>();
   #items!: CapaItems;
   #senales!: CapaSenales;
+  #efectos!: Efectos;
+  /** Ms que quedan de un momento especial: la simulación espera y lo demás sigue. */
+  #momento = 0;
   #puerta!: Phaser.GameObjects.Rectangle;
   #sombra!: Imagen;
   #sierra!: Imagen;
@@ -80,6 +94,8 @@ export class EscenaNivel extends Phaser.Scene {
   centroCarro = { x: 0, y: 0 };
   /** De 0 a 1: hundimiento del carro al morir. */
   #caida = 0;
+  /** Hacia dónde apunta el carro, en radianes. Sigue a la mira poco a poco. */
+  #giro = 0;
 
   constructor(opciones: OpcionesNivel) {
     super('nivel');
@@ -107,6 +123,7 @@ export class EscenaNivel extends Phaser.Scene {
       if (esEntrada(p.item)) this.#techos.set(i, imagen(CAPA.techo));
     });
     this.#items = new CapaItems(this, pistas, this.#textura.bind(this), CAPA.item);
+    this.#efectos = new Efectos(this, { lado: () => this.#lado, imagen: (dibujo) => this.#items.imagen(dibujo), capa: CAPA.efecto, capaObstaculo: CAPA.item + 0.1 });
     this.#senales = new CapaSenales(this, this.nivel, this.#en, { suelo: CAPA.senal, topes: CAPA.tope });
     this.#puerta = this.add
       .rectangle(0, 0, 1, 1, Phaser.Display.Color.HexStringToColor(ESTILO_V1.puerta).color)
@@ -135,8 +152,10 @@ export class EscenaNivel extends Phaser.Scene {
     this.sim = new Simulacion(nivel, jugador, Date.now());
     this.#bucle = new Bucle();
     this.#caida = 0;
+    this.#momento = 0;
     this.#senales.limpiar();
-    this.#carro.setRotation(GIRO[this.sim.estado.carro.mira]);
+    this.#efectos.limpiar();
+    this.#giro = GIRO[this.sim.estado.carro.mira];
     this.#pintarLaberinto(false);
   }
 
@@ -149,29 +168,77 @@ export class EscenaNivel extends Phaser.Scene {
   override update(): void {
     // El delta de `update` viene suavizado; la simulación debe seguir el tiempo real.
     const enPausa = this.#opciones.enPausa();
-    const delta = enPausa ? 0 : this.game.loop.rawDelta;
+    const delta = enPausa ? 0 : Math.min(this.game.loop.rawDelta, DELTA_MAX_MS);
     this.tweens.timeScale = enPausa ? 0 : 1;
-    const eventos: Evento[] = [];
-    for (let n = this.#bucle.avanzar(delta); n > 0; n--) eventos.push(...this.sim.paso(this.#opciones.leerEntrada()));
+    const eventos = this.#darPasos(delta);
     this.#pintarLaberinto(eventos.some((e) => e.tipo === 'bloqueDescubierto'));
     for (const e of eventos) this.#animar(e);
+    this.#efectos.avanzar(delta);
     this.#colocarCarro(delta);
-    this.#opciones.alDibujar?.(this);
+    this.#opciones.alDibujar?.(this, { eventos, delta });
+  }
+
+  /** Avanza la simulación lo que toca, salvo durante un momento especial. Lo que se pulse mientras tanto espera. */
+  #darPasos(delta: number): Evento[] {
+    if (this.#momento > 0) {
+      this.#momento -= delta;
+      return [];
+    }
+    const eventos: Evento[] = [];
+    for (let n = this.#bucle.avanzar(delta); n > 0; n--) {
+      const { conoceFantasma } = this.sim.estado;
+      const nuevos = this.sim.paso(this.#opciones.leerEntrada());
+      eventos.push(...nuevos);
+      if (nuevos.some((e) => e.tipo === 'itemRecogido' && esMomento(e.item, conoceFantasma))) {
+        this.#momento = MOMENTO_MS;
+        break;
+      }
+    }
+    return eventos;
+  }
+
+  /** Punto del nivel, en casillas, a px de la página respecto a la esquina del canvas. */
+  enPagina(x: number, y: number): { x: number; y: number } {
+    const { scrollX, scrollY } = this.cameras.main;
+    const { zoom } = this.scale;
+    return { x: (x * this.#lado - scrollX) * zoom, y: (y * this.#lado - scrollY) * zoom };
+  }
+
+  /** Tamaño de una casilla en px de la página. */
+  get ladoEnPagina(): number {
+    return this.#lado * this.scale.zoom;
   }
 
   #animar(e: Evento): void {
-    // Lo permanente se queda en su sitio al usarlo, pero no si lo corta la sierra.
-    const roto = e.tipo === 'itemDestruido';
-    if (!roto && (e.tipo !== 'itemRecogido' || ITEMS[e.item].permanente)) return;
+    if (e.tipo === 'golpe') this.#efectos.golpe(e.unidades);
+    else if (e.tipo === 'escudoGastado') this.#efectos.escudoRoto(this.centroCarro.x, this.centroCarro.y);
+    if (e.tipo !== 'itemRecogido' && e.tipo !== 'itemDestruido') return;
     if (!(e.item in IMAGENES_ITEMS)) return;
-    const efecto = roto || ITEMS[e.item].efecto.tipo === 'danio' ? 'roto' : 'recogido';
-    this.#items[efecto](e.item as DibujoItem, e.x / PISTA, e.y / PISTA);
+    const [dibujo, x, y] = [e.item as DibujoItem, e.x / PISTA, e.y / PISTA];
+    if (e.tipo === 'itemDestruido') return this.#efectos.romper(dibujo, x, y);
+    const { estado } = this.sim;
+    /** Hacia dónde ha salido despedido el carro. `null` si el escudo lo ha dejado pasar. */
+    const empuje = aturdido(estado) ? estado.rebote : muerto(estado) ? OPUESTO[estado.carro.mira] : null;
+    switch (ITEMS[e.item].efecto.tipo) {
+      case 'perderLlanta':
+        if (aturdido(estado)) this.#efectos.golpe(); // no quita energía: no hay evento `golpe`
+        this.#efectos.obstaculo(dibujo, x, y, empuje);
+        break;
+      case 'danio':
+        this.#efectos.obstaculo(dibujo, x, y, empuje);
+        break;
+      case 'robo':
+        this.#efectos.desvanecer(dibujo, x, y);
+        break;
+    }
+    // Lo que se gana lo enseña `CapaAvisos`; el peaje se queda en su sitio.
   }
 
   /** Ajusta el tamaño de las casillas a la ventana. */
   #encuadrar(): void {
     const lado = ladoCasilla(this.scale.width, this.scale.height, this.#casillas);
     if (lado === this.#lado) return;
+    this.#efectos.limpiar(); // sus texturas y posiciones son del tamaño anterior
     const anterior = this.#lado;
     this.#lado = lado;
     const { ancho, alto } = this.#opciones.nivel;
@@ -268,18 +335,21 @@ export class EscenaNivel extends Phaser.Scene {
     this.centroCarro = { x: centroX / this.#lado, y: centroY / this.#lado };
     const camaraX = Math.round(centroX - width / 2);
     const camaraY = Math.round(centroY - height / 2);
-    this.cameras.main.setScroll(camaraX, camaraY);
+    const { camara } = this.#efectos;
+    this.cameras.main.setScroll(camaraX + camara.x, camaraY + camara.y);
     const [x, y] = [camaraX + width / 2, camaraY + height / 2];
 
     // Cae si está sobre un hueco o fuera de las pistas; si lo destruye un golpe, queda quemado en su sitio.
     const bajo = this.#opciones.nivel.pistas[this.#en(Math.floor((carro.x + CARRO / 2) / PISTA), Math.floor((carro.y + CARRO / 2) / PISTA)) ?? -1];
     const cae = muerto(estado) && (!bajo || esHueco(bajo));
     this.#caida = cae ? Math.min(1, this.#caida + delta / CAIDA_MS) : 0;
-    if (muerto(estado) && !cae) this.#carro.setTint(0x3a3030);
-    else this.#carro.clearTint();
+    this.#carro.clearTint();
+    if (this.#efectos.carroBlanco) this.#carro.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
+    else if (muerto(estado) && !cae) this.#carro.setTint(0x3a3030);
     const altura = vuelo ? Math.sin(Math.PI * Math.min(1, (estado.paso - 1 + alfa - vuelo.inicio) / vuelo.duracion)) : 0;
     const alza = vuelo ? Math.max(0, altura) * Math.min(1, vuelo.duracion / VUELO_REFERENCIA_PASOS) : 0;
-    const giro = Phaser.Math.Angle.RotateTo(this.#carro.rotation, GIRO[vuelo?.lado ?? carro.mira], (GIRO_CARRO * delta) / 1000);
+    this.#giro = Phaser.Math.Angle.RotateTo(this.#giro, GIRO[vuelo?.lado ?? carro.mira], (GIRO_CARRO * delta) / 1000);
+    const giro = this.#giro + this.#efectos.tambaleo;
     this.#carro
       .setPosition(x, y)
       .setRotation(giro)

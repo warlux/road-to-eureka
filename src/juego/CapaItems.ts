@@ -86,42 +86,9 @@ export class CapaItems {
     }
   }
 
-  /** El item sube y se desvanece. `x`, `y`: su centro, en casillas. */
-  recogido(dibujo: DibujoItem, x: number, y: number): void {
-    const imagen = this.#nueva(this.#capa + 0.5, dibujo).setPosition(x * this.#lado, y * this.#lado);
-    this.#escena.tweens.add({
-      targets: imagen,
-      y: imagen.y - 0.35 * this.#lado,
-      scale: 1.35,
-      alpha: 0,
-      ease: 'Quad.easeOut',
-      duration: 350,
-      onComplete: () => imagen.destroy(),
-    });
-  }
-
-  /** El item salta en pedazos. */
-  roto(dibujo: DibujoItem, x: number, y: number): void {
-    const lado = this.#lado;
-    const N = 4;
-    for (let f = 0; f < N; f++) {
-      for (let c = 0; c < N; c++) {
-        // Del centro de la casilla: de 10 a 90, donde está el dibujo de todos los obstáculos.
-        const trozo = (0.8 * lado) / N;
-        const [dx, dy] = [(c - (N - 1) / 2) / N, (f - (N - 1) / 2) / N];
-        const imagen = this.#nueva(this.#capa + 0.5, dibujo).setPosition(x * lado, y * lado);
-        imagen.setCrop(0.1 * lado + c * trozo, 0.1 * lado + f * trozo, trozo, trozo);
-        this.#escena.tweens.add({
-          targets: imagen,
-          x: imagen.x + dx * lado,
-          y: imagen.y + dy * lado,
-          alpha: { from: 1, to: 0 },
-          ease: 'Quad.easeOut',
-          duration: 450,
-          onComplete: () => imagen.destroy(),
-        });
-      }
-    }
+  /** Una imagen suelta de un item, del tamaño de una casilla. */
+  imagen(dibujo: DibujoItem): Phaser.GameObjects.Image {
+    return this.#nueva(this.#capa, dibujo);
   }
 
   #nueva(capa: number, dibujo?: DibujoItem): Phaser.GameObjects.Image {

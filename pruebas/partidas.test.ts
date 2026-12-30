@@ -3,11 +3,13 @@
 import { describe, expect, test } from 'vitest';
 import { analizar, type PasoRuta } from '../src/nucleo/analisis.ts';
 import { siguienteAzar } from '../src/nucleo/azar.ts';
-import { intersecta, type Caja } from '../src/nucleo/geometria.ts';
+import { contiene, intersecta, type Caja } from '../src/nucleo/geometria.ts';
 import { ITEMS, type ItemId } from '../src/nucleo/items.ts';
 import { limites, resumenMapa, ventanaMapa, type Limites } from '../src/nucleo/mapa.ts';
 import type { Nivel } from '../src/nucleo/nivel.ts';
-import { solidosFijos } from '../src/nucleo/pistas.ts';
+import { solidosFijos, VECINO } from '../src/nucleo/pistas.ts';
+import { ATURDIDO_MS, pasos as enPasos, REBOTE_PX } from '../src/nucleo/constantes.ts';
+import { aturdido } from '../src/nucleo/sim/choque.ts';
 import { muerto } from '../src/nucleo/sim/danio.ts';
 import type { Entrada, Evento } from '../src/nucleo/sim/estado.ts';
 import { aVelocidad, Conductor, murosMoviles, seguirRuta } from './conductor.ts';
@@ -89,7 +91,7 @@ function vigilarTopes(
   fallo: (motivo: string) => never,
 ): void {
   const { carro, topes, vuelo, fin } = estado;
-  if (vuelo || muerto(estado) || fin) {
+  if (vuelo || muerto(estado) || fin || aturdido(estado)) {
     if (topes.length) fallo('Tope sin estar conduciendo');
     return;
   }
@@ -102,6 +104,29 @@ function vigilarTopes(
   ];
   if (JSON.stringify(topes) !== JSON.stringify(esperados)) fallo(`Topes ${topes} en lugar de ${esperados}`);
 }
+/** Aturdido, el carro solo retrocede lo justo dentro de su pista, y ni choca otra vez ni despega. */
+function vigilarChoque(c: Conductor, nuevos: readonly Evento[], fallo: (motivo: string) => never): void {
+  const { estado, nivel } = c;
+  const { carro, actual, aturdidoHasta, paso, rebote } = estado;
+  const antes = CHOQUES.get(c);
+  if (nuevos.some((e) => e.tipo === 'golpe') && !muerto(estado) && !aturdido({ ...estado, paso: paso + 1 })) fallo('Golpe sin aturdimiento');
+  if (nuevos.some((e) => e.tipo === 'escudoGastado') && aturdidoHasta > paso) fallo('Aturdido con el escudo');
+  if (aturdidoHasta === paso + enPasos(ATURDIDO_MS) + 1) {
+    CHOQUES.set(c, { x: carro.x, y: carro.y, actual });
+    if (antes && aturdido(estado)) fallo('Dos choques seguidos');
+    return;
+  }
+  if (!aturdido(estado) || !antes) return void CHOQUES.delete(c);
+  if (estado.vuelo || nuevos.some((e) => ['despegue', 'itemRecogido', 'golpe', 'bloqueDescubierto'].includes(e.tipo))) fallo('Actúa aturdido');
+  const p = nivel.pistas[actual]!;
+  if (actual !== antes.actual || !contiene({ x: p.x * 100, y: p.y * 100, w: 100, h: 100 }, carro)) fallo('El rebote lo saca de su pista');
+  const [dx, dy] = [carro.x - antes.x, carro.y - antes.y];
+  if (Math.abs(dx) + Math.abs(dy) > REBOTE_PX + 1e-6) fallo('Rebote demasiado largo');
+  const [vx, vy] = VECINO[rebote!];
+  if (dx * vx < 0 || dy * vy < 0 || (vx ? dy : dx) !== 0) fallo('Rebote hacia otro lado');
+}
+/** Dónde estaba el carro al chocar, mientras dura el aturdimiento. */
+const CHOQUES = new WeakMap<Conductor, { x: number; y: number; actual: number }>();
 const LIMITES = new WeakMap<Nivel['pistas'], Limites>();
 
 /** Lanza un error si el estado incumple algo que debe cumplirse siempre. */
@@ -113,6 +138,7 @@ function vigilar(c: Conductor, entrada: Partial<Entrada>, nuevos: readonly Event
   };
   vigilarMapa(c, fallo);
   vigilarTopes(c, entrada, nuevos, fallo);
+  vigilarChoque(c, nuevos, fallo);
   if (![carro.x, carro.y].every(Number.isFinite)) fallo('Posición no válida');
   const { jugador, ganado, escudoActivo } = estado;
   const contadores = [...Object.values(jugador.bolsa), ...Object.values(ganado), jugador.dinero, jugador.vidas, jugador.energia];

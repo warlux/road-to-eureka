@@ -1,7 +1,9 @@
 // Une el HUD, los menús, el mapa y sus teclas con la escena del nivel (plan, T4.3 a T4.5).
 import type { Fin } from '../nucleo/sim/estado.ts';
 import { elemento } from './dom.ts';
-import type { EscenaNivel } from './EscenaNivel.ts';
+import { PISTA } from '../nucleo/constantes.ts';
+import { CapaAvisos } from './CapaAvisos.ts';
+import type { EscenaNivel, Fotograma } from './EscenaNivel.ts';
 import { Hud } from './Hud.ts';
 import './interfaz.css';
 import { Mapa } from './Mapa.ts';
@@ -18,6 +20,9 @@ export class Interfaz {
   readonly #teclas: Teclas;
   readonly #hud: Hud;
   readonly #menu: Menu;
+  readonly #avisos: CapaAvisos;
+  /** Partida a la que pertenecen los avisos. */
+  #sim: EscenaNivel['sim'] | null = null;
   readonly #capa = elemento('div', 'interfaz');
   /** Donde se ve el mapa abierto. */
   readonly #velo = elemento('div', 'velo');
@@ -32,7 +37,8 @@ export class Interfaz {
     const accesos = elemento('div', 'accesos');
     accesos.append(this.#boton('Mapa · M', 'mapa'), this.#boton('Pausa · Esc', 'pausa'));
     this.#velo.hidden = true;
-    this.#capa.append(accesos, this.#velo);
+    this.#avisos = new CapaAvisos((item) => this.#hud.destino(item), (item) => this.#hud.iluminar(item));
+    this.#capa.append(accesos, this.#avisos.raiz, this.#velo);
     this.#menu = new Menu(this.#capa);
     const sinFoco = (): void => this.#avisar('sinFoco');
     window.addEventListener('blur', sinFoco);
@@ -47,12 +53,18 @@ export class Interfaz {
   }
 
   /** Tras cada fotograma, también en pausa. */
-  mostrar(escena: EscenaNivel): void {
+  mostrar(escena: EscenaNivel, { eventos, delta }: Fotograma): void {
     this.#escena = escena;
     const { estado } = escena.sim;
     this.#ir(pantallaSegun(this.#pantalla, estado.fin));
     for (const orden of this.#teclas.leerOrdenes()) this.#avisar(orden);
+    if (this.#sim !== escena.sim || estado.fin) this.#avisos.limpiar();
+    if (this.#sim !== escena.sim) this.#hud.olvidar();
+    this.#sim = escena.sim;
     this.#hud.mostrar(estado);
+    for (const e of eventos) if (e.tipo === 'itemRecogido') this.#avisos.recogido(e.item, escena.enPagina(e.x / PISTA, e.y / PISTA));
+    const { x, y } = escena.centroCarro;
+    this.#avisos.pintar(delta, escena.enPagina(x, y), escena.ladoEnPagina);
     this.#mapa ??= this.#crearMapa(escena);
     this.#mapa.mostrar(estado, escena.centroCarro);
     if (this.#pantalla === 'mapa') {
@@ -63,7 +75,7 @@ export class Interfaz {
   #crearMapa(escena: EscenaNivel): Mapa {
     const mapa = new Mapa(escena.nivel);
     mapa.minimapa.addEventListener('click', () => this.#avisar('mapa'));
-    this.#velo.before(mapa.minimapa);
+    this.#avisos.raiz.before(mapa.minimapa);
     const cerrar = this.#boton('Cerrar · M', 'mapa');
     cerrar.className = 'cerrar';
     mapa.abierto.append(cerrar);

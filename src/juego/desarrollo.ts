@@ -151,8 +151,8 @@ export function conAyudas(base: OpcionesNivel): OpcionesNivel {
     ...base,
     nivel,
     jugador,
-    alDibujar(actual) {
-      base.alDibujar?.(actual);
+    alDibujar(actual, fotograma) {
+      base.alDibujar?.(actual, fotograma);
       if (escena !== actual) {
         escena = actual;
         aplicarAjustes();

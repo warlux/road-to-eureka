@@ -4,6 +4,7 @@ import { contiene, intersecta, type Caja } from '../geometria.ts';
 import { ITEMS, SELECTOR, type ItemContable, type ItemId } from '../items.ts';
 import type { Casilla } from '../nivel.ts';
 import { esHueco, VECINO } from '../pistas.ts';
+import { aturdir } from './choque.ts';
 import { caerEnHueco, morir, recibirDanio } from './danio.ts';
 import { terminar, type EstadoSim, type Ganable, type Mundo, type SoloLectura } from './estado.ts';
 import { caerDelTablero, enMundo, enTablero, tunelCerrado } from './laberinto.ts';
@@ -108,6 +109,8 @@ function recoger(mundo: Mundo, item: ItemId, { x, y }: { x: number; y: number })
   const { jugador } = estado;
   const { bolsa } = jugador;
   const { efecto } = ITEMS[item];
+  /** Encendido, el escudo se lleva también la sacudida (5.9). */
+  const protegido = estado.escudoActivo;
   eventos.push({ tipo: 'itemRecogido', item, x, y });
   switch (efecto.tipo) {
     case 'dinero':
@@ -119,9 +122,11 @@ function recoger(mundo: Mundo, item: ItemId, { x, y }: { x: number; y: number })
       break;
     case 'danio':
       recibirDanio(mundo, efecto.unidades, item);
+      if (!protegido) aturdir(mundo);
       break;
     case 'perderLlanta':
       bolsa.llanta = Math.max(0, bolsa.llanta - efecto.cantidad);
+      if (!protegido) aturdir(mundo);
       break;
     case 'peaje':
       jugador.dinero -= Math.min(efecto.precio, jugador.dinero);

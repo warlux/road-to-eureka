@@ -78,7 +78,7 @@ export interface EstadoSim {
   /** Item que se usa al pulsar la tecla. */
   seleccionado: ItemContable;
   carro: Carro;
-  /** Lados hacia los que se ha empujado en este paso sin avanzar nada (5.9). Vacío en vuelo y sin partida en marcha. */
+  /** Lados hacia los que se ha empujado en este paso sin avanzar nada (5.9). Vacío en vuelo, muerto o aturdido. */
   topes: Lado[];
   vuelo: Vuelo | null;
   /** Última pista en la que el carro ha entrado por completo. */
@@ -95,6 +95,10 @@ export interface EstadoSim {
   puentesRotos: number[];
   /** Túneles ya abiertos, por su pista de entrada. */
   tunelesAbiertos: number[];
+  /** Primer paso en el que el carro vuelve a obedecer tras un choque. */
+  aturdidoHasta: number;
+  /** Hacia dónde lo empujó el último choque. */
+  rebote: Lado | null;
   /** Primer paso en el que la sierra ya no está activa. */
   sierraHasta: number;
   /** Absorbe el próximo golpe. Se gasta entonces, no al encenderlo. */

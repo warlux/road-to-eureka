@@ -28,6 +28,7 @@ export function morir({ estado, eventos }: Mundo): void {
   if (estado.fin || muerto(estado)) return;
   estado.reapareceEn = estado.paso + pasos(MUERTE_MS);
   estado.sierraHasta = 0;
+  estado.aturdidoHasta = 0;
   eventos.push({ tipo: 'muerte' });
 }
 

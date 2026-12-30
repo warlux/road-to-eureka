@@ -1,4 +1,5 @@
 // Panel de vidas, energía y dinero, y barra de items (plan, T4.3). HTML sobre el canvas del juego.
+import { ITEMS, SELECTOR, type ItemContable, type ItemId } from '../nucleo/items.ts';
 import type { EstadoSim, SoloLectura } from '../nucleo/sim/estado.ts';
 import { elemento, icono } from './dom.ts';
 import imagenCarro from './imagenes/carro.png';
@@ -34,6 +35,25 @@ export class Hud {
     const abajo = elemento('div', 'panel items');
     abajo.append(this.#elegido, this.#barra);
     donde.append(this.#panel, abajo);
+  }
+
+  /** Donde se ve cuánto se tiene de `item`. */
+  destino(item: ItemId): HTMLElement {
+    if (ITEMS[item].efecto.tipo === 'dinero') return this.#dinero.previousElementSibling as HTMLElement;
+    if (item === 'llanta') return this.#llantas.previousElementSibling as HTMLElement;
+    const casilla = this.#barra.children[SELECTOR.indexOf(item === 'llaveFantasma' ? 'llaveN' : (item as ItemContable))]!;
+    return (casilla.querySelector(item === 'llaveFantasma' ? '.icono.segunda' : '.icono') ?? casilla) as HTMLElement;
+  }
+
+  /** Destello en la casilla de lo que acaba de llegar. */
+  iluminar(item: ItemId): void {
+    const donde = this.destino(item);
+    destello((donde.closest('.casilla') ?? donde.nextElementSibling) as HTMLElement, donde.closest('.casilla') ? 'llega' : 'sube');
+  }
+
+  /** Empieza otra partida: lo que cambie respecto a la anterior no es una novedad. */
+  olvidar(): void {
+    this.#anterior = null;
   }
 
   /** Solo toca la página si algo ha cambiado. */
@@ -78,15 +98,11 @@ export class Hud {
     this.#anterior = r;
   }
 
-  /** Destello en lo que ha cambiado. */
+  /** Destello en lo que se pierde. Lo que se gana avisa al llegar volando: `iluminar`. */
   #avisar(antes: ResumenHud, r: ResumenHud): void {
     if (r.energia < antes.energia) destello(this.#panel, 'golpe');
-    if (r.dinero !== antes.dinero) destello(this.#dinero, r.dinero > antes.dinero ? 'sube' : 'baja');
-    if (r.llantas !== antes.llantas) destello(this.#llantas, r.llantas > antes.llantas ? 'sube' : 'baja');
-    r.items.forEach(({ cantidad }, i) => {
-      const primera = r.items[i]!.item === 'llaveN' && (r.fantasmas ?? 0) > (antes.fantasmas ?? 0);
-      if (cantidad > antes.items[i]!.cantidad || primera) destello(this.#barra.children[i] as HTMLElement, 'sube');
-    });
+    if (r.dinero < antes.dinero) destello(this.#dinero, 'baja');
+    if (r.llantas < antes.llantas) destello(this.#llantas, 'baja');
   }
 }
 
@@ -115,7 +131,7 @@ function ayudas(r: ResumenHud, cantidad: number): HTMLElement[] {
 }
 
 function destello(donde: HTMLElement, clase: string): void {
-  donde.classList.remove('golpe', 'sube', 'baja');
+  donde.classList.remove('golpe', 'sube', 'baja', 'llega');
   void donde.offsetWidth; // para que la animación empiece otra vez
   donde.classList.add(clase);
 }

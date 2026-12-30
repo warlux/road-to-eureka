@@ -36,6 +36,26 @@ export const TOPE = { color: '#ff1a1a', opacidad: 0.85, deslizando: 0.35, entrad
 /** Flechas del brazo que se está cruzando. `atenuacion`: cuánto se funden con el pasillo, de 0 a 1. */
 export const FLECHA_CRUZADA = { atenuacion: 0.5, cambioMs: 120 } as const;
 
+// Choques (5.9). El aturdimiento y el rebote son reglas: están en `constantes.ts` del núcleo.
+/** El obstáculo se ve entero durante `verMs` y después se deshace. */
+export const OBSTACULO = { verMs: 160, caerMs: 520, explosionMs: 520, romperMs: 450 } as const;
+/** Sacudida de la cámara. `golpe`: desplazamiento máximo, en casillas; `fuerte` lo multiplica con más de 1 de daño. */
+export const SACUDIDA = { ms: 260, golpe: 0.035, fuerte: 1.6 } as const;
+/** El carro parpadea en blanco y se tambalea. `tambaleo` en radianes. */
+export const DESTELLO = { ms: 320, parpadeoMs: 80, tambaleo: 0.3 } as const;
+
+// Lo que se consigue (5.9).
+/** El item sube, espera sobre el carro y vuela a su casilla. `separacion` entre el carro y el texto, en casillas. */
+export const AVISO = { subeMs: 200, vuelaMs: 380, boteMs: 180, separacion: 0.13 } as const;
+/** Lo que espera y su tamaño respecto al de la pista. Las monedas, que son muchas, estorban menos. */
+export const AVISO_DE = {
+  moneda: { esperaMs: 700, ampliacion: 1 },
+  normal: { esperaMs: 900, ampliacion: 1.3 },
+  especial: { esperaMs: 1000, ampliacion: 1.6 },
+} as const;
+/** Lo que se detiene el juego con una llave, un diamante o la primera llave fantasma. */
+export const MOMENTO_MS = 350;
+
 /** Tamaño en px de pantalla de una casilla. Es entero para que las pistas encajen sin líneas entre ellas. */
 export function ladoCasilla(ancho: number, alto: number, casillas = CASILLAS_VISIBLES): number {
   return Math.max(LADO_MINIMO, Math.floor(Math.min(ancho, alto) / casillas));

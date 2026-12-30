@@ -299,7 +299,7 @@ describe('muerte y reaparición (6.3)', () => {
   test('morir apaga la sierra y deja el escudo como estaba', () => {
     const c = conductor(recta('muro', 'abismo'), { bolsa: { sierra: 1, escudo: 1 } });
     // `abismo` como item no existe en los niveles, pero la tabla le da el mismo efecto.
-    c.hasta('E', (c) => c.estado.jugador.energia === 2).mover('E', 10);
+    c.hasta('E', (c) => c.estado.jugador.energia === 2).mover('E', 25);
     c.usarItem('escudo');
     c.usarItem('sierra');
     morir(c);

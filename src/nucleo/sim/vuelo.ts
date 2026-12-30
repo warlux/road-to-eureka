@@ -22,7 +22,7 @@ import type { Mundo, Vuelo } from './estado.ts';
 import { actualizarPista, casillasEn, enMundo, ladoHacia, murosCerca, pistaBajo, salidaCerrada } from './laberinto.ts';
 
 /** Franja del pasillo entre `desde` y `hasta` px, medidos en el sentido de `lado`. */
-function franja(lado: Lado, desde: number, hasta: number): Caja {
+export function franja(lado: Lado, desde: number, hasta: number): Caja {
   const largo = hasta - desde;
   const inicio = lado === 'E' || lado === 'S' ? desde : PISTA - hasta;
   return lado === 'E' || lado === 'O'

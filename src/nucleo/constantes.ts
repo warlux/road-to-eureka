@@ -96,6 +96,13 @@ export const ITEM_SUELTO_CAJA = { w: 40, h: 40 } as const;
 /** Pausa entre morir y reaparecer, para que se vea la caída. En v1 no la había. */
 export const MUERTE_MS = 1000;
 
+// Choque con un obstáculo (5.9).
+/** Tiempo sin obedecer. */
+export const ATURDIDO_MS = 350;
+/** Retroceso máximo, y lo que tarda. Como el carro no sale de su pista, a la velocidad normal hay sitio para 7 a 10 px. */
+export const REBOTE_PX = 8;
+export const REBOTE_MS = 100;
+
 // Jugador inicial. La energía inicial es la máxima del vehículo; el resto de la bolsa empieza en 0.
 export const VIDAS_INICIALES = 3;
 export const LLANTAS_INICIALES = 4;
