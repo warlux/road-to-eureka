@@ -349,7 +349,7 @@ Pedidas por el autor tras jugar la fase 4. Dos ideas las ordenan: que el jugador
 - **Contra qué he chocado.** El obstáculo no desaparece al tocarlo: se queda a la vista, reacciona a su manera (la bomba estalla, el muro se agrieta y cae en ladrillos, los clavos pinchan) y se deshace en algo más de medio segundo. Con un destello en el carro y una sacudida leve de la cámara, que no se aplica si el sistema pide movimiento reducido.
 - **Lo que consigo.** El item sube sobre el carro, ampliado y con su nombre y cantidad («Salto +1», «+100.000»), se queda ahí alrededor de un segundo aunque el carro siga, y luego vuela hasta su casilla, que se ilumina. Hoy duraba 0,35 s y se perdía si a la vez se descubría un bloque: el aviso va por encima de todo.
 - **Momentos especiales.** Con una llave, un diamante o la primera llave fantasma, el juego se detiene un instante (unos 350 ms) mientras el item brilla. Es una pausa de la vista, que deja de dar pasos: la simulación no cambia y sigue siendo determinista.
-- **Escudo encendido.** Una bola acorazada de energía azul, como el ataque cargado de Armored Armadillo en Mega Man X, con dibujo propio. Sus placas ruedan en la dirección en la que se conduce y el carro se ve siempre dentro. Se abre con un fogonazo, se desvanece al apagarlo y, al absorber un golpe, revienta en placas. Todo hecho por código (`CapaEscudo.ts`).
+- **Escudo encendido.** Una bola acorazada de energía azul, como el ataque cargado de Armored Armadillo en Mega Man X, con dibujo propio. Sus placas ruedan en la dirección en la que se conduce. Borde y relleno son tenues, a petición del autor: lo que manda es el carro. Se abre con un fogonazo, se desvanece al apagarlo y, al absorber un golpe, revienta en placas. Todo hecho por código (`CapaEscudo.ts`).
 - **Detalles de la primera versión.** Aturdido se puede cambiar de item, pero no usarlo. El rebote mide hasta 8 px y no sale de la pista ni entra en la zona que lanza de una rampa. Con el escudo encendido, los `clavos` no aturden pero quitan la llanta sin gastar el escudo, como hasta ahora. Los `clavos` se quedan en su sitio, porque son permanentes. El aviso acompaña al carro; lo recogido seguido del mismo item se suma en un solo aviso, y uno distinto despide al anterior.
 
 **Segunda ronda, tras volver a jugar.** Donde difiera de lo anterior, manda esto.
@@ -717,7 +717,7 @@ Objetivo: conservar lo bueno (rejilla, paleta, arrastrar y soltar, simple) y qui
   Aceptación: una secuencia aleatoria de 500 comandos deshecha por completo devuelve el nivel original.
 - [ ] **T7.2 Lienzo y paleta.** *(O, medium)* Rejilla con zoom y desplazamiento, tres pestañas como hoy, arrastrar desde la paleta o seleccionar y hacer clic, borrar con clic derecho, copiar y pegar una selección. **Coordenadas** según 9.1.
   Aceptación: reconstruir n0 desde cero en el navegador; captura comparable a `sample/v1/editarNivel.png`; con cualquier zoom se puede leer la columna y la fila de una casilla, y «ir a 6,19» en n1 centra y resalta la rampa.
-- [ ] **T7.3 Trazar pistas.** *(O, medium)* Arrastrar sobre la rejilla crea el camino y une los brazos solo. Clic en un brazo alterna su flecha.
+- [ ] **T7.3 Trazar pistas.** *(O, medium)* Arrastrar sobre la rejilla crea el camino y une los brazos solo. Clic en un brazo alterna su flecha; con un modificador, su **compuerta** (5.14), que se ve distinta.
   Aceptación: pruebas de unión en los 4 sentidos, cruces y borrado; una pista reemplazada conserva item y bloque (corrige E6).
 - [ ] **T7.4 Bloques.** *(O, medium)* Pincel de bloque, relleno de zona y color distinto por bloque. Botón «siguiente bloque libre». Un interruptor **Secreto** para la pista o el item seleccionado (5.11), con una marca que solo se ve en el editor.
   Aceptación: asignar un bloque a 20 pistas con un solo arrastre.
@@ -766,7 +766,7 @@ Dirección en la sección 9.2.
 | 5d | Tercera ronda de 5.9 y T9.1 | Opus 5.6 | medium | Sigue la misma sesión, que conoce el código |
 | 6 | T5.1, T5.2, T5.3 | Opus 5.6 | medium | Combate |
 | 6b | T5.4, T5.5, T5.6 | Opus 5.6 | medium | Modo jefe. Sigue la misma sesión de la fase 5 |
-| 7 | T6.1, T6.2, T6.3 | Sonnet 5.6 | medium | Piezas sueltas y bien definidas |
+| 7 | T6.1, T6.2, T6.3 | Opus 5.6 | medium | Mapa, menús y guardado. Se subió de Sonnet: hay mucho de aspecto y es la cara del juego |
 | 8 | T6.4 | Opus 5.6 | high | Revisión de paridad. En sesión aparte, para que no se revise a sí misma |
 | 9 | T7.1, T7.2 | Opus 5.6 | medium | Base del editor |
 | 10 | T7.3, T7.4, T7.5 | Opus 5.6 | medium | Lo que hace cómodo el editor |

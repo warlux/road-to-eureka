@@ -25,14 +25,14 @@ type Punto = readonly [number, number];
 /** Lo que no gira: el canto, que da el volumen, y los brillos del cristal. */
 function pintarCristal(ctx: CanvasRenderingContext2D): void {
   const cuerpo = ctx.createRadialGradient(R, R, 0, R, R, BOLA);
-  for (const [donde, color] of [[0, '#38b6ff00'], [0.7, '#1f8bff1c'], [0.86, '#18a4ff78'], [0.94, '#35e0ffd8'], [0.975, '#eafeffff'], [1, '#46e6fff0']] as const) cuerpo.addColorStop(donde, color);
+  for (const [donde, color] of [[0, '#38b6ff00'], [0.72, '#1f8bff0c'], [0.88, '#18a4ff38'], [0.95, '#35e0ff74'], [0.98, '#d6f9ff96'], [1, '#46e6ff70']] as const) cuerpo.addColorStop(donde, color);
   ctx.fillStyle = cuerpo;
   ctx.beginPath();
   ctx.arc(R, R, BOLA, 0, 2 * Math.PI);
   ctx.fill();
   // Canto oscuro: sin él, se perdería en el verde y en el amarillo.
-  ctx.lineWidth = 5;
-  ctx.strokeStyle = '#06265ed0';
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = '#06265e70';
   ctx.beginPath();
   ctx.arc(R, R, BOLA + 1, 0, 2 * Math.PI);
   ctx.stroke();
@@ -40,7 +40,7 @@ function pintarCristal(ctx: CanvasRenderingContext2D): void {
   ctx.save();
   ctx.lineCap = 'round';
   ctx.filter = 'blur(3px)';
-  for (const [radio, desde, hasta, ancho, color] of [[0.8, -2.6, -1.95, 10, '#fffffff0'], [0.8, -1.75, -1.64, 9, '#ffffffd0'], [0.86, 0.45, 1.15, 6, '#7df1ff90']] as const) {
+  for (const [radio, desde, hasta, ancho, color] of [[0.8, -2.6, -1.95, 9, '#ffffffc0'], [0.8, -1.75, -1.64, 8, '#ffffffa0'], [0.86, 0.45, 1.15, 5, '#7df1ff60']] as const) {
     ctx.lineWidth = ancho;
     ctx.strokeStyle = color;
     ctx.beginPath();
@@ -114,12 +114,12 @@ export class CapaEscudo {
     // Recién encendido, un fogonazo.
     const fogonazo = encendido ? (1 - t) ** 0.7 : 0;
 
-    this.#halo.setPosition(x, y).setScale((radio * (1.95 + 0.5 * fogonazo)) / 64).setAlpha((0.8 + 0.14 * Math.sin(this.#ms * 0.006)) * fuerza).setDepth(capa - 0.03);
+    this.#halo.setPosition(x, y).setScale((radio * (1.95 + 0.5 * fogonazo)) / 64).setAlpha((0.55 + 0.1 * Math.sin(this.#ms * 0.006)) * fuerza).setDepth(capa - 0.03);
     this.#cristal.setPosition(x, y).setScale(radio / BOLA).setAlpha(fuerza).setDepth(capa + 0.03);
     this.#detras.clear().setPosition(x, y).setRotation(giro).setDepth(capa - 0.02).setAlpha(fuerza);
     this.#delante.clear().setPosition(x, y).setRotation(giro).setDepth(capa + 0.02).setAlpha(fuerza);
-    // El fondo de la bola, oscuro: sobre él destacan el carro y las placas, sea cual sea el color del suelo.
-    this.#detras.fillStyle(0x04206e, 0.62).fillCircle(0, 0, radio * 0.98);
+    // El fondo de la bola, algo oscuro: sobre él destaca el carro, que es lo que hay que ver, sea cual sea el color del suelo.
+    this.#detras.fillStyle(0x04206e, 0.3).fillCircle(0, 0, radio * 0.98);
     this.#placas(radio, escala);
     this.#cometas(radio, escala);
     if (fogonazo) this.#delante.fillStyle(0xffffff, 0.75 * fogonazo).fillCircle(0, 0, radio * 0.97);
@@ -149,18 +149,18 @@ export class CapaEscudo {
         const [morro, cola] = [lado([a, v0], [a, v1]), lado([b, v1], [b, v0])];
         const contorno = [...morro, ...lado([a, v1], [b, v1]), ...cola, ...lado([b, v0], [a, v0])].map(([px, py]) => new Phaser.Math.Vector2(px, py));
         if (!encima) {
-          g.lineStyle(0.6 * escala, 0x2b86ff, 0.45).strokePoints(contorno, true);
+          g.lineStyle(0.5 * escala, 0x2b86ff, 0.2).strokePoints(contorno, true);
           continue;
         }
         // Más densa hacia el canto; en el centro casi no tapa el carro.
         const z = Math.cos((v0 + v1) / 2) * Math.sin((a + b) / 2);
         const brillo = Math.max(0, 1 - Math.abs((v0 + v1) / 2 + 0.5 * Math.cos((a + b) / 2) - reflejo) / 0.55);
-        g.fillStyle((i + j) % 2 ? 0x1f7dff : 0x1450e0, 0.1 + 0.95 * (1 - z)).fillPoints(contorno, true);
-        if (brillo) g.fillStyle(0xc8f8ff, 0.55 * brillo).fillPoints(contorno, true);
-        g.lineStyle(1.7 * escala, 0x18b4ff, 0.3).strokePoints(contorno, true);
-        g.lineStyle(0.6 * escala, 0x5cecff, 0.6 + 0.4 * (1 - z)).strokePoints(contorno, true);
+        g.fillStyle((i + j) % 2 ? 0x1f7dff : 0x1450e0, 0.03 + 0.5 * (1 - z)).fillPoints(contorno, true);
+        if (brillo) g.fillStyle(0xc8f8ff, 0.3 * brillo).fillPoints(contorno, true);
+        g.lineStyle(1.5 * escala, 0x18b4ff, 0.12).strokePoints(contorno, true);
+        g.lineStyle(0.5 * escala, 0x5cecff, 0.22 + 0.4 * (1 - z)).strokePoints(contorno, true);
         // El borde de delante, que es el que corta el aire, más vivo.
-        g.lineStyle(0.9 * escala, 0xeaffff, 0.45 + 0.5 * (1 - z)).strokePoints(morro.map(([px, py]) => new Phaser.Math.Vector2(px, py)), false);
+        g.lineStyle(0.7 * escala, 0xeaffff, 0.2 + 0.4 * (1 - z)).strokePoints(morro.map(([px, py]) => new Phaser.Math.Vector2(px, py)), false);
       }
     }
   }
@@ -172,7 +172,7 @@ export class CapaEscudo {
       const cabeza = this.#ms * 0.0042 + n * Math.PI;
       for (let i = 0; i < COLA; i++) {
         const [a, b] = [cabeza - (i + 1) * 0.13, cabeza - i * 0.13];
-        this.#delante.lineStyle((2.4 - 0.2 * i) * escala, 0xffffff, 0.95 * (1 - i / COLA)).beginPath().arc(0, 0, radio * 0.965, a, b).strokePath();
+        this.#delante.lineStyle((1.7 - 0.14 * i) * escala, 0xffffff, 0.7 * (1 - i / COLA)).beginPath().arc(0, 0, radio * 0.965, a, b).strokePath();
       }
     }
   }
