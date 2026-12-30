@@ -1,0 +1,95 @@
+// Tipos de la simulación (plan, 4.1 y 4.3). El estado son datos planos: se puede pasar por
+// `JSON.stringify` y los tiempos son números de paso. Las pistas se citan por su índice en `nivel.pistas`.
+import { LLANTAS_INICIALES, VIDAS_INICIALES } from '../constantes.ts';
+import type { Caja } from '../geometria.ts';
+import type { ItemContable } from '../items.ts';
+import type { Lado } from '../pistas.ts';
+import { VEHICULO_V1, type Vehiculo } from '../vehiculos.ts';
+import type { Laberinto } from './laberinto.ts';
+
+export interface Entrada {
+  readonly dx: -1 | 0 | 1;
+  readonly dy: -1 | 0 | 1;
+  /** Última dirección pulsada que siga pulsada (5.7). Con `null` se conserva la mira anterior. */
+  readonly mira: Lado | null;
+  /** `true` solo en el paso en que se pulsa la tecla. */
+  readonly usarItem: boolean;
+  /** `true` solo en el paso en que se pulsa la tecla. */
+  readonly siguienteItem: boolean;
+}
+
+export interface Jugador {
+  vehiculo: Vehiculo;
+  vidas: number;
+  energia: number;
+  dinero: number;
+  bolsa: Record<ItemContable, number>;
+}
+
+/** Jugador al empezar una partida nueva (6.1), con `extra` en la bolsa. */
+export function jugadorInicial(extra: Partial<Jugador['bolsa']> = {}, vehiculo = VEHICULO_V1): Jugador {
+  return {
+    vehiculo,
+    vidas: VIDAS_INICIALES,
+    energia: vehiculo.energiaMax,
+    dinero: 0,
+    bolsa: { salto: 0, escudo: 0, sierra: 0, tnt: 0, llanta: LLANTAS_INICIALES, llaveN: 0, llaveFantasma: 0, ...extra },
+  };
+}
+
+export interface Carro extends Caja {
+  /** Posición al empezar el paso, para dibujar interpolando (4.2). */
+  previa: { x: number; y: number };
+  mira: Lado;
+}
+
+export interface Puerta {
+  pista: number;
+  lado: Lado;
+}
+
+/** Cómo ha terminado la partida. */
+export type Fin = 'nivelCompleto';
+
+export interface EstadoSim {
+  /** Pasos dados desde el principio. */
+  paso: number;
+  /** `null` mientras se juega. Después, `paso` ya no cambia nada. */
+  fin: Fin | null;
+  /** Posición en la serie de azar. */
+  azar: number;
+  jugador: Jugador;
+  carro: Carro;
+  /** Última pista en la que el carro ha entrado por completo. */
+  actual: number;
+  bloqueActivo: string;
+  /** `entrando`: ha cruzado una flecha desde otro bloque y aún no ha llegado al centro. */
+  fase: 'activo' | 'entrando';
+  /** La única puerta cerrada: la que se dibuja y la que frena son esta misma. */
+  puerta: Puerta | null;
+  /** Bloques, en el orden en que se descubrieron. */
+  descubiertos: string[];
+}
+
+export type Evento =
+  | { readonly tipo: 'bloqueDescubierto'; readonly bloque: string }
+  | { readonly tipo: 'puertaCerrada'; readonly pista: number; readonly lado: Lado }
+  | { readonly tipo: 'nivelCompleto' };
+
+/** Solo lectura en todos sus niveles: así ve el estado quien no es la simulación. */
+export type SoloLectura<T> = { readonly [K in keyof T]: SoloLectura<T[K]> };
+
+/** Lo que comparten las reglas de un paso. */
+export interface Mundo {
+  readonly laberinto: Laberinto;
+  readonly estado: EstadoSim;
+  /** Lo ocurrido en el paso en curso. */
+  eventos: Evento[];
+}
+
+/** Da por terminada la partida. Si en un mismo paso hay dos finales, vale el primero. */
+export function terminar({ estado, eventos }: Mundo, fin: Fin): void {
+  if (estado.fin) return;
+  estado.fin = fin;
+  eventos.push({ tipo: fin });
+}

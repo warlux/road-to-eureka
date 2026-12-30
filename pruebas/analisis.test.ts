@@ -3,38 +3,11 @@ import { convertirNivel, type NivelV1 } from '../herramientas/niveles-v1.ts';
 import { analizar, type Analisis, type CodigoAviso } from '../src/nucleo/analisis.ts';
 import type { Casilla, Nivel, PistaNivel } from '../src/nucleo/nivel.ts';
 import { LADOS } from '../src/nucleo/pistas.ts';
-import v1 from '../referencia/niveles.json';
+import { eureka, nivel, original, pista, tunel } from './niveles.ts';
 
 // ---------------------------------------------------------------------------
 // Ayudas para armar niveles pequeños
 // ---------------------------------------------------------------------------
-
-type Extra = Partial<PistaNivel>;
-
-const pista = (x: number, y: number, brazos: string, extra: Extra = {}): PistaNivel => ({
-  x,
-  y,
-  bloque: '1',
-  tipo: 'pista',
-  brazos: LADOS.filter((l) => brazos.includes(l)),
-  flechas: [],
-  ...extra,
-});
-const tunel = (x: number, y: number, item?: PistaNivel['item'], extra: Extra = {}): PistaNivel =>
-  pista(x, y, 'EO', { tipo: 'tunel', ...(item && { item }), ...extra });
-const eureka = (x: number, y: number, extra: Extra = {}): PistaNivel[] => [
-  tunel(x, y, 'tunelMeta', extra),
-  tunel(x + 1, y, 'pasarNivel', extra),
-  tunel(x + 2, y, 'tunelSalida', extra),
-];
-const nivel = (pistas: PistaNivel[], extra: Partial<Nivel> = {}): Nivel => ({
-  id: 'caso',
-  ancho: 20,
-  alto: 20,
-  inicio: { x: 0, y: 0 },
-  pistas,
-  ...extra,
-});
 
 /** Pone `nuevas` en lugar de las que ocupen sus casillas. */
 const con = (base: PistaNivel[], ...nuevas: PistaNivel[]): PistaNivel[] => [
@@ -58,7 +31,6 @@ function afectadas(a: Analisis, codigo: CodigoAviso): [number, number][] | undef
 // Niveles de v1
 // ---------------------------------------------------------------------------
 
-const original = (id: string): Nivel => convertirNivel(v1.niveles.find((n) => n.idNivel === id)!);
 const bloqueDe = (n: Nivel, c: Casilla): string => n.pistas.find((p) => p.x === c.x && p.y === c.y)!.bloque;
 
 test.each([

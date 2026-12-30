@@ -1,0 +1,82 @@
+// Avance de la partida paso a paso (plan, 4.1 y 5.2). Las reglas están en los otros archivos de esta carpeta.
+import { CARRO, INICIO_CARRO, PASOS_POR_SEGUNDO, PISTA, TRAMO_MAX } from '../constantes.ts';
+import { moverEje, type Caja } from '../geometria.ts';
+import type { Nivel } from '../nivel.ts';
+import type { Entrada, EstadoSim, Evento, Jugador, Mundo, SoloLectura } from './estado.ts';
+import { actualizarPista, crearLaberinto, murosCerca, type Laberinto } from './laberinto.ts';
+import { tocarCentro } from './recoger.ts';
+
+export type { Entrada, EstadoSim, Evento, Jugador } from './estado.ts';
+
+/** Único punto que decide la velocidad del carro, en px/s (4.4). */
+export function velocidadCarro(estado: SoloLectura<EstadoSim>): number {
+  return estado.jugador.vehiculo.velocidad;
+}
+
+export class Simulacion {
+  /** Quien la usa lo lee, nunca lo escribe. Es siempre el mismo objeto y cambia con cada paso. */
+  readonly estado: SoloLectura<EstadoSim>;
+  readonly #mundo: Mundo;
+
+  /** `jugador` no se modifica: sus valores al terminar están en `estado.jugador`. */
+  constructor(nivel: Nivel, jugador: Jugador, semilla: number) {
+    const laberinto = crearLaberinto(nivel);
+    const estado = estadoInicial(nivel, laberinto, jugador, semilla);
+    this.#mundo = { laberinto, estado, eventos: [] };
+    this.estado = estado;
+  }
+
+  /** Avanza 1/60 s y devuelve lo que ha ocurrido. Con la partida terminada no hace nada. */
+  paso(entrada: Entrada): Evento[] {
+    const mundo = this.#mundo;
+    const { estado } = mundo;
+    mundo.eventos = [];
+    if (estado.fin) return mundo.eventos;
+
+    const { carro } = estado;
+    estado.paso++;
+    carro.previa = { x: carro.x, y: carro.y };
+    if (entrada.mira) carro.mira = entrada.mira;
+    conducir(mundo, entrada);
+    tocarCentro(mundo);
+    return mundo.eventos;
+  }
+}
+
+function estadoInicial(nivel: Nivel, laberinto: Laberinto, jugador: Jugador, semilla: number): EstadoSim {
+  const { inicio } = nivel;
+  const actual = inicio && laberinto.en(inicio.x, inicio.y);
+  if (!inicio || actual === undefined) throw new Error(`El nivel "${nivel.id}" no tiene una pista de inicio`);
+  const x = inicio.x * PISTA + INICIO_CARRO;
+  const y = inicio.y * PISTA + INICIO_CARRO;
+  const { bloque } = nivel.pistas[actual]!;
+  return {
+    paso: 0,
+    fin: null,
+    azar: semilla,
+    jugador: { ...jugador, vehiculo: { ...jugador.vehiculo }, bolsa: { ...jugador.bolsa } },
+    carro: { x, y, w: CARRO, h: CARRO, previa: { x, y }, mira: 'N' },
+    actual,
+    bloqueActivo: bloque,
+    fase: 'activo',
+    puerta: null,
+    descubiertos: [bloque],
+  };
+}
+
+/** Mueve el carro y aplica las reglas de la pista en la que queda. */
+function conducir(mundo: Mundo, { dx, dy }: Entrada): void {
+  const { laberinto, estado } = mundo;
+  const { carro } = estado;
+  const avance = velocidadCarro(estado) / PASOS_POR_SEGUNDO;
+  // A mucha velocidad, un solo avance se saltaría el cruce o el centro de una pista.
+  const tramos = Math.max(1, Math.ceil(avance / TRAMO_MAX));
+  const d = avance / tramos;
+  for (let i = 0; i < tramos; i++) {
+    const zona: Caja = { x: carro.x - d, y: carro.y - d, w: CARRO + 2 * d, h: CARRO + 2 * d };
+    const muros = murosCerca(laberinto, estado, zona);
+    moverEje(carro, 'x', dx * d, muros);
+    moverEje(carro, 'y', dy * d, muros);
+    actualizarPista(mundo);
+  }
+}

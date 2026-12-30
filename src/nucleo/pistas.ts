@@ -1,5 +1,5 @@
 // Forma de las pistas (plan, 5.1). Sustituye a las 56 clases P*.java de v1.
-import { GROSOR_TAPA_RAMPA, MARGEN_PASILLO, PASILLO, PISTA } from './constantes.ts';
+import { GROSOR_PUERTA, GROSOR_TAPA_RAMPA, MARGEN_PASILLO, PASILLO, PISTA } from './constantes.ts';
 import type { Caja } from './geometria.ts';
 
 export type Lado = 'N' | 'S' | 'E' | 'O';
@@ -37,18 +37,30 @@ const ESQUINAS: readonly Readonly<Caja>[] = [
   { x: F, y: F, w: M, h: M },
   { x: 0, y: F, w: M, h: M },
 ];
-const BRAZO_CERRADO: Readonly<Record<Lado, Readonly<Caja>>> = {
+/** Parte del pasillo que ocupa cada brazo. Es sólida si la pista no lo tiene. */
+export const BRAZO: Readonly<Record<Lado, Readonly<Caja>>> = {
   N: { x: M, y: 0, w: PASILLO, h: M },
   S: { x: M, y: F, w: PASILLO, h: M },
   E: { x: F, y: M, w: M, h: PASILLO },
   O: { x: 0, y: M, w: M, h: PASILLO },
 };
+/** Franja que cierra el pasillo en el borde exterior de cada lado. */
+const cierre = (grosor: number): Readonly<Record<Lado, Readonly<Caja>>> => ({
+  N: { x: M, y: 0, w: PASILLO, h: grosor },
+  S: { x: M, y: PISTA - grosor, w: PASILLO, h: grosor },
+  E: { x: PISTA - grosor, y: M, w: grosor, h: PASILLO },
+  O: { x: 0, y: M, w: grosor, h: PASILLO },
+});
 /** Tope en el extremo de una rampa. */
-const TAPA: Readonly<Record<Lado, Readonly<Caja>>> = {
-  N: { x: M, y: 0, w: PASILLO, h: GROSOR_TAPA_RAMPA },
-  S: { x: M, y: PISTA - GROSOR_TAPA_RAMPA, w: PASILLO, h: GROSOR_TAPA_RAMPA },
-  E: { x: PISTA - GROSOR_TAPA_RAMPA, y: M, w: GROSOR_TAPA_RAMPA, h: PASILLO },
-  O: { x: 0, y: M, w: GROSOR_TAPA_RAMPA, h: PASILLO },
+const TAPA_RAMPA = cierre(GROSOR_TAPA_RAMPA);
+/** Puerta cerrada en cada lado (5.3). */
+export const PUERTA = cierre(GROSOR_PUERTA);
+/** Línea entre el centro y cada brazo: ahí van las flechas (5.1). */
+export const BORDE_CENTRO: Readonly<Record<Lado, Readonly<Caja>>> = {
+  N: { x: M, y: M, w: PASILLO, h: 0 },
+  S: { x: M, y: F, w: PASILLO, h: 0 },
+  E: { x: F, y: M, w: 0, h: PASILLO },
+  O: { x: M, y: M, w: 0, h: PASILLO },
 };
 
 /**
@@ -56,8 +68,8 @@ const TAPA: Readonly<Record<Lado, Readonly<Caja>>> = {
  * No incluye flechas, puertas, barandas ni túneles cerrados.
  */
 export function solidosFijos(pista: Pick<FormaPista, 'brazos' | 'rampa'>): Caja[] {
-  const cajas = [...ESQUINAS, ...LADOS.filter((l) => !pista.brazos.includes(l)).map((l) => BRAZO_CERRADO[l])];
-  if (pista.rampa) cajas.push(TAPA[pista.rampa]);
+  const cajas = [...ESQUINAS, ...LADOS.filter((l) => !pista.brazos.includes(l)).map((l) => BRAZO[l])];
+  if (pista.rampa) cajas.push(TAPA_RAMPA[pista.rampa]);
   return cajas.map((c) => ({ ...c }));
 }
 

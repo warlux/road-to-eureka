@@ -1,0 +1,115 @@
+// Ayudas para manejar una simulación desde las pruebas: órdenes sueltas y un bot que sigue una ruta.
+import type { PasoRuta } from '../src/nucleo/analisis.ts';
+import type { Casilla, Nivel } from '../src/nucleo/nivel.ts';
+import { LADOS, VECINO, type Lado } from '../src/nucleo/pistas.ts';
+import { jugadorInicial, type Entrada, type Evento, type Jugador } from '../src/nucleo/sim/estado.ts';
+import { crearLaberinto, murosCerca, type Laberinto } from '../src/nucleo/sim/laberinto.ts';
+import { Simulacion } from '../src/nucleo/sim/Simulacion.ts';
+import { VEHICULO_V1 } from '../src/nucleo/vehiculos.ts';
+
+export const QUIETO: Entrada = { dx: 0, dy: 0, mira: null, usarItem: false, siguienteItem: false };
+
+/** Jugador que va a `velocidad` px/s. */
+export const aVelocidad = (velocidad: number, bolsa: Partial<Jugador['bolsa']> = {}): Jugador =>
+  jugadorInicial(bolsa, { ...VEHICULO_V1, velocidad });
+
+export class Conductor {
+  readonly sim: Simulacion;
+  readonly eventos: Evento[] = [];
+  readonly nivel: Nivel;
+  readonly laberinto: Laberinto;
+
+  constructor(nivel: Nivel, jugador: Jugador = jugadorInicial(), semilla = 1) {
+    this.nivel = nivel;
+    this.laberinto = crearLaberinto(nivel);
+    this.sim = new Simulacion(nivel, jugador, semilla);
+  }
+
+  get estado() {
+    return this.sim.estado;
+  }
+
+  /** Posición del carro respecto a la casilla `(x, y)`. */
+  local(x: number, y: number): { x: number; y: number } {
+    return { x: this.estado.carro.x - x * 100, y: this.estado.carro.y - y * 100 };
+  }
+
+  /** Casilla de la pista actual. */
+  get casilla(): [number, number] {
+    const p = this.nivel.pistas[this.estado.actual]!;
+    return [p.x, p.y];
+  }
+
+  paso(cambios: Partial<Entrada> = {}): Evento[] {
+    const nuevos = this.sim.paso({ ...QUIETO, ...cambios });
+    this.eventos.push(...nuevos);
+    return nuevos;
+  }
+
+  /** Mantiene pulsada una o dos direcciones durante `n` pasos. */
+  mover(lados: string, n: number): this {
+    for (let i = 0; i < n; i++) this.paso(hacia(lados));
+    return this;
+  }
+
+  /** Mantiene la dirección hasta que se cumpla `listo`. Falla si no se cumple en `limite` pasos. */
+  hasta(lados: string, listo: (c: this) => boolean, limite = 400): this {
+    for (let i = 0; !listo(this); i++) {
+      if (i >= limite) throw new Error(`No se cumple yendo hacia ${lados}; carro en ${JSON.stringify(this.estado.carro)}`);
+      this.paso(hacia(lados));
+    }
+    return this;
+  }
+
+  /** Hasta entrar en la pista `(x, y)`. */
+  hastaPista(lados: string, x: number, y: number): this {
+    return this.hasta(lados, () => this.casilla[0] === x && this.casilla[1] === y);
+  }
+
+  tipos(): Evento['tipo'][] {
+    return this.eventos.map((e) => e.tipo);
+  }
+}
+
+export function hacia(lados: string): Partial<Entrada> {
+  let dx = 0;
+  let dy = 0;
+  for (const l of LADOS.filter((l) => lados.includes(l))) {
+    dx += VECINO[l][0];
+    dy += VECINO[l][1];
+  }
+  return { dx: dx as Entrada['dx'], dy: dy as Entrada['dy'], mira: (lados[0] as Lado | undefined) ?? null };
+}
+
+/** Lado de `a` por el que se va hacia `b`. */
+const ladoEntre = (a: Casilla, b: Casilla): Lado => (b.x > a.x ? 'E' : b.x < a.x ? 'O' : b.y > a.y ? 'S' : 'N');
+
+/**
+ * Sigue la ruta casilla a casilla solo con las teclas. Pulsa hacia la casilla siguiente y, mientras
+ * el carro no esté alineado con el pasillo, también hacia el centro. Devuelve los pasos que tardó.
+ */
+export function seguirRuta(c: Conductor, ruta: readonly PasoRuta[]): number {
+  const donde = (p: Casilla): string => `(${p.x}, ${p.y}), carro en ${JSON.stringify(c.estado.carro)}`;
+  for (let i = 0; i < ruta.length - 1; i++) {
+    const [a, b] = [ruta[i]!, ruta[i + 1]!];
+    const lado = ladoEntre(a, b);
+    for (let n = 0; c.casilla[0] !== b.x || c.casilla[1] !== b.y; n++) {
+      if (n > 400) throw new Error(`Atascado en ${donde(a)}`);
+      const { x, y } = c.local(a.x, a.y);
+      const desvio = VECINO[lado][0] ? y : x;
+      const [antes, despues] = VECINO[lado][0] ? ['S', 'N'] : ['E', 'O'];
+      c.paso(hacia(lado + (desvio < 30 ? antes : desvio > 50 ? despues : '')));
+    }
+  }
+  // La última casilla es la meta: basta con tocar su centro.
+  const [a, b] = ruta.slice(-2) as [PasoRuta, PasoRuta];
+  c.hasta(ladoEntre(a, b), () => c.estado.fin !== null);
+  return c.estado.paso;
+}
+
+/** Muros de la pista `i` según la simulación, aparte de los que tiene siempre por su forma. */
+export function murosMoviles(c: Conductor, i = c.estado.actual) {
+  const p = c.nivel.pistas[i]!;
+  const zona = { x: p.x * 100 + 1, y: p.y * 100 + 1, w: 98, h: 98 };
+  return murosCerca(c.laberinto, c.estado, zona).slice(c.laberinto.muros[i]!.length);
+}

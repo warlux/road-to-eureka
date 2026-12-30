@@ -25,6 +25,14 @@ export interface Nivel {
   readonly pistas: readonly PistaNivel[];
 }
 
+/** Pista en la casilla `(x, y)`, como índice de `nivel.pistas`. */
+export type Buscar = (x: number, y: number) => number | undefined;
+
+export function indexar(pistas: readonly PistaNivel[]): Buscar {
+  const rejilla = new Map(pistas.map((p, i) => [`${p.x},${p.y}`, i]));
+  return (x, y) => rejilla.get(`${x},${y}`);
+}
+
 export const VERSION_NIVEL = 2;
 
 export class ErrorNivel extends Error {

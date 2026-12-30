@@ -22,6 +22,8 @@ export const MARGEN_ENTRADA = 3;
 export const GROSOR_PUERTA = 2;
 /** Tope en el extremo de una rampa. */
 export const GROSOR_TAPA_RAMPA = 2;
+/** Un avance mayor en un solo paso se reparte en tramos de este largo como máximo (5.7). */
+export const TRAMO_MAX = 10;
 /** Posición del carro dentro de la casilla de inicio, en los dos ejes (6.5). */
 export const INICIO_CARRO = (PISTA - CARRO) / 2;
 

@@ -8,7 +8,7 @@
 // Como el prototipo, simplifica las reglas de 5.4: en un puente sigue siempre de frente y no lo rompe
 // con la sierra.
 import type { ItemId } from './items.ts';
-import type { Casilla, Nivel, PistaNivel } from './nivel.ts';
+import { indexar, type Buscar, type Casilla, type Nivel, type PistaNivel } from './nivel.ts';
 import { LADOS, OPUESTO, VECINO, type Lado } from './pistas.ts';
 
 export const LIMITE_ESTADOS = 200_000;
@@ -107,14 +107,6 @@ const esHueco = (p: PistaNivel): boolean => p.tipo === 'abismo' || p.tipo === 'a
 const esEntrada = (item: ItemId | undefined): boolean => item === 'tunel' || item === 'tunelMeta';
 /** El jefe suelta una llave al morir. */
 const daLlave = (item: ItemId | undefined): boolean => item === 'llaveN' || item === 'jefe1';
-
-/** Pista en la casilla `(x, y)`, como índice de `nivel.pistas`. */
-type Buscar = (x: number, y: number) => number | undefined;
-
-function indexar(pistas: readonly PistaNivel[]): Buscar {
-  const rejilla = new Map(pistas.map((p, i) => [`${p.x},${p.y}`, i]));
-  return (x, y) => rejilla.get(`${x},${y}`);
-}
 
 const casillas = (pistas: Iterable<Casilla>): Casilla[] =>
   [...pistas].map(({ x, y }) => ({ x, y })).sort((a, b) => a.y - b.y || a.x - b.x);

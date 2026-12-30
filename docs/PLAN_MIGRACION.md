@@ -174,6 +174,7 @@ road-to-eureka/                      repositorio nuevo, junto a JuegoWarlux en e
 │  │  ├─ azar.ts                     generador con semilla
 │  │  └─ sim/
 │  │     ├─ Simulacion.ts            paso(entrada): orquesta el orden de 5.2
+│  │     ├─ estado.ts                tipos: Entrada, Jugador, EstadoSim, Evento
 │  │     ├─ laberinto.ts             bloques, puerta, flechas, puentes, túneles
 │  │     ├─ vuelo.ts                 salto, rampa, cruce de puente roto
 │  │     ├─ recoger.ts               items y sierra
@@ -258,7 +259,7 @@ Unidades en píxeles de mundo. Una pista mide 100×100; el pasillo, 40; el carro
 
 - `actual` cambia cuando el carro está entero dentro de la pista nueva y a 3 px o más de sus bordes. El lado de entrada se deduce de la posición relativa de la pista anterior.
 - Si la pista nueva es de otro bloque: el bloque anterior queda inactivo y se cierra una **puerta** (línea roja, sólida, 2 px) en el lado por el que se entró. Solo hay una puerta a la vez: la anterior se abre al cambiar de bloque.
-- Si se entró por un brazo **con flecha**, la fase es `entrando`: el bloque nuevo se descubre al llegar al centro (zona 30–70). Entonces la puerta desaparece, porque la flecha ya impide volver.
+- Si se entró por un brazo **con flecha**, la fase es `entrando`: el bloque nuevo se descubre al llegar al centro (zona 30–70). Entonces la puerta desaparece, porque la flecha ya impide volver. Cuenta como llegar al centro que el carro salga por completo del brazo: así también vale cortar la esquina en diagonal, sin pasar entero por la zona 30–70.
 - Si se entró por un brazo normal, el bloque se descubre al instante y la puerta **sigue visible y sólida** hasta salir del bloque (corrige C2).
 - Al activarse un bloque, sus items permanentes se rearman (6.2).
 - Colores: bloque activo encendido, bloque descubierto apagado, no descubierto oculto.
@@ -304,6 +305,7 @@ Un vuelo es `{desde, hasta, inicio, duracion}`. Mientras dura, el carro no choca
 `moverEje` está en el prototipo, sección 3. Copiarlo tal cual a TypeScript. Garantías comprobadas con n0, n1 y `prueba`: el bot llega a la meta de n0 y n1 a 188, 600 y 1.500 px/s, y no hay penetraciones en 60.000 pasos aleatorios por nivel.
 
 - Se conserva el movimiento libre en 8 direcciones, sin normalizar la diagonal, como en v1.
+- Un avance de más de 10 px por paso (600 px/s) se reparte en tramos iguales, y los puntos 3 y 4 de 5.2 se aplican en cada uno. Sin eso, a 1.500 px/s el carro avanza 25 px y puede saltarse los 20 px en los que cabe un giro. A la velocidad normal hay un solo tramo.
 - `mira` es la última dirección pulsada que siga pulsada (en v1 soltar una tecla podía dejar la mira desfasada).
 
 ### 5.8 Minimapa
@@ -470,7 +472,7 @@ La fase delicada: todo lo demás se apoya en ella.
 
 Las pruebas de las reglas no leen `src/datos/niveles`, que el autor irá editando. Usan niveles propios pequeños o los de v1 convertidos al vuelo con `herramientas/niveles-v1.ts` desde `referencia/`, que no cambian.
 
-- [ ] **T2.1 Mundo, bloques y puerta.** *(O, high)* `Simulacion.paso` con movimiento, entrada a pista, puerta, fase `entrando`, flechas y descubrimiento (5.1 a 5.3 y 5.7).
+- [x] **T2.1 Mundo, bloques y puerta.** *(O, high)* `Simulacion.paso` con movimiento, entrada a pista, puerta, fase `entrando`, flechas y descubrimiento (5.1 a 5.3 y 5.7).
   Aceptación: el bot completa n0 y n1 a 188, 600 y 1.500 px/s; 0 penetraciones en 60.000 pasos aleatorios por nivel; pruebas específicas de C1 (pasar dos veces por la misma flecha), C2 (la puerta visible y la sólida coinciden siempre), C3 (deslizar contra la pared avanza los 80 px completos en el eje libre) y C7 (el número de muros no crece estando quieto).
 - [ ] **T2.2 Vuelos.** *(O, high)* `vuelo.ts` según 5.6.
   Aceptación: una prueba por fila de la tabla, más: salto recortado por muro, por flecha y por puerta; salto con distancia 0 no gasta; rampa al abismo mata; rampa con salto lo cruza en `prueba` y en n1; la rampa (6,19) de n1 con salto cae en (6,17), por encima del pasillo; aterrizar sobre un muro deja el carro libre; los proyectiles y el jefe siguen moviéndose durante el vuelo.
