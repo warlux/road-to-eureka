@@ -1,16 +1,17 @@
 // Items: uso de la bolsa, sierra y efecto de lo que hay en el centro de la pista (plan, 6.2).
-// Recogerlos llega en T4.1.
-import { pasos, SIERRA_CAJA, SIERRA_DESPLAZAMIENTO, SIERRA_MS, ZONA_CENTRAL } from '../constantes.ts';
+import { PISTA, pasos, SIERRA_CAJA, SIERRA_DESPLAZAMIENTO, SIERRA_MS, ZONA_CENTRAL } from '../constantes.ts';
 import { contiene, intersecta, type Caja } from '../geometria.ts';
-import { SELECTOR, type ItemContable } from '../items.ts';
+import { ITEMS, SELECTOR, type ItemContable, type ItemId } from '../items.ts';
 import { esHueco, VECINO } from '../pistas.ts';
-import { terminar, type EstadoSim, type Mundo, type SoloLectura } from './estado.ts';
+import { caerEnHueco, morir, recibirDanio } from './danio.ts';
+import { terminar, type EstadoSim, type Ganable, type Mundo, type SoloLectura } from './estado.ts';
 import { caerDelTablero, enMundo, enTablero, tunelCerrado } from './laberinto.ts';
 import { saltar } from './vuelo.ts';
 
 /** Qué hace cada item al usarlo. Devuelve `true` si se gasta una unidad. */
 const USOS: Partial<Record<ItemContable, (mundo: Mundo) => boolean>> = {
   salto: saltar,
+  escudo: alternarEscudo,
   sierra: encenderSierra,
   llaveN: abrirTunel,
 };
@@ -26,6 +27,13 @@ export function usarItem(mundo: Mundo): void {
   if (bolsa[item] <= 0 || !USOS[item]?.(mundo)) return;
   bolsa[item]--;
   eventos.push({ tipo: 'itemUsado', item });
+}
+
+/** Encenderlo no lo gasta: lo hace el golpe que absorbe. */
+function alternarEscudo({ estado, eventos }: Mundo): boolean {
+  estado.escudoActivo = !estado.escudoActivo;
+  eventos.push({ tipo: 'escudo', encendido: estado.escudoActivo });
+  return false;
 }
 
 /** Solo abre con el carro entero en el centro de una boca cerrada. */
@@ -65,11 +73,71 @@ export function golpearFrente(mundo: Mundo): void {
   caerDelTablero(mundo);
 }
 
-/** El abismo, el agua y la meta actúan al tocar el centro de su pista. */
+/** El abismo, el agua y los items actúan al tocar el centro de su pista. */
 export function tocarCentro(mundo: Mundo): void {
   const { laberinto, estado } = mundo;
-  const p = laberinto.pistas[estado.actual]!;
+  const { actual, itemsGastados } = estado;
+  const p = laberinto.pistas[actual]!;
   if (!intersecta(enMundo(p, ZONA_CENTRAL), estado.carro)) return;
-  if (esHueco(p)) terminar(mundo, 'muerte');
-  if (p.item === 'pasarNivel') terminar(mundo, 'nivelCompleto');
+  if (esHueco(p)) caerEnHueco(mundo, actual);
+  else if (p.item === 'pasarNivel') terminar(mundo, 'nivelCompleto');
+  else if (p.item && !itemsGastados[actual] && seRecoge(p.item)) {
+    itemsGastados[actual] = 'usado';
+    recoger(mundo, p.item, (p.x + 0.5) * PISTA, (p.y + 0.5) * PISTA);
+  }
+}
+
+/** Los túneles van con la llave y `jefe1` solo marca un sitio. */
+const seRecoge = (item: ItemId): boolean => !['tunel', 'aparicionJefe'].includes(ITEMS[item].efecto.tipo);
+
+/** Aplica el efecto de un item (6.2), esté donde esté. */
+function recoger(mundo: Mundo, item: ItemId, x: number, y: number): void {
+  const { estado, eventos } = mundo;
+  const { jugador } = estado;
+  const { bolsa } = jugador;
+  const { efecto } = ITEMS[item];
+  eventos.push({ tipo: 'itemRecogido', item, x, y });
+  switch (efecto.tipo) {
+    case 'dinero':
+      ganar(estado, 'dinero', efecto.cantidad);
+      break;
+    case 'sumarItem':
+      ganar(estado, efecto.item, 1);
+      break;
+    case 'danio':
+      recibirDanio(mundo, efecto.unidades, item);
+      break;
+    case 'perderLlanta':
+      bolsa.llanta = Math.max(0, bolsa.llanta - efecto.cantidad);
+      break;
+    case 'peaje':
+      jugador.dinero -= Math.min(efecto.precio, jugador.dinero);
+      break;
+    case 'robo':
+      robar(estado);
+      break;
+    case 'muerte':
+      morir(mundo);
+      break;
+  }
+}
+
+/** Suma `cantidad`, que puede ser negativa, sin bajar de 0. */
+function sumar({ jugador }: EstadoSim, que: Ganable, cantidad: number): void {
+  if (que === 'dinero') jugador.dinero = Math.max(0, jugador.dinero + cantidad);
+  else jugador.bolsa[que] = Math.max(0, jugador.bolsa[que] + cantidad);
+}
+
+function ganar(estado: EstadoSim, que: Ganable, cantidad: number): void {
+  sumar(estado, que, cantidad);
+  estado.ganado[que] += cantidad;
+}
+
+/** Quita lo ganado en el nivel. Lo que ya se usó no se descuenta: por eso puede llegar a 0 (6.2). */
+function robar(estado: EstadoSim): void {
+  for (const que of Object.keys(estado.ganado) as Ganable[]) {
+    sumar(estado, que, -estado.ganado[que]);
+    estado.ganado[que] = 0;
+  }
+  if (estado.jugador.bolsa.escudo === 0) estado.escudoActivo = false;
 }

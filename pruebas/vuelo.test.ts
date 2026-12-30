@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import type { Nivel, PistaNivel } from '../src/nucleo/nivel.ts';
 import { OPUESTO, VECINO, type Lado } from '../src/nucleo/pistas.ts';
 import { jugadorInicial, type Jugador } from '../src/nucleo/sim/estado.ts';
+import { muerto } from '../src/nucleo/sim/danio.ts';
 import { Conductor } from './conductor.ts';
 import { nivel, original, pista } from './niveles.ts';
 
@@ -50,11 +51,11 @@ describe('rampa', () => {
 
   test('sin salto hacia un abismo o hacia el agua, mata', () => {
     for (const tipo of ['abismo', 'agua'] as const) {
-      const c = conductor([rampa(0, 'E'), abismo(1, { tipo }), recta(2)]).hasta('E', (c) => c.estado.fin !== null);
+      const c = conductor([rampa(0, 'E'), abismo(1, { tipo }), recta(2)]).hasta('E', (c) => muerto(c.estado));
 
-      expect(c.estado.fin).toBe('muerte');
+      expect(muerto(c.estado)).toBe(true);
       expect(c.tipos()).toEqual(['despegue', 'muerte']);
-      expect(c.paso({ dx: 1 })).toEqual([]); // la partida ha terminado
+      expect(c.paso({ dx: 1 })).toEqual([]); // muerto, no se mueve
     }
   });
 });
@@ -97,7 +98,7 @@ describe('rampa con salto', () => {
     c.usar('E');
     c.aterrizar();
 
-    expect(c.estado.fin).toBe('muerte');
+    expect(muerto(c.estado)).toBe(true);
     expect(c.tipos()).toEqual(['despegue', 'itemUsado', 'muerte']);
   });
 });
@@ -216,7 +217,7 @@ describe('salto normal', () => {
     c.usar('E');
     c.aterrizar();
 
-    expect(c.estado.fin).toBe('muerte');
+    expect(muerto(c.estado)).toBe(true);
   });
 
   test('la potencia del vehículo alarga el salto 10 px por punto', () => {
@@ -314,7 +315,7 @@ describe('durante el vuelo', () => {
 
 test('conduciendo, el abismo y el agua matan al tocar su centro, no su borde', () => {
   for (const tipo of ['abismo', 'agua'] as const) {
-    const c = conductor([recta(0), abismo(1, { tipo })]).hasta('E', (c) => c.estado.fin !== null);
+    const c = conductor([recta(0), abismo(1, { tipo })]).hasta('E', (c) => muerto(c.estado));
 
     expect(c.tipos()).toEqual(['muerte']);
     expect(c.local(1, 0).x).toBeGreaterThan(10);
@@ -350,7 +351,7 @@ describe('rampas de los niveles de v1', () => {
     expect(saltarEn('n1', 7, 31).casilla).toEqual([7, 29]);
 
     const c = new Conductor({ ...original('n1'), inicio: { x: 7, y: 31 } });
-    expect(c.hasta('N', () => c.estado.fin !== null).estado.fin).toBe('muerte');
+    c.hasta('N', () => muerto(c.estado));
   });
 
   test('n1: (8,30) cruza el mismo abismo en horizontal', () => {
@@ -371,7 +372,7 @@ describe('rampas de los niveles de v1', () => {
     expect(saltarEn('prueba', 6, 4).casilla).toEqual([6, 2]);
 
     const c = new Conductor({ ...original('prueba'), inicio: { x: 6, y: 4 } });
-    expect(c.hasta('N', () => c.estado.fin !== null).estado.fin).toBe('muerte');
+    c.hasta('N', () => muerto(c.estado));
   });
 
   test('prueba: (7,3) cae en (5,3), sin brazos E ni O, y el carro queda libre desde cualquier punto', () => {

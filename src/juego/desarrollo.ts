@@ -1,6 +1,7 @@
 // Ayudas para probar el juego. Solo en desarrollo: la compilación final no incluye este archivo.
 //
-// Parámetros de la URL: ?nivel=prueba&saltos=9&llaves=3&sierras=5
+// Parámetros de la URL: ?nivel=prueba&saltos=9&escudos=2&sierras=5&llaves=3
+// Sin ellos se empieza como en una partida real, con la bolsa vacía.
 import { describirPista } from '../nucleo/descripcion.ts';
 import type { ItemContable } from '../nucleo/items.ts';
 import { leerNivel, type Nivel } from '../nucleo/nivel.ts';
@@ -21,7 +22,7 @@ const niveles = new Map(Object.entries(archivos).map(([ruta, json]) => [/([^/]+)
 
 const NOMBRES: Readonly<Record<ItemContable, string>> = {
   salto: 'Salto',
-  escudo: 'Escudo (aún sin efecto)',
+  escudo: 'Escudo',
   sierra: 'Sierra',
   tnt: 'TNT (aún sin efecto)',
   llanta: 'Llanta',
@@ -113,11 +114,11 @@ function panelAjustes(ajustes: Ajustes, alCambiar: () => void): HTMLElement {
 
 export function conAyudas(base: OpcionesNivel): OpcionesNivel {
   const parametros = new URLSearchParams(location.search);
-  const cantidad = (nombre: string, porDefecto: number): number => {
+  const cantidad = (nombre: string): number => {
     const n = Number.parseInt(parametros.get(nombre) ?? '', 10);
-    return n >= 0 ? n : porDefecto;
+    return n >= 0 ? n : 0;
   };
-  const bolsa = { salto: cantidad('saltos', 9), llaveN: cantidad('llaves', 3), sierra: cantidad('sierras', 5) };
+  const bolsa = { salto: cantidad('saltos'), escudo: cantidad('escudos'), sierra: cantidad('sierras'), llaveN: cantidad('llaves') };
 
   let nivel: Nivel = base.nivel;
   const pedido = parametros.get('nivel');
@@ -174,7 +175,7 @@ export function conAyudas(base: OpcionesNivel): OpcionesNivel {
       const { seleccionado } = estado;
       escribir(item, `${NOMBRES[seleccionado]} × ${estado.jugador.bolsa[seleccionado]}`);
       escribir(lugar, verLugar ? describirPista(nivel.pistas[estado.actual]!) : '');
-      const titulo = estado.fin === 'muerte' ? 'Has muerto' : '¡Nivel completo!';
+      const titulo = estado.fin === 'gameOver' ? 'GAME OVER' : '¡Nivel completo!';
       escribir(fin, estado.fin ? `${titulo}\nPulsa R para empezar de nuevo` : '');
     },
   };

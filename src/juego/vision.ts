@@ -4,7 +4,7 @@ import { LADOS, OPUESTO, VECINO, type Lado } from '../nucleo/pistas.ts';
 import type { EstadoSim, SoloLectura } from '../nucleo/sim/estado.ts';
 import type { EstadoBloque, EstadoPista } from '../pintor/pintor.ts';
 
-type Vista = Pick<SoloLectura<EstadoSim>, 'bloqueActivo' | 'fase' | 'descubiertos' | 'actual' | 'ejePuente'>;
+type Vista = Pick<SoloLectura<EstadoSim>, 'bloqueActivo' | 'fase' | 'descubiertos' | 'actual' | 'ejePuente' | 'huecosVistos'>;
 
 /** Mientras se cruza una flecha (`entrando`) no hay ningún bloque encendido. */
 export function estadoBloque(v: Vista, bloque: string): EstadoBloque {
@@ -14,7 +14,9 @@ export function estadoBloque(v: Vista, bloque: string): EstadoBloque {
 
 export function estadoPista(pistas: readonly PistaNivel[], en: Buscar, v: Vista, i: number): EstadoPista {
   const p = pistas[i]!;
-  const propio = estadoBloque(v, p.bloque);
+  const deBloque = estadoBloque(v, p.bloque);
+  // Un abismo en el que ha caído se ve aunque no conozca su bloque (T4.1).
+  const propio = deBloque === 'oculto' && v.huecosVistos.includes(i) ? 'descubierto' : deBloque;
   const brazo = (l: Lado): EstadoBloque => {
     if (p.flechas.includes(l)) {
       const vecina = pistas[en(p.x + VECINO[l][0], p.y + VECINO[l][1]) ?? -1];

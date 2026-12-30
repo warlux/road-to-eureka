@@ -1,10 +1,11 @@
 // Avance de la partida paso a paso (plan, 4.1 y 5.2). Las reglas están en los otros archivos de esta carpeta.
-import { CARRO, INICIO_CARRO, PASOS_POR_SEGUNDO, PISTA, TRAMO_MAX } from '../constantes.ts';
+import { CARRO, PASOS_POR_SEGUNDO, TRAMO_MAX } from '../constantes.ts';
 import { moverEje, type Caja } from '../geometria.ts';
 import { SELECTOR } from '../items.ts';
 import type { Nivel } from '../nivel.ts';
+import { avanzarMuerte } from './danio.ts';
 import type { Entrada, EstadoSim, Evento, Jugador, Mundo, SoloLectura } from './estado.ts';
-import { actualizarPista, caerDelTablero, crearLaberinto, murosCerca, type Laberinto } from './laberinto.ts';
+import { actualizarPista, caerDelTablero, crearLaberinto, murosCerca, posicionInicial, type Laberinto } from './laberinto.ts';
 import { golpearFrente, siguienteItem, tocarCentro, usarItem } from './recoger.ts';
 import { avanzarVuelo, lanzarDesdeRampa } from './vuelo.ts';
 
@@ -23,7 +24,7 @@ export class Simulacion {
   /** `jugador` no se modifica: sus valores al terminar están en `estado.jugador`. */
   constructor(nivel: Nivel, jugador: Jugador, semilla: number) {
     const laberinto = crearLaberinto(nivel);
-    const estado = estadoInicial(nivel, laberinto, jugador, semilla);
+    const estado = estadoInicial(laberinto, jugador, semilla);
     this.#mundo = { laberinto, estado, eventos: [] };
     this.estado = estado;
   }
@@ -38,7 +39,7 @@ export class Simulacion {
     const { carro } = estado;
     estado.paso++;
     carro.previa = { x: carro.x, y: carro.y };
-    if (!avanzarVuelo(mundo)) this.#porTierra(entrada);
+    if (!avanzarMuerte(mundo) && !avanzarVuelo(mundo)) this.#porTierra(entrada);
     return mundo.eventos;
   }
 
@@ -56,13 +57,9 @@ export class Simulacion {
   }
 }
 
-function estadoInicial(nivel: Nivel, laberinto: Laberinto, jugador: Jugador, semilla: number): EstadoSim {
-  const { inicio } = nivel;
-  const actual = inicio && laberinto.en(inicio.x, inicio.y);
-  if (!inicio || actual === undefined) throw new Error(`El nivel "${nivel.id}" no tiene una pista de inicio`);
-  const x = inicio.x * PISTA + INICIO_CARRO;
-  const y = inicio.y * PISTA + INICIO_CARRO;
-  const { bloque } = nivel.pistas[actual]!;
+function estadoInicial(laberinto: Laberinto, jugador: Jugador, semilla: number): EstadoSim {
+  const { x, y } = posicionInicial(laberinto);
+  const { bloque } = laberinto.pistas[laberinto.inicio]!;
   return {
     paso: 0,
     fin: null,
@@ -71,7 +68,7 @@ function estadoInicial(nivel: Nivel, laberinto: Laberinto, jugador: Jugador, sem
     seleccionado: SELECTOR[0]!,
     carro: { x, y, w: CARRO, h: CARRO, previa: { x, y }, mira: 'N' },
     vuelo: null,
-    actual,
+    actual: laberinto.inicio,
     bloqueActivo: bloque,
     fase: 'activo',
     puerta: null,
@@ -80,6 +77,11 @@ function estadoInicial(nivel: Nivel, laberinto: Laberinto, jugador: Jugador, sem
     puentesRotos: [],
     tunelesAbiertos: [],
     sierraHasta: 0,
+    escudoActivo: false,
+    itemsGastados: {},
+    ganado: { dinero: 0, salto: 0, escudo: 0, sierra: 0, tnt: 0, llanta: 0, llaveN: 0, llaveFantasma: 0 },
+    reapareceEn: null,
+    huecosVistos: [],
   };
 }
 

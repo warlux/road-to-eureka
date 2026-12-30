@@ -4,19 +4,24 @@ import { describe, expect, test } from 'vitest';
 import { analizar, type PasoRuta } from '../src/nucleo/analisis.ts';
 import { siguienteAzar } from '../src/nucleo/azar.ts';
 import { intersecta, type Caja } from '../src/nucleo/geometria.ts';
+import { ITEMS, type ItemId } from '../src/nucleo/items.ts';
 import type { Nivel } from '../src/nucleo/nivel.ts';
 import { solidosFijos } from '../src/nucleo/pistas.ts';
+import { muerto } from '../src/nucleo/sim/danio.ts';
 import type { Entrada } from '../src/nucleo/sim/estado.ts';
 import { aVelocidad, Conductor, murosMoviles, seguirRuta } from './conductor.ts';
 import { original } from './niveles.ts';
 
 const VELOCIDADES = [188, 600, 1500];
 
+/** Llaves de partida: la de n0 la suelta el jefe, que llega en la fase 5. Las demás se recogen por el camino. */
+const DE_REGALO: Record<string, number> = { n0: 1, n1: 0, prueba: 0 };
+
 describe('el bot llega a la meta', () => {
   for (const id of ['n0', 'n1', 'prueba']) {
     test.each(VELOCIDADES)(`${id} por la ruta más corta a %i px/s`, (velocidad) => {
       const nivel = original(id);
-      const c = new Conductor(nivel, aVelocidad(velocidad, { salto: 5, llaveN: 1 }));
+      const c = new Conductor(nivel, aVelocidad(velocidad, { salto: 5, llaveN: DE_REGALO[id] }));
 
       seguirRuta(c, analizar(nivel).ruta!);
 
@@ -32,7 +37,7 @@ describe('el bot llega a la meta', () => {
   for (const id of ['n0', 'n1']) {
     test.each(VELOCIDADES)(`${id} sin usar rampas a %i px/s`, (velocidad) => {
       const nivel = original(id);
-      const c = new Conductor(nivel, aVelocidad(velocidad, { llaveN: 1 }));
+      const c = new Conductor(nivel, aVelocidad(velocidad, { llaveN: DE_REGALO[id] }));
 
       seguirRuta(c, sinRampas(nivel));
 
@@ -68,7 +73,12 @@ function vigilar(c: Conductor): void {
     throw new Error(`${motivo} en el paso ${estado.paso} de ${nivel.id}: ${JSON.stringify(estado)}`);
   };
   if (![carro.x, carro.y].every(Number.isFinite)) fallo('Posición no válida');
-  if (Object.values(estado.jugador.bolsa).some((n) => n < 0)) fallo('Bolsa en negativo');
+  const { jugador, ganado, escudoActivo } = estado;
+  const contadores = [...Object.values(jugador.bolsa), ...Object.values(ganado), jugador.dinero, jugador.vidas, jugador.energia];
+  if (contadores.some((n) => !(n >= 0))) fallo('Contador en negativo');
+  if (jugador.energia > jugador.vehiculo.energiaMax) fallo('Energía por encima del máximo');
+  if (jugador.energia === 0 && !muerto(estado)) fallo('Vivo sin energía');
+  if (escudoActivo && jugador.bolsa.escudo === 0) fallo('Escudo encendido sin tener ninguno');
   if (vuelo) {
     const entre = (v: number, a: number, b: number): boolean => v >= Math.min(a, b) && v <= Math.max(a, b);
     const { desde, hasta } = vuelo;
@@ -76,7 +86,7 @@ function vigilar(c: Conductor): void {
     if (estado.paso >= vuelo.inicio + vuelo.duracion) fallo('Vuelo que no termina');
     return;
   }
-  if (estado.fin === 'muerte') return; // puede haber caído fuera de las pistas
+  if (muerto(estado)) return; // puede haber caído fuera de las pistas
 
   // Pistas que toca el carro: 1, 2 si está cruzando, y ninguna casilla vacía.
   const vistas = new Set<number>();
@@ -141,8 +151,28 @@ function* pulsaciones(serie: Azar): Generator<Partial<Entrada>, never> {
   }
 }
 
+const REPARTIBLES: readonly ItemId[] = [
+  'moneda', 'escudo', 'llanta', 'bomba', 'muro', 'muroGrande', 'clavos', 'peaje', 'robaObjetos', 'bomba', 'muroGrande',
+];
+
+/** El mismo nivel con otro item en casi la mitad de sus pistas: en los de v1 apenas hay con qué hacerse daño. */
+function conMasItems(nivel: Nivel, serie: Azar): Nivel {
+  const pistas = nivel.pistas.map((p) => {
+    if (p.tipo !== 'pista' || siguienteAzar(serie) > 0.4) return p;
+    return { ...p, item: REPARTIBLES[Math.floor(siguienteAzar(serie) * REPARTIBLES.length)]! };
+  });
+  return { ...nivel, pistas };
+}
+
+/** Lanza un error si en la partida se recogió dos veces un item que no es permanente. */
+function sinRepetir({ nivel, eventos }: Conductor): void {
+  const recogidos = eventos.flatMap((e) => (e.tipo === 'itemRecogido' && !ITEMS[e.item].permanente ? `${e.item} en ${e.x}, ${e.y}` : []));
+  const repetido = recogidos.find((r, i) => recogidos.indexOf(r) !== i);
+  if (repetido) throw new Error(`Recogido dos veces en ${nivel.id}: ${repetido}`);
+}
+
 /**
- * Juega `pasos` pasos en partidas de hasta 500. La primera sale del inicio del nivel y las demás,
+ * Juega `pasos` pasos en partidas de hasta 500. Una de cada dos lleva más items, y empieza con pocas vidas y 1 de energía. La primera sale del inicio del nivel y las demás,
  * de una pista cualquiera, para que no todas recorran los mismos bloques. De esas, la mitad empieza
  * en una rampa, un puente o un túnel, que es donde hay más reglas.
  */
@@ -157,12 +187,17 @@ function jugarAlAzar(id: string, pasos: number, velocidad: number, semilla: numb
   const finales: string[] = [];
   let nivel = base;
   for (let dados = 0; dados < pasos; ) {
-    const c = new Conductor(nivel, aVelocidad(velocidad, { salto: 20, sierra: 20, llaveN: 5 }), semilla);
+    // De dos en dos, para que las haya de las que empiezan en cualquier pista y en las especiales.
+    const peligrosa = finales.length % 4 > 1;
+    const jugador = aVelocidad(velocidad, { salto: 20, sierra: 20, escudo: 2, llaveN: 5 });
+    if (peligrosa) Object.assign(jugador, { vidas: finales.length % 3, energia: 1 });
+    const c = new Conductor(peligrosa ? conMasItems(nivel, serie) : nivel, jugador, semilla);
     for (let n = 0; n < 500 && dados < pasos && !c.estado.fin; n++, dados++) {
       c.paso(teclas.next().value);
       visitadas.add(c.estado.actual);
       revisar(c);
     }
+    sinRepetir(c);
     for (const e of c.eventos) cuenta[e.tipo] = (cuenta[e.tipo] ?? 0) + 1;
     finales.push(JSON.stringify(c.estado));
     const lista = finales.length % 2 ? especiales : pisables;
@@ -175,11 +210,14 @@ function jugarAlAzar(id: string, pasos: number, velocidad: number, semilla: numb
 describe('partidas al azar', () => {
   // Sucesos que deben darse en cada nivel para que la prueba valga de algo. n0 tiene un solo bloque y
   // ningún puente; n1, un único puente entre 203 pistas, que se rompe en puentes-tuneles.test.ts.
-  const EN_TODOS = ['despegue', 'aterrizaje', 'tunelAbierto', 'nivelCompleto'];
-  const CON_BLOQUES = [...EN_TODOS, 'puertaCerrada', 'bloqueDescubierto', 'muerte'];
+  const EN_TODOS = [
+    'despegue', 'aterrizaje', 'tunelAbierto', 'nivelCompleto',
+    'itemRecogido', 'golpe', 'escudo', 'escudoGastado', 'muerte', 'reaparicion', 'gameOver',
+  ];
+  const CON_BLOQUES = [...EN_TODOS, 'puertaCerrada', 'bloqueDescubierto'];
   for (const [id, sucesos] of [['n0', EN_TODOS], ['n1', CON_BLOQUES], ['prueba', [...CON_BLOQUES, 'puenteRoto', 'caidaPuente']]] as const) {
-    test(`${id}: 60.000 pasos sin incumplir nada`, () => {
-      const { visitadas, cuenta } = jugarAlAzar(id, 60_000, 188, 7);
+    test(`${id}: 90.000 pasos sin incumplir nada`, () => {
+      const { visitadas, cuenta } = jugarAlAzar(id, 90_000, 188, 7);
 
       expect(visitadas).toBeGreaterThan(0.8);
       expect(Object.keys(cuenta)).toEqual(expect.arrayContaining([...sucesos]));

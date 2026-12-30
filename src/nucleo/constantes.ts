@@ -93,6 +93,9 @@ export const CONTACTO_JEFE_ESPERA_MS = 2000;
 /** Item suelto que deja el jefe al morir (6.3). */
 export const ITEM_SUELTO_CAJA = { w: 40, h: 40 } as const;
 
+/** Pausa entre morir y reaparecer, para que se vea la caída. En v1 no la había. */
+export const MUERTE_MS = 1000;
+
 // Jugador inicial. La energía inicial es la máxima del vehículo; el resto de la bolsa empieza en 0.
 export const VIDAS_INICIALES = 3;
 export const LLANTAS_INICIALES = 4;

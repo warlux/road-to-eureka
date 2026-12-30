@@ -14,6 +14,11 @@ export const VUELO_ESCALA = 0.6;
 export const VUELO_REFERENCIA_PASOS = 45;
 /** Desplazamiento de la sombra en lo más alto, en px de mundo. */
 export const VUELO_SOMBRA = 14;
+/** Borde que separa cualquier item del pasillo, en px de mundo (9.2). */
+export const CONTORNO_ITEM = { color: '#1a1208', grosor: 1.5 } as const;
+/** Items de un bloque que no es el activo: más oscuros, pero sin perderse en el amarillo. */
+export const ITEM_APAGADO = { opacidad: 0.8, tinte: 0xa8a8a8 } as const;
+export const ESCUDO = { color: 0x3fe0ff, borde: 0x06303a, radio: 17 } as const;
 export const DESCUBRIR_MS = 200;
 export const CAIDA_MS = 450;
 

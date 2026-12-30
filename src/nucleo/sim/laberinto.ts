@@ -3,29 +3,41 @@ import { CARRO, INICIO_CARRO, MARGEN_ENTRADA, PISTA, ZONA_CENTRAL } from '../con
 import { contiene, intersecta, type Caja, type Muro } from '../geometria.ts';
 import { indexar, interiorDe, tunelDe, type Buscar, type Casilla, type Nivel, type PistaNivel } from '../nivel.ts';
 import { BORDE_CENTRO, BRAZO, OPUESTO, PUERTA, solidosFijos, type Lado, type Tablero } from '../pistas.ts';
+import { ITEMS } from '../items.ts';
 import type { EstadoSim, Mundo, SoloLectura } from './estado.ts';
 
 /** Lo que no cambia durante la partida. */
 export interface Laberinto {
   readonly pistas: readonly PistaNivel[];
   readonly en: Buscar;
+  /** Pista en la que empieza y reaparece el carro. */
+  readonly inicio: number;
   /** Por pista: sólidos y flechas, en px de mundo. */
   readonly muros: readonly (readonly Muro[])[];
   /** Por pista: entrada del túnel, si es una de sus dos bocas. */
   readonly tuneles: readonly (number | undefined)[];
 }
 
-export function crearLaberinto({ pistas }: Nivel): Laberinto {
+export function crearLaberinto({ id, inicio: casillaInicio, pistas }: Nivel): Laberinto {
   const en = indexar(pistas);
+  const inicio = casillaInicio && en(casillaInicio.x, casillaInicio.y);
+  if (inicio === undefined) throw new Error(`El nivel "${id}" no tiene una pista de inicio`);
   return {
     pistas,
     en,
+    inicio,
     muros: pistas.map((p) => [
       ...solidosFijos(p).map((c) => enMundo(p, c)),
       ...p.flechas.map((lado) => soloHacia(p, lado)),
     ]),
     tuneles: pistas.map((p) => tunelDe(pistas, en, p)),
   };
+}
+
+/** Esquina del carro al empezar y al reaparecer, en px de mundo. */
+export function posicionInicial({ pistas, inicio }: Laberinto): { x: number; y: number } {
+  const { x, y } = pistas[inicio]!;
+  return { x: x * PISTA + INICIO_CARRO, y: y * PISTA + INICIO_CARRO };
 }
 
 /** Pasa una caja de coordenadas locales de la pista a px de mundo. */
@@ -127,7 +139,8 @@ function entrar(mundo: Mundo, destino: number, vuelo: Lado | undefined): void {
   estado.ejePuente = p.tipo !== 'puente' ? null : LADOS_DE.H.includes(lado) ? 'H' : 'V';
   if (p.bloque === estado.bloqueActivo) return;
 
-  estado.bloqueActivo = p.bloque;
+  // Se rearma ya, aunque la fase sea `entrando`: el carro toca el centro, y su item, antes de salir del brazo.
+  cambiarBloque(mundo, p.bloque);
   if (vuelo) {
     // Desde el aire no se cruza ningún brazo: ni puerta ni espera (5.6).
     estado.puerta = null;
@@ -138,6 +151,21 @@ function entrar(mundo: Mundo, destino: number, vuelo: Lado | undefined): void {
     estado.fase = p.flechas.includes(lado) ? 'entrando' : 'activo';
   }
   if (estado.fase === 'activo') descubrir(mundo, p.bloque);
+}
+
+/** El bloque pasa a ser el activo y sus items permanentes vuelven a actuar (5.3). */
+function cambiarBloque({ laberinto: { pistas }, estado }: Mundo, bloque: string): void {
+  estado.bloqueActivo = bloque;
+  for (const clave of Object.keys(estado.itemsGastados)) {
+    const { bloque: suyo, item } = pistas[Number(clave)]!;
+    if (suyo === bloque && item && ITEMS[item].permanente) delete estado.itemsGastados[Number(clave)];
+  }
+}
+
+/** Activa y descubre un bloque sin entrar en él rodando: al reaparecer. */
+export function activarBloque(mundo: Mundo, bloque: string): void {
+  cambiarBloque(mundo, bloque);
+  descubrir(mundo, bloque);
 }
 
 function descubrir({ estado, eventos }: Mundo, bloque: string): void {

@@ -2,7 +2,7 @@
 // `JSON.stringify` y los tiempos son números de paso. Las pistas se citan por su índice en `nivel.pistas`.
 import { LLANTAS_INICIALES, VIDAS_INICIALES } from '../constantes.ts';
 import type { Caja } from '../geometria.ts';
-import type { ItemContable } from '../items.ts';
+import type { ItemContable, ItemId } from '../items.ts';
 import type { Lado, Tablero } from '../pistas.ts';
 import { VEHICULO_V1, type Vehiculo } from '../vehiculos.ts';
 import type { Laberinto } from './laberinto.ts';
@@ -61,8 +61,11 @@ export interface Vuelo {
   duracion: number;
 }
 
-/** Cómo ha terminado la partida. Las vidas y la reaparición llegan en T4.1. */
-export type Fin = 'muerte' | 'nivelCompleto';
+/** Cómo ha terminado la partida. */
+export type Fin = 'gameOver' | 'nivelCompleto';
+
+/** Contadores que `robaObjetos` puede quitar. */
+export type Ganable = ItemContable | 'dinero';
 
 export interface EstadoSim {
   /** Pasos dados desde el principio. */
@@ -92,6 +95,19 @@ export interface EstadoSim {
   tunelesAbiertos: number[];
   /** Primer paso en el que la sierra ya no está activa. */
   sierraHasta: number;
+  /** Absorbe el próximo golpe. Se gasta entonces, no al encenderlo. */
+  escudoActivo: boolean;
+  /**
+   * Items que ya no actúan, por su pista. Los permanentes vuelven a actuar al activarse su bloque; hasta
+   * entonces, los usados se siguen viendo y los que destruyó la sierra, no.
+   */
+  itemsGastados: Record<number, 'usado' | 'destruido'>;
+  /** Lo recogido en este nivel desde el último robo. */
+  ganado: Record<Ganable, number>;
+  /** Muerto: paso en el que termina la pausa. `null` si está vivo. */
+  reapareceEn: number | null;
+  /** Abismos y agua en los que ha caído: se dibujan aunque su bloque no se haya descubierto. */
+  huecosVistos: number[];
 }
 
 export type Evento =
@@ -105,7 +121,14 @@ export type Evento =
   | { readonly tipo: 'caidaPuente'; readonly pista: number }
   /** `pista`: la entrada, aunque se abra desde la salida. */
   | { readonly tipo: 'tunelAbierto'; readonly pista: number }
+  /** `x`, `y`: su centro, en px de mundo. También al pisar un obstáculo, un peaje o unos clavos. */
+  | { readonly tipo: 'itemRecogido'; readonly item: ItemId; readonly x: number; readonly y: number }
+  | { readonly tipo: 'escudo'; readonly encendido: boolean }
+  | { readonly tipo: 'escudoGastado'; readonly origen: ItemId }
+  | { readonly tipo: 'golpe'; readonly origen: ItemId; readonly unidades: number }
   | { readonly tipo: 'muerte' }
+  | { readonly tipo: 'reaparicion' }
+  | { readonly tipo: 'gameOver' }
   | { readonly tipo: 'nivelCompleto' };
 
 /** Solo lectura en todos sus niveles: así ve el estado quien no es la simulación. */

@@ -373,7 +373,7 @@ Zona de contacto: el centro de la pista (30–70). «Permanente» = se rearma al
 | `muroGrande` | −2 de energía | no | sí |
 | `clavos` | −1 llanta, mínimo 0 | sí | sí |
 | `peaje` | Cobra 5.000; si no alcanza, cobra todo lo que haya y deja pasar. Cambia al dibujo de pagado | sí | sí |
-| `robaObjetos` | Quita lo ganado **en este nivel**, contador por contador, mínimo 0 (corrige L2) | no | no |
+| `robaObjetos` | Quita lo ganado **en este nivel**, contador por contador, mínimo 0 (corrige L2). Incluye las llaves, que v1 no quitaba | no | no |
 | `abismo` | Muerte. El escudo no protege | sí | no |
 | `tunel`, `tunelMeta`, `tunelSalida` | Ver 5.5 | sí | no |
 | `pasarNivel` | Completa el nivel | sí | no |
@@ -394,6 +394,7 @@ Uso de items (orden del selector: salto, escudo, sierra, tnt, llaveN, llaveFanta
 - GAME OVER ofrece reintentar o volver al menú (corrige L4).
 - El jefe suelta `llaveN` donde muere, como item suelto con caja de 40×40.
 - Al reaparecer se activa el bloque de inicio, sin puerta.
+- Entre morir y reaparecer, o el GAME OVER, hay una pausa de 1000 ms. Con 3 vidas se juega 4 veces, como en v1. Un escudo encendido sigue encendido; la sierra se apaga.
 - Cada entrada a un nivel crea una `Simulacion` nueva (corrige L5). Reiniciar desde la pausa devuelve la bolsa a como estaba al entrar, para que no sirva para acumular items.
 
 ### 6.4 Overworld
@@ -492,7 +493,7 @@ Las pruebas de las reglas no leen `src/datos/niveles`, que el autor irá editand
 
 ### Fase 4 — Mecánicas
 
-- [ ] **T4.1 Recoger y daño.** *(O, medium)* Tabla 6.2, energía, vidas, escudo, muerte y reaparición. Todo el daño pasa por `recibirDanio` (4.4). Incluye **dibujar los items** en las pistas descubiertas, con los PNG de `referencia/objects`, y su desaparición al recogerlos. Al caer en un abismo o agua sin descubrir, esa pista se dibuja: si no, parece que el carro muere en el césped.
+- [x] **T4.1 Recoger y daño.** *(O, medium)* Tabla 6.2, energía, vidas, escudo, muerte y reaparición. Todo el daño pasa por `recibirDanio` (4.4). Incluye **dibujar los items** en las pistas descubiertas, con los PNG de `referencia/objects`, y su desaparición al recogerlos. Al caer en un abismo o agua sin descubrir, esa pista se dibuja: si no, parece que el carro muere en el césped.
   Aceptación: una prueba por fila de la tabla, incluidas las correcciones L1 y L2, el rearme de permanentes y el peaje con 0, con 3.000 y con 20.000 de dinero.
 - [ ] **T4.2 Sierra.** *(O, medium)* Duración, destrucción y rotura de puente (usa T2.3).
   Aceptación: destruye un muro sin perder energía; no destruye monedas.

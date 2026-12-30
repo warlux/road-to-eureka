@@ -5,6 +5,7 @@ import { VEHICULO_V1 } from '../src/nucleo/vehiculos.ts';
 // Todos los tiempos de 5.6, 6.1 y 6.2, con los pasos que les corresponden a 60 Hz.
 const TIEMPOS: [number, number][] = [
   [300, 18],
+  [1000, 60],
   [750, 45],
   [1500, 90],
   [2000, 120],

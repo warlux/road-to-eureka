@@ -1,0 +1,345 @@
+// Items, daño, muerte y reaparición (plan, 6.2 y 6.3).
+import { describe, expect, test } from 'vitest';
+import type { ItemContable, ItemId } from '../src/nucleo/items.ts';
+import type { Nivel, PistaNivel } from '../src/nucleo/nivel.ts';
+import { muerto } from '../src/nucleo/sim/danio.ts';
+import { jugadorInicial, type Jugador } from '../src/nucleo/sim/estado.ts';
+import { sierraActiva } from '../src/nucleo/sim/recoger.ts';
+import { Conductor } from './conductor.ts';
+import { eureka, nivel, original, pista } from './niveles.ts';
+
+const V = 188 / 60;
+
+interface Cambios extends Partial<Omit<Jugador, 'bolsa'>> {
+  bolsa?: Partial<Jugador['bolsa']>;
+}
+
+const conductor = (pistas: PistaNivel[], { bolsa, ...resto }: Cambios = {}, extra: Partial<Nivel> = {}): Conductor =>
+  new Conductor(nivel(pistas, extra), { ...jugadorInicial(bolsa), ...resto });
+
+/** Una recta con los items dados, uno por pista, a partir de (1,0). */
+const recta = (...items: (ItemId | undefined)[]): PistaNivel[] => [
+  pista(0, 0, 'E'),
+  ...items.map((item, i) => pista(i + 1, 0, 'EO', item && { item })),
+  pista(items.length + 1, 0, 'O'),
+];
+
+/** Recorre la recta entera. */
+const cruzar = (c: Conductor): Conductor => c.hastaPista('E', c.nivel.pistas.length - 1, 0);
+
+const jugadorTras = (item: ItemId, cambios: Cambios = {}) => cruzar(conductor(recta(item), cambios)).estado.jugador;
+
+const veces = (c: Conductor, tipo: string): number => c.tipos().filter((t) => t === tipo).length;
+
+// ---------------------------------------------------------------------------
+// Una prueba por fila de la tabla 6.2. Los túneles y la meta están en puentes-tuneles.test.ts,
+// y el abismo, además de aquí, en vuelo.test.ts.
+// ---------------------------------------------------------------------------
+
+describe('tabla de items', () => {
+  const inicial = jugadorInicial();
+
+  test.each([['moneda', 10_000], ['diamante', 100_000]] as const)('%s: +%i de dinero', (item, dinero) => {
+    expect(jugadorTras(item, { dinero: 500 })).toEqual({ ...inicial, dinero: 500 + dinero });
+  });
+
+  test.each(['salto', 'escudo', 'sierra', 'tnt', 'llanta', 'llaveN'] as const)('%s: +1', (item) => {
+    expect(jugadorTras(item)).toEqual({ ...inicial, bolsa: { ...inicial.bolsa, [item]: inicial.bolsa[item] + 1 } });
+  });
+
+  test('L1: llaveFantasma: +1, aunque no se tenga ninguna', () => {
+    expect(jugadorTras('llaveFantasma').bolsa).toEqual({ ...inicial.bolsa, llaveFantasma: 1 });
+  });
+
+  test.each([['bomba', 2], ['muro', 2], ['muroGrande', 1]] as const)('%s: deja la energía en %i', (item, energia) => {
+    expect(jugadorTras(item)).toEqual({ ...inicial, energia });
+  });
+
+  test('clavos: -1 llanta, mínimo 0', () => {
+    expect(jugadorTras('clavos')).toEqual({ ...inicial, bolsa: { ...inicial.bolsa, llanta: 3 } });
+    expect(jugadorTras('clavos', { bolsa: { llanta: 0 } }).bolsa.llanta).toBe(0);
+  });
+
+  test.each([[0, 0], [3000, 0], [20_000, 15_000]])('peaje con %i de dinero: deja %i y permite pasar', (antes, despues) => {
+    expect(jugadorTras('peaje', { dinero: antes })).toEqual({ ...inicial, dinero: despues });
+  });
+
+  test('robaObjetos quita solo lo ganado en el nivel, contador por contador', () => {
+    const antes = { dinero: 700, bolsa: { salto: 2, escudo: 1, sierra: 3, tnt: 4, llaveN: 1, llaveFantasma: 2 } };
+    const c = conductor(
+      recta('moneda', 'salto', 'escudo', 'sierra', 'tnt', 'llanta', 'llaveN', 'llaveFantasma', 'robaObjetos'),
+      antes,
+    );
+
+    expect(cruzar(c).estado.jugador).toEqual({ ...inicial, dinero: 700, bolsa: { ...inicial.bolsa, ...antes.bolsa } });
+  });
+
+  test('L2: robaObjetos sin haber ganado nada no regala ni quita', () => {
+    expect(jugadorTras('robaObjetos', { dinero: 5 })).toEqual({ ...inicial, dinero: 5 });
+  });
+
+  test('robaObjetos no baja de 0 lo que ya se gastó, ni roba dos veces lo mismo', () => {
+    const gastado = conductor(recta('moneda', 'peaje', 'salto', undefined, 'robaObjetos', 'moneda', 'robaObjetos'), { dinero: 100 });
+    gastado.hastaPista('E', 4, 0);
+    gastado.usarItem('salto', 'E');
+    gastado.aterrizar();
+    cruzar(gastado);
+
+    // 100 + 10.000 - 5.000 - 10.000 = 0; y luego +10.000 - 10.000.
+    expect(gastado.estado.jugador).toEqual(inicial);
+  });
+
+  test('robar el último escudo lo apaga: no puede absorber nada más', () => {
+    const c = conductor(recta('escudo', 'robaObjetos', 'muro')).hastaPista('E', 2, 0);
+    c.usarItem('escudo');
+    expect(c.estado.escudoActivo).toBe(true);
+    cruzar(c);
+
+    expect(c.estado.escudoActivo).toBe(false);
+    expect(c.estado.jugador).toMatchObject({ energia: 2, bolsa: { escudo: 0 } });
+  });
+
+  test('un abismo mata y el escudo no protege ni se gasta', () => {
+    const pistas = [pista(0, 0, 'E'), pista(1, 0, 'NSEO', { tipo: 'abismo' })];
+    const c = conductor(pistas, { bolsa: { escudo: 1 } });
+    c.usarItem('escudo');
+    c.hasta('E', () => muerto(c.estado));
+
+    expect(c.estado.jugador).toMatchObject({ energia: 3, bolsa: { escudo: 1 } });
+    expect(c.tipos()).toEqual(['escudo', 'muerte']);
+  });
+
+  test('jefe1 y las bocas de túnel no se recogen', () => {
+    const c = cruzar(conductor(recta('jefe1', 'tunelSalida')));
+
+    expect(c.eventos).toEqual([]);
+    expect(c.estado.itemsGastados).toEqual({});
+  });
+});
+
+describe('recoger', () => {
+  test('se recoge al tocar el centro de la pista, una sola vez', () => {
+    const c = conductor(recta('moneda')).hasta('E', (c) => c.eventos.length > 0);
+    expect(c.eventos).toEqual([{ tipo: 'itemRecogido', item: 'moneda', x: 150, y: 50 }]);
+    expect(c.local(1, 0).x).toBeGreaterThan(10);
+    expect(c.local(1, 0).x).toBeLessThanOrEqual(10 + V);
+
+    for (const lado of ['E', 'O', 'E']) c.mover(lado, 60);
+    expect(c.estado.jugador.dinero).toBe(10_000);
+    expect(c.estado.itemsGastados).toEqual({ 1: 'usado' });
+  });
+
+  test('durante un vuelo no se recoge nada, y al aterrizar encima sí', () => {
+    const c = conductor(recta('muro'), { bolsa: { salto: 2 } }).hasta('E', (c) => c.local(1, 0).x > 10 - V);
+    expect(c.eventos).toEqual([]);
+    c.usarItem('salto', 'E');
+    while (c.estado.vuelo) {
+      expect(c.estado.jugador.energia).toBe(3);
+      c.paso();
+    }
+    c.mover('E', 10);
+    expect(c.estado.jugador.energia).toBe(3); // lo ha pasado por encima
+
+    c.usarItem('salto', 'O');
+    c.aterrizar();
+    c.mover('O', 1);
+    expect(c.local(1, 0).x).toBeGreaterThan(30);
+    expect(c.estado.jugador.energia).toBe(2);
+  });
+});
+
+describe('items permanentes', () => {
+  /** Los clavos y el peaje son del bloque 2; se sale al 3 y se vuelve. */
+  const IDA = [
+    pista(0, 0, 'E'),
+    pista(1, 0, 'EO', { bloque: '2', item: 'clavos' }),
+    pista(2, 0, 'EO', { bloque: '2', item: 'peaje' }),
+    pista(3, 0, 'EO', { bloque: '2', item: 'moneda' }),
+    pista(4, 0, 'SO', { bloque: '3' }),
+    pista(4, 1, 'NO', { bloque: '3' }),
+    pista(3, 1, 'EO', { bloque: '3' }),
+    pista(2, 1, 'EO', { bloque: '3' }),
+    pista(1, 1, 'EO', { bloque: '3' }),
+    pista(0, 1, 'NE', { bloque: '3' }),
+  ];
+  const ANILLO = IDA.map((p) => (p.x === 0 && p.y === 0 ? pista(0, 0, 'SE') : p));
+
+  test('dentro de la misma visita no se repiten', () => {
+    const c = conductor(IDA, { dinero: 20_000 }).hastaPista('E', 3, 0);
+    c.hastaPista('O', 1, 0).mover('O', 40).hastaPista('E', 3, 0);
+
+    expect(c.estado.jugador).toMatchObject({ dinero: 15_000, bolsa: { llanta: 3 } });
+  });
+
+  test('se rearman al volver a activar su bloque; los demás, no', () => {
+    const c = conductor(ANILLO, { dinero: 20_000 });
+    const vuelta = () =>
+      c.hastaPista('E', 4, 0).hastaPista('SE', 4, 1).hastaPista('OS', 0, 1).hastaPista('NO', 0, 0).hastaPista('EN', 1, 0);
+    vuelta();
+    expect(c.estado.itemsGastados).toEqual({ 3: 'usado' });
+    vuelta();
+
+    expect(c.estado.jugador).toMatchObject({ dinero: 20_000 - 2 * 5000 + 10_000, bolsa: { llanta: 2 } });
+  });
+
+  test('entrando por una flecha también actúan una sola vez', () => {
+    const c = conductor([pista(0, 0, 'E'), pista(1, 0, 'EO', { bloque: '2', flechas: ['O'], item: 'clavos' }), pista(2, 0, 'O', { bloque: '2' })]);
+    cruzar(c);
+
+    expect(veces(c, 'itemRecogido')).toBe(1);
+    expect(c.estado.jugador.bolsa.llanta).toBe(3);
+  });
+});
+
+describe('escudo', () => {
+  test('se enciende y se apaga sin gastarse', () => {
+    const c = conductor(recta(), { bolsa: { escudo: 1 } });
+    c.usarItem('escudo');
+    expect(c.estado.escudoActivo).toBe(true);
+    c.usar();
+
+    expect(c.estado.escudoActivo).toBe(false);
+    expect(c.estado.jugador.bolsa.escudo).toBe(1);
+    expect(c.eventos).toEqual([{ tipo: 'escudo', encendido: true }, { tipo: 'escudo', encendido: false }]);
+  });
+
+  test('sin escudos no se enciende', () => {
+    const c = conductor(recta());
+    c.usarItem('escudo');
+
+    expect(c.estado.escudoActivo).toBe(false);
+  });
+
+  test('absorbe un golpe entero, se gasta uno y se apaga', () => {
+    const c = conductor(recta('muroGrande', 'muro'), { bolsa: { escudo: 2 } });
+    c.usarItem('escudo');
+    c.hastaPista('E', 2, 0);
+    expect(c.estado.jugador).toMatchObject({ energia: 3, bolsa: { escudo: 1 } });
+    expect(c.estado.escudoActivo).toBe(false);
+    cruzar(c);
+
+    expect(c.estado.jugador).toMatchObject({ energia: 2, bolsa: { escudo: 1 } });
+    expect(c.tipos()).toEqual(['escudo', 'itemRecogido', 'escudoGastado', 'itemRecogido', 'golpe']);
+  });
+});
+
+describe('muerte y reaparición (6.3)', () => {
+  const MORTAL = recta('moneda', 'muroGrande', 'muro', 'salto');
+  /** Espera a que termine la pausa. Devuelve los pasos que ha durado. */
+  const esperar = (c: Conductor): number => {
+    let n = 0;
+    for (; muerto(c.estado) && !c.estado.fin; n++) c.paso({ dx: 1, mira: 'E', usarItem: true });
+    return n;
+  };
+  const morir = (c: Conductor): Conductor => c.hasta('E', () => muerto(c.estado));
+
+  test('sin energía: pausa, una vida menos, y vuelta al inicio con energía y llantas completas', () => {
+    const c = morir(conductor(MORTAL, { bolsa: { llanta: 1, sierra: 1 } }));
+    expect(c.estado.jugador).toMatchObject({ energia: 0, vidas: 3 });
+    const { x, y } = c.estado.carro;
+    c.paso({ dx: 1 });
+    expect(c.estado.carro).toMatchObject({ x, y });
+    expect(1 + esperar(c)).toBe(60);
+
+    expect(c.estado.jugador).toMatchObject({ energia: 3, vidas: 2, dinero: 10_000, bolsa: { llanta: 4, sierra: 1 } });
+    expect(c.estado.carro).toMatchObject({ x: 40, y: 40, previa: { x: 40, y: 40 } });
+    expect(c.estado).toMatchObject({ actual: 0, fase: 'activo', puerta: null, vuelo: null, fin: null });
+    expect(c.tipos().slice(-3)).toEqual(['golpe', 'muerte', 'reaparicion']);
+  });
+
+  test('los items recogidos no vuelven', () => {
+    const c = morir(conductor(MORTAL));
+    esperar(c);
+    cruzar(c);
+
+    expect(c.estado.jugador).toMatchObject({ energia: 3, vidas: 2, dinero: 10_000, bolsa: { salto: 1 } });
+  });
+
+  test('conserva los bloques descubiertos, los túneles abiertos y los puentes rotos, y activa el inicio sin puerta', () => {
+    const pistas = [
+      pista(0, 0, 'EO', { item: 'clavos' }),
+      pista(1, 0, 'NSEO', { tipo: 'puente', tablero: 'H', bloque: '2' }),
+      pista(1, 1, 'NE', { bloque: '2' }),
+      ...eureka(2, 1, { bloque: '3' }).map((p) => (p.item === 'pasarNivel' ? { ...p, tipo: 'abismo' as const, item: undefined } : p)),
+    ];
+    const c = conductor(pistas, { bolsa: { sierra: 1, llaveN: 1 } }).hastaPista('E', 1, 0);
+    c.usarItem('sierra');
+    c.hasta('E', () => c.estado.puentesRotos.length > 0).hastaPista('S', 1, 1).hastaPista('ES', 2, 1);
+    c.hasta('E', () => c.local(2, 1).x >= 30);
+    c.usarItem('llaveN');
+    expect(c.estado.puerta).not.toBeNull();
+    expect(c.estado.itemsGastados).toEqual({ 0: 'usado' });
+    morir(c);
+    esperar(c);
+
+    expect(c.estado).toMatchObject({ bloqueActivo: '1', puerta: null, ejePuente: null, puentesRotos: [1], tunelesAbiertos: [3] });
+    expect(c.estado.descubiertos).toEqual(['1', '2', '3']);
+    expect(c.estado.itemsGastados).toEqual({}); // los clavos del inicio se rearman
+  });
+
+  test('con 3 vidas se juega 4 veces; después, GAME OVER', () => {
+    const c = conductor([pista(0, 0, 'E'), pista(1, 0, 'NSEO', { tipo: 'agua' })]);
+    for (const vidas of [2, 1, 0]) {
+      morir(c);
+      esperar(c);
+      expect(c.estado.jugador.vidas).toBe(vidas);
+    }
+    morir(c);
+    expect(c.estado.fin).toBeNull(); // también aquí hay pausa
+    esperar(c);
+
+    expect(c.estado).toMatchObject({ fin: 'gameOver', jugador: { vidas: 0 } });
+    expect(veces(c, 'gameOver')).toBe(1);
+    const { paso } = c.estado;
+    expect(c.mover('E', 5).estado.paso).toBe(paso);
+  });
+
+  test('morir apaga la sierra y deja el escudo como estaba', () => {
+    const c = conductor(recta('muro', 'abismo'), { bolsa: { sierra: 1, escudo: 1 } });
+    // `abismo` como item no existe en los niveles, pero la tabla le da el mismo efecto.
+    c.hasta('E', (c) => c.estado.jugador.energia === 2).mover('E', 10);
+    c.usarItem('escudo');
+    c.usarItem('sierra');
+    morir(c);
+    expect(sierraActiva(c.estado)).toBe(false);
+    esperar(c);
+
+    expect(c.estado.escudoActivo).toBe(true);
+  });
+
+  test('las llantas ganadas se pierden al morir: robaObjetos no las quita otra vez', () => {
+    const c = conductor(recta('llanta', 'muroGrande', 'muro', 'robaObjetos'));
+    morir(c);
+    expect(c.estado.jugador.bolsa.llanta).toBe(5);
+    esperar(c);
+    cruzar(c);
+
+    expect(c.estado.jugador.bolsa.llanta).toBe(4);
+  });
+
+  test('el abismo en el que cae queda visto, aunque su bloque siga sin descubrir', () => {
+    const c = new Conductor({ ...original('n1'), inicio: { x: 7, y: 31 } });
+    c.hasta('N', () => muerto(c.estado));
+    const abismo = c.laberinto.en(7, 30)!;
+
+    expect(c.estado.huecosVistos).toEqual([abismo]);
+    expect(c.estado.descubiertos).not.toContain(c.nivel.pistas[abismo]!.bloque);
+    esperar(c);
+    expect(c.estado.huecosVistos).toEqual([abismo]);
+  });
+
+  test('caer fuera de las pistas mata igual', () => {
+    const c = conductor([pista(0, 0, 'EO', { tipo: 'rampa', rampa: 'E' })]);
+    morir(c);
+    esperar(c);
+
+    expect(c.estado).toMatchObject({ actual: 0, fin: null, jugador: { vidas: 2 }, huecosVistos: [] });
+  });
+});
+
+test('cada contador se corresponde con su item', () => {
+  const contables: ItemContable[] = ['salto', 'escudo', 'sierra', 'tnt', 'llanta', 'llaveN', 'llaveFantasma'];
+  const c = cruzar(conductor(recta(...contables, 'moneda')));
+
+  expect(c.estado.ganado).toEqual({ dinero: 10_000, salto: 1, escudo: 1, sierra: 1, tnt: 1, llanta: 1, llaveN: 1, llaveFantasma: 1 });
+});

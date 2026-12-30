@@ -6,7 +6,9 @@ import * as Phaser from 'phaser';
 import { CARRO, PISTA } from '../nucleo/constantes.ts';
 import { intersecta } from '../nucleo/geometria.ts';
 import { esEntrada, indexar, type Buscar, type Nivel } from '../nucleo/nivel.ts';
-import { LADOS, PUERTA } from '../nucleo/pistas.ts';
+import { ITEMS } from '../nucleo/items.ts';
+import { esHueco, LADOS, PUERTA } from '../nucleo/pistas.ts';
+import { muerto } from '../nucleo/sim/danio.ts';
 import type { Entrada, Evento, Jugador } from '../nucleo/sim/estado.ts';
 import { cajaSierra, sierraActiva } from '../nucleo/sim/recoger.ts';
 import { Simulacion } from '../nucleo/sim/Simulacion.ts';
@@ -16,6 +18,7 @@ import {
   CAIDA_MS,
   CASILLAS_VISIBLES,
   DESCUBRIR_MS,
+  ESCUDO,
   GIRO_CARRO,
   ladoCasilla,
   MARGEN_CESPED,
@@ -24,6 +27,8 @@ import {
   VUELO_SOMBRA,
 } from './ajustes.ts';
 import { Bucle } from './bucle.ts';
+import { CapaItems } from './CapaItems.ts';
+import { IMAGENES_ITEMS, type DibujoItem } from './imagenesItems.ts';
 import imagenCarro from './imagenes/carro.png';
 import imagenCesped from './imagenes/cesped.png';
 import imagenSierra from './imagenes/sierra.png';
@@ -39,7 +44,7 @@ export interface OpcionesNivel {
   readonly alDibujar?: (escena: EscenaNivel) => void;
 }
 
-const CAPA = { cesped: 0, pista: 1, puerta: 2, tablero: 3, carro: 5, tableroEncima: 7, techo: 8, sombraVuelo: 9, carroVuelo: 10 };
+const CAPA = { cesped: 0, pista: 1, puerta: 2, tablero: 3, item: 4, carro: 5, tableroEncima: 7, techo: 8, sombraVuelo: 9, carroVuelo: 10 };
 
 type Imagen = Phaser.GameObjects.Image;
 
@@ -59,10 +64,12 @@ export class EscenaNivel extends Phaser.Scene {
   /** Por índice de pista. */
   #tableros = new Map<number, Imagen>();
   #techos = new Map<number, Imagen>();
+  #items!: CapaItems;
   #puerta!: Phaser.GameObjects.Rectangle;
   #sombra!: Imagen;
   #sierra!: Imagen;
   #carro!: Imagen;
+  #escudo!: Phaser.GameObjects.Graphics;
   /** De 0 a 1: hundimiento del carro al morir. */
   #caida = 0;
 
@@ -76,6 +83,7 @@ export class EscenaNivel extends Phaser.Scene {
     this.load.image('carro', imagenCarro);
     this.load.image('sierra', imagenSierra);
     this.load.image('cesped', imagenCesped);
+    CapaItems.cargar(this);
   }
 
   create(): void {
@@ -88,6 +96,7 @@ export class EscenaNivel extends Phaser.Scene {
       if (p.tablero) this.#tableros.set(i, imagen(CAPA.tablero));
       if (esEntrada(p.item)) this.#techos.set(i, imagen(CAPA.techo));
     });
+    this.#items = new CapaItems(this, pistas, this.#textura.bind(this), CAPA.item);
     this.#puerta = this.add
       .rectangle(0, 0, 1, 1, Phaser.Display.Color.HexStringToColor(ESTILO_V1.puerta).color)
       .setOrigin(0)
@@ -98,6 +107,10 @@ export class EscenaNivel extends Phaser.Scene {
     // El dibujo ocupa las filas 2 a 16 de 20: así gira sobre su centro.
     this.#carro = this.add.image(0, 0, 'carro').setOrigin(0.5, 0.475);
     this.#sombra.setOrigin(0.5, 0.475);
+    this.#escudo = this.add.graphics();
+    for (const [grosor, color] of [[5, ESCUDO.borde], [2.5, ESCUDO.color]] as const) {
+      this.#escudo.lineStyle(grosor, color).strokeCircle(0, 0, ESCUDO.radio);
+    }
 
     this.scale.on(Phaser.Scale.Events.RESIZE, this.#encuadrar, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.scale.off(Phaser.Scale.Events.RESIZE, this.#encuadrar, this));
@@ -127,8 +140,15 @@ export class EscenaNivel extends Phaser.Scene {
     const eventos: Evento[] = [];
     for (let n = this.#bucle.avanzar(delta); n > 0; n--) eventos.push(...this.sim.paso(this.#opciones.leerEntrada()));
     this.#pintarLaberinto(eventos.some((e) => e.tipo === 'bloqueDescubierto'));
+    for (const e of eventos) this.#animar(e);
     this.#colocarCarro(delta);
     this.#opciones.alDibujar?.(this);
+  }
+
+  #animar(e: Evento): void {
+    if (e.tipo !== 'itemRecogido' || ITEMS[e.item].permanente || !(e.item in IMAGENES_ITEMS)) return;
+    const efecto = ITEMS[e.item].efecto.tipo === 'danio' ? 'roto' : 'recogido';
+    this.#items[efecto](e.item as DibujoItem, e.x / PISTA, e.y / PISTA);
   }
 
   /** Ajusta el tamaño de las casillas a la ventana. */
@@ -162,9 +182,10 @@ export class EscenaNivel extends Phaser.Scene {
   /** Rehace las pistas, tableros, techos y puerta si algo ha cambiado. */
   #pintarLaberinto(aparecer: boolean): void {
     const { estado } = this.sim;
-    const { bloqueActivo, fase, descubiertos, actual, ejePuente, puentesRotos, tunelesAbiertos, puerta } = estado;
+    const { bloqueActivo, fase, descubiertos, actual, ejePuente, puentesRotos, tunelesAbiertos, puerta, itemsGastados, huecosVistos } = estado;
     const firma = JSON.stringify([
       this.#lado, bloqueActivo, fase, descubiertos.length, ejePuente && [actual, ejePuente], puentesRotos, tunelesAbiertos, puerta,
+      itemsGastados, huecosVistos,
     ]);
     if (firma === this.#firma || !this.#lado) return;
     this.#firma = firma;
@@ -196,6 +217,7 @@ export class EscenaNivel extends Phaser.Scene {
           .setVisible(e.centro !== 'oculto');
       }
     });
+    this.#items.pintar(estado, lado);
     for (const [i, techo] of this.#techos) {
       const p = pistas[i]!;
       const salida = pistas[this.#en(p.x + LARGO_TUNEL - 1, p.y) ?? -1];
@@ -230,7 +252,12 @@ export class EscenaNivel extends Phaser.Scene {
     this.cameras.main.setScroll(camaraX, camaraY);
     const [x, y] = [camaraX + width / 2, camaraY + height / 2];
 
-    if (fin === 'muerte') this.#caida = Math.min(1, this.#caida + delta / CAIDA_MS);
+    // Cae si está sobre un hueco o fuera de las pistas; si lo destruye un golpe, queda quemado en su sitio.
+    const bajo = this.#opciones.nivel.pistas[this.#en(Math.floor((carro.x + CARRO / 2) / PISTA), Math.floor((carro.y + CARRO / 2) / PISTA)) ?? -1];
+    const cae = muerto(estado) && (!bajo || esHueco(bajo));
+    this.#caida = cae ? Math.min(1, this.#caida + delta / CAIDA_MS) : 0;
+    if (muerto(estado) && !cae) this.#carro.setTint(0x3a3030);
+    else this.#carro.clearTint();
     const altura = vuelo ? Math.sin(Math.PI * Math.min(1, (estado.paso - 1 + alfa - vuelo.inicio) / vuelo.duracion)) : 0;
     const alza = vuelo ? Math.max(0, altura) * Math.min(1, vuelo.duracion / VUELO_REFERENCIA_PASOS) : 0;
     const giro = Phaser.Math.Angle.RotateTo(this.#carro.rotation, GIRO[vuelo?.lado ?? carro.mira], (GIRO_CARRO * delta) / 1000);
@@ -239,6 +266,11 @@ export class EscenaNivel extends Phaser.Scene {
       .setRotation(giro)
       .setScale(escala * (1 + VUELO_ESCALA * alza) * (1 - this.#caida))
       .setDepth(vuelo ? CAPA.carroVuelo : CAPA.carro);
+    this.#escudo
+      .setVisible(estado.escudoActivo && !muerto(estado))
+      .setPosition(x, y)
+      .setScale(this.#carro.scale)
+      .setDepth(this.#carro.depth);
     this.#sombra
       .setVisible(vuelo !== null)
       .setPosition(x + VUELO_SOMBRA * alza * escala, y + VUELO_SOMBRA * alza * escala)
