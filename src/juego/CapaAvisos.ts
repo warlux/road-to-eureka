@@ -60,6 +60,11 @@ export class CapaAvisos {
     this.#fichas.set(aviso, ficha);
   }
 
+  /** Hay alguno a la vista. */
+  get ocupado(): boolean {
+    return this.#avisos.lista.length > 0;
+  }
+
   limpiar(): void {
     this.#avisos.limpiar();
     this.#fichas.clear();

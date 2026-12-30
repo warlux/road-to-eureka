@@ -22,7 +22,6 @@ export const ESCUDO = { color: 0x3fe0ff, borde: 0x06303a, radio: 17 } as const;
 /** Vaivén de la sierra activa: fracción de su distancia al carro y rad por paso. */
 export const SIERRA = { vaiven: 0.12, ritmo: 1.9, avisoPasos: 30 } as const;
 export const DESCUBRIR_MS = 200;
-export const CAIDA_MS = 450;
 
 // Señales del camino (5.9).
 /** «Start» en el suelo. `tamano`: el del aro, en casillas; el pasillo mide 0,4. `desgaste`: parte de la pintura que falta. */
@@ -51,11 +50,22 @@ export const RAMPA_VIVA = { cicloMs: 320, brilloMs: 120 } as const;
 
 // Choques (5.9). El aturdimiento y el rebote son reglas: están en `constantes.ts` del núcleo.
 /** El obstáculo se ve entero durante `verMs` y después se deshace. */
-export const OBSTACULO = { verMs: 160, caerMs: 520, explosionMs: 520, romperMs: 450 } as const;
-/** Sacudida de la cámara. `golpe`: desplazamiento máximo, en casillas; `fuerte` lo multiplica con más de 1 de daño. */
-export const SACUDIDA = { ms: 260, golpe: 0.035, fuerte: 1.6 } as const;
+export const OBSTACULO = { verMs: 160, caerMs: 520, explosionMs: 520, romperMs: 450, humoMs: 1300, manchaMs: 2200 } as const;
+/** Sacudida de la cámara. `golpe`: desplazamiento máximo, en casillas; `fuerte` y `muerte` lo multiplican, con más de 1 de daño y al estallar el carro. */
+export const SACUDIDA = { ms: 260, golpe: 0.035, fuerte: 1.6, muerte: 2.6 } as const;
 /** El carro parpadea en blanco y se tambalea. `tambaleo` en radianes. */
 export const DESTELLO = { ms: 320, parpadeoMs: 80, tambaleo: 0.3 } as const;
+
+/**
+ * Muerte, en ms desde que ocurre; dura `MUERTE_MS`, que es una regla y está en el núcleo. Al caer, gira `vueltas` y
+ * encoge durante `caidaMs`; sin energía, estalla en `estallaMs`. El círculo se cierra desde `cierraDesde`, se detiene
+ * con `foco` casillas de radio entre `focoDesde` y `focoHasta`, y acaba de cerrarse al final. En el inicio se abre en `abreMs`.
+ */
+export const MUERTE = {
+  caidaMs: 1050, vueltas: 2.5, estallaMs: 420,
+  oscureceDesde: 100, oscureceHasta: 700, oscuridad: 0.62,
+  cierraDesde: 850, focoDesde: 1500, focoHasta: 1900, foco: 0.55, abreMs: 480,
+} as const;
 
 // Lo que se consigue (5.9).
 /** El item sube, espera sobre el carro y vuela a su casilla. `separacion` entre el carro y el texto, en casillas. */
@@ -68,6 +78,8 @@ export const AVISO_DE = {
 } as const;
 /** Lo que se detiene el juego con una llave, un diamante o la primera llave fantasma. */
 export const MOMENTO_MS = 350;
+/** Aviso de un secreto (5.11). Espera a que el item recogido a la vez llegue a su casilla, `esperaMaxMs` como mucho. */
+export const HALLAZGO = { ms: 3000, esperaMaxMs: 2000 } as const;
 
 /** Área de juego dentro de la ventana. Todo en px reales de la pantalla. */
 export interface AreaJuego {

@@ -8,6 +8,7 @@ import { aturdir } from './choque.ts';
 import { caerEnHueco, morir, recibirDanio } from './danio.ts';
 import { terminar, type EstadoSim, type Ganable, type Mundo, type SoloLectura } from './estado.ts';
 import { caerDelTablero, enMundo, enTablero, tunelCerrado } from './laberinto.ts';
+import { buscarSecreto } from './secretos.ts';
 import { saltar } from './vuelo.ts';
 
 /** Qué hace cada item al usarlo. Devuelve `true` si se gasta una unidad. */
@@ -97,6 +98,7 @@ export function tocarCentro(mundo: Mundo): void {
   else if (p.item && !itemsGastados[actual] && seRecoge(p.item)) {
     itemsGastados[actual] = 'usado';
     recoger(mundo, p.item, centroDe(p));
+    buscarSecreto(mundo, actual, 'recoger');
   }
 }
 

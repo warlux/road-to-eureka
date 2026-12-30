@@ -93,8 +93,10 @@ export const CONTACTO_JEFE_ESPERA_MS = 2000;
 /** Item suelto que deja el jefe al morir (6.3). */
 export const ITEM_SUELTO_CAJA = { w: 40, h: 40 } as const;
 
-/** Pausa entre morir y reaparecer, para que se vea la caída. En v1 no la había. */
-export const MUERTE_MS = 1000;
+/** Pausa entre morir y reaparecer, para que se vea lo ocurrido (5.9). En v1 no la había. */
+export const MUERTE_MS = 2200;
+/** Desde entonces, usar item la termina. */
+export const MUERTE_SALTABLE_MS = 1000;
 
 // Choque con un obstáculo (5.9).
 /** Tiempo sin obedecer. */

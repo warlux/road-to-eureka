@@ -13,6 +13,8 @@ export interface Casilla {
 export interface PistaNivel extends FormaPista, Casilla {
   readonly bloque: string;
   readonly item?: ItemId;
+  /** Cuenta como secreto al recoger su item o, si no lo tiene, al entrar (5.11). */
+  readonly secreto?: true;
 }
 
 export interface Nivel {
@@ -64,7 +66,7 @@ const TABLEROS: readonly Tablero[] = ['H', 'V'];
 const ID_VALIDO = /^[a-z0-9_-]+$/;
 const CLAVES_NIVEL = ['version', 'id', 'desarrollo', 'ancho', 'alto', 'inicio', 'pistas'];
 const CLAVES_CASILLA = ['x', 'y'];
-const CLAVES_PISTA = [...CLAVES_CASILLA, 'bloque', 'tipo', 'brazos', 'flechas', 'rampa', 'tablero', 'item'];
+const CLAVES_PISTA = [...CLAVES_CASILLA, 'bloque', 'tipo', 'brazos', 'flechas', 'rampa', 'tablero', 'item', 'secreto'];
 
 type Objeto = Record<string, unknown>;
 type Anotar = (campo: string, problema: string) => void;
@@ -127,7 +129,7 @@ function leerPista(
   for (const clave of clavesDesconocidas(v, CLAVES_PISTA)) anotar(clave, 'clave desconocida');
   const casilla = leerCasilla(v, ancho, alto, anotar);
 
-  const { bloque, item } = v;
+  const { bloque, item, secreto } = v;
   if (typeof bloque !== 'string') anotar('bloque', `se esperaba una cadena y hay ${texto(bloque)}`);
 
   const tipo = v.tipo === undefined ? 'pista' : TIPOS.find((t) => t === v.tipo);
@@ -158,6 +160,8 @@ function leerPista(
     anotar('item', `item desconocido ${texto(item)}`);
   }
 
+  if (secreto !== undefined && typeof secreto !== 'boolean') anotar('secreto', `se esperaba true o false y hay ${texto(secreto)}`);
+
   if (errores.length > antes || !casilla || !tipo || !brazos || !flechas || typeof bloque !== 'string') return undefined;
   return {
     ...casilla,
@@ -168,6 +172,7 @@ function leerPista(
     ...(rampa && { rampa }),
     ...(tablero && { tablero }),
     ...(item !== undefined && { item: item as ItemId }),
+    ...(secreto === true && { secreto }),
   };
 }
 
@@ -247,7 +252,7 @@ export function leerNivel(json: unknown): Nivel {
 }
 
 /** `{ "clave": valor, … }` en una línea, sin los campos `undefined`. */
-function enLinea(campos: Readonly<Record<string, string | number | undefined>>): string {
+function enLinea(campos: Readonly<Record<string, string | number | true | undefined>>): string {
   const partes = Object.entries(campos)
     .filter(([, v]) => v !== undefined)
     .map(([clave, v]) => `"${clave}": ${JSON.stringify(v)}`);
@@ -267,6 +272,7 @@ function escribirPista(p: PistaNivel): string {
     rampa: p.rampa,
     tablero: p.tablero,
     item: p.item,
+    secreto: p.secreto,
   });
 }
 

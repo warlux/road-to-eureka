@@ -8,9 +8,9 @@ import { ITEMS, type ItemId } from '../src/nucleo/items.ts';
 import { limites, resumenMapa, ventanaMapa, type Limites } from '../src/nucleo/mapa.ts';
 import type { Nivel } from '../src/nucleo/nivel.ts';
 import { solidosFijos, VECINO } from '../src/nucleo/pistas.ts';
-import { ATURDIDO_MS, pasos as enPasos, REBOTE_PX } from '../src/nucleo/constantes.ts';
+import { ATURDIDO_MS, MUERTE_MS, MUERTE_SALTABLE_MS, pasos as enPasos, REBOTE_PX } from '../src/nucleo/constantes.ts';
 import { aturdido } from '../src/nucleo/sim/choque.ts';
-import { muerto } from '../src/nucleo/sim/danio.ts';
+import { muerto, pasosMuerto } from '../src/nucleo/sim/danio.ts';
 import type { Entrada, Evento } from '../src/nucleo/sim/estado.ts';
 import { aVelocidad, Conductor, murosMoviles, seguirRuta } from './conductor.ts';
 import { original } from './niveles.ts';
@@ -125,6 +125,43 @@ function vigilarChoque(c: Conductor, nuevos: readonly Evento[], fallo: (motivo: 
   const [vx, vy] = VECINO[rebote!];
   if (dx * vx < 0 || dy * vy < 0 || (vx ? dy : dx) !== 0) fallo('Rebote hacia otro lado');
 }
+/** La muerte dura lo suyo, y solo se acorta usando item pasado el primer segundo. Mientras tanto no ocurre nada más. */
+function vigilarMuerte(c: Conductor, { usarItem = false }: Partial<Entrada>, nuevos: readonly Evento[], fallo: (motivo: string) => never): void {
+  const { estado } = c;
+  const desde = MUERTES.get(c);
+  if (nuevos.some((e) => e.tipo === 'muerte')) {
+    if (desde !== undefined || pasosMuerto(estado) !== 0) fallo('Muere dos veces');
+    return void MUERTES.set(c, estado.paso);
+  }
+  if (desde === undefined) return muerto(estado) ? fallo('Muerto sin haber muerto') : undefined;
+  const lleva = estado.paso - desde;
+  const toca = lleva === enPasos(MUERTE_MS) || (usarItem && lleva >= enPasos(MUERTE_SALTABLE_MS));
+  const termina = nuevos.some((e) => e.tipo === 'reaparicion' || e.tipo === 'gameOver');
+  if (termina !== toca || nuevos.length > (toca ? 2 : 0)) fallo(`La muerte va por el paso ${lleva}`);
+  if (termina) MUERTES.delete(c);
+}
+const MUERTES = new WeakMap<Conductor, number>();
+
+/** Cada secreto se encuentra una vez, donde toca, y no se pierde. */
+function vigilarSecretos(c: Conductor, nuevos: readonly Evento[], fallo: (motivo: string) => never): void {
+  const { nivel, estado } = c;
+  const antes = HALLADOS.get(c) ?? [];
+  const recien = nuevos.flatMap((e) => (e.tipo === 'secretoEncontrado' ? e.pista : []));
+  if (JSON.stringify(estado.secretos) !== JSON.stringify([...antes, ...recien])) fallo('Secretos que cambian sin encontrarlos');
+  if (new Set(estado.secretos).size !== estado.secretos.length) fallo('Secreto repetido');
+  if (recien.length) HALLADOS.set(c, [...estado.secretos]);
+  const p = nivel.pistas[estado.actual]!;
+  const seGana = p.item !== undefined && ['dinero', 'sumarItem'].includes(ITEMS[p.item].efecto.tipo);
+  for (const i of recien) {
+    if (i !== estado.actual || !p.secreto) fallo('Secreto fuera de su sitio');
+    if (seGana && !nuevos.some((e) => e.tipo === 'itemRecogido')) fallo('Secreto a destiempo');
+  }
+  // En la pista de inicio se está sin haber entrado.
+  const [x, y] = [nivel.inicio!.x, nivel.inicio!.y];
+  if (p.secreto && !seGana && (p.x !== x || p.y !== y) && !estado.secretos.includes(estado.actual)) fallo('Secreto sin encontrar');
+}
+const HALLADOS = new WeakMap<Conductor, number[]>();
+
 /** Dónde estaba el carro al chocar, mientras dura el aturdimiento. */
 const CHOQUES = new WeakMap<Conductor, { x: number; y: number; actual: number }>();
 const LIMITES = new WeakMap<Nivel['pistas'], Limites>();
@@ -139,6 +176,8 @@ function vigilar(c: Conductor, entrada: Partial<Entrada>, nuevos: readonly Event
   vigilarMapa(c, fallo);
   vigilarTopes(c, entrada, nuevos, fallo);
   vigilarChoque(c, nuevos, fallo);
+  vigilarMuerte(c, entrada, nuevos, fallo);
+  vigilarSecretos(c, nuevos, fallo);
   if (![carro.x, carro.y].every(Number.isFinite)) fallo('Posición no válida');
   const { jugador, ganado, escudoActivo } = estado;
   const contadores = [...Object.values(jugador.bolsa), ...Object.values(ganado), jugador.dinero, jugador.vidas, jugador.energia];
@@ -222,11 +261,15 @@ const REPARTIBLES: readonly ItemId[] = [
   'moneda', 'escudo', 'llanta', 'bomba', 'muro', 'muroGrande', 'clavos', 'peaje', 'robaObjetos', 'bomba', 'muroGrande',
 ];
 
-/** El mismo nivel con otro item en casi la mitad de sus pistas: en los de v1 apenas hay con qué hacerse daño. */
+/**
+ * El mismo nivel con otro item en casi la mitad de sus pistas: en los de v1 apenas hay con qué hacerse daño. Y una de
+ * cada cinco es un secreto, tenga lo que tenga.
+ */
 function conMasItems(nivel: Nivel, serie: Azar): Nivel {
   const pistas = nivel.pistas.map((p) => {
-    if (p.tipo !== 'pista' || siguienteAzar(serie) > 0.4) return p;
-    return { ...p, item: REPARTIBLES[Math.floor(siguienteAzar(serie) * REPARTIBLES.length)]! };
+    const marca = siguienteAzar(serie) < 0.2 && { secreto: true as const };
+    if (p.tipo !== 'pista' || siguienteAzar(serie) > 0.4) return { ...p, ...marca };
+    return { ...p, ...marca, item: REPARTIBLES[Math.floor(siguienteAzar(serie) * REPARTIBLES.length)]! };
   });
   return { ...nivel, pistas };
 }
@@ -261,7 +304,9 @@ function jugarAlAzar(id: string, pasos: number, velocidad: number, semilla: numb
     const c = new Conductor(peligrosa ? conMasItems(nivel, serie) : nivel, jugador, semilla);
     for (let n = 0; n < 500 && dados < pasos && !c.estado.fin; n++, dados++) {
       const entrada = teclas.next().value;
+      const lleva = pasosMuerto(c.estado);
       const nuevos = c.paso(entrada);
+      if (lleva !== null && !muerto(c.estado) && lleva + 1 < enPasos(MUERTE_MS)) cuenta.muerteSaltada = (cuenta.muerteSaltada ?? 0) + 1;
       visitadas.add(c.estado.actual);
       revisar(c, entrada, nuevos);
     }
@@ -280,7 +325,7 @@ describe('partidas al azar', () => {
   // ningún puente; n1, un único puente entre 203 pistas, que se rompe en puentes-tuneles.test.ts.
   const EN_TODOS = [
     'despegue', 'aterrizaje', 'tunelAbierto', 'nivelCompleto',
-    'itemRecogido', 'itemDestruido', 'golpe', 'escudo', 'escudoGastado', 'muerte', 'reaparicion', 'gameOver',
+    'itemRecogido', 'itemDestruido', 'golpe', 'escudo', 'escudoGastado', 'muerte', 'reaparicion', 'gameOver', 'secretoEncontrado', 'muerteSaltada',
   ];
   const CON_BLOQUES = [...EN_TODOS, 'puertaCerrada', 'bloqueDescubierto'];
   for (const [id, sucesos] of [['n0', EN_TODOS], ['n1', CON_BLOQUES], ['prueba', [...CON_BLOQUES, 'puenteRoto', 'caidaPuente']]] as const) {

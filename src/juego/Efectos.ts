@@ -12,7 +12,7 @@ export interface Lienzo {
   /** Imagen de un item del tamaño de una casilla. */
   readonly imagen: (dibujo: DibujoItem) => Phaser.GameObjects.Image;
   /** Para lo que va por encima del carro. */
-  readonly capa: number;
+  readonly capa: () => number;
   /** Para un obstáculo aún entero: por debajo del carro. */
   readonly capaObstaculo: number;
 }
@@ -114,6 +114,23 @@ export class Efectos {
       this.#animar(circulo(r, color, 1), { scale: 1, alpha: { value: 0, ease: 'Cubic.easeIn' }, ease: 'Cubic.easeOut', duration: ms * parte });
     }
     this.#chispas(x, y, 12, radio * 1.5, [0xffe27a, 0xff8a2b, 0x2a2320]);
+  }
+
+  /** El carro, sin energía, vuela en pedazos: explosión grande, restos de su color, humo y una mancha en el suelo. */
+  estallarCarro(x: number, y: number): void {
+    const lado = this.#lienzo.lado();
+    const mancha = this.#escena.add.circle(x * lado, y * lado, 0.2 * lado, 0x1a1410, 0.75);
+    this.#animar(mancha, { alpha: 0, ease: 'Expo.easeIn', duration: OBSTACULO.manchaMs });
+    for (let i = 0; i < 8; i++) {
+      const humo = this.#escena.add.circle((x + entre(-0.1, 0.1)) * lado, (y + entre(-0.1, 0.1)) * lado, entre(0.09, 0.16) * lado, 0x4a433d, 0.7);
+      this.#animar(humo, {
+        x: humo.x + entre(-0.15, 0.15) * lado, y: humo.y - entre(0.35, 0.75) * lado, scale: 1.8, alpha: { value: 0, ease: 'Quad.easeIn' },
+        ease: 'Quad.easeOut', delay: i * 130, duration: OBSTACULO.humoMs * entre(0.6, 0.85),
+      });
+    }
+    this.explosion(x, y, 0.62);
+    this.#chispas(x, y, 14, 1.15, [0xd01818, 0x7a0c0c, 0x111111, 0xffb52e]);
+    this.sacudir(SACUDIDA.golpe * SACUDIDA.muerte);
   }
 
   /** El dibujo salta en pedazos. Es lo que hace la sierra. */
@@ -243,7 +260,7 @@ export class Efectos {
   /** Anima la pieza y la quita al terminar. */
   #animar(pieza: Pieza, animacion: Animacion, { entero = false, alTerminar }: { entero?: boolean; alTerminar?: () => void } = {}): void {
     this.#vivos.add(pieza);
-    pieza.setDepth(entero ? this.#lienzo.capaObstaculo : this.#lienzo.capa);
+    pieza.setDepth(entero ? this.#lienzo.capaObstaculo : this.#lienzo.capa());
     this.#escena.tweens.add({
       ...animacion,
       targets: pieza,

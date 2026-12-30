@@ -1,9 +1,11 @@
 // Une el HUD, los menús, el mapa y sus teclas con la escena del nivel (plan, T4.3 a T4.5).
 import type { Fin } from '../nucleo/sim/estado.ts';
+import { recuentoSecretos } from '../nucleo/sim/secretos.ts';
 import { PISTA } from '../nucleo/constantes.ts';
 import { MARCO_PARA_MARCADORES } from './ajustes.ts';
 import { elemento } from './dom.ts';
 import { CapaAvisos } from './CapaAvisos.ts';
+import { CapaHallazgo } from './CapaHallazgo.ts';
 import type { EscenaNivel, Fotograma } from './EscenaNivel.ts';
 import { Hud } from './Hud.ts';
 import './interfaz.css';
@@ -22,6 +24,7 @@ export class Interfaz {
   readonly #hud: Hud;
   readonly #menu: Menu;
   readonly #avisos: CapaAvisos;
+  readonly #hallazgo = new CapaHallazgo();
   /** Partida a la que pertenecen los avisos. */
   #sim: EscenaNivel['sim'] | null = null;
   readonly #capa = elemento('div', 'interfaz');
@@ -42,6 +45,7 @@ export class Interfaz {
     this.#velo.hidden = true;
     this.#avisos = new CapaAvisos((item) => this.#hud.destino(item), (item) => this.#hud.iluminar(item));
     this.#capa.append(accesos, this.#avisos.raiz, this.#velo);
+    this.#capa.prepend(this.#hallazgo.raiz); // su resplandor no tiñe los marcadores
     this.#menu = new Menu(this.#capa);
     const sinFoco = (): void => this.#avisar('sinFoco');
     window.addEventListener('blur', sinFoco);
@@ -77,12 +81,19 @@ export class Interfaz {
     const { estado } = escena.sim;
     this.#ir(pantallaSegun(this.#pantalla, estado.fin));
     for (const orden of this.#teclas.leerOrdenes()) this.#avisar(orden);
-    if (this.#sim !== escena.sim || estado.fin) this.#avisos.limpiar();
+    if (this.#sim !== escena.sim || estado.fin) {
+      this.#avisos.limpiar();
+      this.#hallazgo.limpiar();
+    }
     if (this.#sim !== escena.sim) this.#hud.olvidar();
     this.#sim = escena.sim;
     this.#hud.mostrar(estado);
-    for (const e of eventos) if (e.tipo === 'itemRecogido') this.#avisos.recogido(e.item, this.#enPagina(escena, { x: e.x / PISTA, y: e.y / PISTA }));
+    for (const e of estado.fin ? [] : eventos) {
+      if (e.tipo === 'secretoEncontrado') this.#hallazgo.encontrado();
+      if (e.tipo === 'itemRecogido') this.#avisos.recogido(e.item, this.#enPagina(escena, { x: e.x / PISTA, y: e.y / PISTA }));
+    }
     this.#avisos.pintar(delta, this.#enPagina(escena, escena.centroCarro), escena.ladoEnPagina);
+    this.#hallazgo.pintar(delta, this.#avisos.ocupado);
     this.#mapa ??= this.#crearMapa(escena);
     this.#mapa.mostrar(estado, escena.centroCarro, escena.ultimaMuerte);
     if (this.#pantalla === 'mapa') {
@@ -132,7 +143,9 @@ export class Interfaz {
   };
 
   #datosMenu(pantalla: 'pausa' | Fin): DatosMenu {
-    const { jugador, descubiertos } = this.#escena!.sim.estado;
+    const { nivel, sim } = this.#escena!;
+    const { jugador, descubiertos } = sim.estado;
+    const secretos = recuentoSecretos(nivel.pistas, sim.estado);
     switch (pantalla) {
       case 'pausa':
         return {
@@ -155,7 +168,11 @@ export class Interfaz {
         return {
           titulo: '¡Nivel completo!',
           clase: 'completo',
-          lineas: [`Dinero: ${textoDinero(jugador.dinero)}`, `Bloques descubiertos: ${descubiertos.length}`],
+          lineas: [
+            `Dinero: ${textoDinero(jugador.dinero)}`,
+            `Bloques descubiertos: ${descubiertos.length}`,
+            ...(secretos.total ? [`Secretos encontrados: ${secretos.encontrados} de ${secretos.total}`] : []),
+          ],
           opciones: [{ texto: 'Jugar otra vez', accion: this.#reiniciar }, SALIR_AL_MAPA],
         };
     }

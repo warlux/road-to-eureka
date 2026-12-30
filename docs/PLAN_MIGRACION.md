@@ -180,6 +180,7 @@ road-to-eureka/                      repositorio nuevo, junto a JuegoWarlux en e
 │  │     ├─ recoger.ts               items y sierra
 │  │     ├─ danio.ts                 única vía para dañar al jugador (4.4)
 │  │     ├─ choque.ts                aturdimiento y rebote (5.9)
+│  │     ├─ secretos.ts              cuándo se encuentra un secreto y recuento (5.11)
 │  │     ├─ proyectiles.ts           TNT, mortero, láser, bola de fuego
 │  │     └─ jefe.ts                  movimiento, ataques, daño
 │  ├─ pintor/                        dibuja una pista en un canvas (juego y editor)
@@ -359,6 +360,7 @@ Pedidas por el autor tras jugar la fase 4. Dos ideas las ordenan: que el jugador
 - **Última muerte en el mapa (T4.8).** Una marca pequeña donde se perdió la última vida, en el minimapa y en el mapa abierto. Solo si esa casilla se ha descubierto o se ha caído en ella. Se conserva al reintentar el nivel.
 - **Detalles de la segunda ronda (T4.8).** La boca de un túnel cerrado y las barandas de un puente cuentan como pared: tope negro. La niebla va por debajo de las pistas, así que no tapa nada conocido, y no se pone sobre un abismo en el que ya se ha caído. La casilla de llaves se parte en horizontal, la normal arriba. La última muerte es un aspa; si se muere en una casilla sin descubrir, desaparece la anterior y no se pone otra.
 - **Morir, con más drama (T4.9).** Dura unos 2,2 s (`MUERTE_MS`). La causa se entiende: caer en un abismo es girar y encoger hasta desaparecer; quedarse sin energía, estallar. La escena se oscurece y se cierra en círculo sobre el carro, se ve perder la vida en el marcador, y vuelve a abrirse en el inicio. Pasado el primer segundo se puede saltar con la tecla de usar item, porque quien muere mucho no quiere esperar siempre lo mismo.
+- **Detalles de la segunda ronda (T4.9).** El segundo se cuenta en pasos del núcleo, y la tecla que salta la muerte no usa el item. Quien cae es arrastrado al centro del hueco. La vida se ve caer del marcador durante la muerte, aunque se descuenta al reaparecer. La escena se abre en el inicio con el carro ya al mando. Tras la última vida se queda cerrada, detrás del GAME OVER.
 
 ### 5.10 Vista fija
 
@@ -376,6 +378,7 @@ Todos los jugadores ven el mismo trozo de nivel, tengan la pantalla que tengan: 
 - Al encontrar uno hay un momento propio, distinto de cualquier otra recogida: un aviso de «¡Secreto encontrado!» con una animación que no se confunda con la de una llave o un diamante. Si coincide con recoger un item, se ven los dos, primero el item.
 - Durante la partida nada dice cuántos hay ni dónde. Al completar el nivel se muestra **«Secretos encontrados: 1 de 2»**. Si el nivel no tiene, esa línea no aparece.
 - `n1` tiene dos: la llave fantasma de (9,24) y el aterrizaje de (6,17), al que solo se llega con un salto desde la rampa (6,19).
+- **Detalles de la primera versión (T4.9).** «Un item que se recoge» es uno que se gana: dinero o algo para la bolsa. Con un obstáculo, un peaje o un ladrón basta con entrar. Empezar o reaparecer en una pista no es entrar en ella. El aviso va arriba, en violeta y escrito letra a letra, y espera a que el item llegue a su casilla. En el GAME OVER no se dice cuántos se llevaban.
 
 ---
 
@@ -444,7 +447,7 @@ Uso de items (orden del selector: salto, escudo, sierra, tnt, llaves; la llave f
 - GAME OVER ofrece reintentar o volver al menú (corrige L4).
 - El jefe suelta `llaveN` donde muere, como item suelto con caja de 40×40.
 - Al reaparecer se activa el bloque de inicio, sin puerta.
-- Entre morir y reaparecer, o el GAME OVER, hay una pausa de 1000 ms. Con 3 vidas se juega 4 veces, como en v1. Un escudo encendido sigue encendido; la sierra se apaga.
+- Entre morir y reaparecer, o el GAME OVER, hay una pausa de 2200 ms (`MUERTE_MS`), que se puede terminar usando item a partir de los 1000 (5.9). Con 3 vidas se juega 4 veces, como en v1. Un escudo encendido sigue encendido; la sierra se apaga.
 - Cada entrada a un nivel crea una `Simulacion` nueva (corrige L5). Reiniciar desde la pausa devuelve la bolsa a como estaba al entrar, para que no sirva para acumular items.
 
 ### 6.4 Overworld
@@ -560,7 +563,7 @@ Las pruebas de las reglas no leen `src/datos/niveles`, que el autor irá editand
   Aceptación: el aturdimiento dura exactamente sus pasos, no atraviesa muros ni saca al carro de su pista, no encadena un segundo golpe con el mismo obstáculo y no ocurre con el escudo; secuencia de capturas de un choque con cada obstáculo y de una recogida que coincide con descubrir un bloque, como la llave (11,19) de n1; las partidas al azar siguen cumpliendo todo.
 - [x] **T4.8 Vista fija y segunda ronda de señales.** *(O, medium)* 5.10 y lo que 5.9 marca como T4.8.
   Aceptación: a 1280×720, 1920×1080, 2560×1080, 850×890 y 980×890 se ven exactamente 5,5 × 5 casillas; a 1920×1080 ningún marcador tapa el área de juego; una captura de cada señal nueva, incluida la niebla con el carro asomado; la niebla solo aparece en las salidas de `resumenMapa`; la casilla de llaves mide lo mismo que las demás en los dos casos.
-- [ ] **T4.9 Muerte y secretos.** *(O, medium)* 5.11 y lo que 5.9 marca como T4.9. Incluye el campo `secreto` en `nivel.ts` y en el conversor, con los dos de n1.
+- [x] **T4.9 Muerte y secretos.** *(O, medium)* 5.11 y lo que 5.9 marca como T4.9. Incluye el campo `secreto` en `nivel.ts` y en el conversor, con los dos de n1.
   Aceptación: secuencia de capturas de las dos muertes; saltarla no se puede antes de un segundo y sí después; n1 completado con 0, 1 y 2 secretos muestra la cifra correcta, y n0 no muestra la línea; antes de completar, la página no contiene la palabra «secreto» salvo durante su aviso.
 
 ### Fase 5 — Combate

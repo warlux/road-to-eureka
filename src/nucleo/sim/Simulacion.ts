@@ -44,7 +44,7 @@ export class Simulacion {
     const { carro } = estado;
     estado.paso++;
     carro.previa = { x: carro.x, y: carro.y };
-    if (!avanzarMuerte(mundo) && !avanzarVuelo(mundo)) this.#porTierra(entrada);
+    if (!avanzarMuerte(mundo, entrada) && !avanzarVuelo(mundo)) this.#porTierra(entrada);
     return mundo.eventos;
   }
 
@@ -95,6 +95,7 @@ function estadoInicial(laberinto: Laberinto, jugador: Jugador, semilla: number):
     ganado: { dinero: 0, salto: 0, escudo: 0, sierra: 0, tnt: 0, llanta: 0, llaveN: 0, llaveFantasma: 0 },
     reapareceEn: null,
     huecosVistos: [],
+    secretos: [],
   };
 }
 

@@ -3,12 +3,12 @@
 // Todo se coloca en px de pantalla, con la casilla de tamaño entero y la cámara en px enteros:
 // las texturas se ven 1:1 y no aparecen líneas entre pistas vecinas.
 import * as Phaser from 'phaser';
-import { CARRO, PISTA } from '../nucleo/constantes.ts';
+import { CARRO, PASO_MS, PISTA } from '../nucleo/constantes.ts';
 import { intersecta } from '../nucleo/geometria.ts';
 import { esEntrada, type Buscar, type Casilla, type Nivel } from '../nucleo/nivel.ts';
 import { ITEMS } from '../nucleo/items.ts';
 import { esHueco, LADOS, OPUESTO, PUERTA } from '../nucleo/pistas.ts';
-import { muerto } from '../nucleo/sim/danio.ts';
+import { muerto, pasosMuerto } from '../nucleo/sim/danio.ts';
 import type { Entrada, Evento, Jugador } from '../nucleo/sim/estado.ts';
 import { aturdido } from '../nucleo/sim/choque.ts';
 import { cajaSierra, sierraActiva } from '../nucleo/sim/recoger.ts';
@@ -17,12 +17,12 @@ import { Simulacion } from '../nucleo/sim/Simulacion.ts';
 import { ESTILO_V1 } from '../pintor/estilo.ts';
 import { GIRO, LARGO_TUNEL, pintarPista, pintarTablero, pintarTunel, type Destino } from '../pintor/pintor.ts';
 import {
-  CAIDA_MS,
   DESCUBRIR_MS,
   ESCUDO,
   GIRO_CARRO,
   MARGEN_CESPED,
   MOMENTO_MS,
+  MUERTE,
   SIERRA,
   VUELO_ESCALA,
   VUELO_REFERENCIA_PASOS,
@@ -32,6 +32,7 @@ import {
 import { Bucle, DELTA_MAX_MS } from './bucle.ts';
 import { esMomento } from './avisos.ts';
 import { CapaItems } from './CapaItems.ts';
+import { CapaMuerte } from './CapaMuerte.ts';
 import { CapaNiebla } from './CapaNiebla.ts';
 import { CapaSenales } from './CapaSenales.ts';
 import { Efectos } from './Efectos.ts';
@@ -60,7 +61,7 @@ export interface Fotograma {
   readonly delta: number;
 }
 
-const CAPA = { cesped: 0, niebla: 0.5, pista: 1, senal: 1.5, puerta: 2, tablero: 3, item: 4, nieblaQueSeVa: 4.8, tope: 4.9, carro: 5, efecto: 6, tableroEncima: 7, techo: 8, sombraVuelo: 9, carroVuelo: 10 };
+const CAPA = { cesped: 0, niebla: 0.5, pista: 1, senal: 1.5, puerta: 2, tablero: 3, item: 4, nieblaQueSeVa: 4.8, tope: 4.9, carro: 5, efecto: 6, tableroEncima: 7, techo: 8, sombraVuelo: 9, carroVuelo: 10, velo: 11, carroMuerto: 12, efectoMuerte: 13, iris: 14 };
 
 type Imagen = Phaser.GameObjects.Image;
 
@@ -98,8 +99,9 @@ export class EscenaNivel extends Phaser.Scene {
   centroCarro = { x: 0, y: 0 };
   /** Donde perdió la última vida. Se conserva al empezar de nuevo. */
   ultimaMuerte: Casilla | null = null;
-  /** De 0 a 1: hundimiento del carro al morir. */
-  #caida = 0;
+  #muerte!: CapaMuerte;
+  /** El carro ya ha volado en pedazos. */
+  #estallado = false;
   /** Hacia dónde apunta el carro, en radianes. Sigue a la mira poco a poco. */
   #giro = 0;
 
@@ -130,9 +132,10 @@ export class EscenaNivel extends Phaser.Scene {
       if (esEntrada(p.item)) this.#techos.set(i, imagen(CAPA.techo));
     });
     this.#items = new CapaItems(this, pistas, this.#textura.bind(this), CAPA.item);
-    this.#efectos = new Efectos(this, { lado: () => this.#lado, imagen: (dibujo) => this.#items.imagen(dibujo), capa: CAPA.efecto, capaObstaculo: CAPA.item + 0.1 });
+    this.#efectos = new Efectos(this, { lado: () => this.#lado, imagen: (dibujo) => this.#items.imagen(dibujo), capa: () => (muerto(this.sim.estado) ? CAPA.efectoMuerte : CAPA.efecto), capaObstaculo: CAPA.item + 0.1 });
     this.#senales = new CapaSenales(this, this.nivel, this.#laberinto, { suelo: CAPA.senal, topes: CAPA.tope });
     this.#niebla = new CapaNiebla(this, this.#laberinto, this.#textura.bind(this), { bajo: CAPA.niebla, sobre: CAPA.nieblaQueSeVa });
+    this.#muerte = new CapaMuerte(this, { velo: CAPA.velo, iris: CAPA.iris });
     this.#puerta = this.add
       .rectangle(0, 0, 1, 1, Phaser.Display.Color.HexStringToColor(ESTILO_V1.puerta).color)
       .setOrigin(0)
@@ -159,7 +162,8 @@ export class EscenaNivel extends Phaser.Scene {
     const { nivel, jugador } = this.#opciones;
     this.sim = new Simulacion(nivel, jugador, Date.now());
     this.#bucle = new Bucle();
-    this.#caida = 0;
+    this.#estallado = false;
+    this.#muerte.limpiar();
     this.#momento = 0;
     this.#senales.limpiar();
     this.#niebla.limpiar();
@@ -221,6 +225,7 @@ export class EscenaNivel extends Phaser.Scene {
 
   #animar(e: Evento): void {
     if (e.tipo === 'muerte') this.ultimaMuerte = casillaDeMuerte(this.#laberinto, this.sim.estado);
+    if (e.tipo === 'reaparicion') this.#muerte.reaparecer();
     if (e.tipo === 'golpe') this.#efectos.golpe(e.unidades);
     else if (e.tipo === 'escudoGastado') this.#efectos.escudoRoto(this.centroCarro.x, this.centroCarro.y);
     if (e.tipo !== 'itemRecogido' && e.tipo !== 'itemDestruido') return;
@@ -349,24 +354,36 @@ export class EscenaNivel extends Phaser.Scene {
     const camaraY = Math.round(centroY - height / 2);
     const { camara } = this.#efectos;
     this.cameras.main.setScroll(camaraX + camara.x, camaraY + camara.y);
-    const [x, y] = [camaraX + width / 2, camaraY + height / 2];
+    let [x, y] = [camaraX + width / 2, camaraY + height / 2];
 
-    // Cae si está sobre un hueco o fuera de las pistas; si lo destruye un golpe, queda quemado en su sitio.
+    // Cae si está sobre un hueco o fuera de las pistas; si lo destruye un golpe, tiembla y estalla.
     const bajo = this.#opciones.nivel.pistas[this.#en(Math.floor((carro.x + CARRO / 2) / PISTA), Math.floor((carro.y + CARRO / 2) / PISTA)) ?? -1];
     const cae = muerto(estado) && (!bajo || esHueco(bajo));
-    this.#caida = cae ? Math.min(1, this.#caida + delta / CAIDA_MS) : 0;
-    this.#carro.clearTint();
-    if (this.#efectos.carroBlanco) this.#carro.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
-    else if (muerto(estado) && !cae) this.#carro.setTint(0x3a3030);
+    const lleva = pasosMuerto(estado);
+    /** Ms desde que murió. */
+    const t = lleva === null ? null : Math.max(0, lleva - 1 + alfa) * PASO_MS;
+    const caida = cae ? Math.min(1, t! / MUERTE.caidaMs) : 0;
+    if (cae && bajo) {
+      // Murió al tocar el borde: se lo traga el centro.
+      const s = 1 - (1 - caida) ** 2;
+      x += ((bajo.x + 0.5) * this.#lado - centroX) * s;
+      y += ((bajo.y + 0.5) * this.#lado - centroY) * s;
+    }
+    const mecha = t !== null && !cae ? Math.min(1, t / MUERTE.estallaMs) : 0;
+    if (mecha === 1 && !this.#estallado && !fin) this.#efectos.estallarCarro(this.centroCarro.x, this.centroCarro.y);
+    this.#estallado = mecha === 1;
+    this.#carro.clearTint().setVisible(mecha < 1 && caida < 1);
+    if (this.#efectos.carroBlanco || (mecha > 0 && Math.floor(mecha * 8) % 2)) this.#carro.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
     const altura = vuelo ? Math.sin(Math.PI * Math.min(1, (estado.paso - 1 + alfa - vuelo.inicio) / vuelo.duracion)) : 0;
     const alza = vuelo ? Math.max(0, altura) * Math.min(1, vuelo.duracion / VUELO_REFERENCIA_PASOS) : 0;
     this.#giro = Phaser.Math.Angle.RotateTo(this.#giro, GIRO[vuelo?.lado ?? carro.mira], (GIRO_CARRO * delta) / 1000);
-    const giro = this.#giro + this.#efectos.tambaleo;
+    const giro = this.#giro + this.#efectos.tambaleo + 2 * Math.PI * MUERTE.vueltas * caida ** 1.5;
     this.#carro
       .setPosition(x, y)
       .setRotation(giro)
-      .setScale(escala * (1 + VUELO_ESCALA * alza) * (1 - this.#caida))
-      .setDepth(vuelo ? CAPA.carroVuelo : CAPA.carro);
+      .setScale(escala * (1 + VUELO_ESCALA * alza) * (1 - caida ** 1.7) * (1 + 0.35 * mecha ** 2))
+      .setDepth(muerto(estado) ? CAPA.carroMuerto : vuelo ? CAPA.carroVuelo : CAPA.carro);
+    this.#muerte.pintar(t, x - camaraX, y - camaraY, width, height, this.#lado, delta);
     this.#escudo
       .setVisible(estado.escudoActivo && !muerto(estado))
       .setPosition(x, y)

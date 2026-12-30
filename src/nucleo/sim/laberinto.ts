@@ -5,6 +5,7 @@ import { indexar, interiorDe, tunelDe, type Buscar, type Casilla, type Nivel, ty
 import { BORDE_CENTRO, BRAZO, OPUESTO, PUERTA, solidosFijos, type Lado, type Tablero } from '../pistas.ts';
 import { ITEMS } from '../items.ts';
 import type { EstadoSim, Mundo, SoloLectura } from './estado.ts';
+import { buscarSecreto } from './secretos.ts';
 
 /** Lo que no cambia durante la partida. */
 export interface Laberinto {
@@ -137,6 +138,7 @@ function entrar(mundo: Mundo, destino: number, vuelo: Lado | undefined): void {
   const lado = vuelo ? OPUESTO[vuelo] : ladoHacia(p, laberinto.pistas[estado.actual]!);
   estado.actual = destino;
   estado.ejePuente = p.tipo !== 'puente' ? null : LADOS_DE.H.includes(lado) ? 'H' : 'V';
+  buscarSecreto(mundo, destino, 'entrar');
   if (p.bloque === estado.bloqueActivo) return;
 
   // Se rearma ya, aunque la fase sea `entrando`: el carro toca el centro, y su item, antes de salir del brazo.

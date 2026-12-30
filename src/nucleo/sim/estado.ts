@@ -116,6 +116,8 @@ export interface EstadoSim {
   reapareceEn: number | null;
   /** Abismos y agua en los que ha caído: se dibujan aunque su bloque no se haya descubierto. */
   huecosVistos: number[];
+  /** Secretos encontrados, por su pista (5.11). Ni la muerte ni un ladrón los quitan. */
+  secretos: number[];
 }
 
 export type Evento =
@@ -133,6 +135,8 @@ export type Evento =
   | { readonly tipo: 'itemRecogido'; readonly item: ItemId; readonly x: number; readonly y: number }
   /** La sierra lo ha roto antes de que actuara. */
   | { readonly tipo: 'itemDestruido'; readonly item: ItemId; readonly x: number; readonly y: number }
+  /** `x`, `y`: su casilla. */
+  | { readonly tipo: 'secretoEncontrado'; readonly pista: number; readonly x: number; readonly y: number }
   | { readonly tipo: 'escudo'; readonly encendido: boolean }
   | { readonly tipo: 'escudoGastado'; readonly origen: ItemId }
   | { readonly tipo: 'golpe'; readonly origen: ItemId; readonly unidades: number }

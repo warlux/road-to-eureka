@@ -22,6 +22,11 @@ export interface NivelV1 {
 }
 
 const DE_DESARROLLO = ['prueba'];
+/** Casillas marcadas como secreto (5.11). v1 no los tenía: los elige el autor. */
+const SECRETOS: Readonly<Record<string, readonly string[]>> = {
+  // La llave fantasma, y donde cae el salto largo desde la rampa (6,19).
+  n1: ['9,24', '6,17'],
+};
 
 /** Casilla que contiene el píxel. */
 const casilla = (px: number): number => Math.floor(px / PISTA);
@@ -37,7 +42,9 @@ export function convertirNivel(v1: NivelV1): Nivel {
     pistas: v1.pistas.map((p): PistaNivel => {
       if (p.x % PISTA || p.y % PISTA) throw new Error(`${v1.idNivel}: pista fuera de la rejilla en (${p.x}, ${p.y})`);
       const item = desdeItemV1(p.item);
-      return { ...desdeModeloV1(p.modelo), x: casilla(p.x), y: casilla(p.y), bloque: p.bloque, ...(item && { item }) };
+      const [x, y] = [casilla(p.x), casilla(p.y)];
+      const secreto = SECRETOS[v1.idNivel]?.includes(`${x},${y}`);
+      return { ...desdeModeloV1(p.modelo), x, y, bloque: p.bloque, ...(item && { item }), ...(secreto && { secreto }) };
     }),
   };
 }

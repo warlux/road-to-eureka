@@ -1,9 +1,12 @@
 // Lo que enseña el HUD (plan, T4.3). Sin DOM ni Phaser.
 import { SELECTOR, type ItemContable, type ItemId } from '../nucleo/items.ts';
+import { muerto } from '../nucleo/sim/danio.ts';
 import type { EstadoSim, SoloLectura } from '../nucleo/sim/estado.ts';
 
 export interface ResumenHud {
   readonly vidas: number;
+  /** Acaba de morir: la vida que pierde aún está en `vidas`, porque se descuenta al reaparecer. */
+  readonly muriendo: boolean;
   readonly energia: number;
   readonly energiaMax: number;
   readonly dinero: number;
@@ -16,10 +19,12 @@ export interface ResumenHud {
   readonly items: readonly { readonly item: ItemContable; readonly cantidad: number }[];
 }
 
-export function resumenHud({ jugador, seleccionado, escudoActivo, conoceFantasma }: SoloLectura<EstadoSim>): ResumenHud {
+export function resumenHud(estado: SoloLectura<EstadoSim>): ResumenHud {
+  const { jugador, seleccionado, escudoActivo, conoceFantasma } = estado;
   const { vidas, energia, vehiculo, dinero, bolsa } = jugador;
   return {
     vidas,
+    muriendo: muerto(estado),
     energia,
     energiaMax: vehiculo.energiaMax,
     dinero,

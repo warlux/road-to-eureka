@@ -1,11 +1,15 @@
 // Daño, muerte y reaparición (plan, 4.4 y 6.3).
-import { LLANTAS_INICIALES, MUERTE_MS, pasos } from '../constantes.ts';
+import { LLANTAS_INICIALES, MUERTE_MS, MUERTE_SALTABLE_MS, pasos } from '../constantes.ts';
 import type { ItemId } from '../items.ts';
-import { terminar, type EstadoSim, type Mundo, type SoloLectura } from './estado.ts';
+import { terminar, type Entrada, type EstadoSim, type Mundo, type SoloLectura } from './estado.ts';
 import { activarBloque, posicionInicial } from './laberinto.ts';
 
 /** `true` desde que muere hasta que reaparece, y también en GAME OVER. */
 export const muerto = (estado: SoloLectura<EstadoSim>): boolean => estado.reapareceEn !== null;
+
+/** Pasos desde que murió. `null` si está vivo. */
+export const pasosMuerto = ({ paso, reapareceEn }: SoloLectura<EstadoSim>): number | null =>
+  reapareceEn === null ? null : paso - (reapareceEn - pasos(MUERTE_MS));
 
 /** Única vía para dañar al jugador. El escudo encendido absorbe el golpe entero, sea de las unidades que sea. */
 export function recibirDanio(mundo: Mundo, unidades: number, origen: ItemId): void {
@@ -39,11 +43,12 @@ export function caerEnHueco(mundo: Mundo, i: number): void {
   morir(mundo);
 }
 
-/** Pausa tras la muerte y lo que viene después. Devuelve `false` si el jugador está vivo. */
-export function avanzarMuerte(mundo: Mundo): boolean {
+/** Pausa tras la muerte y lo que viene después. Pasado un segundo, usar item la termina. Devuelve `false` si el jugador está vivo. */
+export function avanzarMuerte(mundo: Mundo, { usarItem }: Entrada): boolean {
   const { estado } = mundo;
-  if (estado.reapareceEn === null) return false;
-  if (estado.paso < estado.reapareceEn) return true;
+  const lleva = pasosMuerto(estado);
+  if (lleva === null) return false;
+  if (lleva < pasos(usarItem ? MUERTE_SALTABLE_MS : MUERTE_MS)) return true;
   if (estado.jugador.vidas > 0) reaparecer(mundo);
   else terminar(mundo, 'gameOver');
   return true;

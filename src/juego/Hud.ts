@@ -69,6 +69,7 @@ export class Hud {
     const repetir = (n: number, ruta: string, clase: string): HTMLElement[] => Array.from({ length: n }, () => icono(ruta, clase));
     this.#vidas.title = `Vidas: ${r.vidas}`;
     this.#vidas.replaceChildren(...(r.vidas ? repetir(r.vidas, imagenCarro, 'carro') : [elemento('span', 'ultima', 'Última vida')]));
+    if (r.muriendo) this.#vidas.lastElementChild!.classList.add('perdida');
     this.#energia.title = `Energía: ${r.energia} de ${r.energiaMax}`;
     this.#energia.replaceChildren(
       ...repetir(r.energia, imagenEnergia, 'energia'),

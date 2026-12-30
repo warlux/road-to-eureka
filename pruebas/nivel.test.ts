@@ -11,6 +11,8 @@ const guardado = (id: string): string => archivos[`../src/datos/niveles/${id}.js
 // Independiente de desdeItemV1, para comparar contra el original.
 const SIN_ITEM = ['', 'puenteH', 'puenteV', 'abismo'];
 const RENOMBRADOS: Record<string, string> = { coraza: 'escudo', llaveS1: 'llaveFantasma' };
+/** Lo único que no viene de v1: las casillas que el autor marcó como secreto (5.11). */
+const SECRETOS: Record<string, string[]> = { n1: ['9,24', '6,17'] };
 
 describe.each([
   ['n0', 40, { x: 4, y: 4 }, false],
@@ -31,6 +33,7 @@ describe.each([
       y: p.y / 100,
       bloque: p.bloque,
       ...(!SIN_ITEM.includes(p.item) && { item: RENOMBRADOS[p.item] ?? p.item }),
+      ...(SECRETOS[id]?.includes(`${p.x / 100},${p.y / 100}`) && { secreto: true }),
       // pistas.test.ts compara estas formas con las clases Java.
       ...desdeModeloV1(p.modelo),
     }));
@@ -64,7 +67,7 @@ describe('escribirNivel', () => {
     inicio: { x: 1, y: 2 },
     pistas: [
       { x: 3, y: 2, bloque: '2', tipo: 'puente', brazos: ['N', 'S', 'E', 'O'], flechas: [], tablero: 'H' },
-      { x: 2, y: 2, bloque: '1', tipo: 'rampa', brazos: ['E', 'O'], flechas: [], rampa: 'E', item: 'moneda' },
+      { x: 2, y: 2, bloque: '1', tipo: 'rampa', brazos: ['E', 'O'], flechas: [], rampa: 'E', item: 'moneda', secreto: true },
       { x: 5, y: 1, bloque: '1', tipo: 'pista', brazos: ['N', 'S', 'O'], flechas: ['S', 'O'] },
     ],
   };
@@ -76,7 +79,7 @@ describe('escribirNivel', () => {
   "inicio": { "x": 1, "y": 2 },
   "pistas": [
     { "x": 5, "y": 1, "bloque": "1", "brazos": "NSO", "flechas": "SO" },
-    { "x": 2, "y": 2, "bloque": "1", "tipo": "rampa", "brazos": "EO", "rampa": "E", "item": "moneda" },
+    { "x": 2, "y": 2, "bloque": "1", "tipo": "rampa", "brazos": "EO", "rampa": "E", "item": "moneda", "secreto": true },
     { "x": 3, "y": 2, "bloque": "2", "tipo": "puente", "brazos": "NSEO", "tablero": "H" }
   ]
 }
@@ -177,12 +180,18 @@ describe('leerNivel', () => {
       conPista({ tipo: 'abismo', item: 'abismo' }),
       `${EN}item: "abismo" no es un item de nivel: ese efecto lo da el tipo de pista`,
     ],
+    ['secreto no booleano', conPista({ secreto: 'si' }), `${EN}secreto: se esperaba true o false y hay "si"`],
     ['clave de pista mal escrita', conPista({ flecha: 'E' }), `${EN}flecha: clave desconocida`],
     ['clave de nivel desconocida', { ...BASE, nombre: 'Uno' }, 'nombre: clave desconocida'],
     ['clave de inicio desconocida', { ...BASE, inicio: { x: 0, y: 0, z: 0 } }, 'inicio, z: clave desconocida'],
     ['raíz no objeto', [], 'el nivel: se esperaba un objeto y hay []'],
   ])('rechaza: %s', (_, json, mensaje) => {
     expect(errores(json)).toEqual([mensaje]);
+  });
+
+  test('"secreto": false es lo mismo que no ponerlo', () => {
+    expect(leerNivel(conPista({ secreto: false }))).toStrictEqual(leerNivel(BASE));
+    expect(leerNivel(conPista({ secreto: true })).pistas[0]).toHaveProperty('secreto', true);
   });
 
   test('rechaza un texto que no es JSON', () => {
