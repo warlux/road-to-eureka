@@ -1,0 +1,131 @@
+// Tabla de items (plan, 6.2). Solo datos: la simulación interpreta el efecto.
+
+export type ItemId =
+  | 'moneda'
+  | 'diamante'
+  | 'salto'
+  | 'escudo'
+  | 'sierra'
+  | 'tnt'
+  | 'llanta'
+  | 'llaveN'
+  | 'llaveFantasma'
+  | 'bomba'
+  | 'muro'
+  | 'muroGrande'
+  | 'clavos'
+  | 'peaje'
+  | 'robaObjetos'
+  | 'abismo'
+  | 'tunel'
+  | 'tunelMeta'
+  | 'tunelSalida'
+  | 'pasarNivel'
+  | 'jefe1';
+
+/** Items que se acumulan en la bolsa del jugador. */
+export type ItemContable = Extract<ItemId, 'salto' | 'escudo' | 'sierra' | 'tnt' | 'llanta' | 'llaveN' | 'llaveFantasma'>;
+
+export type Efecto =
+  | { readonly tipo: 'dinero'; readonly cantidad: number }
+  /** +1 del item en la bolsa. */
+  | { readonly tipo: 'sumarItem'; readonly item: ItemContable }
+  | { readonly tipo: 'danio'; readonly unidades: number }
+  /** El contador no baja de 0. */
+  | { readonly tipo: 'perderLlanta'; readonly cantidad: number }
+  /** Si no alcanza, cobra todo lo que haya y deja pasar. */
+  | { readonly tipo: 'peaje'; readonly precio: number }
+  /** Quita lo ganado en este nivel. */
+  | { readonly tipo: 'robo' }
+  /** El escudo no protege. */
+  | { readonly tipo: 'muerte' }
+  /** Ver 5.5. */
+  | { readonly tipo: 'tunel'; readonly parte: 'entrada' | 'meta' | 'salida' }
+  | { readonly tipo: 'pasarNivel' }
+  /** No se recoge: marca dónde aparece el jefe. */
+  | { readonly tipo: 'aparicionJefe' };
+
+export interface DatosItem {
+  readonly efecto: Efecto;
+  /** Se rearma al volver a activar el bloque. */
+  readonly permanente: boolean;
+  readonly sierraLoDestruye: boolean;
+}
+
+const item = (efecto: Efecto, { permanente = false, sierraLoDestruye = false } = {}): DatosItem => ({
+  efecto,
+  permanente,
+  sierraLoDestruye,
+});
+const sumar = (contable: ItemContable): DatosItem => item({ tipo: 'sumarItem', item: contable });
+const obstaculo = (unidades: number): DatosItem => item({ tipo: 'danio', unidades }, { sierraLoDestruye: true });
+const tunel = (parte: 'entrada' | 'meta' | 'salida'): DatosItem => item({ tipo: 'tunel', parte }, { permanente: true });
+
+export const ITEMS: Readonly<Record<ItemId, DatosItem>> = {
+  moneda: item({ tipo: 'dinero', cantidad: 10_000 }),
+  diamante: item({ tipo: 'dinero', cantidad: 100_000 }),
+  salto: sumar('salto'),
+  escudo: sumar('escudo'),
+  sierra: sumar('sierra'),
+  tnt: sumar('tnt'),
+  llanta: sumar('llanta'),
+  llaveN: sumar('llaveN'),
+  llaveFantasma: sumar('llaveFantasma'),
+  bomba: obstaculo(1),
+  muro: obstaculo(1),
+  muroGrande: obstaculo(2),
+  clavos: item({ tipo: 'perderLlanta', cantidad: 1 }, { permanente: true, sierraLoDestruye: true }),
+  peaje: item({ tipo: 'peaje', precio: 5000 }, { permanente: true, sierraLoDestruye: true }),
+  robaObjetos: item({ tipo: 'robo' }),
+  abismo: item({ tipo: 'muerte' }, { permanente: true }),
+  tunel: tunel('entrada'),
+  tunelMeta: tunel('meta'),
+  tunelSalida: tunel('salida'),
+  pasarNivel: item({ tipo: 'pasarNivel' }, { permanente: true }),
+  jefe1: item({ tipo: 'aparicionJefe' }),
+};
+
+/** Orden en que se recorren los items que se pueden usar. */
+export const SELECTOR: readonly ItemContable[] = ['salto', 'escudo', 'sierra', 'tnt', 'llaveN', 'llaveFantasma'];
+
+// Nombre en `niveles.json` de v1 → item. `null`: el nombre no deja item en la pista.
+const DESDE_V1: ReadonlyMap<string, ItemId | null> = new Map<string, ItemId | null>([
+  ['', null],
+  // Solo eran el dibujo del tablero.
+  ['puenteH', null],
+  ['puenteV', null],
+  // El efecto lo da el tipo de pista (6.5).
+  ['abismo', null],
+  // Renombrados (6.2).
+  ['coraza', 'escudo'],
+  ['llaveS1', 'llaveFantasma'],
+  ...(
+    [
+      'moneda',
+      'diamante',
+      'salto',
+      'sierra',
+      'tnt',
+      'llanta',
+      'llaveN',
+      'bomba',
+      'muro',
+      'muroGrande',
+      'clavos',
+      'peaje',
+      'robaObjetos',
+      'tunel',
+      'tunelMeta',
+      'tunelSalida',
+      'pasarNivel',
+      'jefe1',
+    ] as const
+  ).map((id) => [id, id] as const),
+]);
+
+/** Item que corresponde al nombre usado por v1, o `null` si la pista queda sin item. */
+export function desdeItemV1(nombre: string): ItemId | null {
+  const id = DESDE_V1.get(nombre);
+  if (id === undefined) throw new Error(`Item v1 desconocido: "${nombre}"`);
+  return id;
+}

@@ -1,4 +1,5 @@
 // Forma de las pistas (plan, 5.1). Sustituye a las 56 clases P*.java de v1.
+import { GROSOR_TAPA_RAMPA, MARGEN_PASILLO, PASILLO, PISTA } from './constantes.ts';
 import type { Caja } from './geometria.ts';
 
 export type Lado = 'N' | 'S' | 'E' | 'O';
@@ -26,25 +27,28 @@ export const OPUESTO: Readonly<Record<Lado, Lado>> = { N: 'S', S: 'N', E: 'O', O
 /** Desplazamiento en casillas `[columnas, filas]` hasta la pista vecina de cada lado. */
 export const VECINO: Readonly<Record<Lado, readonly [number, number]>> = { N: [0, -1], S: [0, 1], E: [1, 0], O: [-1, 0] };
 
-// Rectángulos en coordenadas locales de la pista (100×100).
+// Rectángulos en coordenadas locales de la pista.
+const M = MARGEN_PASILLO;
+/** Donde empieza la franja sólida del lado opuesto. */
+const F = PISTA - MARGEN_PASILLO;
 const ESQUINAS: readonly Readonly<Caja>[] = [
-  { x: 0, y: 0, w: 30, h: 30 },
-  { x: 70, y: 0, w: 30, h: 30 },
-  { x: 70, y: 70, w: 30, h: 30 },
-  { x: 0, y: 70, w: 30, h: 30 },
+  { x: 0, y: 0, w: M, h: M },
+  { x: F, y: 0, w: M, h: M },
+  { x: F, y: F, w: M, h: M },
+  { x: 0, y: F, w: M, h: M },
 ];
 const BRAZO_CERRADO: Readonly<Record<Lado, Readonly<Caja>>> = {
-  N: { x: 30, y: 0, w: 40, h: 30 },
-  S: { x: 30, y: 70, w: 40, h: 30 },
-  E: { x: 70, y: 30, w: 30, h: 40 },
-  O: { x: 0, y: 30, w: 30, h: 40 },
+  N: { x: M, y: 0, w: PASILLO, h: M },
+  S: { x: M, y: F, w: PASILLO, h: M },
+  E: { x: F, y: M, w: M, h: PASILLO },
+  O: { x: 0, y: M, w: M, h: PASILLO },
 };
-/** Tope de 2 px en el extremo de una rampa. */
+/** Tope en el extremo de una rampa. */
 const TAPA: Readonly<Record<Lado, Readonly<Caja>>> = {
-  N: { x: 30, y: 0, w: 40, h: 2 },
-  S: { x: 30, y: 98, w: 40, h: 2 },
-  E: { x: 98, y: 30, w: 2, h: 40 },
-  O: { x: 0, y: 30, w: 2, h: 40 },
+  N: { x: M, y: 0, w: PASILLO, h: GROSOR_TAPA_RAMPA },
+  S: { x: M, y: PISTA - GROSOR_TAPA_RAMPA, w: PASILLO, h: GROSOR_TAPA_RAMPA },
+  E: { x: PISTA - GROSOR_TAPA_RAMPA, y: M, w: GROSOR_TAPA_RAMPA, h: PASILLO },
+  O: { x: 0, y: M, w: GROSOR_TAPA_RAMPA, h: PASILLO },
 };
 
 /**

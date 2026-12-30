@@ -1,0 +1,94 @@
+// Medidas y tiempos del juego (plan, 5 y 6.1). Distancias en px de mundo, velocidades en px/s, tiempos en ms.
+
+// Paso fijo de la simulación.
+export const PASOS_POR_SEGUNDO = 60;
+export const PASO_MS = 1000 / PASOS_POR_SEGUNDO;
+
+/** Número entero de pasos más cercano a `ms`. */
+export function pasos(ms: number): number {
+  return Math.round((ms * PASOS_POR_SEGUNDO) / 1000);
+}
+
+// Geometría (5.1 a 5.3).
+export const PISTA = 100;
+export const PASILLO = 40;
+export const CARRO = 20;
+/** Franja sólida a cada lado del pasillo. */
+export const MARGEN_PASILLO = (PISTA - PASILLO) / 2;
+/** Centro de la pista (30 a 70), en coordenadas locales. */
+export const ZONA_CENTRAL = { x: MARGEN_PASILLO, y: MARGEN_PASILLO, w: PASILLO, h: PASILLO } as const;
+/** El carro pasa a la pista nueva cuando está entero dentro y a esta distancia de sus bordes. */
+export const MARGEN_ENTRADA = 3;
+export const GROSOR_PUERTA = 2;
+/** Tope en el extremo de una rampa. */
+export const GROSOR_TAPA_RAMPA = 2;
+/** Posición del carro dentro de la casilla de inicio, en los dos ejes (6.5). */
+export const INICIO_CARRO = (PISTA - CARRO) / 2;
+
+// Vuelos (5.6).
+/** La rampa dispara con el carro entero dentro de estos últimos px. */
+export const RAMPA_ZONA = 25;
+export const RAMPA_DISTANCIA = 65;
+export const RAMPA_MS = 300;
+/** Usar `salto` dentro de esta zona, previa al borde, hace el salto largo. */
+export const RAMPA_SALTO_ZONA = 65;
+export const RAMPA_SALTO_DISTANCIA = 200;
+export const RAMPA_SALTO_MS = 750;
+/** Distancia máxima del salto normal y distancia fija para cruzar un puente roto. */
+export const SALTO_DISTANCIA = 70;
+/** Duración del salto de `SALTO_DISTANCIA`; uno recortado dura en proporción. */
+export const SALTO_MS = 750;
+
+// Velocidades (6.1). La del carro es la del vehículo: ver `vehiculos.ts`.
+export const VELOCIDAD_CARRO = 188;
+export const VELOCIDAD_JEFE = 94;
+/** Láser y bola de fuego, por cada eje. */
+export const VELOCIDAD_PROYECTIL = 282;
+export const VELOCIDAD_CARRO_OVERWORLD = 470;
+
+// Sierra activa.
+export const SIERRA_MS = 1500;
+export const SIERRA_CAJA = { w: 20, h: 20 } as const;
+/** Desplazamiento de la caja de la sierra respecto al carro, hacia la mira. */
+export const SIERRA_DESPLAZAMIENTO = 17;
+
+// TNT.
+export const TNT_MECHA_MS = 3000;
+export const TNT_EXPLOSION_MS = 3000;
+export const TNT_CAJA = { w: 40, h: 40 } as const;
+/** La caja se coloca en la posición del carro más este desplazamiento, en los dos ejes. */
+export const TNT_DESPLAZAMIENTO = -10;
+/** Daño de cada explosión al jefe. */
+export const TNT_DANIO_JEFE = 1;
+
+// Mortero.
+export const MORTERO_PROYECTILES = 5;
+/** Los proyectiles caen a ± esta distancia del carro. */
+export const MORTERO_DISPERSION = 100;
+export const MORTERO_AVISO_MS = 1500;
+export const MORTERO_EXPLOSION_MS = 1500;
+export const MORTERO_CAJA = { w: 40, h: 40 } as const;
+
+// Ataques del jefe.
+export const LASER_CADA_MS = 2000;
+/** Espera aleatoria entre 0 y este máximo. */
+export const BOLA_FUEGO_ESPERA_MAX_MS = 10_000;
+/** Espera aleatoria entre 0 y este máximo. */
+export const RAFAGA_MORTERO_ESPERA_MAX_MS = 5000;
+
+// Cajas de proyectiles, centradas en su dibujo. Cambio deliberado: en v1 el láser usaba la imagen entera (70×40).
+export const LASER_CAJA = { w: 70, h: 12 } as const;
+export const BOLA_FUEGO_CAJA = { w: 30, h: 30 } as const;
+
+// Jefe.
+export const JEFE_VIDA = 4;
+export const JEFE_CAJA = { w: 40, h: 40 } as const;
+export const JEFE_INVULNERABLE_MS = 3100;
+export const CONTACTO_JEFE_DANIO = 1;
+export const CONTACTO_JEFE_ESPERA_MS = 2000;
+/** Item suelto que deja el jefe al morir (6.3). */
+export const ITEM_SUELTO_CAJA = { w: 40, h: 40 } as const;
+
+// Jugador inicial. La energía inicial es la máxima del vehículo; el resto de la bolsa empieza en 0.
+export const VIDAS_INICIALES = 3;
+export const LLANTAS_INICIALES = 4;
