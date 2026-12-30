@@ -6,7 +6,7 @@ import { hayMecha } from '../nucleo/sim/proyectiles.ts';
 import { sierraActiva } from '../nucleo/sim/recoger.ts';
 import { Cambios, sonidosDe } from '../sonido/eventos.ts';
 import type { Reproductor } from '../sonido/Reproductor.ts';
-import { MUERTE } from './ajustes.ts';
+import { escalaInterfaz, MUERTE } from './ajustes.ts';
 import { botonSuelto, elemento, marcarSilencio } from './dom.ts';
 import { CapaAvisos } from './CapaAvisos.ts';
 import { CapaHallazgo } from './CapaHallazgo.ts';
@@ -58,6 +58,8 @@ export class Interfaz {
   /** Esquina del canvas del juego, en px de la página respecto al contenedor. */
   #esquina = { x: 0, y: 0 };
   #area: Rect = { x: 0, y: 0, ancho: 0, alto: 0 };
+  /** Tamaño de los marcadores respecto al normal. */
+  #escala = 1;
   /** Donde se ve el mapa abierto. */
   readonly #velo = elemento('div', 'velo');
   #mapa: Mapa | null = null;
@@ -77,8 +79,8 @@ export class Interfaz {
     contenedor.append(this.#capa);
     this.#hud = new Hud(this.#capa);
     const accesos = elemento('div', 'accesos');
-    accesos.append(this.#boton('Mapa · M', 'mapa'), this.#boton('Pausa · Esc', 'pausa'));
-    this.#botonSonido = this.#boton('♪ N', 'silencio');
+    accesos.append(this.#boton('Mapa · M', 'mapa', 'M'), this.#boton('Pausa · Esc', 'pausa', 'Esc'));
+    this.#botonSonido = this.#boton('♪ N', 'silencio', '♪');
     this.#botonSonido.classList.add('sonido');
     accesos.append(this.#botonSonido);
     this.mostrarSilencio();
@@ -100,6 +102,8 @@ export class Interfaz {
   encuadrar({ x, y, ancho, alto }: { x: number; y: number; ancho: number; alto: number }): void {
     this.#esquina = { x, y };
     this.#area = { x, y, ancho, alto };
+    this.#escala = escalaInterfaz(ancho);
+    this.#final.encuadrar(ancho * PARTE_ROTULO);
   }
 
   /** Punto del nivel, en casillas, a px de la página respecto al contenedor. */
@@ -137,7 +141,7 @@ export class Interfaz {
       if (e.tipo === 'itemRecogido') this.#avisos.recogido(e.item, this.#enPagina(escena, { x: e.x / PISTA, y: e.y / PISTA }));
     }
     const carro = this.#enPagina(escena, escena.centroCarro);
-    this.#avisos.pintar(delta, carro, escena.ladoEnPagina);
+    this.#avisos.pintar(delta, carro, escena.ladoEnPagina, this.#escala);
     this.#mensajes.pintar(delta, carro, escena.ladoEnPagina, this.#avisos.ocupa);
     this.#final.avanzar(performance.now());
     this.#hallazgo.pintar(delta);
@@ -149,11 +153,12 @@ export class Interfaz {
         area: this.#area,
         jefes: new Map(estado.jefes.map((j) => [j.casa, this.#enPagina(escena, { x: (j.x + j.w / 2) / PISTA, y: (j.y + j.h / 2) / PISTA })])),
         medio: escena.ladoEnPagina * 0.2,
+        escala: this.#escala,
       },
       () => this.#marcadores(),
     );
     this.#mapa ??= this.#crearMapa(escena);
-    this.#mapa.mostrar(estado, escena.centroCarro, escena.ultimaMuerte);
+    this.#mapa.mostrar(estado, escena.centroCarro, escena.ultimaMuerte, this.#escala);
     if (this.#pantalla === 'mapa') {
       this.#mapa.mostrarAbierto(estado, escena.centroCarro, escena.ultimaMuerte, this.#capa.clientWidth, this.#capa.clientHeight);
     }
@@ -214,8 +219,8 @@ export class Interfaz {
     return mapa;
   }
 
-  #boton(texto: string, aviso: Aviso): HTMLButtonElement {
-    return botonSuelto(texto, () => this.#avisar(aviso));
+  #boton(texto: string, aviso: Aviso, corto = ''): HTMLButtonElement {
+    return botonSuelto(texto, () => this.#avisar(aviso), { corto });
   }
 
   #avisar(aviso: Aviso): void {

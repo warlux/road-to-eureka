@@ -1,7 +1,7 @@
 // Guardar y leer la partida (plan, 6.6 y T6.3).
 import { describe, expect, test } from 'vitest';
-import { CLAVE_ILEGIBLE, CLAVE_PARTIDA, escribirPartida, Guardado, leerPartida, VERSION_PARTIDA } from '../src/juego/guardado.ts';
-import { MUNDO } from '../src/juego/niveles.ts';
+import { claveIlegible, CLAVE_PARTIDA, CLAVE_PARTIDA_DEV, escribirPartida, Guardado, leerPartida, VERSION_PARTIDA } from '../src/juego/guardado.ts';
+import { MUNDO, MUNDO_DEV } from '../src/juego/niveles.ts';
 import { partidaNueva, type Partida } from '../src/nucleo/partida.ts';
 
 const nueva = partidaNueva('p0');
@@ -29,6 +29,23 @@ test('lo que se guarda se lee igual, también desde otra visita', () => {
     expect(new Guardado(() => a, MUNDO).leer()).toEqual({ estado: 'valida', partida });
   }
   expect([...a.datos.keys()]).toEqual([CLAVE_PARTIDA]);
+});
+
+describe('modo de desarrollo', () => {
+  test('una partida parada en n0 continúa sin él desde el inicio, con todo lo demás intacto', () => {
+    const enN0 = { ...avanzada, nodo: 'n0' };
+    expect(leerPartida(escribirPartida(enN0), MUNDO_DEV)).toEqual({ estado: 'valida', partida: enN0 });
+    expect(leerPartida(escribirPartida(enN0), MUNDO)).toEqual({ estado: 'valida', partida: { ...enN0, nodo: 'p0' } });
+  });
+
+  test('su partida va aparte', () => {
+    const a = new Falso();
+    new Guardado(() => a, MUNDO).guardar(avanzada);
+    const dev = new Guardado(() => a, MUNDO_DEV, CLAVE_PARTIDA_DEV);
+    expect(dev.leer()).toEqual({ estado: 'ninguna' });
+    dev.guardar(nueva);
+    expect(new Guardado(() => a, MUNDO).leer()).toEqual({ estado: 'valida', partida: avanzada });
+  });
 });
 
 describe('datos que no valen', () => {
@@ -62,7 +79,7 @@ describe('datos que no valen', () => {
     expect(g.leer()).toEqual({ estado: 'ilegible' });
     g.guardar(nueva);
     g.guardar(avanzada);
-    expect(a.getItem(CLAVE_ILEGIBLE)).toBe(futura);
+    expect(a.getItem(claveIlegible(CLAVE_PARTIDA))).toBe(futura);
     expect(g.leer()).toEqual({ estado: 'valida', partida: avanzada });
   });
 });

@@ -1,7 +1,7 @@
 // Mapa del mundo (plan, 6.4 y T6.1).
 import { describe, expect, test } from 'vitest';
 import json from '../src/datos/overworld.json';
-import { NIVELES } from '../src/juego/niveles.ts';
+import { MUNDO, NIVELES } from '../src/juego/niveles.ts';
 import { leerNivel } from '../src/nucleo/nivel.ts';
 import {
   alcanzables, avanzarViaje, camino, empezarViaje, ErrorOverworld, estadoNodo, leerOverworld, nodoDe, partir, posicionViaje,
@@ -47,6 +47,13 @@ describe('datos', () => {
 
   test('el juego publicado no lleva más niveles que los del mapa', () => {
     expect([...NIVELES.keys()].sort()).toEqual(['n0', 'n1']);
+  });
+
+  test('sin el modo de desarrollo no queda rastro de n0', () => {
+    expect(MUNDO.nodos.map((n) => n.id)).toEqual(['p0', 'n1', 'p1', 'n2']);
+    expect(JSON.stringify(MUNDO)).not.toContain('n0');
+    expect(leerOverworld({ version: 1, ...MUNDO })).toEqual(MUNDO); // sigue siendo un mapa válido
+    expect(camino(MUNDO, 'n1', 'n2', ['n1'])).toEqual(['N', 'O']);
   });
 
   const con = (cambios: object, nodos: object[] = json.nodos): unknown => ({ ...json, nodos, ...cambios });

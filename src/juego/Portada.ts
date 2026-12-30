@@ -29,7 +29,7 @@ const TECLAS: readonly (readonly [readonly string[], string])[] = [
   [['Espacio'], 'Usar el item elegido'],
   [['1', 'a', '5'], 'Elegir un item'],
   [['Q', 'o', 'Ctrl'], 'Pasar al siguiente item'],
-  [['M'], 'Ver el mapa del nivel'],
+  [['M'], 'Ver el mapa entero, o explorarlo'],
   [['N'], 'Silenciar y volver a oír'],
   [['Esc'], 'Pausa, o volver un paso atrás'],
   [['Enter'], 'Aceptar, o entrar en un nivel'],
@@ -59,7 +59,7 @@ export class Portada {
   #atras: (() => void) | null = null;
   #ancho = 0;
 
-  constructor(reproductor: Reproductor, opciones: Opciones, partida: () => EstadoPartida, acciones: AccionesPortada) {
+  constructor(reproductor: Reproductor, opciones: Opciones, partida: () => EstadoPartida, dev: boolean, acciones: AccionesPortada) {
     this.#reproductor = reproductor;
     this.#opciones = opciones;
     this.#partida = partida;
@@ -67,12 +67,13 @@ export class Portada {
     this.raiz.hidden = true;
     this.#logo.setAttribute('role', 'img');
     this.#logo.setAttribute('aria-label', 'Road to Eureka');
-    this.sonido = botonSuelto('♪ N', acciones.silenciar, 'sonido');
+    this.sonido = botonSuelto('♪ N', acciones.silenciar, { clase: 'sonido', corto: '♪' });
     const accesos = elemento('div', 'accesos');
     accesos.append(this.sonido);
     const ayuda = elemento('p', 'ayuda-menu');
     ayuda.append(elemento('kbd', '', '↑'), ' ', elemento('kbd', '', '↓'), ' elegir   ', elemento('kbd', '', 'Enter'), ' aceptar');
     this.raiz.append(elemento('div', 'sombra'), this.#logo, accesos, ayuda);
+    if (dev) this.raiz.append(elemento('p', 'marca-dev', 'Modo dev'));
     this.#menu = new Menu(this.raiz, (que) => reproductor.sonar(que, { deMenu: true }));
   }
 

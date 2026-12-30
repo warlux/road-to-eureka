@@ -21,6 +21,8 @@ export interface Vista {
   /** Centro de cada jefe, por su `casa`, y mitad de su lado. */
   readonly jefes: ReadonlyMap<number, Punto>;
   readonly medio: number;
+  /** Tamaño de los marcadores respecto al normal. */
+  readonly escala: number;
 }
 
 /** Vuelve a empezar la animación de `clase`. */
@@ -92,7 +94,7 @@ export class PanelJefe {
       ficha.guia.dataset.fase = String(faseDe(jefe));
       ficha.guia.hidden = !lejos;
       if (!lejos) continue;
-      const { x, y, angulo } = colocarGuia(vista.area, p, GUIA_JEFE.radio + GUIA_JEFE.flecha, rects);
+      const { x, y, angulo } = colocarGuia(vista.area, p, (GUIA_JEFE.radio + GUIA_JEFE.flecha) * vista.escala, rects);
       ficha.guia.style.transform = `translate(${x}px, ${y}px)`;
       ficha.guia.style.setProperty('--angulo', `${angulo}rad`);
       // Lo mismo que el brillo de su cañón cuando se le ve.

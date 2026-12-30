@@ -3,21 +3,29 @@
 import { jugadorDe, secretosDe, type Partida } from '../nucleo/partida.ts';
 import { NODO, sePuedeEntrar, type EstadoNodo, type NodoMundo, type Overworld } from '../nucleo/overworld.ts';
 import type { Nivel } from '../nucleo/nivel.ts';
-import { VECINO } from '../nucleo/pistas.ts';
 import { botonSuelto, elemento } from './dom.ts';
 import type { EscenaMundo } from './EscenaMundo.ts';
+import type { Rect } from './guia.ts';
 import { Hud } from './Hud.ts';
+import { colocarRotulo } from './rotulos.ts';
 import { textoSecretos } from './textos.ts';
 
 export interface AccionesMundo {
   /** Se ha pulsado un nodo con el ratón. */
   readonly pulsarNodo: (nodo: NodoMundo) => void;
   readonly entrar: () => void;
+  /** Separa la vista del carro, o la devuelve. */
+  readonly explorar: () => void;
   readonly salir: () => void;
   readonly silenciar: () => void;
 }
 
 const ESTADOS: Readonly<Record<EstadoNodo, string>> = { cerrado: 'Cerrado', proximamente: 'Próximamente', abierto: 'Por completar', completado: 'Completado' };
+
+/** Lo que hay que mover el ratón, en px, para que sea arrastrar y no pulsar. */
+const ARRASTRE = 5;
+/** Del centro de un nodo a su rótulo, en px del mapa. */
+const SEPARACION = 60;
 
 export class FichaMundo {
   readonly raiz = elemento('div', 'interfaz mundo');
@@ -28,6 +36,9 @@ export class FichaMundo {
   readonly #ficha = elemento('div', 'panel ficha');
   readonly #entrar: HTMLButtonElement;
   readonly #lineas = elemento('div', 'lineas');
+  /** Ocupa el sitio de la ficha mientras la vista está separada del carro. */
+  readonly #explorando = elemento('div', 'panel ficha fuera');
+  readonly #marcadores: HTMLElement[];
   readonly #rotulos: ReadonlyMap<NodoMundo, HTMLElement>;
   #firma = '';
   #escena: EscenaMundo | null = null;
@@ -41,22 +52,45 @@ export class FichaMundo {
       const { left, top } = suelo.getBoundingClientRect();
       return this.#escena?.nodoEn(e.clientX - left, e.clientY - top) ?? null;
     };
-    suelo.addEventListener('pointermove', (e) => suelo.classList.toggle('sobre', nodo(e) !== null));
-    suelo.addEventListener('click', (e) => {
-      const n = nodo(e);
-      if (n) acciones.pulsarNodo(n);
+    /** Dónde está el ratón mientras se mantiene pulsado, y si ya se ha movido lo bastante. */
+    let agarre: { x: number; y: number; arrastra: boolean } | null = null;
+    suelo.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      agarre = { x: e.clientX, y: e.clientY, arrastra: false };
+      suelo.setPointerCapture(e.pointerId);
     });
+    suelo.addEventListener('pointermove', (e) => {
+      suelo.classList.toggle('sobre', !agarre?.arrastra && nodo(e) !== null);
+      if (!agarre) return;
+      const [dx, dy] = [e.clientX - agarre.x, e.clientY - agarre.y];
+      if (!agarre.arrastra && Math.hypot(dx, dy) < ARRASTRE) return;
+      suelo.classList.add('arrastra');
+      this.#escena?.arrastrar(dx, dy);
+      agarre = { x: e.clientX, y: e.clientY, arrastra: true };
+    });
+    const soltar = (e: PointerEvent): void => {
+      const n = agarre && !agarre.arrastra && e.type === 'pointerup' ? nodo(e) : null;
+      agarre = null;
+      suelo.classList.remove('arrastra');
+      if (n) acciones.pulsarNodo(n);
+    };
+    suelo.addEventListener('pointerup', soltar);
+    suelo.addEventListener('pointercancel', soltar);
     this.#rotulos = new Map(mundo.nodos.filter((n) => n.nivel).map((n) => [n, elemento('div', 'rotulo-nodo')]));
     const rotulos = elemento('div', 'rotulos');
     rotulos.append(...this.#rotulos.values());
     this.raiz.append(suelo, rotulos);
     this.#hud = new Hud(this.raiz);
-    this.#entrar = botonSuelto('', acciones.entrar, 'entrar');
+    this.#entrar = botonSuelto('', acciones.entrar, { clase: 'entrar' });
     this.#ficha.append(this.#lineas, this.#entrar);
     const accesos = elemento('div', 'accesos');
-    this.sonido = botonSuelto('♪ N', acciones.silenciar, 'sonido');
-    accesos.append(botonSuelto('Menú · Esc', acciones.salir), this.sonido);
-    this.raiz.append(this.#ficha, accesos);
+    this.sonido = botonSuelto('♪ N', acciones.silenciar, { clase: 'sonido', corto: '♪' });
+    accesos.append(botonSuelto('Menú · Esc', acciones.salir, { corto: 'Esc' }), botonSuelto('Explorar · M', acciones.explorar, { corto: 'M' }), this.sonido);
+    const volver = botonSuelto('Volver al coche', acciones.explorar, { clase: 'entrar' });
+    volver.append(elemento('kbd', '', 'Esc'));
+    this.#explorando.append(elemento('p', '', 'Explorando el mapa'), volver);
+    this.raiz.append(this.#ficha, this.#explorando, accesos);
+    this.#marcadores = [...this.raiz.querySelectorAll<HTMLElement>('.estado, .items, .accesos, .ficha')];
   }
 
   mostrar(escena: EscenaMundo, actual: Partida): void {
@@ -79,10 +113,28 @@ export class FichaMundo {
       }
       this.#mostrarFicha(partida, parada, parada && escena.estadoDe(parada));
     }
-    for (const [{ x, y, rotulo = 'S' }, div] of this.#rotulos) {
-      const [dx, dy] = VECINO[rotulo];
-      const p = escena.enPagina(x + NODO / 2 + dx * 62, y + NODO / 2 + dy * 62);
-      div.style.transform = `translate(${p.x}px, ${p.y}px) translate(${(dx - 1) * 50}%, ${(dy - 1) * 50}%)`;
+    this.#ficha.classList.toggle('fuera', !parada || escena.explorando);
+    this.#explorando.classList.toggle('fuera', !escena.explorando);
+    this.#colocarRotulos(escena);
+  }
+
+  /** Junto a su nodo, donde no los tape un marcador ni tapen a otro nodo. */
+  #colocarRotulos(escena: EscenaMundo): void {
+    const { left, top, width, height } = this.#rotulos.values().next().value!.parentElement!.getBoundingClientRect();
+    const ocupado: Rect[] = this.#marcadores
+      .filter((m) => m.checkVisibility() && !m.classList.contains('fuera'))
+      .map((m) => m.getBoundingClientRect())
+      .map((r) => ({ x: r.x - left, y: r.y - top, ancho: r.width, alto: r.height }));
+    const centros = new Map([...this.#rotulos.keys()].map((n) => [n, escena.enPagina(n.x + NODO / 2, n.y + NODO / 2)]));
+    const lejos = escena.enPagina(SEPARACION, 0).x - escena.enPagina(0, 0).x;
+    const medio = lejos * 0.75; // el hexágono, sin sus esquinas
+    for (const { x, y } of centros.values()) ocupado.push({ x: x - medio, y: y - medio, ancho: 2 * medio, alto: 2 * medio });
+    for (const [nodo, div] of this.#rotulos) {
+      const caja = colocarRotulo(centros.get(nodo)!, lejos, { ancho: div.offsetWidth, alto: div.offsetHeight }, nodo.rotulo ?? 'S', { x: 0, y: 0, ancho: width, alto: height }, ocupado);
+      div.classList.toggle('fuera', !caja);
+      if (!caja) continue;
+      ocupado.push(caja);
+      div.style.transform = `translate(${caja.x}px, ${caja.y}px)`;
     }
   }
 
@@ -90,6 +142,7 @@ export class FichaMundo {
     this.raiz.hidden = true;
     this.#escena = null;
     this.#firma = '';
+    this.#explorando.classList.add('fuera');
     // Durante un nivel, nada en la página menciona sus secretos (5.11).
     for (const e of [this.#lineas, ...this.#rotulos.values()]) e.replaceChildren();
   }
@@ -105,7 +158,6 @@ export class FichaMundo {
   }
 
   #mostrarFicha(partida: Partida, nodo: NodoMundo | null, estado: EstadoNodo | null): void {
-    this.#ficha.classList.toggle('fuera', !nodo);
     if (!nodo || !estado) return;
     this.#ficha.classList.remove('agita');
     const nivel = this.#niveles.get(nodo.nivel!);

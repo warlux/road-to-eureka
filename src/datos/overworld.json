@@ -5,7 +5,7 @@
   "nodos": [
     { "id": "p0", "x": 669, "y": 1608, "salidas": { "N": { "a": "n1" } } },
     { "id": "n1", "x": 669, "y": 1377, "nivel": "n1", "nombre": "Nivel 1", "rotulo": "E", "salidas": { "N": { "a": "p1", "tras": "n1" }, "O": { "a": "n0" } } },
-    { "id": "n0", "x": 269, "y": 1377, "nivel": "n0", "nombre": "Arena del jefe", "rotulo": "S", "repetible": true, "salidas": { "E": { "a": "n1" } } },
+    { "id": "n0", "x": 269, "y": 1377, "nivel": "n0", "nombre": "Arena del jefe", "rotulo": "S", "repetible": true, "desarrollo": true, "salidas": { "E": { "a": "n1" } } },
     { "id": "p1", "x": 669, "y": 1268, "salidas": { "S": { "a": "n1" }, "O": { "a": "n2" } } },
     { "id": "n2", "x": 269, "y": 1268, "nivel": "n2", "nombre": "Nivel 2", "rotulo": "N", "proximamente": true, "salidas": { "E": { "a": "p1" } } }
   ]

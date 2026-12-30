@@ -1,6 +1,6 @@
 import * as Phaser from 'phaser';
 import { Reproductor } from '../sonido/Reproductor.ts';
-import { areaDeJuego, MARCO_PARA_MARCADORES } from './ajustes.ts';
+import { areaDeJuego, escalaInterfaz, esCompacta, MARCO_PARA_MARCADORES } from './ajustes.ts';
 import { Director } from './Director.ts';
 import './interfaz.css';
 import { escucharTeclado } from './teclado.ts';
@@ -18,7 +18,10 @@ const medir = () => {
   const { ancho: width, alto: height, x, y } = areaDeJuego(Math.round(contenedor.clientWidth / zoom), Math.round(contenedor.clientHeight / zoom));
   const area = { x: x * zoom, y: y * zoom, ancho: width * zoom, alto: height * zoom };
   for (const [nombre, v] of Object.entries(area)) contenedor.style.setProperty(`--area-${nombre}`, `${v}px`);
-  contenedor.classList.toggle('con-marco', area.x >= MARCO_PARA_MARCADORES);
+  const escala = escalaInterfaz(area.ancho);
+  document.documentElement.style.fontSize = `${16 * escala}px`;
+  contenedor.classList.toggle('compacto', esCompacta(area.ancho));
+  contenedor.classList.toggle('con-marco', area.x >= MARCO_PARA_MARCADORES * escala);
   return { zoom, width, height, area };
 };
 
@@ -34,7 +37,7 @@ const juego = new Phaser.Game({
   input: { keyboard: false, mouse: false, touch: false },
   banner: false,
 });
-const director = new Director(juego, contenedor, teclas, new Reproductor(), ayudas);
+const director = new Director(juego, contenedor, teclas, new Reproductor(), ayudas, new URLSearchParams(location.search).has('dev'));
 director.encuadrar(area);
 if (juego.isRunning) void director.empezar();
 else juego.events.once(Phaser.Core.Events.READY, () => void director.empezar());

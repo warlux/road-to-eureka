@@ -4,8 +4,10 @@ import { alcanzables, type Overworld } from '../nucleo/overworld.ts';
 import { partidaNueva, type Partida } from '../nucleo/partida.ts';
 
 export const CLAVE_PARTIDA = 'partida';
+/** La del modo de desarrollo, para no mezclarla con la de jugar. */
+export const CLAVE_PARTIDA_DEV = 'partida:dev';
 /** Copia de lo último que no se pudo leer y se ha sobrescrito, por si se puede rescatar. */
-export const CLAVE_ILEGIBLE = 'partida:ilegible';
+export const claveIlegible = (clave: string): string => `${clave}:ilegible`;
 /** Sube si cambia lo que significan los datos. Una versión que no se conoce no se lee ni se da por buena. */
 export const VERSION_PARTIDA = 1;
 
@@ -61,11 +63,13 @@ type Almacen = Pick<Storage, 'getItem' | 'setItem'>;
 export class Guardado {
   readonly #almacen: () => Almacen;
   readonly #mundo: Overworld;
+  readonly #clave: string;
   /** Lo último que no se ha podido guardar: mientras no se cierre la página, sigue valiendo. */
   #pendiente: Partida | null = null;
 
   /** `almacen`: una función, porque con el almacén bloqueado hasta pedirlo falla. */
-  constructor(almacen: () => Almacen, mundo: Overworld) {
+  constructor(almacen: () => Almacen, mundo: Overworld, clave = CLAVE_PARTIDA) {
+    this.#clave = clave;
     this.#almacen = almacen;
     this.#mundo = mundo;
   }
@@ -78,7 +82,7 @@ export class Guardado {
   leer(): Lectura {
     if (this.#pendiente) return { estado: 'valida', partida: this.#pendiente };
     try {
-      return leerPartida(this.#almacen().getItem(CLAVE_PARTIDA), this.#mundo);
+      return leerPartida(this.#almacen().getItem(this.#clave), this.#mundo);
     } catch {
       return { estado: 'ninguna' };
     }
@@ -88,9 +92,9 @@ export class Guardado {
   guardar(partida: Partida): boolean {
     try {
       const almacen = this.#almacen();
-      const antes = almacen.getItem(CLAVE_PARTIDA);
-      if (antes !== null && leerPartida(antes, this.#mundo).estado === 'ilegible') almacen.setItem(CLAVE_ILEGIBLE, antes);
-      almacen.setItem(CLAVE_PARTIDA, escribirPartida(partida));
+      const antes = almacen.getItem(this.#clave);
+      if (antes !== null && leerPartida(antes, this.#mundo).estado === 'ilegible') almacen.setItem(claveIlegible(this.#clave), antes);
+      almacen.setItem(this.#clave, escribirPartida(partida));
       this.#pendiente = null;
     } catch {
       this.#pendiente = partida;

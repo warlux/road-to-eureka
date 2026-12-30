@@ -2,8 +2,15 @@
 
 /** Trozo de nivel que ven todos los jugadores, en casillas (5.10). Es la ventana con la que el autor lo dio por bueno. */
 export const VISTA = { ancho: 5.5, alto: 5 } as const;
-/** Ancho del marco, en px de la página, a partir del cual los marcadores van en él. Es lo que ocupan sus columnas en `interfaz.css`. */
+/** Ancho del marco, en px de la página a escala 1, a partir del cual los marcadores van en él. Es lo que ocupan sus columnas en `interfaz.css`. */
 export const MARCO_PARA_MARCADORES = 220;
+/** Ancho del área de juego con el que la interfaz se ve a su tamaño: la ventana del autor. `min`: por debajo no se leería. */
+export const INTERFAZ = { ancho: 979, min: 0.62, max: 1.15 } as const;
+/** Tamaño de todo lo que va encima del juego, según el ancho del área de juego en px de la página (5.19). */
+export const escalaInterfaz = (ancho: number): number => Math.min(INTERFAZ.max, Math.max(INTERFAZ.min, ancho / INTERFAZ.ancho));
+/** Ya no puede encoger más: los marcadores se quedan en icono y número. */
+export const esCompacta = (ancho: number): boolean => ancho / INTERFAZ.ancho < INTERFAZ.min;
+
 /** Césped alrededor del nivel, en casillas. */
 export const MARGEN_CESPED = 12;
 
@@ -161,7 +168,7 @@ export function areaDeJuego(ancho: number, alto: number): AreaJuego {
  * `alto`: px del mapa que se ven a lo alto; a lo ancho, 1,1 veces más (5.10). Desde n1 se ven los tres niveles. `camaraMs`: lo
  * que tarda la cámara en alcanzar al carro. Un camino nuevo se abre `abreTrasMs` después de verse el mapa.
  */
-export const MUNDO_VISTA = { alto: 910, giro: 14, camaraMs: 130, abreTrasMs: 350, barreraMs: 700, estelaMs: 1500 } as const;
+export const MUNDO_VISTA = { alto: 910, paneo: 900, giro: 14, camaraMs: 130, abreTrasMs: 350, barreraMs: 700, estelaMs: 1500 } as const;
 /** Paso entre la portada, el mapa y un nivel. */
 export const TRANSICION = { cierraMs: 420, abreMs: 480, cartelMs: 380, cartelSaleMs: 220 } as const;
 /** Nivel que se juega solo detrás de la portada: dónde se ve su carro, y cómo pasa de una vuelta a la siguiente. */

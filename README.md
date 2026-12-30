@@ -25,7 +25,7 @@ Requiere Node 26 (sirven también 24 y 22.12+).
 | 1 a 5 | Elegir directamente una casilla de items |
 | Q o Control | Pasar al siguiente item que se tenga. Con WASD, mejor Q: Control+W cierra la pestaña del navegador |
 | N | Silenciar y volver a oír. El volumen está en Opciones, en la portada y en la pausa |
-| M | Abrir y cerrar el mapa del nivel, con el juego en pausa |
+| M | Abrir y cerrar el mapa del nivel, con el juego en pausa. En el mapa del mundo, explorarlo con las flechas; también se arrastra con el ratón |
 | Escape | Pausa. En los menús y en el mapa del mundo, volver un paso atrás |
 | Enter | Aceptar, y entrar en un nivel desde el mapa del mundo. También se puede con el ratón |
 
@@ -33,6 +33,7 @@ Requiere Node 26 (sirven también 24 y 22.12+).
 
 - `F3` muestra la casilla y el bloque del carro; `F4` muestra el panel para probar velocidad, zoom, degradado, humo y tope; `R` empieza el nivel de nuevo.
 - La URL admite `?nivel=n0&saltos=9&escudos=2&sierras=5&tnts=8&llaves=3`, y también `llantas`, `fantasmas` y `vidas`. El jefe está en `n0`, y en `prueba-jefe` se llega a él después de otros bloques. Con cualquiera de ellos se entra directamente, sin portada y sin tocar la partida guardada; si falta `nivel`, es `n1`, y sin cantidades la bolsa está vacía.
+- `?dev` enseña en el mapa del mundo los nodos de desarrollo, como la arena del jefe (`n0`), con una partida aparte. Funciona también en la versión compilada.
 - http://localhost:5173/sonidos.html tiene un botón por cada sonido del juego.
 - http://localhost:5173/muestra.html enseña todas las pistas; `?lado=100` cambia su tamaño.
 

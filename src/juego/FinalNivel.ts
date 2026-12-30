@@ -16,6 +16,7 @@ export class FinalNivel {
   #guion!: Guion;
   #dinero!: HTMLElement;
   #raiz!: HTMLElement;
+  #rotulo: HTMLElement | null = null;
   #empezo = 0;
   #tic = 0;
 
@@ -30,8 +31,8 @@ export class FinalNivel {
     this.#empezo = ahora;
     this.#tic = 0;
     this.#raiz = elemento('div', 'premio');
-    const rotulo = elemento('div', 'logo una-vez');
-    montarRotulo(rotulo, ancho, { preludio: false });
+    const rotulo = (this.#rotulo = elemento('div', 'logo una-vez'));
+    this.encuadrar(ancho);
 
     const lista = listaHallados(datos.hallados);
     const objetos = elemento('ul', 'hallados');
@@ -67,7 +68,13 @@ export class FinalNivel {
     return this.#raiz;
   }
 
+  /** La ventana ha cambiado de tamaño. */
+  encuadrar(ancho: number): void {
+    if (this.#rotulo) montarRotulo(this.#rotulo, ancho, { preludio: false });
+  }
+
   cerrar(): void {
+    this.#rotulo = null;
     this.#datos = null;
     this.#pendientes = [];
   }

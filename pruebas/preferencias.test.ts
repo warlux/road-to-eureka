@@ -1,6 +1,7 @@
 // Opciones que no son del sonido (plan, T6.2), y textos de los menús.
 import { expect, test } from 'vitest';
 import { CLAVE_PREFERENCIAS, guardarPreferencias, leerPreferencias, PREFERENCIAS_DE_FABRICA } from '../src/juego/preferencias.ts';
+import { MUNDO } from '../src/juego/niveles.ts';
 import { resumenPartida } from '../src/juego/textos.ts';
 import { partidaNueva } from '../src/nucleo/partida.ts';
 
@@ -27,8 +28,8 @@ test('datos estropeados, un estilo que no existe o no tener permiso no rompen na
 
 test('al empezar de cero se dice qué se pierde', () => {
   const p = partidaNueva('p0');
-  expect(resumenPartida(p)).toBe('0 niveles completados · 3 vidas');
-  expect(resumenPartida({ ...p, vidas: 0, dinero: 120_000, completados: ['n1'], secretos: { n1: ['9,24'] }, bolsa: { ...p.bolsa, salto: 2, llaveFantasma: 1 } })).toBe(
+  expect(resumenPartida(p, MUNDO)).toBe('0 niveles completados · 3 vidas');
+  expect(resumenPartida({ ...p, vidas: 0, dinero: 120_000, completados: ['n0', 'n1'], secretos: { n1: ['9,24'] }, bolsa: { ...p.bolsa, salto: 2, llaveFantasma: 1 } }, MUNDO)).toBe(
     '1 nivel completado · 1 secreto · 120.000 de dinero · 3 items · última vida',
   );
 });

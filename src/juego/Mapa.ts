@@ -16,6 +16,8 @@ import { elemento } from './dom.ts';
 
 /** Parte de la ventana que puede ocupar el mapa abierto. */
 const PARTE_MAX = 0.8;
+/** Hueco entre el mapa abierto y los bordes de la ventana, arriba y abajo juntos. */
+const SEPARACION = 16;
 /** Radio de la marca del carro, en px. */
 const RADIO_CARRO = 4.5;
 /** Mitad del aspa que marca la última muerte, en px. */
@@ -65,13 +67,13 @@ export class Mapa {
     this.abierto.append(this.#lienzo, leyenda);
   }
 
-  /** Dibuja el minimapa. `carro`: su centro interpolado, en casillas. `muerte`: casilla de la última, si se marca. */
-  mostrar(estado: SoloLectura<EstadoSim>, carro: { x: number; y: number }, muerte: Casilla | null): void {
+  /** Dibuja el minimapa. `carro`: su centro interpolado, en casillas. `muerte`: casilla de la última, si se marca. `tamano`: el de los marcadores respecto al normal. */
+  mostrar(estado: SoloLectura<EstadoSim>, carro: { x: number; y: number }, muerte: Casilla | null, tamano: number): void {
     const { x, y, casilla } = ventanaMapa(this.#limites, carro.x, carro.y);
-    const escala = window.devicePixelRatio;
+    const escala = window.devicePixelRatio * tamano;
     const lado = casilla * escala;
     this.#actualizarTextura(estado, lado);
-    const ctx = preparar(this.minimapa, MAPA_PX, MAPA_PX, escala);
+    const ctx = preparar(this.minimapa, MAPA_PX * tamano, MAPA_PX * tamano, window.devicePixelRatio);
     const { x: x0, y: y0 } = this.#limites;
     ctx.drawImage(this.#textura, Math.round((x0 - MARGEN - x) * lado), Math.round((y0 - MARGEN - y) * lado));
     if (muerte) pintarMuerte(ctx, (muerte.x + 0.5 - x) * lado, (muerte.y + 0.5 - y) * lado, RADIO_MUERTE * escala);
@@ -82,7 +84,9 @@ export class Mapa {
   mostrarAbierto(estado: SoloLectura<EstadoSim>, carro: { x: number; y: number }, muerte: Casilla | null, ancho: number, alto: number): void {
     const lim = this.#limites;
     const escala = window.devicePixelRatio;
-    const casilla = casillaMapaAbierto(lim, ancho * PARTE_MAX, alto * PARTE_MAX);
+    // En una ventana baja, lo que dejen la leyenda y el botón.
+    const resto = this.abierto.offsetHeight - this.#lienzo.offsetHeight;
+    const casilla = casillaMapaAbierto(lim, ancho * PARTE_MAX, Math.min(alto * PARTE_MAX, alto - resto - SEPARACION));
     const m = MAPA_ABIERTO_MARGEN;
     const ctx = preparar(this.#lienzo, (lim.ancho + 2 * m) * casilla, (lim.alto + 2 * m) * casilla, escala);
     const origen = { x: lim.x - m, y: lim.y - m };

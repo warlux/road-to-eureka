@@ -20,8 +20,6 @@ interface Ficha {
   readonly desde: Punto;
 }
 
-/** Alto del texto, en px. */
-const ALTO_TEXTO = 28;
 /** Mitad del dibujo de un item, en casillas. */
 const MEDIO_DIBUJO = 0.24;
 
@@ -68,25 +66,27 @@ export class CapaAvisos {
     this.raiz.replaceChildren();
   }
 
-  /** `carro`: su centro. `lado`: tamaño de una casilla. En px de la página. */
-  pintar(delta: number, carro: Punto, lado: number): void {
+  /** `carro`: su centro. `lado`: tamaño de una casilla. En px de la página. `escala`: la de los marcadores. */
+  pintar(delta: number, carro: Punto, lado: number, escala: number): void {
     for (const llegado of this.#avisos.avanzar(delta)) {
       this.#fichas.get(llegado)?.raiz.remove();
       this.#fichas.delete(llegado);
       this.#alLlegar(llegado.item);
     }
     this.ocupa = 0;
-    for (const [aviso, ficha] of this.#fichas) this.#colocar(aviso, ficha, carro, lado);
+    for (const [aviso, ficha] of this.#fichas) this.#colocar(aviso, ficha, carro, lado, escala);
   }
 
-  #colocar(aviso: Aviso, { raiz, dibujo, brillo, texto, desde }: Ficha, carro: Punto, lado: number): void {
+  #colocar(aviso: Aviso, { raiz, dibujo, brillo, texto, desde }: Ficha, carro: Punto, lado: number, marcadores: number): void {
     const t = avance(aviso);
+    const contenido = textoAviso(aviso);
+    if (texto.textContent !== contenido) texto.textContent = contenido;
     const normal = lado / 100; // el dibujo mide 100 px, como una casilla
     const { ampliacion } = aspecto(aviso.item);
     const grande = normal * ampliacion;
     /** Del centro del dibujo al texto. */
     const alTexto = MEDIO_DIBUJO * lado * ampliacion;
-    const arriba = { x: carro.x, y: carro.y - AVISO.separacion * lado - ALTO_TEXTO - alTexto };
+    const arriba = { x: carro.x, y: carro.y - AVISO.separacion * lado - texto.offsetHeight - alTexto };
     let [x, y, escala] = [arriba.x, arriba.y, grande];
     let alfaTexto = 1;
     if (aviso.fase !== 'vuela') this.ocupa = carro.y - arriba.y + alTexto;
@@ -100,7 +100,7 @@ export class CapaAvisos {
       const s = acelera(t);
       x = mezcla(arriba.x, caja.x + caja.width / 2 - marco.x, s);
       y = mezcla(arriba.y, caja.y + caja.height / 2 - marco.y, s);
-      escala = mezcla(grande, 0.8, s);
+      escala = mezcla(grande, 0.8 * marcadores, s);
       alfaTexto = Math.max(0, 1 - 3 * t);
     }
     // Cada vez que se suma algo, da un pequeño bote.
@@ -110,8 +110,6 @@ export class CapaAvisos {
     const halo = aviso.fase === 'sube' ? t : aviso.fase === 'vuela' ? Math.max(0, 1 - 2 * t) : 1;
     brillo.style.opacity = String(halo);
     brillo.style.transform = `translate(-50%, -50%) scale(${escala * bote}) rotate(${aviso.desdeSuma * 0.04}deg)`;
-    const contenido = textoAviso(aviso);
-    if (texto.textContent !== contenido) texto.textContent = contenido;
     texto.style.opacity = String(alfaTexto);
     texto.style.transform = `translate(-50%, ${alTexto}px) scale(${bote})`;
   }

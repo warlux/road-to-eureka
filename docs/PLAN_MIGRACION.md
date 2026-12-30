@@ -533,6 +533,8 @@ Hoy los marcadores y los menús cambian de sitio, pero no de tamaño: en una ven
 - **Todo lo que va encima del juego se mide en partes del área de juego**, no en px fijos. A 980 × 890, la ventana del autor, se queda como está; en una más pequeña encoge en proporción, y en una más grande no crece sin límite.
 - Los marcadores juntos no tapan más del 30 % del área, y el centro, donde va el carro, queda libre. Si encoger no basta para que se lea, se compactan: icono y número, sin rótulos.
 - Los menús, el mapa abierto, el final del nivel, la barra del jefe, su guía y los avisos caben enteros, sin cortes ni barras de desplazamiento.
+- **Detalles de la primera versión (T6.6).** La hoja de estilo mide en `rem`, y `principal.ts` ajusta su tamaño al ancho del área de juego: de 0,62 a 1,15 veces el de 980 × 890, y las letras, nunca por debajo de 11 px. Un área de menos de 607 px de ancho ya no puede encoger más y pasa a compacta (`.compacto`): sin el nombre del item elegido, sin los números de las casillas, los accesos con solo su tecla, y en el mapa del mundo, la ficha abajo y sin bolsa. Medido a 400 × 360, los marcadores tapan como mucho el 27 % del área, en la pelea con el jefe.
+- **Rótulos del mapa del mundo.** Cada nombre va a su lado preferido; si ahí lo taparía un marcador, otro nodo o el borde, a otro; y si no cabe en ninguno, no se ve (`rotulos.ts`).
 
 ---
 
@@ -621,7 +623,7 @@ Coordenadas de v1: esquina superior izquierda de una caja de 100×100 sobre `ove
 |---|---|---|---|
 | `p0` | 669, 1608 | norte → n1 | Inicio. Nodo de paso: avanza solo |
 | `n1` | 669, 1377 | oeste → n0, norte → p1 **tras completar n1** | No se repite una vez completado, como en v1. No vuelve a `p0` |
-| `n0` | 269, 1377 | este → n1 | Rejugable siempre. Cruza el césped: es un nodo de pruebas |
+| `n0` | 269, 1377 | este → n1 | Solo con `?dev`. Rejugable siempre. Cruza el césped: es un nodo de pruebas |
 | `p1` | 669, 1268 | sur → n1, oeste → n2 | Nodo de paso |
 | `n2` | 269, 1268 | este → p1 | Aún sin nivel |
 
@@ -631,7 +633,8 @@ Coordenadas de v1: esquina superior izquierda de una caja de 100×100 sobre `ove
 - **Secretos en el mapa.** El total solo se dice con el nivel completado, por 5.11. Antes, si se ha encontrado alguno: «Secretos: 1 de ?».
 - Con el ratón, pulsar un nodo lleva hasta él, y pulsar el nodo en el que se está entra en su nivel.
 - **Explorar el mapa**, como en Super Mario World. Arrastrando con el ratón, o con `M` y las flechas, la vista se separa del carro, sin salir de la imagen. Un botón «Volver al coche», Escape, o conducir la devuelven con suavidad. Un clic sin arrastrar sigue llevando a un nodo.
-- **Nodos de desarrollo.** `n0` es un banco de pruebas: lleva `"desarrollo": true` y no aparece, ni él ni sus caminos, salvo con `?dev` en la dirección. Ese modo usa su propia partida, para no mezclarla con la de jugar.
+- **Nodos de desarrollo.** `n0` es un banco de pruebas: lleva `"desarrollo": true` y no aparece, ni él ni sus caminos, salvo con `?dev` en la dirección. Ese modo usa su propia partida, `partida:dev`, para no mezclarla con la de jugar, y lo dice en la portada. Una partida parada en `n0` sigue sin él desde el inicio, con todo lo demás. Con `?dev`, `n0` se puede repetir, y no da ni quita nada (6.6).
+- **Detalles de explorar (T6.6).** También hay un botón «Explorar · M». La ficha del nodo deja su sitio a «Volver al coche». `M` otra vez y Enter también vuelven. Con `M`, las flechas mueven la vista y no el carro; tras arrastrar con el ratón, conducen y la vista vuelve.
 
 ### 6.5 Formato de nivel v2
 
@@ -788,7 +791,7 @@ Las pruebas de las reglas no leen `src/datos/niveles`, que el autor irá editand
   Aceptación: pruebas de guardar y leer, de JSON corrupto y de versión desconocida; recargar la página conserva el progreso.
 - [x] **T6.5 Mensajes y final del nivel.** *(O, medium)* 5.17 y 5.18. Antes que T6.4.
   Aceptación: una prueba por mensaje, con la cantidad cobrada con 0, con 3.000 y con 20.000 de dinero; lo encontrado coincide con lo recogido en partidas al azar con ladrones, muertes y reinicios; capturas del final con mucho, con poco y sin nada.
-- [ ] **T6.6 Ventana pequeña y mapa.** *(O, medium)* 5.19, y de 6.4 explorar el mapa y los nodos de desarrollo. Antes que T6.4.
+- [x] **T6.6 Ventana pequeña y mapa.** *(O, medium)* 5.19, y de 6.4 explorar el mapa y los nodos de desarrollo. Antes que T6.4.
   Aceptación: capturas de cada pantalla a 400×360, 640×480, 980×890 y 1920×1080, sin nada cortado; el mapa se recorre entero con ratón y con teclado; sin `?dev` no hay rastro de `n0`, y una partida que estuviera en él continúa desde el inicio.
 - [ ] **T6.4 Revisión de paridad.** *(O, high)* Comparar con la sección 2, 5 y 6 punto por punto; ejecutar `/code-review` sobre la rama; el autor juega n0 y n1 en ambas versiones.
   Aceptación: tabla C1–C9 y L1–L9 con «corregido» y la prueba que lo demuestra. **Hito: paridad.** No seguir sin el visto bueno del autor.

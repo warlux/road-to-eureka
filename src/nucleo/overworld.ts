@@ -24,6 +24,8 @@ export interface NodoMundo {
   readonly repetible?: true;
   /** Su nivel aún no existe. */
   readonly proximamente?: true;
+  /** Banco de pruebas: solo se ve en el modo de desarrollo. */
+  readonly desarrollo?: true;
   readonly salidas: Readonly<Partial<Record<Lado, SalidaMundo>>>;
 }
 
@@ -56,7 +58,7 @@ const esLado = (v: unknown): v is Lado => LADOS.includes(v as Lado);
 const texto = (v: unknown): string => (v === undefined ? 'nada' : JSON.stringify(v));
 
 const CLAVES_MAPA = ['version', 'ancho', 'alto', 'inicio', 'nodos'];
-const CLAVES_NODO = ['id', 'x', 'y', 'nivel', 'nombre', 'rotulo', 'repetible', 'proximamente', 'salidas'];
+const CLAVES_NODO = ['id', 'x', 'y', 'nivel', 'nombre', 'rotulo', 'repetible', 'proximamente', 'desarrollo', 'salidas'];
 const CLAVES_SALIDA = ['a', 'tras'];
 
 /** Lee el mapa a partir del objeto de su archivo. Lanza `ErrorOverworld` con todos los fallos encontrados. */
@@ -93,7 +95,7 @@ export function leerOverworld(json: unknown): Overworld {
     for (const campo of ['nivel', 'nombre'] as const) {
       if (v[campo] !== undefined && (typeof v[campo] !== 'string' || !v[campo])) errores.push(`${donde}${campo}: se esperaba un texto y hay ${texto(v[campo])}`);
     }
-    for (const campo of ['repetible', 'proximamente'] as const) {
+    for (const campo of ['repetible', 'proximamente', 'desarrollo'] as const) {
       if (v[campo] !== undefined && typeof v[campo] !== 'boolean') errores.push(`${donde}${campo}: se esperaba true o false y hay ${texto(v[campo])}`);
     }
     if (v.rotulo !== undefined && !esLado(v.rotulo)) errores.push(`${donde}rotulo: lado desconocido ${texto(v.rotulo)}`);
@@ -109,8 +111,8 @@ export function leerOverworld(json: unknown): Overworld {
         salidas[lado] = { a: s.a, ...(s.tras !== undefined && { tras: s.tras }) };
       }
     }
-    const { id, x, y, nivel, nombre, rotulo, repetible, proximamente } = v as unknown as NodoMundo;
-    nodos.push({ id, x, y, ...(nivel && { nivel }), ...(nombre && { nombre }), ...(rotulo && { rotulo }), ...(repetible && { repetible }), ...(proximamente && { proximamente }), salidas });
+    const { id, x, y, nivel, nombre, rotulo, repetible, proximamente, desarrollo } = v as unknown as NodoMundo;
+    nodos.push({ id, x, y, ...(nivel && { nivel }), ...(nombre && { nombre }), ...(rotulo && { rotulo }), ...(repetible && { repetible }), ...(proximamente && { proximamente }), ...(desarrollo && { desarrollo }), salidas });
   }
 
   const de = (id: unknown): NodoMundo | undefined => nodos.find((n) => n.id === id);
@@ -131,6 +133,13 @@ export function leerOverworld(json: unknown): Overworld {
   }
   if (errores.length) throw new ErrorOverworld(errores);
   return { ancho, alto, inicio: json.inicio as string, nodos };
+}
+
+/** El mapa que se juega: sin los nodos de desarrollo ni los caminos que llevan a ellos. */
+export function sinDesarrollo(mundo: Overworld): Overworld {
+  const nodos = mundo.nodos.filter((n) => !n.desarrollo);
+  const queda = (s: SalidaMundo): boolean => nodos.some((n) => n.id === s.a);
+  return { ...mundo, nodos: nodos.map((n) => ({ ...n, salidas: Object.fromEntries(Object.entries(n.salidas).filter(([, s]) => queda(s))) })) };
 }
 
 export function nodoDe(mundo: Overworld, id: string): NodoMundo {

@@ -3,7 +3,7 @@
 import type * as Phaser from 'phaser';
 import portada from '../datos/portada.json';
 import { leerNivel, type Nivel } from '../nucleo/nivel.ts';
-import { empezarViaje, sePuedeEntrar, type NodoMundo } from '../nucleo/overworld.ts';
+import { empezarViaje, sePuedeEntrar, type NodoMundo, type Overworld } from '../nucleo/overworld.ts';
 import { anotarSecretos, completar, estaCompletado, jugadorDe, partidaNueva, secretosDe, trasGameOver, type Partida } from '../nucleo/partida.ts';
 import { jugadorInicial, type Jugador } from '../nucleo/sim/estado.ts';
 import { recuentoSecretos } from '../nucleo/sim/secretos.ts';
@@ -14,10 +14,10 @@ import { elemento, marcarSilencio } from './dom.ts';
 import { EscenaMundo, type NovedadMundo } from './EscenaMundo.ts';
 import { EscenaNivel, type Fotograma } from './EscenaNivel.ts';
 import { FichaMundo } from './FichaMundo.ts';
-import { Guardado } from './guardado.ts';
+import { CLAVE_PARTIDA, CLAVE_PARTIDA_DEV, Guardado } from './guardado.ts';
 import type { DatosFinal } from './final.ts';
 import { Interfaz } from './Interfaz.ts';
-import { MUNDO, NIVELES } from './niveles.ts';
+import { MUNDO, MUNDO_DEV, NIVELES } from './niveles.ts';
 import { Opciones } from './Opciones.ts';
 import { Piloto } from './piloto.ts';
 import { Portada, type EstadoPartida } from './Portada.ts';
@@ -43,7 +43,9 @@ export class Director {
   readonly #opciones: Opciones;
   readonly #transicion: Transicion;
   #area = { x: 0, y: 0, ancho: 0, alto: 0 };
-  readonly #guardado = new Guardado(() => localStorage, MUNDO);
+  readonly #guardado: Guardado;
+  /** Con los nodos de desarrollo solo si la dirección lleva `?dev`. */
+  readonly #mundo: Overworld;
   /** La que se está jugando. `null` hasta que se elige en la portada. */
   #actual: Partida | null = null;
   readonly #avisoGuardado = elemento('div', 'panel aviso-guardado');
@@ -54,7 +56,9 @@ export class Director {
   #cerrarVista: () => void = () => {};
   #enNivel: EnNivel | null = null;
 
-  constructor(juego: Phaser.Game, contenedor: HTMLElement, teclas: Teclas, sonido: Reproductor, ayudas: Ayudas | null) {
+  constructor(juego: Phaser.Game, contenedor: HTMLElement, teclas: Teclas, sonido: Reproductor, ayudas: Ayudas | null, dev: boolean) {
+    this.#mundo = dev ? MUNDO_DEV : MUNDO;
+    this.#guardado = new Guardado(() => localStorage, this.#mundo, dev ? CLAVE_PARTIDA_DEV : CLAVE_PARTIDA);
     this.#juego = juego;
     this.#teclas = teclas;
     this.#sonido = sonido;
@@ -68,16 +72,17 @@ export class Director {
       avisoGameOver: () => this.#avisoGameOver(),
       final: () => this.#final(),
     });
-    this.#ficha = new FichaMundo(MUNDO, NIVELES, {
+    this.#ficha = new FichaMundo(this.#mundo, NIVELES, {
       pulsarNodo: (nodo) => this.#pulsarNodo(nodo),
       entrar: () => this.#intentarEntrar(),
+      explorar: () => this.#explorar(),
       salir: () => void this.#irAPortada(),
       silenciar: () => this.#silenciar(),
     });
-    this.#portada = new Portada(sonido, this.#opciones, () => this.#estadoPartida(), {
+    this.#portada = new Portada(sonido, this.#opciones, () => this.#estadoPartida(), dev, {
       jugar: () => {
         if (this.#transicion.enMarcha) return; // no se borra una partida sin llegar a empezar la otra
-        this.#partida = partidaNueva(MUNDO.inicio);
+        this.#partida = partidaNueva(this.#mundo.inicio);
         void this.#irAlMapa();
       },
       continuar: () => void this.#irAlMapa(),
@@ -93,7 +98,7 @@ export class Director {
   get #partida(): Partida {
     if (!this.#actual) {
       const lectura = this.#guardado.leer();
-      this.#actual = lectura.estado === 'valida' ? lectura.partida : partidaNueva(MUNDO.inicio);
+      this.#actual = lectura.estado === 'valida' ? lectura.partida : partidaNueva(this.#mundo.inicio);
     }
     return this.#actual;
   }
@@ -120,7 +125,7 @@ export class Director {
   #estadoPartida(): EstadoPartida {
     const lectura = this.#guardado.leer();
     this.#actual = null;
-    if (lectura.estado === 'valida') return { resumen: resumenPartida(lectura.partida) };
+    if (lectura.estado === 'valida') return { resumen: resumenPartida(lectura.partida, this.#mundo) };
     return { resumen: null, ...(lectura.estado === 'ilegible' && { nota: 'no se puede leer' }) };
   }
 
@@ -199,10 +204,11 @@ export class Director {
     const vistos = this.#vistos;
     const { completados, nodo } = this.#partida;
     this.#vistos = completados;
-    const viaje = empezarViaje(MUNDO, nodo, completados);
+    const viaje = empezarViaje(this.#mundo, nodo, completados);
     const escena = await this.#poner('mundo', () => this.#ficha.cerrar(), (lista) => new EscenaMundo({
-      mundo: MUNDO, viaje, completados, vistos,
+      mundo: this.#mundo, viaje, completados, vistos,
       leerLado: () => this.#teclas.leer().mira,
+      leerPaneo: () => this.#teclas.leer(),
       enPausa: () => this.#transicion.enMarcha,
       alDibujar: (e, novedades) => {
         lista();
@@ -230,9 +236,19 @@ export class Director {
     if (this.#transicion.enMarcha) return;
     for (const orden of ordenes) {
       if (orden === 'silencio') this.#silenciar();
-      if (orden === 'aceptar') this.#intentarEntrar();
-      if (orden === 'pausa') void this.#irAPortada();
+      if (orden === 'mapa' || (escena.explorando && orden !== 'silencio')) this.#explorar();
+      else if (orden === 'aceptar') this.#intentarEntrar();
+      else if (orden === 'pausa') void this.#irAPortada();
     }
+  }
+
+  /** Separa la vista del carro o, si ya lo está, la devuelve. */
+  #explorar(): void {
+    const escena = this.#escena;
+    if (!(escena instanceof EscenaMundo) || this.#transicion.enMarcha) return;
+    this.#sonido.sonar(escena.explorando ? 'cerrar' : 'abrir', { deMenu: true });
+    if (escena.explorando) escena.volver();
+    else escena.explorar();
   }
 
   #negar(motivo: string): void {
@@ -241,7 +257,7 @@ export class Director {
   }
 
   #negarCamino(tras: string): void {
-    this.#negar(`Camino cerrado: completa ${MUNDO.nodos.find((n) => n.nivel === tras)!.nombre}`);
+    this.#negar(`Camino cerrado: completa ${this.#mundo.nodos.find((n) => n.nivel === tras)!.nombre}`);
   }
 
   #pulsarNodo(nodo: NodoMundo): void {
@@ -254,7 +270,7 @@ export class Director {
     const escena = this.#escena;
     if (!(escena instanceof EscenaMundo) || this.#transicion.enMarcha || !escena.parada) return;
     const nodo = escena.parada;
-    if (sePuedeEntrar(MUNDO, nodo, this.#partida.completados)) void this.#entrar(nodo, escena);
+    if (sePuedeEntrar(this.#mundo, nodo, this.#partida.completados)) void this.#entrar(nodo, escena);
     else this.#negar(nodo.proximamente ? 'Este nivel aún no está listo' : 'Ya lo has completado');
   }
 

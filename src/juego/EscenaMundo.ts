@@ -23,6 +23,8 @@ export interface OpcionesMundo {
   readonly vistos: Completados;
   /** Dirección pulsada, o `null`. */
   readonly leerLado: () => Lado | null;
+  /** Direcciones que se mantienen pulsadas, para mover la vista. */
+  readonly leerPaneo: () => { readonly dx: number; readonly dy: number };
   readonly enPausa: () => boolean;
   readonly alDibujar: (escena: EscenaMundo, novedades: readonly NovedadMundo[]) => void;
 }
@@ -54,6 +56,10 @@ export class EscenaMundo extends Phaser.Scene {
   #giro = 0;
   /** Centro de la cámara, en px del mapa. */
   #camara: { x: number; y: number } | null = null;
+  /** Hacia dónde mira la vista cuando se ha separado del carro, en px del mapa. */
+  #libre: { x: number; y: number } | null = null;
+  /** La vista se mueve con las flechas, en vez del carro. */
+  #conTeclas = false;
   /** Lado que estaba pulsado en el fotograma anterior: mantenerlo no insiste. */
   #lado: Lado | null = null;
   /** Lados que faltan para llegar al nodo que se ha pulsado con el ratón. */
@@ -107,9 +113,42 @@ export class EscenaMundo extends Phaser.Scene {
     return viaje.hacia || !nodo.nivel ? null : nodo;
   }
 
+  /** La vista está separada del carro. */
+  get explorando(): boolean {
+    return this.#libre !== null;
+  }
+
+  /** Separa la vista del carro para moverla con las flechas. */
+  explorar(): void {
+    this.#conTeclas = true;
+    this.#libre = { ...this.#camara! };
+  }
+
+  /** La vista vuelve al carro, con suavidad. */
+  volver(): void {
+    this.#conTeclas = false;
+    this.#libre = null;
+  }
+
+  /** Arrastra el mapa esos px de la página. */
+  arrastrar(dx: number, dy: number): void {
+    const e = this.#escala * this.scale.zoom;
+    const { x, y } = this.#libre ?? this.#camara!;
+    this.#libre = this.#dentro({ x: x - dx / e, y: y - dy / e });
+    this.#camara = { ...this.#libre }; // pegado al ratón
+  }
+
+  /** Centro de cámara más cercano que no enseña nada fuera de la imagen. */
+  #dentro({ x, y }: { readonly x: number; readonly y: number }): { x: number; y: number } {
+    const { ancho, alto } = this.#opciones.mundo;
+    const [medioX, medioY] = [this.scale.width / this.#escala / 2, this.scale.height / this.#escala / 2];
+    return { x: Phaser.Math.Clamp(x, medioX, ancho - medioX), y: Phaser.Math.Clamp(y, medioY, alto - medioY) };
+  }
+
   /** Va hasta un nodo por el camino más corto. `false` si no se puede. */
   irA(nodo: NodoMundo): boolean {
     const { mundo, viaje, completados } = this.#opciones;
+    this.volver();
     if (viaje.hacia) return true;
     const ruta = camino(mundo, viaje.nodo, nodo.id, completados);
     this.#ruta = ruta ?? [];
@@ -160,19 +199,27 @@ export class EscenaMundo extends Phaser.Scene {
       novedades.push({ tipo: 'llega', ...llegada });
       if (llegada.sigue) this.#ruta.shift(); // el nodo de paso ya ha tomado ese lado
     }
-    const lado = leerLado();
+    if (this.#conTeclas) this.#panear(delta);
+    const lado = this.#conTeclas ? null : leerLado();
     const pulsado = lado !== this.#lado ? lado : null;
     // En marcha se espera: lo que siga pulsado al llegar, cuenta entonces.
     if (!viaje.hacia || lado === null || lado === viaje.mira) this.#lado = lado;
     if (pulsado) this.#ruta = [];
     const quiere = viaje.hacia ? null : (pulsado ?? this.#ruta.shift() ?? null);
     if (quiere) {
+      this.volver();
       const nodo = nodoDe(mundo, viaje.nodo);
       const que = partir(mundo, viaje, quiere, completados);
       if (que === 'parte') novedades.push({ tipo: 'parte' });
       if (que === 'cerrado') novedades.push({ tipo: 'cerrado', tras: nodo.salidas[quiere]!.tras! });
     }
     return novedades;
+  }
+
+  #panear(delta: number): void {
+    const { dx, dy } = this.#opciones.leerPaneo();
+    const d = (MUNDO_VISTA.paneo * delta) / 1000 / (dx && dy ? Math.SQRT2 : 1);
+    this.#libre = this.#dentro({ x: this.#libre!.x + dx * d, y: this.#libre!.y + dy * d });
   }
 
   #dibujar(delta: number): void {
@@ -182,9 +229,7 @@ export class EscenaMundo extends Phaser.Scene {
     this.#fondo.setScale(e);
 
     const carro = posicionViaje(mundo, viaje);
-    // Sigue al carro con suavidad y sin enseñar nada fuera de la imagen.
-    const [medioX, medioY] = [width / e / 2, height / e / 2];
-    const dentro = { x: Phaser.Math.Clamp(carro.x, medioX, mundo.ancho - medioX), y: Phaser.Math.Clamp(carro.y, medioY, mundo.alto - medioY) };
+    const dentro = this.#dentro(this.#libre ?? carro);
     const sigue = this.#camara && !this.#movimientoReducido.matches ? 1 - Math.exp(-delta / MUNDO_VISTA.camaraMs) : 1;
     const camara = (this.#camara ??= { ...dentro });
     camara.x += (dentro.x - camara.x) * sigue;

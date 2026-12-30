@@ -1,5 +1,6 @@
 // Textos que dependen de la partida. Sin DOM.
 import { SELECTOR } from '../nucleo/items.ts';
+import type { Overworld } from '../nucleo/overworld.ts';
 import type { Partida } from '../nucleo/partida.ts';
 import { textoDinero } from './resumenHud.ts';
 
@@ -12,11 +13,12 @@ export function textoSecretos({ encontrados, total }: { readonly encontrados: nu
 const cuantos = (n: number, uno: string, varios: string): string => `${n} ${n === 1 ? uno : varios}`;
 
 /** Lo que hay en una partida, para decir qué se pierde al borrarla. */
-export function resumenPartida({ completados, secretos, dinero, bolsa, vidas }: Partida): string {
+export function resumenPartida({ completados, secretos, dinero, bolsa, vidas }: Partida, { nodos }: Overworld): string {
+  const hechos = nodos.filter((n) => n.nivel && completados.includes(n.nivel)).length; // solo de los que se ven en el mapa
   const items = SELECTOR.reduce((n, item) => n + bolsa[item], 0) + bolsa.llaveFantasma;
   const hallados = Object.values(secretos).reduce((n, s) => n + s.length, 0);
   return [
-    cuantos(completados.length, 'nivel completado', 'niveles completados'),
+    cuantos(hechos, 'nivel completado', 'niveles completados'),
     ...(hallados ? [cuantos(hallados, 'secreto', 'secretos')] : []),
     ...(dinero ? [`${textoDinero(dinero)} de dinero`] : []),
     ...(items ? [cuantos(items, 'item', 'items')] : []),
