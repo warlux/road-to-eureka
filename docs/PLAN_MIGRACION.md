@@ -263,7 +263,7 @@ Unidades en píxeles de mundo. Una pista mide 100×100; el pasillo, 40; el carro
 - Si se entró por un brazo normal, el bloque se descubre al instante y la puerta **sigue visible y sólida** hasta salir del bloque (corrige C2).
 - Al activarse un bloque, sus items permanentes se rearman (6.2).
 - Colores: bloque activo encendido, bloque descubierto apagado, no descubierto oculto.
-- Un brazo con flecha que da a otro bloque se pinta con el estado de ese otro bloque. Si está oculto, el brazo no se dibuja; si es la pista la oculta y el otro bloque está descubierto, se dibuja solo el brazo.
+- Un brazo con flecha que da a otro bloque se pinta con el estado de ese otro bloque. Si ese bloque está oculto, el brazo se ve apagado, como en v1: el jugador sabe que por ahí se llega, pero no se sale. Si es la pista la oculta y el otro bloque está descubierto, se dibuja solo el brazo, y la flecha avisa antes de cruzarla.
 
 ### 5.4 Puentes
 
@@ -492,7 +492,7 @@ Las pruebas de las reglas no leen `src/datos/niveles`, que el autor irá editand
 
 ### Fase 4 — Mecánicas
 
-- [ ] **T4.1 Recoger y daño.** *(O, medium)* Tabla 6.2, energía, vidas, escudo, muerte y reaparición. Todo el daño pasa por `recibirDanio` (4.4).
+- [ ] **T4.1 Recoger y daño.** *(O, medium)* Tabla 6.2, energía, vidas, escudo, muerte y reaparición. Todo el daño pasa por `recibirDanio` (4.4). Al caer en un abismo o agua sin descubrir, esa pista se dibuja: si no, parece que el carro muere en el césped.
   Aceptación: una prueba por fila de la tabla, incluidas las correcciones L1 y L2, el rearme de permanentes y el peaje con 0, con 3.000 y con 20.000 de dinero.
 - [ ] **T4.2 Sierra.** *(O, medium)* Duración, destrucción y rotura de puente (usa T2.3).
   Aceptación: destruye un muro sin perder energía; no destruye monedas.

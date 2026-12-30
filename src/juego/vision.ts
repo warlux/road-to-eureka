@@ -19,7 +19,11 @@ export function estadoPista(pistas: readonly PistaNivel[], en: Buscar, v: Vista,
     if (p.flechas.includes(l)) {
       const vecina = pistas[en(p.x + VECINO[l][0], p.y + VECINO[l][1]) ?? -1];
       // Sin brazo de vuelta no es de ese bloque: no hay por dónde llegar desde él.
-      if (vecina?.brazos.includes(OPUESTO[l])) return estadoBloque(v, vecina.bloque);
+      if (vecina?.brazos.includes(OPUESTO[l])) {
+        const otro = estadoBloque(v, vecina.bloque);
+        // Como en v1, el brazo se ve apagado aunque no se conozca ese bloque: por ahí se llega, pero no se sale.
+        return otro === 'oculto' && propio !== 'oculto' ? 'descubierto' : otro;
+      }
     }
     // En un puente solo se enciende el eje por el que se circula, como en v1.
     const eje = l === 'E' || l === 'O' ? 'H' : 'V';

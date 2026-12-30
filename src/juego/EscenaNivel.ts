@@ -250,7 +250,7 @@ export class EscenaNivel extends Phaser.Scene {
     // El techo del túnel deja ver al carro que pasa por dentro.
     for (const [i, techo] of this.#techos) {
       const p = this.#opciones.nivel.pistas[i]!;
-// Asomar menos de 1 px no cuenta: es lo que ocurre al apoyarse en una boca cerrada.
+      // Asomar menos de 1 px no cuenta: es lo que ocurre al apoyarse en una boca cerrada.
       const interior = { x: (p.x + 0.7) * PISTA + 1, y: p.y * PISTA, w: (LARGO_TUNEL - 1.4) * PISTA - 2, h: PISTA };
       const dentro = !vuelo && intersecta(interior, carro);
       techo.setAlpha(dentro ? 0.6 : 1);

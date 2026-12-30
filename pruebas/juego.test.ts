@@ -61,6 +61,15 @@ describe('lo que se ve de cada pista', () => {
     expect(ver(1)).toMatchObject({ centro: 'activo', brazos: { O: 'descubierto', N: 'activo', E: 'activo' } });
   });
 
+  test('el brazo de entrada desde un bloque sin descubrir se ve apagado', () => {
+    const pistas = [pista(0, 0, 'EO', { flechas: ['O'] }), pista(-1, 0, 'E', { bloque: '2' })];
+    const c = new Conductor(nivel(pistas));
+    const ver = (i: number) => estadoPista(pistas, indexar(pistas), c.estado, i);
+
+    expect(ver(0)).toMatchObject({ centro: 'activo', brazos: { O: 'descubierto', E: 'activo' } });
+    expect(ver(1).centro).toBe('oculto');
+  });
+
   test('una flecha del mismo bloque o que no da a nada va con su pista', () => {
     const pistas = [pista(0, 0, 'EO', { flechas: ['O'] }), pista(1, 0, 'EO', { flechas: ['O'] })];
     const c = new Conductor(nivel(pistas));
