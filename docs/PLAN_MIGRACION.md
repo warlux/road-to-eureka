@@ -374,7 +374,7 @@ Zona de contacto: el centro de la pista (30–70). «Permanente» = se rearma al
 | `muroGrande` | −2 de energía | no | sí |
 | `clavos` | −1 llanta, mínimo 0 | sí | sí |
 | `peaje` | Cobra 5.000; si no alcanza, cobra todo lo que haya y deja pasar. Cambia al dibujo de pagado | sí | sí |
-| `robaObjetos` | Quita lo ganado **en este nivel**, contador por contador, mínimo 0 (corrige L2). Incluye las llaves, que v1 no quitaba | no | no |
+| `robaObjetos` | Quita lo ganado **en este nivel**, contador por contador, mínimo 0 (corrige L2). No quita la llave normal, como en v1: podría dejar el nivel sin salida | no | no |
 | `abismo` | Muerte. El escudo no protege | sí | no |
 | `tunel`, `tunelMeta`, `tunelSalida` | Ver 5.5 | sí | no |
 | `pasarNivel` | Completa el nivel | sí | no |

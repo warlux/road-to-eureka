@@ -166,7 +166,7 @@ export function resumenMapa(m) {
   const casillas = [...m.rejilla.values()].filter((p) => m.descubiertos.has(p.bloque)), salidas = [];
   for (const p of casillas) for (const a of p.brazos) {
     const q = m.pista(p.tx + VECINO[a][0], p.ty + VECINO[a][1]);
-    if (!p.flechas.includes(a) && q && !m.descubiertos.has(q.bloque) && q.brazos.includes(OPUESTO[a])) salidas.push({ x: p.tx, y: p.ty, lado: a });
+    if (!p.flechas.includes(a) && q && !m.descubiertos.has(q.bloque) && q.brazos.includes(OPUESTO[a]) && q.rampa !== OPUESTO[a]) salidas.push({ x: p.tx, y: p.ty, lado: a });
   }
   return { casillas: casillas.map((p) => ({ x: p.tx, y: p.ty, activo: p.bloque === m.bloqueActivo })), salidas };
 }

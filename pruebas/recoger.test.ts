@@ -64,14 +64,16 @@ describe('tabla de items', () => {
     expect(jugadorTras('peaje', { dinero: antes })).toEqual({ ...inicial, dinero: despues });
   });
 
-  test('robaObjetos quita solo lo ganado en el nivel, contador por contador', () => {
+  test('robaObjetos quita solo lo ganado en el nivel, contador por contador, menos la llave normal', () => {
     const antes = { dinero: 700, bolsa: { salto: 2, escudo: 1, sierra: 3, tnt: 4, llaveN: 1, llaveFantasma: 2 } };
     const c = conductor(
       recta('moneda', 'salto', 'escudo', 'sierra', 'tnt', 'llanta', 'llaveN', 'llaveFantasma', 'robaObjetos'),
       antes,
     );
 
-    expect(cruzar(c).estado.jugador).toEqual({ ...inicial, dinero: 700, bolsa: { ...inicial.bolsa, ...antes.bolsa } });
+    // Sin la llave, el nivel podría quedarse sin salida.
+    const bolsa = { ...inicial.bolsa, ...antes.bolsa, llaveN: 2 };
+    expect(cruzar(c).estado.jugador).toEqual({ ...inicial, dinero: 700, bolsa });
   });
 
   test('L2: robaObjetos sin haber ganado nada no regala ni quita', () => {

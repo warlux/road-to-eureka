@@ -33,6 +33,13 @@ describe('resumen', () => {
     expect(visibles).toEqual([4, 6, 10, 18, 24, 34, 40, 47, 51]);
   });
 
+  test('el extremo de salida de una rampa no es una salida por explorar', () => {
+    // En n1, bajo el inicio está la rampa suelta (5,38), que apunta hacia él.
+    const { salidas } = resumen(new Conductor(original('n1')));
+
+    expect(salidas).toEqual([{ x: 4, y: 36, lado: 'N' }, { x: 6, y: 36, lado: 'N' }]);
+  });
+
   test('salidas por explorar: brazos transitables hacia un bloque sin descubrir', () => {
     const pistas = [
       pista(1, 1, 'NSEO', { flechas: ['O'] }),

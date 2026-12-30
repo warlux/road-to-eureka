@@ -145,9 +145,13 @@ function ganar(estado: EstadoSim, que: Ganable, cantidad: number): void {
   estado.ganado[que] += cantidad;
 }
 
-/** Quita lo ganado en el nivel. Lo que ya se usó no se descuenta: por eso puede llegar a 0 (6.2). */
+/**
+ * Quita lo ganado en el nivel. Lo que ya se usó no se descuenta: por eso puede llegar a 0 (6.2).
+ * La llave normal no la toca, como en v1: sin ella el nivel podría quedarse sin salida.
+ */
 function robar(estado: EstadoSim): void {
   for (const que of Object.keys(estado.ganado) as Ganable[]) {
+    if (que === 'llaveN') continue;
     sumar(estado, que, -estado.ganado[que]);
     estado.ganado[que] = 0;
   }

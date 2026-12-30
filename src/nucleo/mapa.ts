@@ -56,7 +56,9 @@ export function resumenMapa({ pistas, en, tuneles }: Pick<Laberinto, 'pistas' | 
     casillas.push({ x, y, tipo, brazos, activo: estado.fase === 'activo' && p.bloque === estado.bloqueActivo });
     for (const lado of brazos) {
       const q = pistas[en(x + VECINO[lado][0], y + VECINO[lado][1]) ?? -1];
-      if (q && !conocida(q) && !p.flechas.includes(lado) && q.brazos.includes(OPUESTO[lado])) salidas.push({ x, y, lado });
+      // A una rampa no se entra por su extremo de salida.
+      const transitable = q && !p.flechas.includes(lado) && q.brazos.includes(OPUESTO[lado]) && q.rampa !== OPUESTO[lado];
+      if (transitable && !conocida(q)) salidas.push({ x, y, lado });
     }
     const tunel = tuneles[i];
     if (tunel !== undefined) {
