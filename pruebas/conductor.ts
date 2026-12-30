@@ -61,6 +61,18 @@ export class Conductor {
     return this;
   }
 
+  /** Pulsa la tecla de usar item, mirando hacia `mira`. */
+  usar(mira: Lado | null = null): Evento[] {
+    return this.paso({ mira, usarItem: true });
+  }
+
+  /** Espera a que termine el vuelo en curso. Devuelve los pasos que ha durado. */
+  aterrizar(): number {
+    let n = 0;
+    for (; this.estado.vuelo; n++) this.paso();
+    return n;
+  }
+
   /** Hasta entrar en la pista `(x, y)`. */
   hastaPista(lados: string, x: number, y: number): this {
     return this.hasta(lados, () => this.casilla[0] === x && this.casilla[1] === y);
@@ -93,12 +105,16 @@ export function seguirRuta(c: Conductor, ruta: readonly PasoRuta[]): number {
   for (let i = 0; i < ruta.length - 1; i++) {
     const [a, b] = [ruta[i]!, ruta[i + 1]!];
     const lado = ladoEntre(a, b);
+    /** Hay que caer dos casillas más allá: gastar un salto en la rampa. */
+    const largo = Math.abs(b.x - a.x) + Math.abs(b.y - a.y) === 2;
     for (let n = 0; c.casilla[0] !== b.x || c.casilla[1] !== b.y; n++) {
       if (n > 400) throw new Error(`Atascado en ${donde(a)}`);
       const { x, y } = c.local(a.x, a.y);
       const desvio = VECINO[lado][0] ? y : x;
       const [antes, despues] = VECINO[lado][0] ? ['S', 'N'] : ['E', 'O'];
-      c.paso(hacia(lado + (desvio < 30 ? antes : desvio > 50 ? despues : '')));
+      const teclas = hacia(lado + (desvio < 30 ? antes : desvio > 50 ? despues : ''));
+      const enZona = Math.min(x, y) >= 30 && Math.max(x, y) <= 50;
+      c.paso({ ...teclas, usarItem: largo && enZona && !c.estado.vuelo });
     }
   }
   // La última casilla es la meta: basta con tocar su centro.

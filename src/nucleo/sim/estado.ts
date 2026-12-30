@@ -48,8 +48,21 @@ export interface Puerta {
   lado: Lado;
 }
 
-/** Cómo ha terminado la partida. */
-export type Fin = 'nivelCompleto';
+export interface Vuelo {
+  /** `rampa`: lanza sola. `rampaConSalto`: gastando un salto en ella. `salto`: en cualquier otro sitio. */
+  tipo: 'rampa' | 'rampaConSalto' | 'salto';
+  /** Hacia dónde vuela. */
+  lado: Lado;
+  desde: { x: number; y: number };
+  hasta: { x: number; y: number };
+  /** Paso en el que despegó. */
+  inicio: number;
+  /** En pasos: aterriza en el paso `inicio + duracion`. */
+  duracion: number;
+}
+
+/** Cómo ha terminado la partida. Las vidas y la reaparición llegan en T4.1. */
+export type Fin = 'muerte' | 'nivelCompleto';
 
 export interface EstadoSim {
   /** Pasos dados desde el principio. */
@@ -59,7 +72,10 @@ export interface EstadoSim {
   /** Posición en la serie de azar. */
   azar: number;
   jugador: Jugador;
+  /** Item que se usa al pulsar la tecla. */
+  seleccionado: ItemContable;
   carro: Carro;
+  vuelo: Vuelo | null;
   /** Última pista en la que el carro ha entrado por completo. */
   actual: number;
   bloqueActivo: string;
@@ -74,6 +90,10 @@ export interface EstadoSim {
 export type Evento =
   | { readonly tipo: 'bloqueDescubierto'; readonly bloque: string }
   | { readonly tipo: 'puertaCerrada'; readonly pista: number; readonly lado: Lado }
+  | { readonly tipo: 'itemUsado'; readonly item: ItemContable }
+  | { readonly tipo: 'despegue'; readonly vuelo: Vuelo['tipo'] }
+  | { readonly tipo: 'aterrizaje' }
+  | { readonly tipo: 'muerte' }
   | { readonly tipo: 'nivelCompleto' };
 
 /** Solo lectura en todos sus niveles: así ve el estado quien no es la simulación. */

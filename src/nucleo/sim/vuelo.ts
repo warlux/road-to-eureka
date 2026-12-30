@@ -1,0 +1,130 @@
+// Saltos y rampas (plan, 5.6). Durante un vuelo el carro no choca ni recoge nada; el resto del mundo sigue.
+import {
+  MARGEN_PASILLO,
+  PASILLO,
+  PISTA,
+  RAMPA_DISTANCIA,
+  RAMPA_MS,
+  RAMPA_SALTO_DISTANCIA,
+  RAMPA_SALTO_MS,
+  RAMPA_SALTO_ZONA,
+  RAMPA_ZONA,
+  SALTO_DISTANCIA,
+  SALTO_MS,
+  SALTO_POR_POTENCIA,
+  ZONA_CENTRAL,
+  pasos,
+} from '../constantes.ts';
+import { contiene, intersecta, moverEje, type Caja } from '../geometria.ts';
+import { BRAZO, esHueco, VECINO, type Lado } from '../pistas.ts';
+import { terminar, type Mundo, type Vuelo } from './estado.ts';
+import { actualizarPista, casillasEn, enMundo, ladoHacia, murosCerca, pistaBajo, salidaCerrada } from './laberinto.ts';
+
+/** Franja del pasillo entre `desde` y `hasta` px, medidos en el sentido de `lado`. */
+function franja(lado: Lado, desde: number, hasta: number): Caja {
+  const largo = hasta - desde;
+  const inicio = lado === 'E' || lado === 'S' ? desde : PISTA - hasta;
+  return lado === 'E' || lado === 'O'
+    ? { x: inicio, y: MARGEN_PASILLO, w: largo, h: PASILLO }
+    : { x: MARGEN_PASILLO, y: inicio, w: PASILLO, h: largo };
+}
+
+function despegar({ estado, eventos }: Mundo, tipo: Vuelo['tipo'], lado: Lado, distancia: number, ms: number): void {
+  const { x, y } = estado.carro;
+  const [dx, dy] = VECINO[lado];
+  estado.vuelo = {
+    tipo,
+    lado,
+    desde: { x, y },
+    hasta: { x: x + dx * distancia, y: y + dy * distancia },
+    inicio: estado.paso,
+    duracion: Math.max(1, pasos(ms)),
+  };
+  eventos.push({ tipo: 'despegue', vuelo: tipo });
+}
+
+/** La rampa lanza por sí sola a quien llega a su extremo. */
+export function lanzarDesdeRampa(mundo: Mundo): void {
+  const { laberinto, estado } = mundo;
+  const p = laberinto.pistas[estado.actual]!;
+  if (!p.rampa || !contiene(enMundo(p, franja(p.rampa, PISTA - RAMPA_ZONA, PISTA)), estado.carro)) return;
+  despegar(mundo, 'rampa', p.rampa, RAMPA_DISTANCIA, RAMPA_MS);
+}
+
+/** Usa un salto. Devuelve `false` si no hay sitio para saltar, y entonces no se gasta. */
+export function saltar(mundo: Mundo): boolean {
+  const { laberinto, estado } = mundo;
+  const { carro } = estado;
+  const p = laberinto.pistas[estado.actual]!;
+  const enRampa = p.rampa && enMundo(p, franja(p.rampa, MARGEN_PASILLO, MARGEN_PASILLO + RAMPA_SALTO_ZONA));
+  if (p.rampa && enRampa && contiene(enRampa, carro)) {
+    despegar(mundo, 'rampaConSalto', p.rampa, RAMPA_SALTO_DISTANCIA, RAMPA_SALTO_MS);
+    return true;
+  }
+  const distancia = alcance(mundo);
+  if (!distancia) return false;
+  despegar(mundo, 'salto', carro.mira, distancia, (SALTO_MS * distancia) / SALTO_DISTANCIA);
+  return true;
+}
+
+/** Distancia del salto normal: la máxima, recortada por el primer muro o por el borde de otro bloque. */
+function alcance({ laberinto, estado }: Mundo): number {
+  const { carro } = estado;
+  const { mira } = carro;
+  const maxima = SALTO_DISTANCIA + SALTO_POR_POTENCIA * estado.jugador.vehiculo.potenciaSalto;
+  const [dx, dy] = VECINO[mira];
+  const zona: Caja = {
+    x: carro.x + Math.min(0, dx * maxima),
+    y: carro.y + Math.min(0, dy * maxima),
+    w: carro.w + Math.abs(dx) * maxima,
+    h: carro.h + Math.abs(dy) * maxima,
+  };
+  const muros = murosCerca(laberinto, estado, zona);
+  for (const { x, y } of casillasEn(zona)) {
+    const q = laberinto.pistas[laberinto.en(x, y) ?? -1];
+    if (!q || q.bloque === estado.bloqueActivo) continue;
+    const otroBloque = enMundo(q, { x: 0, y: 0, w: PISTA, h: PISTA });
+    // Ya asoma a ese bloque sin haber entrado: no puede adentrarse, pero sí saltar hacia atrás.
+    if (intersecta(otroBloque, carro) && ladoHacia(laberinto.pistas[estado.actual]!, q) === mira) return 0;
+    muros.push(otroBloque);
+  }
+  return Math.abs(moverEje({ ...carro }, dx ? 'x' : 'y', (dx || dy) * maxima, muros));
+}
+
+/** Avanza el vuelo en curso. Devuelve `false` si no hay ninguno. */
+export function avanzarVuelo(mundo: Mundo): boolean {
+  const { estado } = mundo;
+  const { carro, vuelo } = estado;
+  if (!vuelo) return false;
+  const { desde, hasta } = vuelo;
+  const avance = (estado.paso - vuelo.inicio) / vuelo.duracion;
+  if (avance < 1) {
+    carro.x = desde.x + (hasta.x - desde.x) * avance;
+    carro.y = desde.y + (hasta.y - desde.y) * avance;
+    return true;
+  }
+  carro.x = hasta.x;
+  carro.y = hasta.y;
+  estado.vuelo = null;
+  aterrizar(mundo, vuelo);
+  return true;
+}
+
+function aterrizar(mundo: Mundo, { tipo, lado }: Vuelo): void {
+  const { laberinto, estado, eventos } = mundo;
+  const { carro } = estado;
+  const p = laberinto.pistas[pistaBajo(laberinto, carro) ?? -1];
+  if (!p || esHueco(p)) {
+    terminar(mundo, 'muerte');
+    return;
+  }
+  // El salto normal ya viene recortado. Una rampa puede dejar el carro sobre el brazo de enfrente
+  // aunque por ahí no se pueda salir: se corre hacia el centro lo justo.
+  if (tipo !== 'salto' && salidaCerrada(p, lado) && intersecta(enMundo(p, BRAZO[lado]), carro)) {
+    const centro = enMundo(p, ZONA_CENTRAL);
+    carro.x = Math.min(Math.max(carro.x, centro.x), centro.x + centro.w - carro.w);
+    carro.y = Math.min(Math.max(carro.y, centro.y), centro.y + centro.h - carro.h);
+  }
+  eventos.push({ tipo: 'aterrizaje' });
+  actualizarPista(mundo, lado);
+}

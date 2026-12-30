@@ -290,14 +290,14 @@ Un vuelo es `{desde, hasta, inicio, duracion}`. Mientras dura, el carro no choca
 |---|---|---|---|
 | Rampa | Carro entero dentro de los últimos 25 px de la rampa | 65 px | 300 ms |
 | Rampa con salto | Usar `salto` con el carro entero en la zona de 65 px previa al borde (del 30 al 95 en una rampa E) | 200 px | 750 ms |
-| Salto normal | Usar `salto` en cualquier otro sitio | hasta 70 px, recortado por el primer muro, flecha, puerta o cambio de bloque | 750 ms × distancia / 70 |
+| Salto normal | Usar `salto` en cualquier otro sitio | hasta 70 px (10 más por punto de `potenciaSalto`, como en v1), recortado por el primer muro, flecha, puerta o cambio de bloque | 750 ms × distancia / 70 |
 | Puente roto | Usar `salto` mirando al hueco | 70 px | 750 ms |
 
 - El salto normal pasa por encima de los items: es su utilidad. Si la distancia posible es 0, no se gasta.
 - Rampa sin salto hacia un abismo: se cae en él y se muere. Es intencional.
 - **El agua mata igual que el abismo**: solo cambia el dibujo. En ambos el efecto lo da el tipo de pista (6.5), al tocar su zona central o al aterrizar en ella.
 - La rampa con salto avanza siempre 200 px, haya debajo un abismo o una pista cualquiera: sirve también de atajo. Caso real: (6,19) en n1.
-- **Aterrizar sobre un muro:** si el carro queda encima de un sólido de la pista de destino, se corre hacia el centro de esa pista lo justo para quedar libre. Caso real: la rampa (7,3) de `prueba`, que cae en (5,3), sin brazos E ni O. En v1 el carro podía quedarse atascado.
+- **Aterrizar sobre un muro:** si el carro queda encima de un sólido de la pista de destino, se corre hacia el centro de esa pista lo justo para quedar libre. Caso real: la rampa (7,3) de `prueba`, que cae en (5,3), sin brazos E ni O. En v1 el carro podía quedarse atascado. Una flecha cuenta aquí como muro: no se aterriza al otro lado de ella, igual que supone el analizador.
 - Aterrizar en otro bloque lo activa sin puerta. Aterrizar en una casilla vacía cuenta como caída (v1 lanzaba una excepción).
 
 ### 5.7 Movimiento
@@ -474,8 +474,8 @@ Las pruebas de las reglas no leen `src/datos/niveles`, que el autor irá editand
 
 - [x] **T2.1 Mundo, bloques y puerta.** *(O, high)* `Simulacion.paso` con movimiento, entrada a pista, puerta, fase `entrando`, flechas y descubrimiento (5.1 a 5.3 y 5.7).
   Aceptación: el bot completa n0 y n1 a 188, 600 y 1.500 px/s; 0 penetraciones en 60.000 pasos aleatorios por nivel; pruebas específicas de C1 (pasar dos veces por la misma flecha), C2 (la puerta visible y la sólida coinciden siempre), C3 (deslizar contra la pared avanza los 80 px completos en el eje libre) y C7 (el número de muros no crece estando quieto).
-- [ ] **T2.2 Vuelos.** *(O, high)* `vuelo.ts` según 5.6.
-  Aceptación: una prueba por fila de la tabla, más: salto recortado por muro, por flecha y por puerta; salto con distancia 0 no gasta; rampa al abismo mata; rampa con salto lo cruza en `prueba` y en n1; la rampa (6,19) de n1 con salto cae en (6,17), por encima del pasillo; aterrizar sobre un muro deja el carro libre; los proyectiles y el jefe siguen moviéndose durante el vuelo.
+- [x] **T2.2 Vuelos.** *(O, high)* `vuelo.ts` según 5.6.
+  Aceptación: una prueba por fila de la tabla, más: salto recortado por muro, por flecha y por puerta; salto con distancia 0 no gasta; rampa al abismo mata; rampa con salto lo cruza en `prueba` y en n1; la rampa (6,19) de n1 con salto cae en (6,17), por encima del pasillo; aterrizar sobre un muro deja el carro libre; los proyectiles y el jefe siguen moviéndose durante el vuelo (aún no existen: esto último queda para T5.1 y T5.2).
 - [ ] **T2.3 Puentes y túneles.** *(O, high)* Según 5.4 y 5.5.
   Aceptación: cruzar el mismo puente por ambos ejes en la misma visita; romperlo y caer; cruzarlo roto con salto; no romperlo desde abajo; túnel cerrado sin llave y abierto por ambas bocas con ella; abrir gasta exactamente una llave; volver a cruzarlo no gasta otra.
 

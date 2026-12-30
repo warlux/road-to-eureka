@@ -1,10 +1,12 @@
 // Avance de la partida paso a paso (plan, 4.1 y 5.2). Las reglas están en los otros archivos de esta carpeta.
 import { CARRO, INICIO_CARRO, PASOS_POR_SEGUNDO, PISTA, TRAMO_MAX } from '../constantes.ts';
 import { moverEje, type Caja } from '../geometria.ts';
+import { SELECTOR } from '../items.ts';
 import type { Nivel } from '../nivel.ts';
 import type { Entrada, EstadoSim, Evento, Jugador, Mundo, SoloLectura } from './estado.ts';
 import { actualizarPista, crearLaberinto, murosCerca, type Laberinto } from './laberinto.ts';
-import { tocarCentro } from './recoger.ts';
+import { siguienteItem, tocarCentro, usarItem } from './recoger.ts';
+import { avanzarVuelo, lanzarDesdeRampa } from './vuelo.ts';
 
 export type { Entrada, EstadoSim, Evento, Jugador } from './estado.ts';
 
@@ -36,10 +38,19 @@ export class Simulacion {
     const { carro } = estado;
     estado.paso++;
     carro.previa = { x: carro.x, y: carro.y };
-    if (entrada.mira) carro.mira = entrada.mira;
-    conducir(mundo, entrada);
-    tocarCentro(mundo);
+    if (!avanzarVuelo(mundo)) this.#porTierra(entrada);
     return mundo.eventos;
+  }
+
+  /** Puntos 2 a 6 de 5.2. Si el carro despega a mitad, el resto queda para cuando aterrice. */
+  #porTierra(entrada: Entrada): void {
+    const mundo = this.#mundo;
+    const { estado } = mundo;
+    if (entrada.mira) estado.carro.mira = entrada.mira;
+    if (entrada.siguienteItem) siguienteItem(mundo);
+    if (entrada.usarItem) usarItem(mundo);
+    if (!estado.vuelo) conducir(mundo, entrada);
+    if (!estado.vuelo) tocarCentro(mundo);
   }
 }
 
@@ -55,7 +66,9 @@ function estadoInicial(nivel: Nivel, laberinto: Laberinto, jugador: Jugador, sem
     fin: null,
     azar: semilla,
     jugador: { ...jugador, vehiculo: { ...jugador.vehiculo }, bolsa: { ...jugador.bolsa } },
+    seleccionado: SELECTOR[0]!,
     carro: { x, y, w: CARRO, h: CARRO, previa: { x, y }, mira: 'N' },
+    vuelo: null,
     actual,
     bloqueActivo: bloque,
     fase: 'activo',
@@ -78,5 +91,7 @@ function conducir(mundo: Mundo, { dx, dy }: Entrada): void {
     moverEje(carro, 'x', dx * d, muros);
     moverEje(carro, 'y', dy * d, muros);
     actualizarPista(mundo);
+    lanzarDesdeRampa(mundo);
+    if (estado.vuelo) return;
   }
 }

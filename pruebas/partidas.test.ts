@@ -13,12 +13,23 @@ import { original } from './niveles.ts';
 const VELOCIDADES = [188, 600, 1500];
 
 describe('el bot llega a la meta', () => {
+  for (const id of ['n0', 'n1', 'prueba']) {
+    test.each(VELOCIDADES)(`${id} por la ruta más corta a %i px/s`, (velocidad) => {
+      const nivel = original(id);
+      const c = new Conductor(nivel, aVelocidad(velocidad, { salto: 5 }));
+
+      seguirRuta(c, analizar(nivel).ruta!);
+
+      expect(c.estado.fin).toBe('nivelCompleto');
+    });
+  }
+
   /** Ruta que no necesita volar. */
   const sinRampas = (nivel: Nivel): readonly PasoRuta[] =>
     analizar({ ...nivel, pistas: nivel.pistas.filter((p) => p.tipo !== 'rampa') }).ruta!;
 
   for (const id of ['n0', 'n1']) {
-    test.each(VELOCIDADES)(`${id} a %i px/s`, (velocidad) => {
+    test.each(VELOCIDADES)(`${id} sin usar rampas a %i px/s`, (velocidad) => {
       const nivel = original(id);
       const c = new Conductor(nivel, aVelocidad(velocidad));
 
@@ -44,11 +55,20 @@ const FRANJA = {
 /** Lanza un error si el estado incumple algo que debe cumplirse siempre. */
 function vigilar(c: Conductor): void {
   const { nivel, estado } = c;
-  const { carro, puerta } = estado;
+  const { carro, puerta, vuelo } = estado;
   const fallo = (motivo: string): never => {
     throw new Error(`${motivo} en el paso ${estado.paso} de ${nivel.id}: ${JSON.stringify(estado)}`);
   };
   if (![carro.x, carro.y].every(Number.isFinite)) fallo('Posición no válida');
+  if (Object.values(estado.jugador.bolsa).some((n) => n < 0)) fallo('Bolsa en negativo');
+  if (vuelo) {
+    const entre = (v: number, a: number, b: number): boolean => v >= Math.min(a, b) && v <= Math.max(a, b);
+    const { desde, hasta } = vuelo;
+    if (!entre(carro.x, desde.x, hasta.x) || !entre(carro.y, desde.y, hasta.y)) fallo('Fuera de la línea de vuelo');
+    if (estado.paso >= vuelo.inicio + vuelo.duracion) fallo('Vuelo que no termina');
+    return;
+  }
+  if (estado.fin === 'muerte') return; // puede haber caído fuera de las pistas
 
   // Pistas que toca el carro: 1, 2 si está cruzando, y ninguna casilla vacía.
   const vistas = new Set<number>();
@@ -97,12 +117,14 @@ function* pulsaciones(serie: Azar): Generator<Partial<Entrada>, never> {
     const dx = (entero(3) - 1) as Entrada['dx'];
     const dy = (entero(3) - 1) as Entrada['dy'];
     const mira = dx ? (dx > 0 ? 'E' : 'O') : dy ? (dy > 0 ? 'S' : 'N') : null;
-    for (let n = 5 + entero(40); n > 0; n--) yield { dx, dy, mira };
+    for (let n = 5 + entero(40); n > 0; n--) {
+      yield { dx, dy, mira, usarItem: entero(40) === 0, siguienteItem: entero(60) === 0 };
+    }
   }
 }
 
 /**
- * Juega `pasos` pasos en partidas de hasta 2.000. La primera sale del inicio del nivel y las demás,
+ * Juega `pasos` pasos en partidas de hasta 500. La primera sale del inicio del nivel y las demás,
  * de una pista cualquiera, para que no todas recorran los mismos bloques.
  */
 function jugarAlAzar(id: string, pasos: number, velocidad: number, semilla: number, revisar = vigilar) {
@@ -115,8 +137,8 @@ function jugarAlAzar(id: string, pasos: number, velocidad: number, semilla: numb
   const finales: string[] = [];
   let nivel = base;
   for (let dados = 0; dados < pasos; ) {
-    const c = new Conductor(nivel, aVelocidad(velocidad), semilla);
-    for (let n = 0; n < 2000 && dados < pasos && !c.estado.fin; n++, dados++) {
+    const c = new Conductor(nivel, aVelocidad(velocidad, { salto: 20 }), semilla);
+    for (let n = 0; n < 500 && dados < pasos && !c.estado.fin; n++, dados++) {
       c.paso(teclas.next().value);
       visitadas.add(c.estado.actual);
       revisar(c);
@@ -132,9 +154,11 @@ function jugarAlAzar(id: string, pasos: number, velocidad: number, semilla: numb
 describe('partidas al azar', () => {
   for (const id of ['n0', 'n1', 'prueba']) {
     test(`${id}: 60.000 pasos sin incumplir nada`, () => {
-      const { visitadas } = jugarAlAzar(id, 60_000, 188, 7);
+      const { visitadas, cuenta } = jugarAlAzar(id, 60_000, 188, 7);
 
-      expect(visitadas).toBeGreaterThan(0.6); // que de verdad recorra el nivel
+      // Que de verdad recorra el nivel y vuele.
+      expect(visitadas).toBeGreaterThan(0.8);
+      for (const tipo of ['despegue', 'aterrizaje']) expect(cuenta[tipo], tipo).toBeGreaterThan(100);
     });
 
     test.each([600, 1500])(`${id}: 20.000 pasos a %i px/s`, (velocidad) => {

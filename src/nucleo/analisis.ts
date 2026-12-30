@@ -9,7 +9,7 @@
 // con la sierra.
 import type { ItemId } from './items.ts';
 import { indexar, type Buscar, type Casilla, type Nivel, type PistaNivel } from './nivel.ts';
-import { LADOS, OPUESTO, VECINO, type Lado } from './pistas.ts';
+import { esHueco, LADOS, OPUESTO, VECINO, type Lado } from './pistas.ts';
 
 export const LIMITE_ESTADOS = 200_000;
 
@@ -103,7 +103,6 @@ interface Arista {
   readonly necesitaSalto: boolean;
 }
 
-const esHueco = (p: PistaNivel): boolean => p.tipo === 'abismo' || p.tipo === 'agua';
 const esEntrada = (item: ItemId | undefined): boolean => item === 'tunel' || item === 'tunelMeta';
 /** El jefe suelta una llave al morir. */
 const daLlave = (item: ItemId | undefined): boolean => item === 'llaveN' || item === 'jefe1';

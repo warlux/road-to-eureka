@@ -21,6 +21,9 @@ export interface FormaPista {
   readonly tablero?: Tablero;
 }
 
+/** Abismo o agua: caer ahí es morir (5.6). */
+export const esHueco = ({ tipo }: Pick<FormaPista, 'tipo'>): boolean => tipo === 'abismo' || tipo === 'agua';
+
 /** Orden canónico de los lados. */
 export const LADOS: readonly Lado[] = ['N', 'S', 'E', 'O'];
 export const OPUESTO: Readonly<Record<Lado, Lado>> = { N: 'S', S: 'N', E: 'O', O: 'E' };

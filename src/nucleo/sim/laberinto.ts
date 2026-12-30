@@ -2,7 +2,7 @@
 import { CARRO, MARGEN_ENTRADA, PISTA } from '../constantes.ts';
 import { contiene, intersecta, type Caja, type Muro } from '../geometria.ts';
 import { indexar, type Buscar, type Casilla, type Nivel, type PistaNivel } from '../nivel.ts';
-import { BORDE_CENTRO, BRAZO, PUERTA, solidosFijos, type Lado } from '../pistas.ts';
+import { BORDE_CENTRO, BRAZO, OPUESTO, PUERTA, solidosFijos, type Lado } from '../pistas.ts';
 import type { EstadoSim, Mundo, SoloLectura } from './estado.ts';
 
 /** Lo que no cambia durante la partida. */
@@ -33,21 +33,33 @@ const soloHacia = (p: Casilla, lado: Lado): Muro => ({ ...enMundo(p, BORDE_CENTR
 /** Casilla en la que cae un punto en px de mundo. */
 const casilla = (px: number): number => Math.floor(px / PISTA);
 
+/** Casillas que toca una caja, bordes incluidos. */
+export function casillasEn(zona: Caja): Casilla[] {
+  const casillas: Casilla[] = [];
+  for (let y = casilla(zona.y); y <= casilla(zona.y + zona.h); y++) {
+    for (let x = casilla(zona.x); x <= casilla(zona.x + zona.w); x++) casillas.push({ x, y });
+  }
+  return casillas;
+}
+
 /** Todo lo que frena al carro en las casillas que toca `zona`. Una casilla sin pista es sólida por completo. */
 export function murosCerca({ pistas, en, muros }: Laberinto, estado: SoloLectura<EstadoSim>, zona: Caja): Muro[] {
   const cerca: Muro[] = [];
-  for (let y = casilla(zona.y); y <= casilla(zona.y + zona.h); y++) {
-    for (let x = casilla(zona.x); x <= casilla(zona.x + zona.w); x++) {
-      const i = en(x, y);
-      if (i === undefined) {
-        cerca.push(enMundo({ x, y }, { x: 0, y: 0, w: PISTA, h: PISTA }));
-        continue;
-      }
-      cerca.push(...muros[i]!);
-      if (estado.puerta?.pista === i) cerca.push(enMundo(pistas[i]!, PUERTA[estado.puerta.lado]));
+  for (const { x, y } of casillasEn(zona)) {
+    const i = en(x, y);
+    if (i === undefined) {
+      cerca.push(enMundo({ x, y }, { x: 0, y: 0, w: PISTA, h: PISTA }));
+      continue;
     }
+    cerca.push(...muros[i]!);
+    if (estado.puerta?.pista === i) cerca.push(enMundo(pistas[i]!, PUERTA[estado.puerta.lado]));
   }
   return cerca;
+}
+
+/** `true` si desde el centro de `p` no se puede salir por `lado`: no hay brazo o lo impide una flecha. */
+export function salidaCerrada(p: PistaNivel, lado: Lado): boolean {
+  return !p.brazos.includes(lado) || p.flechas.includes(lado);
 }
 
 /** Pista bajo el centro del carro. */
@@ -56,7 +68,7 @@ export function pistaBajo({ en }: Laberinto, carro: Caja): number | undefined {
 }
 
 /** Lado de `p` que mira hacia `q`. */
-function ladoHacia(p: Casilla, q: Casilla): Lado {
+export function ladoHacia(p: Casilla, q: Casilla): Lado {
   if (q.x !== p.x) return q.x > p.x ? 'E' : 'O';
   return q.y > p.y ? 'S' : 'N';
 }
@@ -68,13 +80,13 @@ const INTERIOR: Caja = {
   h: PISTA - 2 * MARGEN_ENTRADA,
 };
 
-/** Entrada a pista y a bloque según la posición del carro. */
-export function actualizarPista(mundo: Mundo): void {
+/** Entrada a pista y a bloque según la posición del carro. `vuelo`: hacia dónde volaba, si acaba de aterrizar. */
+export function actualizarPista(mundo: Mundo, vuelo?: Lado): void {
   const { laberinto, estado } = mundo;
   const { pistas } = laberinto;
   const { carro } = estado;
   const i = pistaBajo(laberinto, carro);
-  if (i !== undefined && i !== estado.actual && contiene(enMundo(pistas[i]!, INTERIOR), carro)) entrar(mundo, i);
+  if (i !== undefined && i !== estado.actual && contiene(enMundo(pistas[i]!, INTERIOR), carro)) entrar(mundo, i, vuelo);
 
   // Se da por llegado al centro en cuanto el carro sale del brazo: es justo cuando la flecha ya le
   // impide volver, y no se escapa quien corta la esquina en diagonal.
@@ -86,17 +98,23 @@ export function actualizarPista(mundo: Mundo): void {
   descubrir(mundo, estado.bloqueActivo);
 }
 
-function entrar(mundo: Mundo, destino: number): void {
+function entrar(mundo: Mundo, destino: number, vuelo: Lado | undefined): void {
   const { laberinto, estado, eventos } = mundo;
   const p = laberinto.pistas[destino]!;
-  const lado = ladoHacia(p, laberinto.pistas[estado.actual]!);
+  const lado = vuelo ? OPUESTO[vuelo] : ladoHacia(p, laberinto.pistas[estado.actual]!);
   estado.actual = destino;
   if (p.bloque === estado.bloqueActivo) return;
 
   estado.bloqueActivo = p.bloque;
-  estado.puerta = { pista: destino, lado };
-  eventos.push({ tipo: 'puertaCerrada', ...estado.puerta });
-  estado.fase = p.flechas.includes(lado) ? 'entrando' : 'activo';
+  if (vuelo) {
+    // Desde el aire no se cruza ningún brazo: ni puerta ni espera (5.6).
+    estado.puerta = null;
+    estado.fase = 'activo';
+  } else {
+    estado.puerta = { pista: destino, lado };
+    eventos.push({ tipo: 'puertaCerrada', ...estado.puerta });
+    estado.fase = p.flechas.includes(lado) ? 'entrando' : 'activo';
+  }
   if (estado.fase === 'activo') descubrir(mundo, p.bloque);
 }
 
