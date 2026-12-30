@@ -3,7 +3,7 @@ import type { Comando, ItemNivel } from '../src/editor/comandos.ts';
 import { Documento } from '../src/editor/documento.ts';
 import { escribirNivel, leerNivel, type Casilla, type Nivel } from '../src/nucleo/nivel.ts';
 import { desdeModeloV1 } from '../src/nucleo/pistas.ts';
-import pruebaJefe from '../src/datos/niveles/prueba-jefe.json';
+import pruebaJefe from './copias/prueba-jefe.json';
 import { crearAzar } from './comandosAlAzar.ts';
 import { eureka, nivel, original, pista, tunel } from './niveles.ts';
 

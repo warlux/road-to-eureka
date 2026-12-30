@@ -1,2 +1,3 @@
 # Los niveles se comparan byte a byte: siempre en LF, sea cual sea core.autocrlf.
 src/datos/**/*.json text eol=lf
+pruebas/copias/*.json text eol=lf

@@ -8,7 +8,7 @@ import { hayMecha } from '../src/nucleo/sim/proyectiles.ts';
 import { pelear } from './botJefe.ts';
 import { Conductor } from './conductor.ts';
 import { nivel, pista } from './niveles.ts';
-import pruebaJefe from '../src/datos/niveles/prueba-jefe.json';
+import pruebaJefe from './copias/prueba-jefe.json';
 
 /** Un pasillo: dos pistas del bloque 1, la arena de (2,0) a (6,0), con el jefe en (6,0), y se puede volver por abajo. */
 const PASILLO = (item?: PistaNivel['item'], flechas: PistaNivel['flechas'] = []): PistaNivel[] => [

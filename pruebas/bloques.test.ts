@@ -3,7 +3,7 @@ import { bloqueVecino, coloresDe, COLORES_BLOQUE, siguienteLibre, trozo } from '
 import { Documento } from '../src/editor/documento.ts';
 import { ESTILO_V1 } from '../src/pintor/estilo.ts';
 import { leerNivel, type Casilla, type PistaNivel } from '../src/nucleo/nivel.ts';
-import pruebaJefe from '../src/datos/niveles/prueba-jefe.json';
+import pruebaJefe from './copias/prueba-jefe.json';
 import { nivel, original, pista } from './niveles.ts';
 
 describe('colores', () => {

@@ -1,14 +1,13 @@
 // Lo que se conserva entre niveles (plan, 6.6).
 import { describe, expect, test } from 'vitest';
-import { NIVELES } from '../src/juego/niveles.ts';
 import { textoSecretos } from '../src/juego/textos.ts';
 import { anotarSecretos, completar, jugadorDe, partidaNueva, secretosDe, trasGameOver, type Partida } from '../src/nucleo/partida.ts';
 import { jugadorInicial } from '../src/nucleo/sim/estado.ts';
 import { Simulacion } from '../src/nucleo/sim/Simulacion.ts';
-import { nivel, pista } from './niveles.ts';
+import { nivel, original, pista } from './niveles.ts';
 
 const nueva = partidaNueva('p0');
-const n1 = NIVELES.get('n1')!;
+const n1 = original('n1');
 const con = (cambios: Partial<Partida>): Partida => ({ ...nueva, ...cambios });
 /** Como acaba un nivel quien ha recogido y perdido cosas en él. */
 const alAcabar = { ...jugadorInicial({ salto: 3, tnt: 1, llanta: 2 }), vidas: 1, dinero: 120_000, energia: 1 };

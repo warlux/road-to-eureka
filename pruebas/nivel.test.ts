@@ -4,9 +4,8 @@ import { ErrorNivel, escribirNivel, leerNivel, type Nivel } from '../src/nucleo/
 import { desdeModeloV1 } from '../src/nucleo/pistas.ts';
 import v1 from '../referencia/niveles.json';
 
-// Los archivos tal como están en disco, sin pasar por el analizador de JSON.
+// Los archivos tal como están en disco, sin pasar por el analizador de JSON. Los edita el autor: aquí no se fija ni cuáles hay ni qué llevan.
 const archivos = import.meta.glob<string>('../src/datos/niveles/*.json', { query: '?raw', import: 'default', eager: true });
-const guardado = (id: string): string => archivos[`../src/datos/niveles/${id}.json`] ?? '';
 
 // Independiente de desdeItemV1, para comparar contra el original.
 const SIN_ITEM = ['', 'puenteH', 'puenteV', 'abismo'];
@@ -14,13 +13,15 @@ const RENOMBRADOS: Record<string, string> = { coraza: 'escudo', llaveS1: 'llaveF
 /** Lo único que no viene de v1: las casillas que el autor marcó como secreto (5.11). */
 const SECRETOS: Record<string, string[]> = { n1: ['9,24', '6,17'] };
 
+// Lo que hace el conversor con los niveles de v1, que no cambian.
 describe.each([
   ['n0', 40, { x: 4, y: 4 }, false],
   ['n1', 203, { x: 5, y: 37 }, false],
   ['prueba', 54, { x: 4, y: 4 }, true],
 ])('%s', (id, cuantas, inicio, desarrollo) => {
   const original = v1.niveles.find((n) => n.idNivel === id)!;
-  const nivel = leerNivel(guardado(id));
+  const texto = escribirNivel(convertirNivel(original));
+  const nivel = leerNivel(texto);
 
   test('conserva los datos del nivel', () => {
     expect(nivel).toMatchObject({ id, ancho: original.ancho, alto: original.alto, inicio });
@@ -45,18 +46,22 @@ describe.each([
     expect(enOrden(nivel.pistas)).toStrictEqual(enOrden(esperadas));
   });
 
-  test('el archivo es lo que el conversor generaría hoy', () => {
-    expect(guardado(id)).toBe(escribirNivel(convertirNivel(original)));
-  });
-
   test('leer y volver a escribir da el mismo texto', () => {
-    expect(escribirNivel(nivel)).toBe(guardado(id));
+    expect(escribirNivel(nivel)).toBe(texto);
   });
 });
 
-test('hay un archivo por cada nivel de v1, además de los de prueba nuevos', () => {
-  const nuevos = ['prueba-jefe'].map((id) => `../src/datos/niveles/${id}.json`);
-  expect(Object.keys(archivos).filter((ruta) => !nuevos.includes(ruta)).sort()).toEqual(v1.niveles.map((n) => `../src/datos/niveles/${n.idNivel}.json`).sort());
+test('la tabla de arriba tiene todos los niveles de v1', () => {
+  expect(v1.niveles.map((n) => n.idNivel).sort()).toEqual(['n0', 'n1', 'prueba']);
+});
+
+test('todos los niveles guardados se leen, llevan el nombre de su archivo y se vuelven a escribir igual', () => {
+  expect(Object.keys(archivos).length).toBeGreaterThan(0);
+  for (const [ruta, texto] of Object.entries(archivos)) {
+    const nivel = leerNivel(texto);
+    expect(`${nivel.id}.json`).toBe(ruta.split('/').at(-1));
+    expect(escribirNivel(nivel), ruta).toBe(texto);
+  }
 });
 
 describe('escribirNivel', () => {
