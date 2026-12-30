@@ -1423,6 +1423,16 @@ export class Editor {
     this.#irA.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') this.#irA.blur();
     });
+    // Al entrar queda elegido lo que hubiera: se escribe otra casilla encima. Con un segundo clic se corrige una cifra.
+    let entra = false;
+    this.#irA.addEventListener('focus', () => {
+      entra = true;
+      this.#irA.select();
+    });
+    this.#irA.addEventListener('click', () => {
+      if (entra && this.#irA.selectionStart === this.#irA.selectionEnd) this.#irA.select();
+      entra = false;
+    });
     const etiqueta = elemento('label', '', 'Ir a');
     etiqueta.title = 'Columna y fila (G)';
     etiqueta.append(this.#irA);
