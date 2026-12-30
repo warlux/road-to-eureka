@@ -205,17 +205,18 @@ export function analizar(nivelV1, { conSalto = true, conRampas = true } = {}) {
       if (cerrada && a === (p.item === 'tunelSalida' ? 'O' : 'E')) continue;
       const [vx, vy] = VECINO[a], salta = p.rampa === a;
       if (salta && !conRampas) continue;
-      let q = g.get(p.tx + vx + ',' + (p.ty + vy));
-      if (!q) continue;
-      if (salta && hueco(q)) { if (!conSalto) continue; q = g.get(p.tx + 2 * vx + ',' + (p.ty + 2 * vy)); }
-      if (!q || hueco(q)) continue;
-      if (!salta && (!q.brazos.includes(OPUESTO[a]) || q.rampa === OPUESTO[a])) continue;
-      const cambia = q.bloque !== p.bloque;
-      out.push({
-        p: q, por: OPUESTO[a],
-        puerta: !cambia ? puerta : salta ? '' : id(q) + OPUESTO[a],
-        recogidas: recogidas | (bitLlave.get(id(q)) ?? 0), abiertos,
-      });
+      // Una rampa lanza a la casilla siguiente; con salto, a la de despues, haya lo que haya en medio (5.6).
+      for (const lejos of salta && conSalto ? [1, 2] : [1]) {
+        const q = g.get(p.tx + lejos * vx + ',' + (p.ty + lejos * vy));
+        if (!q || hueco(q)) continue;
+        if (!salta && (!q.brazos.includes(OPUESTO[a]) || q.rampa === OPUESTO[a])) continue;
+        const cambia = q.bloque !== p.bloque;
+        out.push({
+          p: q, por: OPUESTO[a],
+          puerta: !cambia ? puerta : salta ? '' : id(q) + OPUESTO[a],
+          recogidas: recogidas | (bitLlave.get(id(q)) ?? 0), abiertos,
+        });
+      }
     }
     return out;
   };

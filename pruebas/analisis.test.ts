@@ -63,7 +63,7 @@ const bloqueDe = (n: Nivel, c: Casilla): string => n.pistas.find((p) => p.x === 
 
 test.each([
   ['prueba', 14, 49, 54],
-  ['n1', 36, 156, 203],
+  ['n1', 36, 200, 203],
   ['n0', 25, 40, 40],
 ])('%s: ruta de %i pistas, alcanzables %i de %i', (id, ruta, alcanzables, total) => {
   const a = analizar(original(id));
@@ -78,15 +78,14 @@ describe('hallazgos de n1 (tabla 2.4)', () => {
   const n1 = original('n1');
   const a = analizar(n1);
 
-  test('bloques que nunca se alcanzan: 0, 19 y 26 a 32', () => {
+  test('la rampa (6,19) lleva con un salto a la zona secreta: solo quedan fuera los bloques 0 y 19', () => {
     const alcanzados = new Set(a.alcanzables.map((c) => bloqueDe(n1, c)));
     const perdidos = [...new Set(n1.pistas.map((p) => p.bloque))].filter((b) => !alcanzados.has(b));
 
-    expect(perdidos.map(Number).sort((x, y) => x - y)).toEqual([0, 19, 26, 27, 28, 29, 30, 31, 32]);
+    expect(perdidos.map(Number).sort((x, y) => x - y)).toEqual([0, 19]);
     // El 19 es un solo abismo: no se avisa de él.
-    expect(a.avisos.find((v) => v.codigo === 'inalcanzable')?.mensaje).toContain(
-      'los bloques 0, 26, 27, 28, 29, 30, 31 y 32',
-    );
+    expect(a.avisos.find((v) => v.codigo === 'inalcanzable')?.mensaje).toContain('el bloque 0.');
+    expect(afectadas(a, 'inalcanzable')).toEqual([[5, 38]]);
   });
 
   test('callejón siempre en (16,18), y solo sin salto en (7,31) y de (8,30) a (12,30)', () => {
@@ -101,10 +100,10 @@ describe('hallazgos de n1 (tabla 2.4)', () => {
     ]);
   });
 
-  test('bloques partidos: 0, 16, 17, 18 y 40', () => {
+  test('bloques partidos: 0, 16 y 40; el 17 y el 18 se unen saltando un abismo', () => {
     const partidos = a.avisos.filter((v) => v.codigo === 'bloquePartido');
 
-    expect(partidos.map((v) => bloqueDe(n1, v.casillas[0]!))).toEqual(['0', '16', '17', '18', '40']);
+    expect(partidos.map((v) => bloqueDe(n1, v.casillas[0]!))).toEqual(['0', '16', '40']);
     expect(xy(partidos.at(-1)!.casillas)).toEqual([18, 19, 24, 25, 26, 27, 28].map((y) => [15, y]));
   });
 
@@ -294,6 +293,31 @@ const ATAJO = (bloque: string): PistaNivel[] => [
   pista(4, 1, 'NO'),
 ];
 
+describe('salto largo desde una rampa', () => {
+  // La rampa apunta a una pista normal; detrás hay otra a la que solo se llega saltando.
+  const conRampa = (lejana: PistaNivel): PistaNivel[] => [
+    pista(0, 0, 'SE'),
+    ...BASE.slice(1),
+    pista(0, 1, 'NS', { tipo: 'rampa', rampa: 'S' }),
+    pista(0, 2, 'NEO'),
+    lejana,
+  ];
+
+  test('pasa por encima de cualquier pista, no solo de un abismo', () => {
+    const a = analizar(nivel(conRampa(pista(0, 3, 'S'))));
+
+    expect(xy(a.alcanzables)).toContainEqual([0, 2]);
+    expect(xy(a.alcanzables)).toContainEqual([0, 3]);
+  });
+
+  test('no aterriza en un abismo', () => {
+    const a = analizar(nivel(conRampa(pista(0, 3, 'S', { tipo: 'abismo' }))));
+
+    expect(xy(a.alcanzables)).toContainEqual([0, 2]);
+    expect(xy(a.alcanzables)).not.toContainEqual([0, 3]);
+  });
+});
+
 describe('callejonSinSalto', () => {
   test('sin un salto no se sale del desvío', () => {
     const a = analizar(nivel(ATAJO('2')));
@@ -466,8 +490,6 @@ describe('límite de estados', () => {
     expect(a.parcial).toBe(true);
     expect(a.ruta).toBeUndefined();
     expect(codigos(a)).toEqual([
-      'bloquePartido',
-      'bloquePartido',
       'bloquePartido',
       'bloquePartido',
       'bloquePartido',

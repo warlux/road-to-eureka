@@ -2,12 +2,11 @@
 // Solo avisa: ningún aviso bloquea nada. El resultado son datos planos, para pasarlo desde un Web Worker.
 //
 // Recorre los estados posibles de una partida: casilla, puerta cerrada detrás, llaves recogidas,
-// túneles abiertos y lado de entrada en un puente. Da por hecho que siempre hay un `salto` para
-// cruzar un abismo desde una rampa, salvo al buscar callejones que solo lo son sin él.
+// túneles abiertos y lado de entrada en un puente. Da por hecho que siempre hay un `salto` para usar
+// en una rampa, salvo al buscar callejones que solo lo son sin él.
 //
-// Como el prototipo, simplifica algunas reglas de la sección 5: desde una rampa solo salta lejos si
-// detrás hay abismo o agua (5.6 lo permite siempre), en un puente sigue siempre de frente y no lo
-// rompe con la sierra (5.4).
+// Como el prototipo, simplifica las reglas de 5.4: en un puente sigue siempre de frente y no lo rompe
+// con la sierra.
 import type { ItemId } from './items.ts';
 import type { Casilla, Nivel, PistaNivel } from './nivel.ts';
 import { LADOS, OPUESTO, VECINO, type Lado } from './pistas.ts';
@@ -79,6 +78,7 @@ interface Salida {
   readonly destino: number;
   /** Sale de una rampa: aterriza sin puerta. */
   readonly vuelo: boolean;
+  /** Salto largo desde una rampa. */
   readonly necesitaSalto: boolean;
 }
 
@@ -161,21 +161,28 @@ function explorar(pistas: readonly PistaNivel[], en: Buscar, inicio: number, lim
 
   const salidas = pistas.map((p): Salida[] => {
     if (esHueco(p)) return []; // caer es morir
-    return p.brazos.flatMap((lado) => {
+    return p.brazos.flatMap((lado): Salida[] => {
       if (p.flechas.includes(lado)) return [];
       const [dx, dy] = VECINO[lado];
       const vuelo = p.rampa === lado;
-      let destino = en(p.x + dx, p.y + dy);
-      if (destino === undefined) return [];
-      // Desde una rampa, un abismo o agua se cruzan con salto y se aterriza dos casillas más allá.
-      const necesitaSalto = vuelo && esHueco(pistas[destino]!);
-      if (necesitaSalto) destino = en(p.x + 2 * dx, p.y + 2 * dy);
-      if (destino === undefined) return [];
-      const q = pistas[destino]!;
-      if (esHueco(q)) return [];
+      const pisable = (casillas: 1 | 2): number | undefined => {
+        const destino = en(p.x + casillas * dx, p.y + casillas * dy);
+        return destino === undefined || esHueco(pistas[destino]!) ? undefined : destino;
+      };
+      const cerca = pisable(1);
+      if (vuelo) {
+        // Una rampa lanza a la casilla siguiente; con salto, a la de después, haya lo que haya en medio (5.6).
+        const lejos = pisable(2);
+        return [
+          ...(cerca === undefined ? [] : [{ lado, destino: cerca, vuelo, necesitaSalto: false }]),
+          ...(lejos === undefined ? [] : [{ lado, destino: lejos, vuelo, necesitaSalto: true }]),
+        ];
+      }
+      if (cerca === undefined) return [];
       // Andando hacen falta los dos brazos, y a una rampa no se entra por su extremo de salida.
-      if (!vuelo && (!q.brazos.includes(OPUESTO[lado]) || q.rampa === OPUESTO[lado])) return [];
-      return [{ lado, destino, vuelo, necesitaSalto }];
+      const q = pistas[cerca]!;
+      if (!q.brazos.includes(OPUESTO[lado]) || q.rampa === OPUESTO[lado]) return [];
+      return [{ lado, destino: cerca, vuelo, necesitaSalto: false }];
     });
   });
 
@@ -372,7 +379,10 @@ function tunelesIncompletos(pistas: readonly PistaNivel[], en: Buscar): PistaNiv
   });
 }
 
-/** Pistas de cada bloque que no forma una sola zona de casillas contiguas. */
+/**
+ * Pistas de cada bloque que no forma una sola zona. Cuentan como unidas las casillas contiguas y las
+ * que enlaza el salto largo de una rampa: un bloque a los dos lados de un abismo no está partido.
+ */
 function bloquesPartidos(pistas: readonly PistaNivel[], en: Buscar): { bloque: string; trozos: number; pistas: PistaNivel[] }[] {
   return ordenarBloques(new Set(pistas.map((p) => p.bloque))).flatMap((bloque) => {
     const suyas = pistas.filter((p) => p.bloque === bloque);
@@ -385,10 +395,14 @@ function bloquesPartidos(pistas: readonly PistaNivel[], en: Buscar): { bloque: s
       for (const pila = [primera]; pila.length; ) {
         const p = pila.pop()!;
         for (const lado of LADOS) {
-          const q = pistas[en(p.x + VECINO[lado][0], p.y + VECINO[lado][1]) ?? -1];
-          if (q && q.bloque === bloque && !vistas.has(q)) {
-            vistas.add(q);
-            pila.push(q);
+          const [dx, dy] = VECINO[lado];
+          const q = pistas[en(p.x + dx, p.y + dy) ?? -1];
+          const lejos = pistas[en(p.x + 2 * dx, p.y + 2 * dy) ?? -1];
+          const unidas = lejos && (p.rampa === lado || lejos.rampa === OPUESTO[lado]) ? [q, lejos] : [q];
+          for (const u of unidas) {
+            if (!u || u.bloque !== bloque || vistas.has(u)) continue;
+            vistas.add(u);
+            pila.push(u);
           }
         }
       }

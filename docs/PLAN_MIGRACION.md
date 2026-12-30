@@ -105,7 +105,7 @@ Resultado de `docs/prototipo-nucleo.mjs`. Es un modelo de las reglas, no una par
 | Nivel | Pistas | Alcanzables | Observaciones |
 |---|---|---|---|
 | `n0` | 40 | 40 | Sin callejones. Sirve de sandbox del jefe |
-| `n1` | 203 | 156 | Tiene solución. Bloques 0, 19 y 26 a 32 nunca se alcanzan. Los bloques 17 y 18 dejan sin salida a quien llega sin un salto. Llegar a la meta sin la llave también encierra al jugador. Hay una cuarta pista de túnel sobrante en (19,18). El bloque 40 está en dos trozos separados, (15,18)–(15,19) y (15,24)–(15,28): al entrar en uno se descubre también el otro |
+| `n1` | 203 | 200 | Tiene solución. El salto de (4,24), usado en la rampa (6,19), pasa sobre el pasillo y lleva a una zona secreta, los bloques 26 a 32, con un diamante. Solo quedan fuera los restos del bloque 0 y un abismo. Los bloques 17 y 18 dejan sin salida a quien llega sin un salto. Llegar a la meta sin la llave también encierra al jugador. Hay una cuarta pista de túnel sobrante en (19,18). El bloque 40 está en dos trozos separados, (15,18)–(15,19) y (15,24)–(15,28): al entrar en uno se descubre también el otro |
 | `prueba` | 54 | 49 | **Nivel de desarrollo**: banco de pruebas de mecánicas. No está pensado para completarse ni aparece en el overworld, así que sus callejones no son defectos |
 | `n2` | — | — | El overworld lo referencia pero no existe |
 
@@ -295,6 +295,8 @@ Un vuelo es `{desde, hasta, inicio, duracion}`. Mientras dura, el carro no choca
 - El salto normal pasa por encima de los items: es su utilidad. Si la distancia posible es 0, no se gasta.
 - Rampa sin salto hacia un abismo: se cae en él y se muere. Es intencional.
 - **El agua mata igual que el abismo**: solo cambia el dibujo. En ambos el efecto lo da el tipo de pista (6.5), al tocar su zona central o al aterrizar en ella.
+- La rampa con salto avanza siempre 200 px, haya debajo un abismo o una pista cualquiera: sirve también de atajo. Caso real: (6,19) en n1.
+- **Aterrizar sobre un muro:** si el carro queda encima de un sólido de la pista de destino, se corre hacia el centro de esa pista lo justo para quedar libre. Caso real: la rampa (7,3) de `prueba`, que cae en (5,3), sin brazos E ni O. En v1 el carro podía quedarse atascado.
 - Aterrizar en otro bloque lo activa sin puerta. Aterrizar en una casilla vacía cuenta como caída (v1 lanzaba una excepción).
 
 ### 5.7 Movimiento
@@ -471,7 +473,7 @@ Las pruebas de las reglas no leen `src/datos/niveles`, que el autor irá editand
 - [ ] **T2.1 Mundo, bloques y puerta.** *(O, medium)* `Simulacion.paso` con movimiento, entrada a pista, puerta, fase `entrando`, flechas y descubrimiento (5.1 a 5.3 y 5.7).
   Aceptación: el bot completa n0 y n1 a 188, 600 y 1.500 px/s; 0 penetraciones en 60.000 pasos aleatorios por nivel; pruebas específicas de C1 (pasar dos veces por la misma flecha), C2 (la puerta visible y la sólida coinciden siempre), C3 (deslizar contra la pared avanza los 80 px completos en el eje libre) y C7 (el número de muros no crece estando quieto).
 - [ ] **T2.2 Vuelos.** *(O, medium)* `vuelo.ts` según 5.6.
-  Aceptación: una prueba por fila de la tabla, más: salto recortado por muro, por flecha y por puerta; salto con distancia 0 no gasta; rampa al abismo mata; rampa con salto lo cruza en `prueba` y en n1; los proyectiles y el jefe siguen moviéndose durante el vuelo.
+  Aceptación: una prueba por fila de la tabla, más: salto recortado por muro, por flecha y por puerta; salto con distancia 0 no gasta; rampa al abismo mata; rampa con salto lo cruza en `prueba` y en n1; la rampa (6,19) de n1 con salto cae en (6,17), por encima del pasillo; aterrizar sobre un muro deja el carro libre; los proyectiles y el jefe siguen moviéndose durante el vuelo.
 - [ ] **T2.3 Puentes y túneles.** *(O, medium)* Según 5.4 y 5.5.
   Aceptación: cruzar el mismo puente por ambos ejes en la misma visita; romperlo y caer; cruzarlo roto con salto; no romperlo desde abajo; túnel cerrado sin llave y abierto por ambas bocas con ella; abrir gasta exactamente una llave; volver a cruzarlo no gasta otra.
 
@@ -696,7 +698,7 @@ Orden sugerido: llantas → coraza y estabilizador → sierra y TNT → llave fa
 
 ### 11.3 Otras ideas
 
-- Al completar un nivel, enseñar el mapa con «descubierto 51 de 156». Contar solo casillas alcanzables, según el analizador: así el 100 % es posible.
+- Al completar un nivel, enseñar el mapa con «descubierto 51 de 200». Contar solo casillas alcanzables, según el analizador: así el 100 % es posible.
 - Flechas en rectas, curvas y cruces: el formato v2 ya lo admite.
 - Invulnerabilidad breve al recibir daño, más jefes, controles táctiles y mando.
 
