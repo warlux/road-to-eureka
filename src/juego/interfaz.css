@@ -1308,3 +1308,19 @@ kbd {
     display: none;
   }
 }
+
+/* No se puede guardar: en una esquina, sin cortar nada. */
+.aviso-guardado {
+  z-index: 2;
+  bottom: calc(100% - var(--area-y) - var(--area-alto) + 12px);
+  left: calc(var(--area-x) + 12px);
+  box-sizing: border-box;
+  max-width: min(230px, var(--area-ancho) * 0.28);
+  padding: 7px 11px;
+  color: #ffd9a8;
+  font: 13px/1.3 system-ui, sans-serif;
+  pointer-events: none;
+}
+.aviso-guardado[hidden] {
+  display: none;
+}

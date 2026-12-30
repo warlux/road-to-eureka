@@ -90,6 +90,8 @@ export class FichaMundo {
     this.raiz.hidden = true;
     this.#escena = null;
     this.#firma = '';
+    // Durante un nivel, nada en la página menciona sus secretos (5.11).
+    for (const e of [this.#lineas, ...this.#rotulos.values()]) e.replaceChildren();
   }
 
   /** No se puede: la ficha lo dice y se agita. */

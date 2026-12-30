@@ -627,6 +627,29 @@ Un archivo por nivel en `src/datos/niveles/<id>.json`:
 - Los items `puenteH` y `puenteV` de v1 desaparecen: eran solo el dibujo del tablero. En `abismo` y `agua` el efecto lo da el tipo, no un item.
 - Una pista por línea y ordenadas por `y`, `x`, para que los cambios en git se lean bien.
 
+### 6.6 Partida guardada
+
+Dos ideas: nadie pierde progreso sin saberlo, y nadie gana items entrando y saliendo. **Un nivel es un intento**: se entra con una copia de lo que se tiene y la partida solo cambia al completarlo.
+
+| Momento | Bolsa y dinero | Vidas | Qué más |
+|---|---|---|---|
+| Completar un nivel por primera vez | Se conserva todo lo que se lleva, como en v1 | Las que queden, como en v1 | El nivel cuenta como completado. Se guarda en ese instante, antes de elegir nada en el menú |
+| Repetir un nivel ya completado | No cambian, ni a mejor ni a peor | No cambian | Los secretos nuevos sí cuentan |
+| Reiniciar | Vuelven a como estaban al entrar | Igual | |
+| Salir a medias, o cerrar la pestaña | Vuelven a como estaban al entrar | Igual | Salir pide confirmación y lo dice |
+| GAME OVER | Vuelven a como estaban al entrar | Vuelven a 3, o a las que hubiera al entrar si eran más | También al volver al menú |
+| Encontrar un secreto | | | Se guarda al encontrarlo, y se suma a los de otros intentos |
+| Llegar a un nodo del mapa | | | Se guarda el sitio |
+
+- **Por qué repetir no da nada.** `n0` se repite siempre: si diera sus items cada vez, no se acabarían. En v1 tampoco los daba, porque lo recogido ya no volvía a salir (L5). **Por qué las vidas vuelven a 3 en un GAME OVER:** nada en el juego da vidas, y quien llegara a un nivel con la última jugaría así para siempre.
+- **La energía se llena al entrar en un nivel. Diferencia con v1**, donde se arrastraba: aquí no se guarda.
+- **No se guarda a mitad de nivel.** Continuar lleva al mapa, al último nodo en el que se estuvo.
+- **Dónde.** En `localStorage`, clave `partida`: `{ version, nodo, vidas, dinero, bolsa, completados, secretos }`. Los secretos van por su casilla, para que sigan valiendo si se edita el nivel. Las opciones van aparte, en `opciones:sonido` y `opciones:juego`.
+- **Datos estropeados o de otra versión.** No se leen ni impiden arrancar: Continuar sale desactivado con «no se puede leer». Al empezar otra partida se conserva una copia en `partida:ilegible`. Si solo falta un item, vale lo de una partida nueva; si el nodo ya no existe, se vuelve al inicio con todo lo demás.
+- **Si no se puede guardar**, el juego sigue con la partida en memoria y lo dice en una esquina durante 7 s: la primera vez que falla y cada vez que se completa un nivel.
+- Con dos pestañas a la vez, vale lo último que se guarda. La portada mira el almacén cada vez que se abre su menú.
+- Las reglas están en `nucleo/partida.ts`, y leer y escribir, en `juego/guardado.ts`.
+
 ---
 
 ## 7. Fases y tareas
@@ -727,7 +750,7 @@ Las pruebas de las reglas no leen `src/datos/niveles`, que el autor irá editand
   Aceptación: se recorre como en v1; completar n1 abre el norte; `n2` muestra «próximamente» en lugar de no reaccionar.
 - [x] **T6.2 Menú e intro.** *(S, medium)* Logo «Road to Eureka», con las letras del rótulo del túnel de meta como punto de partida; menú con Jugar, Continuar, Opciones, Editor y Controles. Con teclado y con ratón. **Opciones**, también desde la pausa (el submenú ya existe, con el volumen): estilo visual (solo «Clásico» hasta la fase 8), sacudida de la cámara y volumen (5.12).
   Aceptación: se llega a cada opción y se vuelve al menú solo con teclado y solo con ratón; «Continuar» aparece desactivado si no hay partida.
-- [ ] **T6.3 Guardado.** *(S, medium)* Progreso en `localStorage` con versión: niveles completados, secretos encontrados en cada uno, bolsa, vidas y posición. Las opciones se guardan aparte, para que borrar la partida no las pierda. Datos corruptos o de otra versión no rompen el arranque.
+- [x] **T6.3 Guardado.** *(S, medium)* Progreso en `localStorage` con versión: niveles completados, secretos encontrados en cada uno, bolsa, vidas y posición. Las opciones se guardan aparte, para que borrar la partida no las pierda. Datos corruptos o de otra versión no rompen el arranque.
   Aceptación: pruebas de guardar y leer, de JSON corrupto y de versión desconocida; recargar la página conserva el progreso.
 - [ ] **T6.4 Revisión de paridad.** *(O, high)* Comparar con la sección 2, 5 y 6 punto por punto; ejecutar `/code-review` sobre la rama; el autor juega n0 y n1 en ambas versiones.
   Aceptación: tabla C1–C9 y L1–L9 con «corregido» y la prueba que lo demuestra. **Hito: paridad.** No seguir sin el visto bueno del autor.
@@ -893,6 +916,8 @@ Alternativa si el SVG no convence: paquetes CC0 de Kenney (carreras y tanques ce
 | P2 | ¿El túnel queda abierto tras gastar la llave, o se gasta una por cada cruce? | Queda abierto (así se hizo en T2.3) | T2.3 |
 | P3 | ¿Repositorio público o privado? | Público | T0.2 |
 | P4 | ¿Publicar el juego en GitHub Pages? | No, hasta que se diga | T9.3 |
+| P5 | ¿`n1` se puede repetir desde el mapa? Con secretos que se cuentan, quien sale con 1 de 2 ya no puede buscar el otro. Es `"repetible": true` en `overworld.json` | No, como en v1 (6.4). Al completarlo se avisa, y ahí sí se puede jugar otra vez | T6.4 |
+| P6 | Nombres de los niveles que se leen en el mapa | «Nivel 1», «Arena del jefe» y «Nivel 2» | T6.4 |
 
 ---
 

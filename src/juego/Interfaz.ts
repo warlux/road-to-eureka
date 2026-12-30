@@ -33,6 +33,8 @@ export interface AccionesNivel {
   readonly volverAlMenu: () => void;
   /** Qué se pierde si se sale sin terminar. */
   readonly avisoSalida: () => readonly string[];
+  /** Con qué se vuelve a empezar tras un GAME OVER. */
+  readonly avisoGameOver: () => readonly string[];
   readonly final: () => FinalNivel;
 }
 
@@ -287,7 +289,7 @@ export class Interfaz {
         return {
           titulo: 'GAME OVER',
           clase: 'game-over',
-          lineas: ['No quedan vidas'],
+          lineas: ['No quedan vidas', ...this.#acciones.avisoGameOver()],
           opciones: [{ texto: 'Reintentar', accion: this.#reiniciar }, { texto: 'Volver al menú', accion: () => this.#salir(this.#acciones.volverAlMenu) }],
         };
       case 'nivelCompleto': {

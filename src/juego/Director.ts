@@ -9,16 +9,17 @@ import { jugadorInicial, type Jugador } from '../nucleo/sim/estado.ts';
 import { recuentoSecretos } from '../nucleo/sim/secretos.ts';
 import type { Reproductor } from '../sonido/Reproductor.ts';
 import type { Ayudas } from './desarrollo.ts';
-import { PORTADA } from './ajustes.ts';
-import { marcarSilencio } from './dom.ts';
+import { AVISO_GUARDADO_MS, PORTADA } from './ajustes.ts';
+import { elemento, marcarSilencio } from './dom.ts';
 import { EscenaMundo, type NovedadMundo } from './EscenaMundo.ts';
 import { EscenaNivel, type Fotograma } from './EscenaNivel.ts';
 import { FichaMundo } from './FichaMundo.ts';
+import { Guardado } from './guardado.ts';
 import { Interfaz, type FinalNivel } from './Interfaz.ts';
 import { MUNDO, NIVELES } from './niveles.ts';
 import { Opciones } from './Opciones.ts';
 import { Piloto } from './piloto.ts';
-import { Portada } from './Portada.ts';
+import { Portada, type EstadoPartida } from './Portada.ts';
 import type { Teclas } from './teclas.ts';
 import { resumenPartida } from './textos.ts';
 import { Transicion, type Punto } from './Transicion.ts';
@@ -43,8 +44,10 @@ export class Director {
   readonly #opciones: Opciones;
   readonly #transicion: Transicion;
   #area = { x: 0, y: 0, ancho: 0, alto: 0 };
-  /** `null` si no hay ninguna empezada. */
-  #guardada: Partida | null = null;
+  readonly #guardado = new Guardado(() => localStorage, MUNDO);
+  /** La que se está jugando. `null` hasta que se elige en la portada. */
+  #actual: Partida | null = null;
+  readonly #avisoGuardado = elemento('div', 'panel aviso-guardado');
   /** Niveles que ya estaban completados la última vez que se vio el mapa. */
   #vistos: readonly string[] = [];
   #escena: EscenaMundo | EscenaNivel | null = null;
@@ -63,6 +66,7 @@ export class Director {
       salirAlMapa: () => void this.#salirAlMapa(),
       volverAlMenu: () => void this.#irAPortada(),
       avisoSalida: () => this.#avisoSalida(),
+      avisoGameOver: () => this.#avisoGameOver(),
       final: () => this.#final(),
     });
     this.#ficha = new FichaMundo(MUNDO, NIVELES, {
@@ -71,25 +75,53 @@ export class Director {
       salir: () => void this.#irAPortada(),
       silenciar: () => this.#silenciar(),
     });
-    this.#portada = new Portada(sonido, this.#opciones, () => ({ resumen: this.#guardada && resumenPartida(this.#guardada) }), {
+    this.#portada = new Portada(sonido, this.#opciones, () => this.#estadoPartida(), {
       jugar: () => {
-        this.#guardada = null;
+        this.#partida = partidaNueva(MUNDO.inicio);
         void this.#irAlMapa();
       },
       continuar: () => void this.#irAlMapa(),
       silenciar: () => this.#silenciar(),
     });
-    contenedor.append(this.#ficha.raiz, this.#portada.raiz);
+    this.#avisoGuardado.hidden = true;
+    this.#avisoGuardado.setAttribute('role', 'status');
+    contenedor.append(this.#ficha.raiz, this.#portada.raiz, this.#avisoGuardado);
     this.#transicion = new Transicion(contenedor);
   }
 
-  /** Al salir de una prueba de desarrollo al mapa puede no haber ninguna: se empieza entonces. */
+  /** Al salir de una prueba de desarrollo al mapa no se ha elegido ninguna: vale la guardada o, sin ella, una nueva. */
   get #partida(): Partida {
-    return (this.#guardada ??= partidaNueva(MUNDO.inicio));
+    if (!this.#actual) {
+      const lectura = this.#guardado.leer();
+      this.#actual = lectura.estado === 'valida' ? lectura.partida : partidaNueva(MUNDO.inicio);
+    }
+    return this.#actual;
   }
 
+  /** Cada cambio se guarda en el momento: no hay que acordarse de hacerlo ni se pierde al cerrar la pestaña. */
   set #partida(partida: Partida) {
-    this.#guardada = partida;
+    if (partida === this.#actual) return;
+    const yaFallaba = this.#guardado.falla;
+    const masNiveles = partida.completados.length > (this.#actual?.completados.length ?? 0);
+    this.#actual = partida;
+    // Si no se puede, se dice una vez, y de nuevo cuando lo que se perdería es un nivel.
+    if (!this.#guardado.guardar(partida) && (!yaFallaba || masNiveles)) this.#avisarFallo();
+  }
+
+  /** Discreto y pasajero: el juego sigue igual. */
+  #avisarFallo(): void {
+    this.#avisoGuardado.hidden = false;
+    this.#avisoGuardado.textContent = 'No se puede guardar: el progreso se perderá al cerrar';
+    const animacion = this.#avisoGuardado.animate([{ opacity: 0 }, { opacity: 1, offset: 0.05 }, { opacity: 1, offset: 0.93 }, { opacity: 0 }], AVISO_GUARDADO_MS);
+    animacion.onfinish = () => (this.#avisoGuardado.hidden = true);
+  }
+
+  /** Se mira en el almacén cada vez: otra pestaña puede haber avanzado. */
+  #estadoPartida(): EstadoPartida {
+    const lectura = this.#guardado.leer();
+    this.#actual = null;
+    if (lectura.estado === 'valida') return { resumen: resumenPartida(lectura.partida) };
+    return { resumen: null, ...(lectura.estado === 'ilegible' && { nota: 'no se puede leer' }) };
   }
 
   /** Dónde está el área de juego dentro del contenedor, en px de la página. */
@@ -280,6 +312,10 @@ export class Director {
     return estaCompletado(this.#partida, nivel.id) ? ['Ya lo habías completado:', 'tu partida no cambia'] : ['Se pierde lo de este intento:', 'tu bolsa queda como al entrar'];
   }
 
+  #avisoGameOver(): string[] {
+    return this.#enNivel!.cuenta ? [`Reintentar: ${this.#partida.vidas} vidas y`, 'tu bolsa como al entrar'] : [];
+  }
+
   #final(): FinalNivel {
     const { nivel, cuenta, repetido } = this.#enNivel!;
     const { estado } = (this.#escena as EscenaNivel).sim;
@@ -289,7 +325,7 @@ export class Director {
     return {
       secretos: { encontrados, total: total ?? 0 },
       lineas: [
-        ...(repetido ? ['Repetido: tu bolsa no cambia'] : []),
+        repetido ? 'Repetido: tu bolsa no cambia' : this.#guardado.falla ? 'No se ha podido guardar' : 'Progreso guardado',
         ...(repetible ? [] : ['Si sales, ya no podrás repetirlo']),
       ],
     };
@@ -298,6 +334,7 @@ export class Director {
   async #salirAlMapa(): Promise<void> {
     const escena = this.#escena;
     if (!(escena instanceof EscenaNivel) || this.#transicion.enMarcha) return;
+    if (!this.#enNivel!.cuenta) this.#vistos = this.#partida.completados; // no acaba de abrirse nada
     this.#sonido.callarJuego();
     this.#sonido.sonar('salirNivel', { deMenu: true });
     await this.#transicion.pasar(this.#centroCarro(escena), () => this.#abrirMundo());
