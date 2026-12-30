@@ -2,8 +2,9 @@
 // Las posiciones van en casillas y los tamaños de `explosion`, también. Todo se detiene con la pausa.
 import type * as Phaser from 'phaser';
 import { OPUESTO, VECINO, type Lado } from '../nucleo/pistas.ts';
-import { DERROTA, DESTELLO, ESCUDO, ESTALLIDO, OBSTACULO, SACUDIDA } from './ajustes.ts';
+import { DERROTA, DESTELLO, ESCUDO, ESTALLIDO, MANCHA_MS, OBSTACULO, SACUDIDA } from './ajustes.ts';
 import type { DibujoItem } from './imagenesItems.ts';
+import { claveMancha, type Mancha } from './Sellos.ts';
 
 /** Lo que necesita de la escena. */
 export interface Lienzo {
@@ -15,6 +16,8 @@ export interface Lienzo {
   readonly capa: () => number;
   /** Para los estallidos del combate: por debajo del velo de la muerte. */
   readonly capaCombate: number;
+  /** Para lo que queda en el suelo, por debajo de los items. */
+  readonly capaMancha: number;
   /** Para un obstáculo aún entero: por debajo del carro. */
   readonly capaObstaculo: number;
 }
@@ -160,8 +163,53 @@ export class Efectos {
 
   /** Estalla una TNT o un mortero. La sacudida, solo con la TNT: las ráfagas son muchas. */
   estallido(que: 'tnt' | 'mortero', x: number, y: number): void {
-    this.explosion(x, y, ESTALLIDO[que], this.#lienzo.capaCombate);
+    this.#fogonazo(x, y, ESTALLIDO[que]);
+    this.#quemar(x, y, 0.27);
     if (que === 'tnt') this.sacudir(SACUDIDA.golpe);
+  }
+
+  /** Explosión del combate, sin bordes: un destello, llamaradas que ruedan hacia fuera, humo y pavesas. */
+  #fogonazo(x: number, y: number, radio: number): void {
+    const lado = this.#lienzo.lado();
+    const capa = this.#lienzo.capaCombate;
+    const nube = (mancha: Mancha, r: number, color: number, alfa: number, dx = 0, dy = 0): Phaser.GameObjects.Image =>
+      this.#escena.add.image((x + dx) * lado, (y + dy) * lado, claveMancha(mancha)).setTint(color).setAlpha(alfa).setRotation(entre(0, 6.28)).setScale((r * lado) / 64);
+    const escala = (r: number): number => (r * lado) / 64;
+    for (let i = 0; i < 7; i++) {
+      const a = (i / 7) * 2 * Math.PI + entre(-0.4, 0.4);
+      const d = radio * entre(0.55, 0.95);
+      const humo = nube(i % 2 ? 'humo0' : 'humo1', radio * 0.3, 0x2e2722, 0.85);
+      this.#animar(humo, {
+        x: humo.x + Math.cos(a) * d * lado, y: humo.y + (Math.sin(a) * d - radio * 0.7) * lado, scale: escala(radio * entre(0.6, 0.85)), rotation: `+=${entre(-1, 1)}`,
+        alpha: { value: 0, ease: 'Quad.easeIn' }, ease: 'Cubic.easeOut', duration: entre(700, 1050),
+      }, { capa });
+    }
+    for (let i = 0; i < 9; i++) {
+      const a = (i / 9) * 2 * Math.PI + entre(-0.3, 0.3);
+      const d = radio * entre(0.35, 0.7);
+      const llama = nube((['llama0', 'llama1', 'llama2'] as const)[i % 3]!, radio * 0.25, [0xffc63a, 0xff8a1f, 0xe2480f][i % 3]!, 1);
+      this.#animar(llama, {
+        x: llama.x + Math.cos(a) * d * lado, y: llama.y + Math.sin(a) * d * lado, scale: { value: escala(radio * entre(0.4, 0.62)), ease: 'Cubic.easeOut' }, rotation: `+=${entre(-1.6, 1.6)}`,
+        alpha: { value: 0, ease: 'Cubic.easeIn' }, ease: 'Cubic.easeOut', duration: entre(260, 430),
+      }, { capa });
+    }
+    const destello = nube('suave', radio * 0.6, 0xfffbe6, 1);
+    this.#animar(destello, { scale: escala(radio * 1.7), alpha: { value: 0, ease: 'Quad.easeIn' }, ease: 'Expo.easeOut', duration: 240 }, { capa });
+    for (let i = 0; i < 12; i++) {
+      const a = entre(0, 2 * Math.PI);
+      const d = radio * entre(0.9, 1.9);
+      const pavesa = nube('suave', entre(0.02, 0.045), i % 3 ? 0xffb02e : 0xfff0a0, 1);
+      this.#animar(pavesa, {
+        x: { value: pavesa.x + Math.cos(a) * d * lado, ease: 'Cubic.easeOut' }, y: { value: pavesa.y + (Math.sin(a) * d + 0.12) * lado, ease: 'Quad.easeOut' }, alpha: { value: 0, ease: 'Cubic.easeIn' }, duration: entre(380, 720),
+      }, { capa });
+    }
+  }
+
+  /** Mancha en el suelo que se borra poco a poco. */
+  #quemar(x: number, y: number, radio: number): void {
+    const lado = this.#lienzo.lado();
+    const mancha = this.#escena.add.image(x * lado, y * lado, claveMancha('mancha')).setTint(0x2a1c10).setAlpha(0.42).setRotation(entre(0, 6.28)).setScale((radio * lado) / 64);
+    this.#animar(mancha, { alpha: 0, ease: 'Quad.easeIn', duration: MANCHA_MS }, { capa: this.#lienzo.capaMancha });
   }
 
   /** El jefe tiembla entre estallidos pequeños y vuela en pedazos. `restos`: su imagen, que se destruye al final. */
@@ -172,14 +220,15 @@ export class Efectos {
     this.#animar(restos, { x: `+=${0.03 * lado}`, angle: '+=5', yoyo: true, repeat: Math.floor(DERROTA.estallaMs / 90) - 1, duration: 45 }, {
       capa: capa - 0.01,
       alTerminar: () => {
-        this.explosion(x, y, ESTALLIDO.derrota, capa);
+        this.#fogonazo(x, y, ESTALLIDO.derrota);
+        this.#quemar(x, y, 0.45);
         this.#chispas(x, y, 18, 1.3, [0x6fbf82, 0x2f5d3c, 0x111111, 0xffb52e], capa);
         this.#humareda(x, y, capa);
         this.sacudir(SACUDIDA.golpe * SACUDIDA.muerte);
       },
     });
     for (let i = 0; i < DERROTA.estallidos; i++) {
-      this.#luego(i * cada, () => this.explosion(x + entre(-0.17, 0.17), y + entre(-0.17, 0.17), 0.2, capa));
+      this.#luego(i * cada, () => this.#fogonazo(x + entre(-0.17, 0.17), y + entre(-0.17, 0.17), 0.2));
     }
   }
 

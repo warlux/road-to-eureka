@@ -64,7 +64,7 @@ export interface Fotograma {
   readonly delta: number;
 }
 
-const CAPA = { cesped: 0, niebla: 0.5, pista: 1, senal: 1.5, nieblaEncima: 1.6, puerta: 2, jefeBajoPuente: 2.5, tablero: 3, item: 4, zona: 4.3, jefe: 4.8, tope: 4.9, carro: 5, efecto: 6, tableroEncima: 7, techo: 8, disparo: 8.4, combate: 8.6, sombraVuelo: 9, carroVuelo: 10, velo: 11, carroMuerto: 12, efectoMuerte: 13, iris: 14 };
+const CAPA = { cesped: 0, niebla: 0.5, pista: 1, senal: 1.5, nieblaEncima: 1.6, puerta: 2, jefeBajoPuente: 2.5, tablero: 3, mancha: 3.5, item: 4, zona: 4.3, jefe: 4.8, tope: 4.9, carro: 5, efecto: 6, tableroEncima: 7, techo: 8, disparo: 8.4, combate: 8.6, sombraVuelo: 9, carroVuelo: 10, velo: 11, carroMuerto: 12, efectoMuerte: 13, iris: 14 };
 
 type Imagen = Phaser.GameObjects.Image;
 
@@ -137,7 +137,7 @@ export class EscenaNivel extends Phaser.Scene {
       if (esEntrada(p.item)) this.#techos.set(i, imagen(CAPA.techo));
     });
     this.#items = new CapaItems(this, pistas, this.#textura.bind(this), CAPA.item);
-    this.#efectos = new Efectos(this, { lado: () => this.#lado, imagen: (dibujo) => this.#items.imagen(dibujo), capa: () => (muerto(this.sim.estado) ? CAPA.efectoMuerte : CAPA.efecto), capaCombate: CAPA.combate, capaObstaculo: CAPA.item + 0.1 });
+    this.#efectos = new Efectos(this, { lado: () => this.#lado, imagen: (dibujo) => this.#items.imagen(dibujo), capa: () => (muerto(this.sim.estado) ? CAPA.efectoMuerte : CAPA.efecto), capaCombate: CAPA.combate, capaMancha: CAPA.mancha, capaObstaculo: CAPA.item + 0.1 });
     this.#combate = new CapaCombate(this, this.#laberinto, (dibujo) => this.#items.imagen(dibujo), { zona: CAPA.zona, jefe: CAPA.jefe, bajoPuente: CAPA.jefeBajoPuente, disparo: CAPA.disparo });
     this.#senales = new CapaSenales(this, this.nivel, this.#laberinto, { suelo: CAPA.senal, topes: CAPA.tope });
     this.#niebla = new CapaNiebla(this, this.#laberinto, { bajo: CAPA.niebla, sobre: CAPA.nieblaEncima });

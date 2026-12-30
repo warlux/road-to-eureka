@@ -100,6 +100,7 @@ export class PanelJefe {
       ficha.guia.classList.toggle('fuego', cerca(jefe.bolaFuegoEn));
     }
     this.#barras.classList.toggle('dentro', activos.length > 0 && !estado.fin);
+    if (estado.fin) this.#alerta.classList.remove('suena');
     this.#contar(estado);
   }
 

@@ -384,7 +384,7 @@ Pedidas por el autor tras jugar la fase 4. Dos ideas las ordenan: que el jugador
 
 **Combate (T5.3).** Con las mismas dos ideas: que se entienda qué va a doler, dónde y cuándo, y que se sienta.
 
-- **Una zona que daña se dibuja con la medida exacta de su caja.** Mortero y TNT comparten señal: un cuadro con un cuadrado dentro que crece y, cuando lo llena, estalla. En los últimos 0,4 s parpadea, y el proyectil del mortero se ve caer. Mientras daña, la caja está llena de fuego hasta el último paso. La TNT, que la pone uno mismo, es más discreta al principio; además late y se le acorta la mecha.
+- **Una zona que daña se dibuja con su medida exacta.** Cómo se ven avisos y explosiones lo dice 5.14. La TNT, que la pone uno mismo, es más discreta al principio; además late y se le acorta la mecha.
 - **El jefe** es un solo dibujo que se rota, con el contorno oscuro de los items para que no se pierda en el verde. Antes de disparar le brilla el cañón, azul para el láser y naranja para la bola. Herido, destella en blanco y luego parpadea mientras no se le puede volver a herir. Su vida va arriba (5.14).
 - **Derrotarlo** es un momento: tiembla entre estallidos, vuela en pedazos y de los restos sale la llave.
 - **No delata pistas ocultas.** El jefe y su llave solo se ven si tocan una pista descubierta, o si el jefe está a punto de tocar al carro. Un disparo se ve según lo lejos que esté de lo descubierto, igual sobre una pista oculta que sobre el césped.
@@ -475,6 +475,8 @@ Visión del autor: un nivel puede tener un bloque con un jefe. Antes de llegar, 
 - **Zonas redondas.** Mortero y TNT dañan en un **círculo** de 22 px de radio, no en un cuadrado de 40: lo que se dibuja sigue siendo exactamente lo que daña. **Diferencia con v1.**
 
 **Aspecto de los ataques.** Lo de T5.3 se veía cuadrado y estático. Sin bordes ni rejillas: el aviso del mortero es la sombra de lo que cae, que se concentra y oscurece mientras se oye llegar; el fuego es irregular, se mueve, se consume y deja una mancha que se borra. Láser y bola de fuego, con brillo y estela vivos. Debe seguir entendiéndose sin pensar dónde y cuándo va a doler, también en gris.
+
+- **Detalles de la primera versión (T5.6).** Todo son manchas difusas hechas por código (`Sellos.ts`), sin imágenes nuevas. El disco oscuro que se ve desde el primer instante es ya la zona que dañará; una sombra mayor se cierra sobre él y una brasa crece en su centro. Esa brasa, que está desde el principio, lo distingue de una mancha vieja del suelo, que es más clara y se borra en 2,2 s. El fogonazo sí sobresale un poco del círculo durante un cuarto de segundo; el fuego que daña, no. Las explosiones de bombas y del carro siguen como estaban.
 
 ---
 
@@ -684,7 +686,7 @@ Las pruebas de las reglas no leen `src/datos/niveles`, que el autor irá editand
   Aceptación: con cualquier combinación de la bolsa, `Q` nunca elige una casilla vacía y `null` solo aparece con la bolsa vacía; la sierra quita exactamente 1 y no vuelve a dañar en ese uso; las zonas que se dibujan y las que dañan coinciden.
 - [x] **T5.5 Modo jefe.** *(O, medium)* El resto de 5.14. Incluye un nivel de desarrollo, `prueba-jefe`, donde se llega a la arena después de otros bloques.
   Aceptación: dormido no hace nada ni se le puede herir; nunca sale de su bloque; las tres fases cambian en el golpe que toca; en ninguna partida al azar se queda el jugador en modo jefe sin arma posible más de 5 s y lo que tarde en llegar a ella; el bot gana en `n0` y en `prueba-jefe`, con cifras para juzgar la dificultad.
-- [ ] **T5.6 Aspecto de los ataques.** *(O, medium)* Último párrafo de 5.14.
+- [x] **T5.6 Aspecto de los ataques.** *(O, medium)* Último párrafo de 5.14.
   Aceptación: capturas de cada ataque en varios instantes, en color y en gris; ningún borde recto en avisos ni explosiones.
 
 ### Fase 6 — Juego completo

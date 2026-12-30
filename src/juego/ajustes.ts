@@ -74,15 +74,12 @@ export const DESTELLO = { ms: 320, parpadeoMs: 80, tambaleo: 0.3 } as const;
 
 // Combate (T5.3). Las cajas, los tiempos y los daños son reglas: están en `constantes.ts` del núcleo. Medidas en px de mundo.
 /**
- * Donde va a estallar algo. `desde`: con cuánta fuerza se ve al principio, de 0 a 1; la TNT la ha puesto uno mismo y es más
- * discreta. En los últimos `urgenteMs` parpadea; el proyectil del mortero se ve caer en los últimos `caidaMs`.
+ * Sombra donde va a estallar algo: su opacidad al principio y al final, y cuántas veces mayor es la que se cierra sobre ella.
+ * `brasa`: lo encendido que está su centro al empezar, de 0 a 1. La TNT la ha puesto uno mismo y es más discreta. El proyectil del mortero se ve caer en los últimos `caidaMs`.
  */
-export const ZONA = {
-  tnt: { desde: 0.25 }, mortero: { desde: 0.7 },
-  color: 0xff3214, urgente: 0xfff1b8, fondo: 0x1a0a05, urgenteMs: 400, parpadeoMs: 70, caidaMs: 260, alturaPx: 130,
-} as const;
-/** `gastado`: opacidad de un disparo que ya ha dado. */
-export const FUEGO = { gastado: 0.35, grosorLaser: 1.4 } as const;
+export const SOMBRA = { tnt: { desde: 0.12, hasta: 0.55, ancha: 1.4, brasa: 0 }, mortero: { desde: 0.42, hasta: 0.88, ancha: 2.3, brasa: 0.24 }, color: 0x0b0705, caidaMs: 330, alturaPx: 170 } as const;
+/** Opacidad de un disparo que ya ha dado. */
+export const DISPARO_GASTADO = 0.35;
 /** Giro del jefe, solo visual, en rad/s. Pesa más que el carro. */
 export const GIRO_JEFE = 9;
 /** Brillo en el cañón antes de disparar. */
@@ -94,7 +91,9 @@ export const GUIA_JEFE = { radio: 24, flecha: 17 } as const;
 /** Tiembla con estallidos pequeños, vuela a los `estallaMs` y entonces aparece su llave. */
 export const DERROTA = { estallidos: 4, estallaMs: 720, llaveMs: 420 } as const;
 /** Radio de los estallidos, en casillas. */
-export const ESTALLIDO = { tnt: 0.5, mortero: 0.27, derrota: 0.75 } as const;
+export const ESTALLIDO = { tnt: 0.34, mortero: 0.27, derrota: 0.75 } as const;
+/** Lo que tarda en borrarse la mancha que deja una explosión. */
+export const MANCHA_MS = 2200;
 /** Un disparo se ve entero hasta esta distancia de lo descubierto, en casillas, y desaparece en `fundido` más. */
 export const A_LA_VISTA = { hasta: 1, fundido: 0.5, cercaDelCarro: 0.2 } as const;
 
