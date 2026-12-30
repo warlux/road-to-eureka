@@ -96,7 +96,7 @@ export function tomaEn(ms: number, { rumbo, carro, alto }: Salida): Toma {
   return {
     alza: k1 === 0 ? 0 : 1 - (1 - tramo(k1, 0.05, 0.8)) ** 3,
     ojo, ...pie, s, turbo,
-    campo: k2 > 0 ? mezcla(DETRAS.campo, VIAJE.campoTurbo * G, suave(turbo)) : mezcla(CAMPO_INICIAL, DETRAS.campo, e),
+    campo: k2 > 0 ? mezcla(mezcla(DETRAS.campo, VIAJE.campoDentro * G, suave(k2)), VIAJE.campoTurbo * G, suave(turbo)) : mezcla(CAMPO_INICIAL, DETRAS.campo, e),
     letras: Array.from({ length: LETRAS.cuantas }, (_, i) => tramo(s, LETRAS.primera + i * LETRAS.cada - LETRAS.antes, LETRAS.primera + i * LETRAS.cada - LETRAS.antes + 45)),
     luz: t > 0 ? 1 - tramo(queda, 30, 900) ** 0.6 : 0,
     blanco: tramo(ms, VIAJE_LUZ_MS, VIAJE_LUZ_MS + VIAJE.cegadorMs) ** 1.6,

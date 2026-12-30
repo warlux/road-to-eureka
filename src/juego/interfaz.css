@@ -1693,9 +1693,11 @@ li.visto {
   left: 50%;
   text-shadow: 0 1px 3px #000;
 }
-.interfaz > :not(.viaje) {
+.interfaz > :not(.viaje),
+.marcadores > * {
   transition: opacity 260ms;
 }
-.interfaz.en-viaje > :not(.viaje) {
+.interfaz.en-viaje > :not(.viaje),
+.interfaz.en-viaje > .marcadores > * {
   opacity: 0;
 }

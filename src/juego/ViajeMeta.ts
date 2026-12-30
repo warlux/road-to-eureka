@@ -23,8 +23,10 @@ export class ViajeMeta {
   #mundo: Viaje3D | null = null;
   #salida: Salida | null = null;
   #ms = 0;
-  /** `espera`: aún no tiene el retrato. `sale`: el blanco se va. */
-  #fase: 'nada' | 'espera' | 'viaja' | 'sale' = 'nada';
+  /** `espera`: aún no tiene el retrato. */
+  #fase: 'nada' | 'espera' | 'viaja' = 'nada';
+  /** El blanco, yéndose. */
+  #salidaBlanco: Animation | null = null;
 
   constructor(sonido: Reproductor, sacude: () => boolean) {
     this.#sonido = sonido;
@@ -77,29 +79,23 @@ export class ViajeMeta {
     this.#sonido.sonar('tunelLuz');
   }
 
-  /** `true` en el fotograma en que todo queda en blanco: es el momento de enseñar lo siguiente. */
-  avanzar(delta: number): boolean {
-    if (this.#fase === 'sale') {
-      this.#ms += delta;
-      const k = tramo(this.#ms, 0, VIAJE.saleMs);
-      this.#blanco.style.opacity = String((1 - k) ** 1.5);
-      if (k === 1) this.cerrar();
-      return false;
-    }
-    if (this.#fase !== 'viaja') return false;
+  avanzar(delta: number): void {
+    if (this.#fase !== 'viaja') return;
     const antes = tomaEn(this.#ms, this.#salida!);
     const desde = this.#ms;
     this.#ms += delta;
-    if (this.#ms >= VIAJE_MS) {
-      this.#soltar();
-      this.#fase = 'sale';
-      this.#ms = 0;
-      return true;
-    }
+    if (this.#ms >= VIAJE_MS) return this.#llegar();
     for (const i of encendidas(antes, tomaEn(this.#ms, this.#salida!))) this.#sonido.sonar('letra', { semitonos: ACORDE[i]! });
     if (desde < VIAJE_LUZ_MS && this.#ms >= VIAJE_LUZ_MS) this.#sonido.sonar('tunelLuz');
     this.#pintar();
-    return false;
+  }
+
+  /** Todo está en blanco: ya se puede enseñar lo siguiente, y el blanco se va solo. El juego está parado, así que no puede llevarlo él. */
+  #llegar(): void {
+    this.#soltar();
+    this.#fase = 'nada';
+    this.#salidaBlanco = this.#blanco.animate([{ opacity: 1 }, { opacity: 0 }], { duration: VIAJE.saleMs, easing: 'ease-out', fill: 'forwards' });
+    this.#salidaBlanco.onfinish = () => this.cerrar();
   }
 
   #pintar(): void {
@@ -123,6 +119,8 @@ export class ViajeMeta {
 
   cerrar(): void {
     if (this.#mundo) this.#soltar();
+    this.#salidaBlanco?.cancel();
+    this.#salidaBlanco = null;
     this.#fase = 'nada';
     this.raiz.hidden = true;
     this.raiz.classList.remove('en-blanco');

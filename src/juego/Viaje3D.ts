@@ -90,6 +90,7 @@ void main() {
   color = vec4(c, t.a);
 }`;
 
+const IDENTIDAD = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
 /** `x, y, z sin levantar, lo que se levanta`. */
 type Esquina = readonly [number, number, number, number];
 const POR_VERTICE = 11;
@@ -160,7 +161,10 @@ const halo = (): HTMLCanvasElement =>
     ctx.fillRect(0, 0, 64, 64);
   });
 
-/** El túnel es más largo por dentro que por fuera: al entrar aparece el resto y desaparece su pared del fondo. */
+/**
+ * El túnel es mucho más largo por dentro que por fuera. Lo de `dentro` se ve solo a través de la boca, y al cruzarla, entero. Lo de
+ * `fuera` son bordes que lo atravesarían: dejan de existir al entrar.
+ */
 type Cuando = 'siempre' | 'dentro' | 'fuera';
 type Textura = 'cerca' | 'lejos' | 'techo' | 'carro' | 'ladrillo' | 'asfalto' | 'halo' | 'liso';
 
@@ -181,7 +185,7 @@ export class Viaje3D {
 
   /** Lanza un error si no hay WebGL: entonces se pasa sin viaje. */
   constructor(donde: HTMLCanvasElement, escenario: Escenario) {
-    const gl = donde.getContext('webgl2', { antialias: true, alpha: false });
+    const gl = donde.getContext('webgl2', { antialias: true, alpha: false, stencil: true });
     if (!gl) throw new Error('Sin WebGL');
     this.#gl = gl;
     this.#rumbo = escenario.rumbo;
@@ -228,13 +232,24 @@ export class Viaje3D {
     grupo('lejos', suelo(lejos, -0.8));
     grupo('cerca', suelo(cerca, 0));
 
+    const { largo, medio, alto } = FUERA;
     const orden = (a: number, b: number): readonly [number, number] => (r > 0 ? [a, b] : [-b, -a]);
-    grupo('liso', (m) => {
-      for (const { x, y, w, h } of bordillos) m.caja([x, x + w], [y, y + h], [0, 7], hex('#1d1b1e'), hex('#0a090a'), FUERA_DE_AQUI, 0.1);
-    });
+    // Por dentro, el túnel pasa por donde fuera hay otras pistas: los bordes que lo cruzarían solo se ven antes de entrar.
+    const cruza = ({ x, y, w, h }: Bordillo): boolean => Math.max(r * x, r * (x + w)) > 0.5 && y < medio && y + h > -medio;
+    const bajoElTecho = ({ x, y, w, h }: Bordillo): boolean => Math.min(r * x, r * (x + w)) > -1 && Math.max(r * x, r * (x + w)) < largo + 1 && y > -medio && y + h < medio;
+    // El que llega hasta la boca y asoma un poco dentro, se corta en ella.
+    const hastaLaBoca = (b: Bordillo): Bordillo => {
+      const [s0, s1] = [Math.min(r * b.x, r * (b.x + b.w)), Math.max(r * b.x, r * (b.x + b.w))];
+      return s0 < -1 && s1 > 0 && cruza(b) && s1 < largo ? { ...b, x: r > 0 ? b.x : 0, w: -s0 } : b;
+    };
+    const cortados = bordillos.map(hastaLaBoca);
+    for (const [cuando, cuales] of [['siempre', cortados.filter((b) => !cruza(b))], ['fuera', cortados.filter((b) => cruza(b) && !bajoElTecho(b))]] as const) {
+      grupo('liso', (m) => {
+        for (const { x, y, w, h } of cuales) m.caja([x, x + w], [y, y + h], [0, 7], hex('#1d1b1e'), hex('#0a090a'), FUERA_DE_AQUI, 0.1);
+      }, cuando);
+    }
 
     // El túnel por fuera: techo, costados y la fachada con su boca.
-    const { largo, medio, alto } = FUERA;
     const [x0, x1] = orden(0, largo);
     grupo('techo', (m) => m.cara([[x0, -medio, 0.6, alto], [x1, -medio, 0.6, alto], [x1, medio, 0.6, alto], [x0, medio, 0.6, alto]], COLOR.blanco, FUERA_DE_AQUI));
     const sombra: RGBA = [0.62, 0.6, 0.66, 1];
@@ -242,7 +257,6 @@ export class Viaje3D {
       const l = Math.hypot(bx - ax, by - ay) / 24;
       m.cara([[ax, ay, 0.2, hasta], [bx, by, 0.2, hasta], [bx, by, 0.2, desde], [ax, ay, 0.2, desde]], tinte, FUERA_DE_AQUI, [0, -hasta / 24, l, -desde / 24]);
     };
-    grupo('ladrillo', (m) => pared(m, r * largo, -medio, r * largo, medio, 0, alto, sombra), 'fuera');
     grupo('ladrillo', (m) => {
       for (const y of [-medio, medio]) pared(m, x0, y, x1, y, 0, alto, sombra);
       pared(m, 0, -medio, 0, -20, 0, alto, COLOR.blanco);
@@ -260,40 +274,37 @@ export class Viaje3D {
       for (const y of [-medio, medio - 2]) tira(y, y + 2, 0, alto, COLOR.negro);
     });
 
-    // Por dentro: un trozo cabe en lo que se ve desde fuera; el resto solo existe al entrar.
-    for (const [desde, hasta, cuando] of [[0, largo - 2, 'siempre'], [largo - 2, LARGO, 'dentro']] as const) this.#interior(grupo, orden, desde, hasta, cuando);
+    this.#interior(grupo, orden);
 
     const gl = this.#gl;
     gl.bindBuffer(gl.ARRAY_BUFFER, this.#fijo);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(datos), gl.STATIC_DRAW);
   }
 
-  #interior(grupo: (textura: Textura, llenar: (m: Malla) => void, cuando: Cuando) => void, orden: (a: number, b: number) => readonly [number, number], desde: number, hasta: number, cuando: Cuando): void {
-    const [a, b] = orden(desde, hasta);
-    const u = (hasta - desde) / 30;
+  #interior(grupo: (textura: Textura, llenar: (m: Malla) => void, cuando: Cuando) => void, orden: (a: number, b: number) => readonly [number, number]): void {
+    const [a, b] = orden(0, LARGO);
+    const u = LARGO / 30;
     const v = ALTO / 24;
-    grupo('asfalto', (m) => m.cara([[a, -20, 0.3, 0], [b, -20, 0.3, 0], [b, 20, 0.3, 0], [a, 20, 0.3, 0]], [0.9, 0.88, 1, 1], DENTRO, [0, 0, u, 40 / 30]), cuando);
+    grupo('asfalto', (m) => m.cara([[a, -20, 0.3, 0], [b, -20, 0.3, 0], [b, 20, 0.3, 0], [a, 20, 0.3, 0]], [0.9, 0.88, 1, 1], DENTRO, [0, 0, u, 40 / 30]), 'dentro');
     grupo('ladrillo', (m) => {
       for (const y of [-20, 20]) m.cara([[a, y, 0.3, ALTO], [b, y, 0.3, ALTO], [b, y, 0.3, 0], [a, y, 0.3, 0]], COLOR.blanco, DENTRO, [0, 0, u, v]);
       m.cara([[a, -20, 0.3, ALTO], [b, -20, 0.3, ALTO], [b, 20, 0.3, ALTO], [a, 20, 0.3, ALTO]], [0.55, 0.5, 0.58, 1], DENTRO, [0, 0, u, 40 / 30]);
-    }, cuando);
+    }, 'dentro');
     grupo('liso', (m) => {
       // Los bordes del camino siguen encendidos: es el mismo verde de fuera.
       for (const y of [-19.9, 18.3]) m.cara([[a, y, 0.5, 0], [b, y, 0.5, 0], [b, y + 1.6, 0.5, 0], [a, y + 1.6, 0.5, 0]], COLOR.neon, BRILLA);
-      for (let s = Math.ceil(desde / 34) * 34 + 10; s < hasta; s += 34) {
+      for (let s = 10; s < LARGO; s += 34) {
         const [c, d] = orden(s, s + 16);
         m.cara([[c, -1, 0.5, 0], [d, -1, 0.5, 0], [d, 1, 0.5, 0], [c, 1, 0.5, 0]], [1.3, 1.25, 1.1, 1], DENTRO);
       }
-      for (let s = CADA / 2; s < hasta; s += CADA) {
-        if (s < desde) continue;
+      for (let s = CADA / 2; s < LARGO; s += CADA) {
         const [c, d] = orden(s - 5, s + 5);
-        for (const y of [-20, 18.2]) {
+        for (const y of [-19.7, 17.9]) {
           m.caja([c, d], [y, y + 1.8], [30, 35], COLOR.lampara, COLOR.lampara, BRILLA);
           const [e, f] = orden(s - 7, s + 7);
           m.caja([e, f], [y, y + 1.9], [35, 36.5], COLOR.negro, COLOR.negro, DENTRO);
         }
       }
-      if (hasta < LARGO) return;
       // Costillas del techo de las que cuelgan las letras, y la salida.
       for (let i = 0; i < LETRAS.cuantas; i++) {
         const s = LETRAS.primera + i * LETRAS.cada;
@@ -303,22 +314,25 @@ export class Viaje3D {
       }
       const x = this.#rumbo * LARGO;
       m.cara([[x, -20, 0.3, ALTO], [x, 20, 0.3, ALTO], [x, 20, 0.3, 0], [x, -20, 0.3, 0]], COLOR.blanco, BRILLA);
-    }, cuando);
+    }, 'dentro');
   }
 
   pintar(toma: Toma, ms: number): void {
     const gl = this.#gl;
     const { width, height } = gl.canvas;
-    const dentro = toma.ojo[2] < ALTO && toma.alza > 0.999;
+    // Al principio la cámara está justo encima, que no es dentro.
+    const dentro = toma.ojo[0] * this.#rumbo > -1 && toma.ojo[2] < ALTO;
     gl.viewport(0, 0, width, height);
     const [r, g, b] = CIELO;
     gl.clearColor(r, g, b, 1);
-    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
+    gl.disable(gl.STENCIL_TEST);
     gl.enable(gl.DEPTH_TEST);
     gl.disable(gl.BLEND);
     gl.useProgram(this.#programa);
     const u = (nombre: string): WebGLUniformLocation | null => gl.getUniformLocation(this.#programa, nombre);
-    gl.uniformMatrix4fv(u('u_vista'), false, camara(toma, width / height));
+    const vista = camara(toma, width / height);
+    gl.uniformMatrix4fv(u('u_vista'), false, vista);
     gl.uniform1f(u('u_alza'), toma.alza);
     gl.uniform3fv(u('u_ojo'), toma.ojo);
     gl.uniform3fv(u('u_cielo'), CIELO);
@@ -327,16 +341,29 @@ export class Viaje3D {
     gl.uniform1f(u('u_niebla'), toma.alza);
     gl.uniform1i(u('u_tex'), 0);
 
-    this.#usar(this.#fijo);
-    for (const { textura, desde, cuantos, cuando } of this.#quieta) {
-      if (cuando !== 'siempre' && (cuando === 'dentro') !== dentro) continue;
-      gl.bindTexture(gl.TEXTURE_2D, this.#texturas.get(textura)!);
-      gl.drawArrays(gl.TRIANGLES, desde, cuantos);
+    this.#quietas((cuando) => cuando === 'siempre' || (cuando === 'fuera' && !dentro));
+    if (!dentro) {
+      // A partir de aquí solo se pinta en el hueco de la boca, y como si detrás de ella no hubiera nada.
+      gl.enable(gl.STENCIL_TEST);
+      gl.stencilFunc(gl.ALWAYS, 1, 1);
+      gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE);
+      gl.colorMask(false, false, false, false);
+      gl.depthMask(false);
+      this.#suelta('liso', (m) => m.cara([[0, -20, 0.2, ALTO], [0, 20, 0.2, ALTO], [0, 20, 0.2, 0], [0, -20, 0.2, 0]], COLOR.blanco, BRILLA));
+      gl.stencilFunc(gl.EQUAL, 1, 1);
+      gl.stencilOp(gl.KEEP, gl.KEEP, gl.KEEP);
+      gl.depthMask(true);
+      gl.depthFunc(gl.ALWAYS);
+      gl.uniformMatrix4fv(u('u_vista'), false, IDENTIDAD);
+      this.#suelta('liso', (m) => m.cara([[-1, -1, 0.99999, 0], [1, -1, 0.99999, 0], [1, 1, 0.99999, 0], [-1, 1, 0.99999, 0]], COLOR.blanco, BRILLA));
+      gl.uniformMatrix4fv(u('u_vista'), false, vista);
+      gl.depthFunc(gl.LESS);
+      gl.colorMask(true, true, true, true);
     }
+    this.#quietas((cuando) => cuando === 'dentro');
 
     this.#suelta('liso', (m) => this.#carroMacizo(m, toma));
     this.#suelta('carro', (m) => this.#carroEncima(m, toma));
-    if (!dentro) return;
     this.#suelta('liso', (m) => this.#letras(m, toma));
     // Lo que solo suma luz, al final y sin tapar nada.
     gl.enable(gl.BLEND);
@@ -345,6 +372,16 @@ export class Viaje3D {
     this.#suelta('halo', (m) => this.#halos(m, toma));
     this.#suelta('liso', (m) => this.#rayas(m, toma, ms));
     gl.depthMask(true);
+  }
+
+  #quietas(cuales: (cuando: Cuando) => boolean): void {
+    const gl = this.#gl;
+    this.#usar(this.#fijo);
+    for (const { textura, desde, cuantos, cuando } of this.#quieta) {
+      if (!cuales(cuando)) continue;
+      gl.bindTexture(gl.TEXTURE_2D, this.#texturas.get(textura)!);
+      gl.drawArrays(gl.TRIANGLES, desde, cuantos);
+    }
   }
 
   #usar(buffer: WebGLBuffer): void {

@@ -179,12 +179,13 @@ export const AVISO_GUARDADO_MS = 7000;
 export const MENSAJE = { ms: 1500, entraMs: 130, saleMs: 550, sube: 0.32, separacion: 0.16 } as const;
 /**
  * Viaje por el túnel de meta (5.20), en px de mundo y ms. El nivel se levanta en `alzaMs`, el carro entra en `entraMs`, recorre
- * `largo` en `tunelMs` y todo queda blanco `luzMs`; ese blanco tarda `cegadorMs` en llenarse y `saleMs` en irse. `letras`: la `primera`
+ * `largo` en `tunelMs` y todo queda blanco `luzMs`; ese blanco tarda `cegadorMs` en llenarse y `saleMs` en irse. Los `campo` son lo que se ve de alto, en grados:
+ * dentro, lo bastante para que siempre asome el capó. `letras`: la `primera`
  * cuelga a esa distancia de la boca, y cada una se enciende `antes` de pasar bajo ella.
  */
 export const VIAJE = {
   fundeMs: 160, alzaMs: 1250, entraMs: 700, tunelMs: 2500, cegadorMs: 380, luzMs: 180, saleMs: 650,
-  largo: 1500, alto: 46, ojoZ: 14, campoTurbo: 92, lamparas: 85, letras: { cuantas: 6, primera: 300, cada: 175, antes: 190 },
+  largo: 1500, alto: 46, ojoZ: 14, campoDentro: 76, campoTurbo: 94, lamparas: 85, letras: { cuantas: 6, primera: 300, cada: 175, antes: 190 },
 } as const;
 /** Final del nivel (5.18). Lo encontrado empieza a salir cuando el carro ya ha cruzado el rótulo. */
 export const FINAL = { empiezaMs: 1150, cadaMs: 190, pausaMs: 220, cuentaMs: 850, ticMs: 55, confeti: 46 } as const;
