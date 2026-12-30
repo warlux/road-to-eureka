@@ -1,5 +1,6 @@
 // Página de muestra del pintor: http://localhost:5173/muestra.html?lado=100
 // Solo existe en desarrollo: no es una entrada de la compilación (vite.config.ts).
+import textos from 'virtual:niveles/todos';
 import { indexar, leerNivel, tunelDe, type Nivel } from '../nucleo/nivel.ts';
 import { desdeModeloV1, LADOS, MODELOS_V1, OPUESTO, type FormaPista, type Lado } from '../nucleo/pistas.ts';
 import { LARGO_TUNEL, pintarPista, pintarTablero, pintarTunel, uniforme, type EstadoBloque, type EstadoPista } from '../pintor/pintor.ts';
@@ -100,8 +101,7 @@ function pintarNivel(donde: HTMLElement, nivel: Nivel, l: number): void {
     if (tunelDe(nivel.pistas, en, p) === i) pintarTunel(ctx, { meta: p.item === 'tunelMeta', abierto: false }, destino(p));
   });
 }
-const archivos = import.meta.glob<unknown>('../datos/niveles/*.json', { eager: true, import: 'default' });
 const montados = seccion('Niveles montados, también con tamaños no enteros: no debe haber cortes entre pistas');
-for (const json of Object.values(archivos)) {
-  for (const l of [23.7, 41.3]) pintarNivel(montados, leerNivel(json), l);
+for (const texto of Object.values(textos)) {
+  for (const l of [23.7, 41.3]) pintarNivel(montados, leerNivel(texto), l);
 }

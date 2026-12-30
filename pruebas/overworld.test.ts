@@ -1,16 +1,18 @@
 // Mapa del mundo (plan, 6.4 y T6.1).
 import { describe, expect, test } from 'vitest';
 import json from '../src/datos/overworld.json';
-import { MUNDO, NIVELES } from '../src/juego/niveles.ts';
-import { leerNivel } from '../src/nucleo/nivel.ts';
+import { MUNDO, MUNDO_DEV, NIVELES } from '../src/juego/niveles.ts';
+import { nivelesDelMapa } from '../src/juego/nivelesDelMapa.ts';
+import { escribirNivel } from '../src/nucleo/nivel.ts';
 import {
   alcanzables, avanzarViaje, camino, empezarViaje, ErrorOverworld, estadoNodo, leerOverworld, nodoDe, partir, posicionViaje,
-  salidasAbiertas, sePuedeEntrar, tramosCerrados, type Viaje,
+  salidasAbiertas, segunNiveles, sePuedeEntrar, sinDesarrollo, tramosCerrados, type Viaje,
 } from '../src/nucleo/overworld.ts';
 import { LADOS, VECINO, type Lado } from '../src/nucleo/pistas.ts';
+import { original } from './niveles.ts';
 
-const mundo = leerOverworld(json);
-const niveles = import.meta.glob<unknown>('../src/datos/niveles/*.json', { import: 'default', eager: true });
+/** Como si solo existieran los niveles de v1, tenga lo que tenga ahora la carpeta. */
+const mundo = segunNiveles(leerOverworld(json), (id) => ['n0', 'n1'].includes(id));
 const nodo = (id: string) => nodoDe(mundo, id);
 
 /** Avanza a 60 por segundo hasta que se para. Devuelve los nodos por los que pasa y los ms. */
@@ -35,25 +37,59 @@ describe('datos', () => {
     });
   });
 
-  test('cada nivel existe y no es de desarrollo, salvo los anunciados, que aún no existen', () => {
-    for (const { nivel, proximamente } of mundo.nodos) {
-      if (!nivel) continue;
-      const datos = niveles[`../src/datos/niveles/${nivel}.json`];
-      expect(datos === undefined, nivel).toBe(proximamente === true);
-      if (datos) expect(leerNivel(datos).desarrollo, nivel).toBeUndefined();
-      expect(NIVELES.has(nivel), nivel).toBe(datos !== undefined);
-    }
-  });
-
-  test('el juego publicado no lleva más niveles que los del mapa', () => {
-    expect([...NIVELES.keys()].sort()).toEqual(['n0', 'n1']);
+  test('en el juego, un nodo se puede jugar si y solo si está su nivel, y no hay más niveles que los del mapa', () => {
+    for (const { nivel, proximamente } of MUNDO_DEV.nodos) if (nivel) expect(NIVELES.has(nivel), nivel).toBe(!proximamente);
+    for (const id of NIVELES.keys()) expect(MUNDO_DEV.nodos.some((n) => n.nivel === id), id).toBe(true);
   });
 
   test('sin el modo de desarrollo no queda rastro de n0', () => {
+    expect(MUNDO).toEqual(sinDesarrollo(MUNDO_DEV));
     expect(MUNDO.nodos.map((n) => n.id)).toEqual(['p0', 'n1', 'p1', 'n2']);
     expect(JSON.stringify(MUNDO)).not.toContain('n0');
     expect(leerOverworld({ version: 1, ...MUNDO })).toEqual(MUNDO); // sigue siendo un mapa válido
     expect(camino(MUNDO, 'n1', 'n2', ['n1'])).toEqual(['N', 'O']);
+  });
+
+  describe('niveles que hay', () => {
+    const bueno = (id: string): string => escribirNivel({ ...original('n0'), id });
+    const con = (textos: Record<string, string>) => {
+      const { niveles, rechazados } = nivelesDelMapa(leerOverworld(json), textos);
+      return { niveles, rechazados, mapa: segunNiveles(leerOverworld(json), (id) => niveles.has(id)) };
+    };
+    const n2 = ['n1'];
+
+    test('guardar n2 basta para jugarlo tras completar el 1; sin él, sigue por venir', () => {
+      const sin = con({ n0: bueno('n0'), n1: bueno('n1') });
+      expect(estadoNodo(sin.mapa, nodoDe(sin.mapa, 'n2'), n2)).toBe('proximamente');
+      const hay = con({ n0: bueno('n0'), n1: bueno('n1'), n2: bueno('n2'), otro: bueno('otro') });
+      expect([...hay.niveles.keys()].sort()).toEqual(['n0', 'n1', 'n2']); // el que no está en el mapa, no
+      const nodo2 = nodoDe(hay.mapa, 'n2');
+      expect([[], n2, ['n1', 'n2']].map((c) => estadoNodo(hay.mapa, nodo2, c))).toEqual(['cerrado', 'abierto', 'completado']);
+      expect([[], n2, ['n1', 'n2']].map((c) => sePuedeEntrar(hay.mapa, nodo2, c))).toEqual([false, true, false]);
+    });
+
+    test.each([
+      ['roto', '{ "version": 2,'],
+      ['vacío', ''],
+      ['de otra versión', bueno('n1').replace('"version": 2', '"version": 9')],
+      ['sin inicio', escribirNivel({ id: 'n1', ancho: 5, alto: 5, pistas: [] })],
+      ['con el inicio sin pista', escribirNivel({ id: 'n1', ancho: 5, alto: 5, inicio: { x: 1, y: 1 }, pistas: [] })],
+      ['de desarrollo', escribirNivel({ ...original('n0'), id: 'n1', desarrollo: true })],
+    ])('un nivel %s no impide abrir el juego: su nodo queda por venir y no se entra, ni aunque se hubiera completado', (_, texto) => {
+      const { niveles, rechazados, mapa } = con({ n0: bueno('n0'), n1: texto });
+      expect(niveles.has('n1')).toBe(false);
+      expect(rechazados.get('n1')).toBeTruthy();
+      for (const completados of [[], ['n1'], ['n0', 'n1']]) expect(sePuedeEntrar(mapa, nodoDe(mapa, 'n1'), completados)).toBe(false);
+    });
+
+    test('n0, que se repite, tampoco se abre si ha desaparecido', () => {
+      const { mapa } = con({ n1: bueno('n1') });
+      expect(sePuedeEntrar(mapa, nodoDe(mapa, 'n0'), ['n0'])).toBe(false);
+    });
+
+    test('se le llama por su nodo, aunque el archivo diga otro nombre', () => {
+      expect(con({ n2: bueno('otro') }).niveles.get('n2')?.id).toBe('n2');
+    });
   });
 
   const con = (cambios: object, nodos: object[] = json.nodos): unknown => ({ ...json, nodos, ...cambios });

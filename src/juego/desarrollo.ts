@@ -2,8 +2,9 @@
 //
 // Parámetros de la URL: ?nivel=n0&saltos=9&escudos=2&sierras=5&tnts=8&llaves=3&llantas=9&fantasmas=1&vidas=9
 // Con cualquiera de ellos se abre ese nivel, o n1, directamente: sin portada ni mapa, y sin tocar la partida guardada.
+import textos from 'virtual:niveles/todos';
 import { describirPista } from '../nucleo/descripcion.ts';
-import { leerNivel, type Nivel } from '../nucleo/nivel.ts';
+import { leerNivel, sePuedeEmpezar, type Nivel } from '../nucleo/nivel.ts';
 import { jugadorInicial, type EstadoSim, type Jugador } from '../nucleo/sim/estado.ts';
 import type { Simulacion } from '../nucleo/sim/Simulacion.ts';
 import { VEHICULO_V1 } from '../nucleo/vehiculos.ts';
@@ -16,8 +17,15 @@ declare global {
   }
 }
 
-const archivos = import.meta.glob<unknown>('../datos/niveles/*.json', { eager: true, import: 'default' });
-const niveles = new Map(Object.entries(archivos).map(([ruta, json]) => [/([^/]+)\.json$/.exec(ruta)![1]!, json]));
+/** `null` si no existe, está estropeado o no tiene dónde empezar. */
+function abrir(id: string): Nivel | null {
+  try {
+    const nivel = Object.hasOwn(textos, id) ? leerNivel(textos[id]) : null;
+    return nivel && sePuedeEmpezar(nivel) ? nivel : null;
+  } catch {
+    return null;
+  }
+}
 
 function cartel(estilo: Partial<CSSStyleDeclaration>): HTMLElement {
   const div = document.createElement('div');
@@ -142,13 +150,15 @@ export function crearAyudas(): Ayudas {
     llaveFantasma: cantidad('fantasmas'), ...(parametros.has('llantas') && { llanta: cantidad('llantas') }),
   };
 
-  let nivel: Nivel = leerNivel(niveles.get('n1'));
-  const pedido = parametros.get('nivel');
-  if (pedido !== null) {
-    if (niveles.has(pedido)) nivel = leerNivel(niveles.get(pedido));
-    else {
+  const directo = PARAMETROS.some((p) => parametros.has(p));
+  const pedido = parametros.get('nivel') ?? 'n1';
+  let nivel: Nivel | null = null;
+  if (directo) {
+    nivel = abrir(pedido);
+    if (!nivel) {
+      nivel = Object.keys(textos).map(abrir).find((n) => n !== null) ?? null;
       const aviso = cartel({ top: '8px', left: '50%', transform: 'translateX(-50%)', background: '#a00' });
-      escribir(aviso, `No existe el nivel «${pedido}». Hay: ${[...niveles.keys()].join(', ')}. Se abre ${nivel.id}.`);
+      escribir(aviso, `El nivel «${pedido}» no existe o no se puede jugar. Hay: ${Object.keys(textos).join(', ')}.${nivel ? ` Se abre ${nivel.id}.` : ''}`);
     }
   }
 
@@ -183,7 +193,7 @@ export function crearAyudas(): Ayudas {
   });
 
   return {
-    directo: PARAMETROS.some((p) => parametros.has(p))
+    directo: nivel
       ? { nivel, jugador: () => ({ ...jugadorInicial(bolsa), ...(parametros.has('vidas') && { vidas: cantidad('vidas') }) }) }
       : null,
     ajustar: conVelocidad,

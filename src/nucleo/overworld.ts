@@ -142,6 +142,15 @@ export function sinDesarrollo(mundo: Overworld): Overworld {
   return { ...mundo, nodos: nodos.map((n) => ({ ...n, salidas: Object.fromEntries(Object.entries(n.salidas).filter(([, s]) => queda(s))) })) };
 }
 
+/** El mapa según los niveles que hay: un nodo se puede jugar si `hay` el suyo, y si no, queda como por venir. */
+export function segunNiveles(mundo: Overworld, hay: (nivel: string) => boolean): Overworld {
+  const nodos = mundo.nodos.map((n): NodoMundo => {
+    const { proximamente: _, ...resto } = n;
+    return !n.nivel || hay(n.nivel) ? resto : { ...resto, proximamente: true };
+  });
+  return { ...mundo, nodos };
+}
+
 export function nodoDe(mundo: Overworld, id: string): NodoMundo {
   const nodo = mundo.nodos.find((n) => n.id === id);
   if (!nodo) throw new Error(`No existe el nodo "${id}"`);
@@ -188,7 +197,7 @@ export function estadoNodo(mundo: Overworld, nodo: NodoMundo, completados: Compl
 
 /** Se puede jugar su nivel. Uno completado solo se repite si es `repetible`, como en v1. */
 export function sePuedeEntrar(mundo: Overworld, nodo: NodoMundo, completados: Completados): boolean {
-  if (!nodo.nivel) return false;
+  if (!nodo.nivel || nodo.proximamente) return false;
   const estado = estadoNodo(mundo, nodo, completados);
   return estado === 'abierto' || (estado === 'completado' && nodo.repetible === true);
 }

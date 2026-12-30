@@ -2,7 +2,7 @@
 // La lectura solo rechaza lo que no se puede interpretar. Las inconsistencias de diseño
 // (sin inicio, sin meta, brazos sin pareja, túneles a medias) las avisa el analizador.
 import { ITEMS, type ItemId } from './items.ts';
-import { LADOS, OPUESTO, VECINO, type FormaPista, type Lado, type Tablero, type TipoPista } from './pistas.ts';
+import { esHueco, LADOS, OPUESTO, VECINO, type FormaPista, type Lado, type Tablero, type TipoPista } from './pistas.ts';
 
 export interface Casilla {
   readonly x: number;
@@ -49,6 +49,12 @@ export function tunelDe(pistas: readonly PistaNivel[], en: Buscar, p: PistaNivel
 
 /** Lado por el que una boca lleva al interior de su túnel. */
 export const interiorDe = (boca: PistaNivel): Lado => (boca.item === 'tunelSalida' ? 'O' : 'E');
+
+/** El inicio tiene una pista en la que el carro se sostiene. Sin ella no hay partida que empezar; lo demás son inconsistencias. */
+export function sePuedeEmpezar({ inicio, pistas }: Nivel): boolean {
+  const p = inicio && pistas.find(({ x, y }) => x === inicio.x && y === inicio.y);
+  return p !== undefined && !esHueco(p);
+}
 
 /** Hasta dónde se llega volando desde una rampa, en casillas. */
 const VUELO_MAX = 2;
@@ -100,6 +106,12 @@ export class ErrorNivel extends Error {
 const TIPOS: readonly TipoPista[] = ['pista', 'rampa', 'puente', 'tunel', 'abismo', 'agua'];
 const TABLEROS: readonly Tablero[] = ['H', 'V'];
 const ID_VALIDO = /^[a-z0-9_-]+$/;
+/** Windows no deja crear archivos que se llamen así, tampoco con extensión. */
+const RESERVADO = /^(con|prn|aux|nul|com[0-9]|lpt[0-9])$/;
+export const ID_MAX = 40;
+
+/** Vale también como nombre de archivo. Al leer un nivel se pide menos: que solo lleve letras, números, `_` y `-`. */
+export const idValido = (id: string): boolean => ID_VALIDO.test(id) && id.length <= ID_MAX && !RESERVADO.test(id);
 const CLAVES_NIVEL = ['version', 'id', 'desarrollo', 'ancho', 'alto', 'inicio', 'pistas'];
 const CLAVES_CASILLA = ['x', 'y'];
 const CLAVES_PISTA = [...CLAVES_CASILLA, 'bloque', 'tipo', 'brazos', 'flechas', 'compuertas', 'rampa', 'tablero', 'item', 'secreto'];
