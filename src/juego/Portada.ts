@@ -9,6 +9,8 @@ export interface AccionesPortada {
   readonly jugar: () => void;
   readonly continuar: () => void;
   readonly silenciar: () => void;
+  /** Abre el editor de niveles, que es otra página. */
+  readonly editor: () => void;
 }
 
 /** Partida guardada, si la hay. */
@@ -19,7 +21,6 @@ export interface EstadoPartida {
   readonly nota?: string;
 }
 
-const AUN_NO = 'más adelante';
 /** Parte del ancho del área que ocupa el logo. */
 const ANCHO_LOGO = 0.86;
 
@@ -123,7 +124,7 @@ export class Portada {
         { texto: 'Jugar', accion: () => (resumen === null ? this.#acciones.jugar() : this.#confirmar(resumen)) },
         continuar,
         { texto: 'Opciones', accion: () => this.#ir(this.#opciones.datos(() => this.#atras!()), 'Opciones') },
-        { texto: 'Editor', nota: AUN_NO },
+        { texto: 'Editor', accion: this.#acciones.editor },
         { texto: 'Controles', accion: () => this.#ir(this.#controles(), 'Controles') },
       ],
       // Con una partida empezada, lo normal es seguirla.

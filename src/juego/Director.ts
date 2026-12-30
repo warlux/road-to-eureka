@@ -87,6 +87,9 @@ export class Director {
       },
       continuar: () => void this.#irAlMapa(),
       silenciar: () => this.#silenciar(),
+      editor: () => {
+        if (!this.#transicion.enMarcha) location.assign('editor.html');
+      },
     });
     this.#avisoGuardado.hidden = true;
     this.#avisoGuardado.setAttribute('role', 'status');
