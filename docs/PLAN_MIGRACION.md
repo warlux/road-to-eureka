@@ -23,7 +23,7 @@ commit ejecuta sus criterios de aceptación y marca su casilla en el plan.
 Reglas para quien ejecute:
 
 1. El repositorio Java (`JuegoWarlux`) es **solo lectura**: es la referencia. Todo lo nuevo va en el repositorio `road-to-eureka`.
-2. Nada de mecánicas nuevas antes del hito de paridad (fin de la fase 6), con una sola excepción pedida por el autor: el minimapa (T4.5). La visión de cada item está en la sección 11 y se implementa en la etapa 2.
+2. Nada de mecánicas nuevas antes del hito de paridad (fin de la fase 6), con las excepciones pedidas por el autor: el minimapa (T4.5) y las señales y sensaciones de 5.9 (T4.6 y T4.7). La visión de cada item está en la sección 11 y se implementa en la etapa 2.
 3. `src/nucleo` no importa Phaser ni usa el DOM, `Date`, `performance`, `Math.random`, `setTimeout` ni `setInterval`. Hay una prueba que lo vigila (T0.4).
 4. Una tarea termina cuando `npm run verificar` pasa y sus criterios se cumplen. Si algo no se pudo comprobar, se dice.
 5. Identificadores del dominio en español, como en el código original (`pista`, `bloque`, `puerta`).
@@ -328,6 +328,24 @@ Maqueta con recorridos reales de n1 y n0: [`minimapa-n1.svg`](minimapa-n1.svg). 
 - **Carro fuera del nivel:** si una rampa lo lanza más allá del borde, la ventana lo acompaña lo justo para que no se pierda de vista.
 - **Rendimiento:** dibujar el nivel una vez en una textura y mover la ventana sobre ella. La textura se rehace solo cuando cambia lo descubierto, el bloque activo, la puerta o un túnel.
 
+### 5.9 Señales y sensaciones
+
+Pedidas por el autor tras jugar la fase 4. Dos ideas las ordenan: que el jugador entienda sin leer nada **por qué no puede pasar**, y que **sienta** lo que choca y lo que consigue. Todos los tiempos son constantes fáciles de cambiar.
+
+**Señales del camino (T4.6)**
+
+- **Inicio.** La casilla de inicio lleva pintado en el suelo el «Start» original (`puntoPartida.png`), debajo de items y carro, y se ve apagado como su pista. En el minimapa y en el mapa abierto, una marca propia que no se confunda con el carro.
+- **Tope.** Al empujar hacia un lado por el que no se puede avanzar, aparece en esa cara del carro una línea roja en degradado, del ancho del carro. Es discreta: entra en unos 80 ms, sale en unos 150 y no llega a ser opaca. Vale igual para una pared, una puerta cerrada, la espalda de una flecha y un túnel cerrado. El núcleo dice qué lados están topados (`estado.topes`), y la vista solo los dibuja. Deslizarse en diagonal por una pared es un movimiento normal: ahí, más tenue.
+- **Flecha.** Mientras el carro está en un brazo con flecha, sus flechas y su barrera se atenúan ligeramente, y vuelven a su color cuando sale. Así se nota que está cruzando algo de un solo sentido.
+- **Llave fantasma: es un secreto.** Deja de tener casilla propia y no sale en el selector. Hay una sola casilla de llaves. Al conseguir la primera, esa casilla se parte en diagonal y enseña las dos, cada una con su cantidad. Hasta entonces nada en la interfaz da a entender que exista: ni textos, ni huecos, ni ayudas. Usar la casilla de llaves emplea la que pida la boca del túnel.
+
+**Choques y recogidas (T4.7)**
+
+- **Aturdimiento.** Al chocar con `bomba`, `muro`, `muroGrande` o `clavos`, el carro rebota unos px hacia atrás, sin atravesar nada, y no responde durante unos 350 ms. El resto del mundo sigue. Con el escudo encendido no hay aturdimiento: el golpe lo absorbe él. Es una regla del núcleo (`aturdidoHasta`).
+- **Contra qué he chocado.** El obstáculo no desaparece al tocarlo: se queda a la vista, reacciona a su manera (la bomba estalla, el muro se agrieta y cae en ladrillos, los clavos pinchan) y se deshace en algo más de medio segundo. Con un destello en el carro y una sacudida leve de la cámara, que no se aplica si el sistema pide movimiento reducido.
+- **Lo que consigo.** El item sube sobre el carro, ampliado y con su nombre y cantidad («Salto +1», «+100.000»), se queda ahí alrededor de un segundo aunque el carro siga, y luego vuela hasta su casilla, que se ilumina. Hoy duraba 0,35 s y se perdía si a la vez se descubría un bloque: el aviso va por encima de todo.
+- **Momentos especiales.** Con una llave, un diamante o la primera llave fantasma, el juego se detiene un instante (unos 350 ms) mientras el item brilla. Es una pausa de la vista, que deja de dar pasos: la simulación no cambia y sigue siendo determinista.
+
 ---
 
 ## 6. Datos de referencia (normativo)
@@ -380,7 +398,7 @@ Zona de contacto: el centro de la pista (30–70). «Permanente» = se rearma al
 | `pasarNivel` | Completa el nivel | sí | no |
 | `jefe1` | No se recoge: marca dónde aparece el jefe | no | no |
 
-Uso de items (orden del selector: salto, escudo, sierra, tnt, llaveN, llaveFantasma):
+Uso de items (orden del selector: salto, escudo, sierra, tnt, llaves; la llave fantasma comparte casilla con la normal y no se anuncia, ver 5.9):
 
 - `escudo`: enciende o apaga. Encendido, absorbe un golpe completo, se gasta uno y se apaga.
 - `sierra`: gasta una y dura 1500 ms. No se puede encadenar mientras esté activa. Al romper un obstáculo o un puente se apaga, como en v1.
@@ -504,6 +522,10 @@ Las pruebas de las reglas no leen `src/datos/niveles`, que el autor irá editand
   Aceptación: reiniciar deja el nivel como nuevo; no hay estado del que no se pueda salir.
 - [x] **T4.5 Minimapa.** *(O, medium)* Según 5.8: `mapa.ts` en el núcleo, con sus pruebas, y su dibujo en la escena de nivel.
   Aceptación: siguiendo en n1 la ruta sin rampas del prototipo, las casillas visibles pasan por 4, 6, 10, 18, 24, 34, 40, 47 y 51; en 60.000 pasos aleatorios por nivel el carro nunca sale de la ventana ni aparece una casilla de un bloque sin descubrir; pruebas del encuadre con niveles de 1×1, 7×8, 15×15, 16×4 y 60×60, incluidas las cuatro esquinas; capturas comparables a `minimapa-n1.svg`; `M` abre, pausa y cierra; se lee bien sobre césped y sobre fondo oscuro.
+- [ ] **T4.6 Señales del camino.** *(O, medium)* Primera mitad de 5.9: inicio, tope, flecha y llave fantasma.
+  Aceptación: `estado.topes` probado contra pared, puerta, flecha y túnel cerrado, y vacío al avanzar o en vuelo; una captura por señal; antes de coger la llave fantasma de n1, en (9,24), una búsqueda de «fantasma» en la página no encuentra nada; después, la casilla partida muestra las dos cantidades.
+- [ ] **T4.7 Choques y recogidas.** *(O, medium)* Segunda mitad de 5.9.
+  Aceptación: el aturdimiento dura exactamente sus pasos, no atraviesa muros ni saca al carro de su pista, no encadena un segundo golpe con el mismo obstáculo y no ocurre con el escudo; secuencia de capturas de un choque con cada obstáculo y de una recogida que coincide con descubrir un bloque, como la llave (11,19) de n1; las partidas al azar siguen cumpliendo todo.
 
 ### Fase 5 — Combate
 
@@ -511,16 +533,16 @@ Las pruebas de las reglas no leen `src/datos/niveles`, que el autor irá editand
   Aceptación: tras 10 minutos simulados en n0 no quedan entidades más allá de su tiempo de vida; cada proyectil daña una vez; tiempos exactos en pasos.
 - [ ] **T5.2 Jefe.** *(O, medium)* Movimiento por el centro del pasillo; en cada centro de pista recalcula con búsqueda en anchura respetando brazos y flechas. Ataques, daño, barra de vida y recompensa.
   Aceptación: persigue por la ruta más corta; una TNT quita exactamente 1; misma semilla, misma pelea; derrotarlo permite abrir la meta de n0.
-- [ ] **T5.3 Efectos.** *(O, medium)* Explosiones, aviso del mortero, parpadeo al recibir daño y animación de vuelo (escala y sombra) hechos con tweens y partículas. Phaser no reproduce GIF y no hace falta convertirlos.
+- [ ] **T5.3 Efectos.** *(O, medium)* Reutiliza los de T4.7. Explosiones, aviso del mortero, parpadeo al recibir daño y animación de vuelo (escala y sombra) hechos con tweens y partículas. Phaser no reproduce GIF y no hace falta convertirlos.
   Aceptación: el aviso visual coincide con el momento en que la caja de daño se activa.
 
 ### Fase 6 — Juego completo
 
 - [ ] **T6.1 Overworld.** *(S, medium)* `overworld.json` como grafo (6.4) y movimiento por tramos entre nodos, no por coincidencia de rectángulos. Los nodos de paso avanzan solos.
   Aceptación: se recorre como en v1; completar n1 abre el norte; `n2` muestra «próximamente» en lugar de no reaccionar.
-- [ ] **T6.2 Menú e intro.** *(S, medium)* Logo «Road to Eureka», con las letras del rótulo del túnel de meta como punto de partida; menú con Jugar, Continuar, Editor y Controles. Con teclado y con ratón.
+- [ ] **T6.2 Menú e intro.** *(S, medium)* Logo «Road to Eureka», con las letras del rótulo del túnel de meta como punto de partida; menú con Jugar, Continuar, Opciones, Editor y Controles. Con teclado y con ratón. **Opciones**, también desde la pausa: estilo visual (solo «Clásico» hasta la fase 8), sacudida de la cámara y volumen (sin efecto hasta T9.1).
   Aceptación: se llega a cada opción y se vuelve al menú solo con teclado y solo con ratón; «Continuar» aparece desactivado si no hay partida.
-- [ ] **T6.3 Guardado.** *(S, medium)* Progreso en `localStorage` con versión: niveles completados, bolsa, vidas y posición. Datos corruptos o de otra versión no rompen el arranque.
+- [ ] **T6.3 Guardado.** *(S, medium)* Progreso en `localStorage` con versión: niveles completados, bolsa, vidas y posición. Las opciones se guardan aparte, para que borrar la partida no las pierda. Datos corruptos o de otra versión no rompen el arranque.
   Aceptación: pruebas de guardar y leer, de JSON corrupto y de versión desconocida; recargar la página conserva el progreso.
 - [ ] **T6.4 Revisión de paridad.** *(O, high)* Comparar con la sección 2, 5 y 6 punto por punto; ejecutar `/code-review` sobre la rama; el autor juega n0 y n1 en ambas versiones.
   Aceptación: tabla C1–C9 y L1–L9 con «corregido» y la prueba que lo demuestra. **Hito: paridad.** No seguir sin el visto bueno del autor.
@@ -547,12 +569,12 @@ Objetivo: conservar lo bueno (rejilla, paleta, arrastrar y soltar, simple) y qui
 
 Dirección en la sección 9.2.
 
-- [ ] **T8.1 Guía de estilo y muestra.** *(O, high)* Según 9.2: paleta, luz, grosor de línea y 6 piezas (carro, jefe, muro, moneda, recta y cruce) montadas en una escena de nivel real, con **2 variantes de ambiente**. Presentarla junto a la captura de v1 y a la del overworld para juzgar el contraste. **No seguir sin la aprobación del autor.**
+- [ ] **T8.1 Guía del estilo Nuevo y muestra.** *(O, high)* Según 9.2: paleta, luz, grosor de línea y 6 piezas (carro, jefe, muro, moneda, recta y cruce) montadas en una escena de nivel real, con **2 variantes de ambiente**. Presentarla junto a la captura de v1 y a la del overworld para juzgar el contraste. **No seguir sin la aprobación del autor.**
   Aceptación: página con las piezas a tamaño real y a 4×; la escena supera las dos pruebas de legibilidad de 9.2; elección expresa del autor.
-- [ ] **T8.2 Trazo refinado.** *(O, medium)* Aplicar la guía al `Estilo` del pintor: mismas formas y colores base de v1, con esquinas suavizadas, borde limpio, luz interior en el bloque activo, textura leve y flechas nítidas. Añadir el decorado de fondo con las reglas de 9.2.
+- [ ] **T8.2 Pintor del estilo Nuevo.** *(O, medium)* Un segundo `Estilo` junto a `ESTILO_V1`, que no se toca: mismas formas y colores base de v1, con esquinas suavizadas, borde limpio, luz interior en el bloque activo, textura leve y flechas nítidas. Añadir el decorado de fondo con las reglas de 9.2. Selector funcionando en Opciones.
   Aceptación: las uniones entre pistas no muestran cortes; se distinguen de un vistazo activo, descubierto y sentido de las flechas, también sin depender solo del color; la geometría de choque no cambia ni un píxel; el decorado no delata pistas sin descubrir.
 - [ ] **T8.3 Objetos.** *(O, medium)* Un SVG por objeto en `arte/`, exportado a un atlas a 4×. Lista en 9.2. Hacerlo en tandas de 5 o 6 con página de muestra.
-  Aceptación: cada objeto se reconoce a tamaño real sobre pista activa y apagada; no quedan referencias a los PNG antiguos en `src/`; el túnel de meta conserva su rótulo EUREKA.
+  Aceptación: cada objeto se reconoce a tamaño real sobre pista activa y apagada; los dibujos originales siguen en uso en el estilo Clásico, y una captura del Clásico antes y después de la fase es idéntica; el túnel de meta conserva su rótulo EUREKA.
 - [ ] **T8.4 Overworld y HUD.** *(O, medium)* Conservar el overworld ilustrado y pulir nodos, iconos, menús y minimapa. Animación del escudo al encenderse y al absorber un golpe.
   Aceptación: capturas de menú, overworld y nivel; el paso del overworld a un nivel se nota como un cambio de mundo; el texto se lee a 1280×720.
 
@@ -579,6 +601,7 @@ Dirección en la sección 9.2.
 | 2 | T3.1, T3.2, T3.3 | Opus 5.6 | medium | Primera versión jugable |
 | 3 | T3.4 | Sonnet 5.6 | low | Ajuste de valores con el autor jugando |
 | 4 y 5 | T4.1 a T4.5 | Opus 5.6 | medium | Items, daño, interfaz del nivel y minimapa |
+| 5b | T4.6, T4.7 | Opus 5.6 | medium | Señales y sensaciones, antes del jefe: su pelea las hereda |
 | 6 | T5.1, T5.2, T5.3 | Opus 5.6 | medium | Combate |
 | 7 | T6.1, T6.2, T6.3 | Sonnet 5.6 | medium | Piezas sueltas y bien definidas |
 | 8 | T6.4 | Opus 5.6 | high | Revisión de paridad. En sesión aparte, para que no se revise a sí misma |
@@ -621,7 +644,9 @@ Fuentes: [elegir modelo](https://platform.claude.com/docs/en/about-claude/models
 
 ### 9.2 Arte
 
-**Decisión del autor:** el overworld conserva su estilo ilustrado; los niveles conservan la sencillez original, algo más refinada. El contraste entre ambos es intencional: al entrar a un nivel se cambia de mundo. Los niveles pueden tener textura, ambientación y decorado, con una condición: **los elementos jugables se distinguen sin esfuerzo**.
+**Dos estilos a elegir, decisión del autor.** El **Clásico** es el que hay hoy, tal como lo diseñó: se conserva intacto y es el de partida. El **Nuevo**, más vistoso, es el que define esta sección y se elige en Opciones. Un estilo es un conjunto de `Estilo` del pintor, imágenes y efectos; las reglas, la geometría y la información que se da al jugador son idénticas en ambos. Se cambia sin reiniciar el nivel.
+
+**Para el estilo Nuevo:** el overworld conserva su estilo ilustrado; los niveles conservan la sencillez original, algo más refinada. El contraste entre ambos es intencional: al entrar a un nivel se cambia de mundo. Los niveles pueden tener textura, ambientación y decorado, con una condición: **los elementos jugables se distinguen sin esfuerzo**.
 
 | | Overworld | Niveles |
 |---|---|---|
@@ -654,7 +679,7 @@ Alternativa si el SVG no convence: paquetes CC0 de Kenney (carreras y tanques ce
 | # | Decisión | Efecto en el plan |
 |---|---|---|
 | D1 | TypeScript + Phaser, por ser lo más adecuado para el navegador | Sección 3 |
-| D2 | Overworld con su estilo actual. Niveles sencillos y refinados, con contraste; admiten textura y decorado si lo jugable se distingue sin esfuerzo | Sección 9.2, fase 8 |
+| D2 | Overworld con su estilo actual. Para los niveles, **dos estilos a elegir**: el Clásico, que se conserva tal cual, y uno Nuevo más vistoso, donde lo jugable se distinga sin esfuerzo | Sección 9.2, T6.2, fase 8 |
 | D3 | La llave se gasta en el túnel | 5.5, T1.4, T2.3 |
 | D4 | El peaje sin dinero suficiente cobra todo lo que haya | 6.2. Es lo que ya hacía v1. Con 0 de dinero no hay más penalización |
 | D5 | El mundo sigue en marcha durante el salto | 5.6 |
@@ -668,6 +693,7 @@ Alternativa si el SVG no convence: paquetes CC0 de Kenney (carreras y tanques ce
 | D13 | El editor muestra coordenadas | 9.1, T7.2, T3.2 |
 | D14 | Usar Opus 5.6 donde mejore el resultado, con el esfuerzo que haga falta | Sección 8 |
 | D15 | 188 px/s y 5 casillas a la vista | T3.4 |
+| D16 | Señales y sensaciones: inicio marcado, topes, flecha atenuada, llave fantasma secreta, aturdimiento y recogidas con su momento | 5.9, T4.6, T4.7 |
 
 ### 10.2 Pendientes
 
@@ -712,6 +738,8 @@ La coraza solo se nota si hay golpes de más de 1 unidad: hoy únicamente `muroG
 Orden sugerido: llantas → coraza y estabilizador → sierra y TNT → llave fantasma → tiendas → vehículos.
 
 ### 11.3 Otras ideas
+
+- **Un tercer estilo en 3D.** Es posible sin tocar las reglas: `src/nucleo` no sabe cómo se dibuja, así que sería otra vista (por ejemplo con Three.js) que lee el mismo estado y los mismos eventos. No es un `Estilo` más del pintor, sino un proyecto aparte, y conviene esperar a que el juego esté completo. Mientras tanto hay una regla que lo mantiene abierto: ninguna regla del juego vive en `src/juego`.
 
 - Al completar un nivel, enseñar el mapa con «descubierto 51 de 200». Contar solo casillas alcanzables, según el analizador: así el 100 % es posible.
 - Flechas en rectas, curvas y cruces: el formato v2 ya lo admite.
