@@ -362,6 +362,15 @@ Pedidas por el autor tras jugar la fase 4. Dos ideas las ordenan: que el jugador
 - **Morir, con más drama (T4.9).** Dura unos 2,2 s (`MUERTE_MS`). La causa se entiende: caer en un abismo es girar y encoger hasta desaparecer; quedarse sin energía, estallar. La escena se oscurece y se cierra en círculo sobre el carro, se ve perder la vida en el marcador, y vuelve a abrirse en el inicio. Pasado el primer segundo se puede saltar con la tecla de usar item, porque quien muere mucho no quiere esperar siempre lo mismo.
 - **Detalles de la segunda ronda (T4.9).** El segundo se cuenta en pasos del núcleo, y la tecla que salta la muerte no usa el item. Quien cae es arrastrado al centro del hueco. La vida se ve caer del marcador durante la muerte, aunque se descuenta al reaparecer. La escena se abre en el inicio con el carro ya al mando. Tras la última vida se queda cerrada, detrás del GAME OVER.
 
+**Tercera ronda.** Donde difiera de lo anterior, manda esto.
+
+- **El borde de lo conocido.** El humo permanente se veía mal. Ahora, donde el camino acaba en un bloque sin descubrir, sus últimos px (unos 10 como mucho) se degradan suavemente: es lo único que se ve si el carro no está ahí. El humo, mucho más tenue, aparece **solo mientras el carro atraviesa ese borde**, para que no parezca flotar, y se va al terminar de pasar.
+- **Tope, más pequeño.** Discreto en tamaño, no solo en color: más estrecho que el carro y de muy pocos px de grosor.
+- **«Start» legible.** El círculo está bien como está; la palabra tiene que leerse de un vistazo, con más cuerpo y más contraste que el círculo, sin salirse del pasillo.
+- **Última muerte.** Se borra al reiniciar o reintentar el nivel. Solo dura mientras quedan vidas.
+- **Secreto con item.** El aviso sale en el mismo instante en que se coge, encima de la animación del item, sin esperarla y sin tapar el item.
+- **Para decidirlo jugando.** El panel de `F4` permite mover en vivo el largo del degradado, la fuerza del humo y el tamaño y la fuerza del tope.
+
 ### 5.10 Vista fija
 
 Todos los jugadores ven el mismo trozo de nivel, tengan la pantalla que tengan: **5,5 × 5 casillas**, la medida de la ventana del autor cuando lo dio por bueno. Enseñar más sería una ventaja y cambiaría el juego.
@@ -379,6 +388,27 @@ Todos los jugadores ven el mismo trozo de nivel, tengan la pantalla que tengan: 
 - Durante la partida nada dice cuántos hay ni dónde. Al completar el nivel se muestra **«Secretos encontrados: 1 de 2»**. Si el nivel no tiene, esa línea no aparece.
 - `n1` tiene dos: la llave fantasma de (9,24) y el aterrizaje de (6,17), al que solo se llega con un salto desde la rampa (6,19).
 - **Detalles de la primera versión (T4.9).** «Un item que se recoge» es uno que se gana: dinero o algo para la bolsa. Con un obstáculo, un peaje o un ladrón basta con entrar. Empezar o reaparecer en una pista no es entrar en ella. El aviso va arriba, en violeta y escrito letra a letra, y espera a que el item llegue a su casilla. En el GAME OVER no se dice cuántos se llevaban.
+
+### 5.12 Sonido
+
+Pedido por el autor; se adelanta desde la fase 9. Efectos cortos con carácter de consola clásica, a juego con el estilo Clásico. Sin música por ahora.
+
+- **Se generan por código** con Web Audio, sin archivos ni dependencias. Cada sonido es una receta en un catálogo, y otra tabla dice qué sonido corresponde a cada evento del núcleo. Así se cambia uno, o se sustituye por un archivo, sin tocar nada más. Es solo vista: ninguna regla depende del sonido.
+- **Lo bueno y lo malo se distinguen sin mirar.** Lo que se gana sube y es brillante; lo que daña es grave, seco o áspero.
+
+| Momento | Sonidos |
+|---|---|
+| Conseguir | moneda (en cadena, cada una un poco más aguda), diamante, item, llave, llave fantasma, secreto |
+| Chocar | bomba, muro, muro grande, clavos, y un toque muy leve al topar con una pared, solo al empezar a tocarla |
+| Perder | peaje, ladrón, golpe absorbido por el escudo, caer al abismo, estallar, GAME OVER |
+| Usar | salto, rampa, salto largo, aterrizar, sierra mientras corta, romper con ella, escudo encendido y apagado, abrir un túnel, cambiar de item, usar algo sin tenerlo |
+| Camino | descubrir un bloque, puerta que se cierra, romper un puente, reaparecer, nivel completo |
+| Menús | moverse, aceptar, abrir y cerrar el mapa y la pausa |
+
+- **Que no canse.** Los más frecuentes son los más suaves; los repetidos varían un poco; hay un límite de voces y nada satura aunque coincidan varios.
+- **Volumen y silencio**, en la pausa y con la tecla `N`. Se recuerdan al volver. En pausa o sin foco no suena nada, salvo los menús.
+- El navegador no permite sonar hasta la primera tecla o clic: hasta entonces se calla sin dar errores.
+- **Página de prueba**, solo en desarrollo, con un botón por sonido, para que el autor los escuche y diga cuáles cambiar.
 
 ---
 
@@ -565,6 +595,8 @@ Las pruebas de las reglas no leen `src/datos/niveles`, que el autor irá editand
   Aceptación: a 1280×720, 1920×1080, 2560×1080, 850×890 y 980×890 se ven exactamente 5,5 × 5 casillas; a 1920×1080 ningún marcador tapa el área de juego; una captura de cada señal nueva, incluida la niebla con el carro asomado; la niebla solo aparece en las salidas de `resumenMapa`; la casilla de llaves mide lo mismo que las demás en los dos casos.
 - [x] **T4.9 Muerte y secretos.** *(O, medium)* 5.11 y lo que 5.9 marca como T4.9. Incluye el campo `secreto` en `nivel.ts` y en el conversor, con los dos de n1.
   Aceptación: secuencia de capturas de las dos muertes; saltarla no se puede antes de un segundo y sí después; n1 completado con 0, 1 y 2 secretos muestra la cifra correcta, y n0 no muestra la línea; antes de completar, la página no contiene la palabra «secreto» salvo durante su aviso.
+- [ ] **T9.1 Sonido.** *(O, medium)* Adelantada desde la fase 9. Según 5.12.
+  Aceptación: una prueba falla si aparece un tipo de evento sin sonido asignado o sin declarar que es mudo a propósito; ningún sonido satura ni supera su duración prevista, medido en el navegador; el volumen y el silencio se recuerdan al recargar; no hay errores en consola antes de la primera pulsación; la página de prueba los reproduce todos.
 
 ### Fase 5 — Combate
 
@@ -579,7 +611,7 @@ Las pruebas de las reglas no leen `src/datos/niveles`, que el autor irá editand
 
 - [ ] **T6.1 Overworld.** *(S, medium)* `overworld.json` como grafo (6.4) y movimiento por tramos entre nodos, no por coincidencia de rectángulos. Los nodos de paso avanzan solos.
   Aceptación: se recorre como en v1; completar n1 abre el norte; `n2` muestra «próximamente» en lugar de no reaccionar.
-- [ ] **T6.2 Menú e intro.** *(S, medium)* Logo «Road to Eureka», con las letras del rótulo del túnel de meta como punto de partida; menú con Jugar, Continuar, Opciones, Editor y Controles. Con teclado y con ratón. **Opciones**, también desde la pausa: estilo visual (solo «Clásico» hasta la fase 8), sacudida de la cámara y volumen (sin efecto hasta T9.1).
+- [ ] **T6.2 Menú e intro.** *(S, medium)* Logo «Road to Eureka», con las letras del rótulo del túnel de meta como punto de partida; menú con Jugar, Continuar, Opciones, Editor y Controles. Con teclado y con ratón. **Opciones**, también desde la pausa: estilo visual (solo «Clásico» hasta la fase 8), sacudida de la cámara y volumen (5.12).
   Aceptación: se llega a cada opción y se vuelve al menú solo con teclado y solo con ratón; «Continuar» aparece desactivado si no hay partida.
 - [ ] **T6.3 Guardado.** *(S, medium)* Progreso en `localStorage` con versión: niveles completados, secretos encontrados en cada uno, bolsa, vidas y posición. Las opciones se guardan aparte, para que borrar la partida no las pierda. Datos corruptos o de otra versión no rompen el arranque.
   Aceptación: pruebas de guardar y leer, de JSON corrupto y de versión desconocida; recargar la página conserva el progreso.
@@ -619,8 +651,6 @@ Dirección en la sección 9.2.
 
 ### Fase 9 — Cierre
 
-- [ ] **T9.1 Sonido.** *(S, medium)* Efectos generados por código y volumen con silencio persistente.
-  Aceptación: cada evento relevante del núcleo suena; el silencio se recuerda al recargar; no hay errores si el navegador bloquea el audio hasta la primera tecla.
 - [ ] **T9.2 Rendimiento.** *(S, medium)* Medir n1 y un nivel sintético de 40×40. Objetivo: 60 fps y menos de 2 ms por paso de simulación.
   Aceptación: cifras medidas anotadas en el plan, con el equipo y el navegador usados.
 - [ ] **T9.3 Publicación.** *(S, low)* GitHub Pages en el repositorio nuevo, con un flujo de Actions que ejecute `verificar`. Pone el juego en internet: requiere el sí expreso del autor.
@@ -642,6 +672,7 @@ Dirección en la sección 9.2.
 | 4 y 5 | T4.1 a T4.5 | Opus 5.6 | medium | Items, daño, interfaz del nivel y minimapa |
 | 5b | T4.6, T4.7 | Opus 5.6 | medium | Señales y sensaciones, antes del jefe: su pelea las hereda |
 | 5c | T4.8, T4.9 | Opus 5.6 | medium | Segunda ronda: vista fija, niebla, muerte y secretos |
+| 5d | Tercera ronda de 5.9 y T9.1 | Opus 5.6 | medium | Sigue la misma sesión, que conoce el código |
 | 6 | T5.1, T5.2, T5.3 | Opus 5.6 | medium | Combate |
 | 7 | T6.1, T6.2, T6.3 | Sonnet 5.6 | medium | Piezas sueltas y bien definidas |
 | 8 | T6.4 | Opus 5.6 | high | Revisión de paridad. En sesión aparte, para que no se revise a sí misma |
@@ -650,7 +681,7 @@ Dirección en la sección 9.2.
 | 11 | T7.6 | Sonnet 5.6 | medium | Archivos |
 | 12 | T8.1 | Opus 5.6 | high | Criterio visual; necesita aprobación del autor |
 | 13 | T8.2, T8.3, T8.4 | Opus 5.6 | medium | Aplicar la guía |
-| 14 | T9.1, T9.2 | Sonnet 5.6 | medium | Sonido y mediciones |
+| 14 | T9.2 | Sonnet 5.6 | medium | Mediciones |
 | 15 | T9.3, T9.4 | Sonnet 5.6 | low | Publicación, con el sí del autor |
 
 - **Revisión independiente:** quien revisa una sesión no es quien la hizo. En T1.4 eso permitió descubrir un error del propio plan.
@@ -736,6 +767,7 @@ Alternativa si el SVG no convence: paquetes CC0 de Kenney (carreras y tanques ce
 | D16 | Señales y sensaciones: inicio marcado, topes, flecha atenuada, llave fantasma secreta, aturdimiento y recogidas con su momento | 5.9, T4.6, T4.7 |
 | D17 | Todos ven 5,5 × 5 casillas; los marcadores salen del área de juego si hay sitio | 5.10, T4.8 |
 | D18 | Secretos marcados en el nivel, con su aviso y su recuento al terminar | 5.11, T4.9, T6.3, T7.4 |
+| D19 | Efectos de sonido antes del jefe, generados por código | 5.12, T9.1 |
 
 ### 10.2 Pendientes
 
