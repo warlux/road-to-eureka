@@ -24,14 +24,15 @@ Requiere Node 26 (sirven también 24 y 22.12+).
 | Espacio | Usar el item elegido. Tras perder una vida, pasado un segundo, seguir sin esperar |
 | 1 a 5 | Elegir directamente una casilla de items |
 | Q o Control | Pasar al siguiente item que se tenga. Con WASD, mejor Q: Control+W cierra la pestaña del navegador |
-| N | Silenciar y volver a oír. El volumen está en la pausa |
+| N | Silenciar y volver a oír. El volumen está en Opciones, en la portada y en la pausa |
 | M | Abrir y cerrar el mapa del nivel, con el juego en pausa |
-| Escape | Pausa. En los menús, flechas y Enter, o el ratón |
+| Escape | Pausa. En los menús y en el mapa del mundo, volver un paso atrás |
+| Enter | Aceptar, y entrar en un nivel desde el mapa del mundo. También se puede con el ratón |
 
 ## Para probar, solo con `npm run dev`
 
 - `F3` muestra la casilla y el bloque del carro; `F4` muestra el panel para probar velocidad, zoom, degradado, humo y tope; `R` empieza el nivel de nuevo.
-- La URL admite `?nivel=n0&saltos=9&escudos=2&sierras=5&tnts=8&llaves=3`, y también `llantas`, `fantasmas` y `vidas`. El jefe está en `n0`, y en `prueba-jefe` se llega a él después de otros bloques. Todo es opcional: sin cantidades se empieza con la bolsa vacía, como en una partida real, y el nivel es `n1`.
+- La URL admite `?nivel=n0&saltos=9&escudos=2&sierras=5&tnts=8&llaves=3`, y también `llantas`, `fantasmas` y `vidas`. El jefe está en `n0`, y en `prueba-jefe` se llega a él después de otros bloques. Con cualquiera de ellos se entra directamente, sin portada y sin tocar la partida guardada; si falta `nivel`, es `n1`, y sin cantidades la bolsa está vacía.
 - http://localhost:5173/sonidos.html tiene un botón por cada sonido del juego.
 - http://localhost:5173/muestra.html enseña todas las pistas; `?lado=100` cambia su tamaño.
 

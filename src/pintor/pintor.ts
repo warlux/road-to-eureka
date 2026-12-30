@@ -261,14 +261,18 @@ export interface AspectoTunel {
 /** Casillas que ocupa el techo de un túnel. */
 export const LARGO_TUNEL = 3;
 
-const LETRAS: readonly (readonly string[])[] = [
-  ['####', '#...', '#...', '###.', '#...', '#...', '####'], // E
-  ['#..#', '#..#', '#..#', '#..#', '#..#', '#..#', '####'], // U
-  ['###.', '#..#', '#..#', '###.', '#.#.', '#..#', '#..#'], // R
-  ['####', '#...', '#...', '###.', '#...', '#...', '####'], // E
-  ['#..#', '#..#', '#.#.', '##..', '#.#.', '#..#', '#..#'], // K
-  ['.##.', '#..#', '#..#', '####', '#..#', '#..#', '#..#'], // A
-];
+/** Letras del rótulo, de 4 × 7 puntos. Las que no están en EUREKA son para el logo (`logo.ts`). */
+export const GLIFOS: Readonly<Record<string, readonly string[]>> = {
+  E: ['####', '#...', '#...', '###.', '#...', '#...', '####'],
+  U: ['#..#', '#..#', '#..#', '#..#', '#..#', '#..#', '####'],
+  R: ['###.', '#..#', '#..#', '###.', '#.#.', '#..#', '#..#'],
+  K: ['#..#', '#..#', '#.#.', '##..', '#.#.', '#..#', '#..#'],
+  A: ['.##.', '#..#', '#..#', '####', '#..#', '#..#', '#..#'],
+  O: ['.##.', '#..#', '#..#', '#..#', '#..#', '#..#', '.##.'],
+  D: ['###.', '#..#', '#..#', '#..#', '#..#', '#..#', '###.'],
+  T: ['####', '.##.', '.##.', '.##.', '.##.', '.##.', '.##.'],
+};
+const LETRAS = [...'EUREKA'].map((l) => GLIFOS[l]!);
 
 /** Techo de las tres pistas de un túnel, desde el centro de la primera al de la tercera. `d` es la primera. */
 export function pintarTunel(ctx: Ctx, { meta, abierto }: AspectoTunel, d: Destino, estilo: Estilo = ESTILO_V1): void {

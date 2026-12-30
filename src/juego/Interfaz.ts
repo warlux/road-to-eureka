@@ -7,7 +7,7 @@ import { sierraActiva } from '../nucleo/sim/recoger.ts';
 import { Cambios, sonidosDe } from '../sonido/eventos.ts';
 import type { Reproductor } from '../sonido/Reproductor.ts';
 import { MUERTE } from './ajustes.ts';
-import { botonSuelto, elemento } from './dom.ts';
+import { botonSuelto, elemento, marcarSilencio } from './dom.ts';
 import { CapaAvisos } from './CapaAvisos.ts';
 import { CapaHallazgo } from './CapaHallazgo.ts';
 import type { EscenaNivel, Fotograma } from './EscenaNivel.ts';
@@ -16,6 +16,7 @@ import { Mapa } from './Mapa.ts';
 import { PanelJefe } from './PanelJefe.ts';
 import type { Rect } from './guia.ts';
 import { Menu, type DatosMenu } from './Menu.ts';
+import type { Opciones } from './Opciones.ts';
 import { pantallaSegun, siguientePantalla, type Aviso, type Pantalla } from './pantallas.ts';
 import { textoDinero } from './resumenHud.ts';
 import type { Teclas } from './teclas.ts';
@@ -29,6 +30,7 @@ export interface FinalNivel {
 /** Lo que no depende del nivel, sino de la partida: lo resuelve `Director`. */
 export interface AccionesNivel {
   readonly salirAlMapa: () => void;
+  readonly volverAlMenu: () => void;
   /** Qué se pierde si se sale sin terminar. */
   readonly avisoSalida: () => readonly string[];
   readonly final: () => FinalNivel;
@@ -59,9 +61,11 @@ export class Interfaz {
   /** Cómo volver al menú de pausa desde lo que se ve en su lugar. `null` si se ve él. */
   #atras: (() => void) | null = null;
   readonly #acciones: AccionesNivel;
+  readonly #opciones: Opciones;
   #escena: EscenaNivel | null = null;
 
-  constructor(contenedor: HTMLElement, teclas: Teclas, sonido: Reproductor, acciones: AccionesNivel) {
+  constructor(contenedor: HTMLElement, teclas: Teclas, sonido: Reproductor, opciones: Opciones, acciones: AccionesNivel) {
+    this.#opciones = opciones;
     this.#acciones = acciones;
     this.#capa.hidden = true;
     this.#teclas = teclas;
@@ -184,13 +188,8 @@ export class Interfaz {
     this.#sonido.mantener('mecha', !this.enPausa && hayMecha(sim.estado));
   }
 
-  /** Tras cambiar el silencio, aquí o en otra vista. `otro`: el botón de esa vista. */
-  mostrarSilencio(otro?: HTMLElement): void {
-    const { silencio } = this.#sonido.opciones;
-    for (const boton of [this.#botonSonido, ...(otro ? [otro] : [])]) {
-      boton.classList.toggle('callado', silencio);
-      boton.title = silencio ? 'Activar el sonido (N)' : 'Silenciar (N)';
-    }
+  mostrarSilencio(): void {
+    marcarSilencio(this.#botonSonido, this.#sonido.opciones.silencio);
   }
 
   #crearMapa(escena: EscenaNivel): Mapa {
@@ -253,41 +252,16 @@ export class Interfaz {
         titulo: '¿Salir al mapa?',
         clase: 'confirmar',
         lineas: this.#acciones.avisoSalida(),
-        opciones: [{ texto: 'Seguir jugando', nota: 'Esc', accion: () => this.#atras!() }, { texto: 'Salir al mapa', accion: () => this.#salir() }],
+        opciones: [{ texto: 'Seguir jugando', nota: 'Esc', vuelve: true, accion: () => this.#atras!() }, { texto: 'Salir al mapa', accion: () => this.#salir(this.#acciones.salirAlMapa) }],
       },
       'Salir al mapa',
     );
   }
 
   /** El menú se quita ya; la escena sigue quieta hasta que la transición la tape. */
-  #salir(): void {
+  #salir(adonde: () => void): void {
     this.#menu.cerrar();
-    this.#acciones.salirAlMapa();
-  }
-
-  /** Aquí irán también el estilo visual y la sacudida (T6.2). */
-  #datosOpciones(): DatosMenu {
-    const sonido = this.#sonido;
-    const conAviso = (hacer: () => void): void => {
-      hacer();
-      this.mostrarSilencio();
-    };
-    return {
-      titulo: 'Opciones',
-      clase: 'opciones',
-      opciones: [
-        {
-          texto: 'Volumen',
-          barra: {
-            texto: () => (sonido.opciones.silencio ? 'silencio' : `${sonido.opciones.volumen} %`),
-            fraccion: () => (sonido.opciones.silencio ? 0 : sonido.opciones.volumen / 100),
-            mover: (pasos) => conAviso(() => sonido.moverVolumen(pasos)),
-            poner: (fraccion) => conAviso(() => sonido.ponerVolumen(fraccion)),
-          },
-        },
-        { texto: 'Volver', nota: 'Esc', accion: () => this.#atras!() },
-      ],
-    };
+    adonde();
   }
 
   #reiniciar = (): void => {
@@ -305,7 +279,7 @@ export class Interfaz {
           opciones: [
             { texto: 'Continuar', nota: 'Esc', accion: () => this.#ir('juego') },
             { texto: 'Reiniciar nivel', accion: this.#reiniciar },
-            { texto: 'Opciones', accion: () => this.#enSuLugar(this.#datosOpciones(), 'Opciones') },
+            { texto: 'Opciones', accion: () => this.#enSuLugar(this.#opciones.datos(() => this.#atras!()), 'Opciones') },
             { texto: 'Salir al mapa', accion: () => this.#confirmarSalida() },
           ],
         };
@@ -314,7 +288,7 @@ export class Interfaz {
           titulo: 'GAME OVER',
           clase: 'game-over',
           lineas: ['No quedan vidas'],
-          opciones: [{ texto: 'Reintentar', accion: this.#reiniciar }, { texto: 'Salir al mapa', accion: () => this.#salir() }],
+          opciones: [{ texto: 'Reintentar', accion: this.#reiniciar }, { texto: 'Volver al menú', accion: () => this.#salir(this.#acciones.volverAlMenu) }],
         };
       case 'nivelCompleto': {
         const { secretos, lineas } = this.#acciones.final();
@@ -327,7 +301,7 @@ export class Interfaz {
             ...(secretos.total ? [`Secretos encontrados: ${secretos.encontrados} de ${secretos.total}`] : []),
             ...lineas,
           ],
-          opciones: [{ texto: 'Salir al mapa', accion: () => this.#salir() }, { texto: 'Jugar otra vez', accion: this.#reiniciar }],
+          opciones: [{ texto: 'Salir al mapa', accion: () => this.#salir(this.#acciones.salirAlMapa) }, { texto: 'Jugar otra vez', accion: this.#reiniciar }],
         };
       }
     }

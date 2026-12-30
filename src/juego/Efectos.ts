@@ -8,6 +8,8 @@ import { claveMancha, type Mancha } from './Sellos.ts';
 
 /** Lo que necesita de la escena. */
 export interface Lienzo {
+  /** La cámara se puede sacudir. */
+  readonly sacude: () => boolean;
   /** Tamaño actual de una casilla, en px. */
   readonly lado: () => number;
   /** Imagen de un item del tamaño de una casilla. */
@@ -88,7 +90,7 @@ export class Efectos {
 
   /** `fuerza`: desplazamiento máximo, en casillas. */
   sacudir(fuerza: number): void {
-    if (!this.#movimientoReducido.matches) this.#sacudida = { queda: SACUDIDA.ms, fuerza };
+    if (this.#lienzo.sacude()) this.#sacudida = { queda: SACUDIDA.ms, fuerza };
   }
 
   /**

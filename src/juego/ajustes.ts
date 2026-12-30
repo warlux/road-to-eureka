@@ -164,3 +164,5 @@ export function areaDeJuego(ancho: number, alto: number): AreaJuego {
 export const MUNDO_VISTA = { alto: 910, giro: 14, camaraMs: 130, abreTrasMs: 350, barreraMs: 700, estelaMs: 1500 } as const;
 /** Paso entre la portada, el mapa y un nivel. */
 export const TRANSICION = { cierraMs: 420, abreMs: 480, cartelMs: 380, cartelSaleMs: 220 } as const;
+/** Nivel que se juega solo detrás de la portada: dónde se ve su carro, y cómo pasa de una vuelta a la siguiente. */
+export const PORTADA = { encuadre: { x: 0.27, y: 0.68, casillas: 6 }, fundidoMs: 800, esperaMs: 400 } as const;

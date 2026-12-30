@@ -9,6 +9,21 @@ export interface Barra {
   readonly poner: (fraccion: number) => void;
 }
 
+export interface Interruptor {
+  readonly encendido: () => boolean;
+  readonly cambiar: () => void;
+  /** Aclaración debajo. */
+  readonly nota?: string;
+}
+
+/** Una de varias posibilidades. */
+export interface Eleccion {
+  readonly opciones: readonly string[];
+  readonly cual: () => number;
+  readonly elegir: (i: number) => void;
+  readonly nota?: string;
+}
+
 export interface Opcion {
   readonly texto: string;
   /** Sin ella, el botón se ve desactivado. */
@@ -17,12 +32,19 @@ export interface Opcion {
   readonly nota?: string;
   /** Barra que se arrastra, o se mueve con izquierda y derecha. No es un botón: aceptar no hace nada en ella. */
   readonly barra?: Barra;
+  /** Sí o no. Tampoco es un botón: cambia con aceptar, con izquierda y derecha o con un clic. */
+  readonly interruptor?: Interruptor;
+  readonly eleccion?: Eleccion;
+  /** Vuelve atrás: suena distinto. */
+  readonly vuelve?: boolean;
 }
 
 export interface DatosMenu {
   readonly titulo: string;
   readonly clase: string;
   readonly lineas?: readonly string[];
+  /** Entre las líneas y las opciones. */
+  readonly contenido?: HTMLElement;
   readonly opciones: readonly Opcion[];
   /** Texto de la opción que sale elegida. Sin él, la primera. */
   readonly elegida?: string;
@@ -31,35 +53,39 @@ export interface DatosMenu {
 /** Al abrirse no atiende la tecla de aceptar: quien estaba usando un item no elige una opción sin querer. */
 const ESPERA_MS = 400;
 
+type Sonidos = 'menuMover' | 'menuAceptar' | 'menuVolver';
+
 export class Menu {
   readonly #velo = elemento('div', 'velo');
   /** Lo que se puede elegir: botones y barras. */
   #botones: HTMLElement[] = [];
   readonly #valores = new Map<HTMLElement, { readonly mover: (pasos: -1 | 1) => void; readonly mostrar: () => void }>();
   #abierto = 0;
-  readonly #alSonar: (que: 'menuMover' | 'menuAceptar') => void;
+  readonly #alSonar: (que: Sonidos) => void;
 
-  /** `alSonar`: se llama al pasar de una opción a otra y al aceptar. */
-  constructor(donde: HTMLElement, alSonar: (que: 'menuMover' | 'menuAceptar') => void) {
+  /** `alSonar`: se llama al pasar de una opción a otra, al aceptar y al volver. */
+  constructor(donde: HTMLElement, alSonar: (que: Sonidos) => void) {
     this.#alSonar = alSonar;
     this.#velo.hidden = true;
     donde.append(this.#velo);
     window.addEventListener('keydown', (e) => this.#tecla(e));
   }
 
-  abrir({ titulo, clase, lineas = [], opciones, elegida }: DatosMenu): void {
+  abrir({ titulo, clase, lineas = [], contenido, opciones, elegida }: DatosMenu): void {
     const ventana = elemento('div', `menu ${clase}`);
     ventana.setAttribute('role', 'dialog');
     ventana.setAttribute('aria-label', titulo);
     this.#valores.clear();
-    const botones = opciones.map(({ texto, accion, nota, barra }) => {
+    const botones = opciones.map(({ texto, accion, nota, barra, interruptor, eleccion, vuelve }) => {
       if (barra) return this.#crearBarra(texto, barra);
+      if (interruptor) return this.#crearInterruptor(texto, interruptor);
+      if (eleccion) return this.#crearEleccion(texto, eleccion);
       const boton = elemento('button', '', texto);
       boton.type = 'button';
       if (nota) boton.append(elemento('small', '', nota));
       if (accion) {
         boton.addEventListener('click', () => {
-          this.#alSonar('menuAceptar');
+          this.#alSonar(vuelve ? 'menuVolver' : 'menuAceptar');
           accion();
         });
       } else boton.disabled = true;
@@ -70,11 +96,11 @@ export class Menu {
       });
       return boton;
     });
-    ventana.append(elemento('h1', '', titulo), ...lineas.map((l) => elemento('p', '', l)), ...botones);
+    ventana.append(elemento('h1', '', titulo), ...lineas.map((l) => elemento('p', '', l)), ...(contenido ? [contenido] : []), ...botones);
     this.#velo.replaceChildren(ventana);
     this.#velo.hidden = false;
     this.#botones = botones.filter((b) => !(b instanceof HTMLButtonElement && b.disabled));
-    this.#botones[Math.max(0, opciones.filter((o) => o.accion ?? o.barra).findIndex((o) => o.texto === elegida))]?.focus();
+    this.#botones[Math.max(0, opciones.filter((o) => o.accion ?? o.barra ?? o.interruptor ?? o.eleccion).findIndex((o) => o.texto === elegida))]?.focus();
     this.#abierto = performance.now();
   }
 
@@ -120,6 +146,66 @@ export class Menu {
       if (carril.hasPointerCapture(e.pointerId)) segun(e);
     });
     this.#valores.set(fila, { mover: (pasos) => cambiar(() => mover(pasos)), mostrar });
+    return fila;
+  }
+
+  /** Fila con un valor a la derecha. Como las barras, se distingue de un botón. */
+  #crearAjuste(texto: string, valor: HTMLElement, nota: string): HTMLElement {
+    const fila = elemento('div', 'ajuste');
+    fila.append(elemento('span', '', texto), valor);
+    if (nota) fila.append(elemento('small', '', nota));
+    fila.tabIndex = 0;
+    fila.setAttribute('aria-label', texto);
+    return fila;
+  }
+
+  #crearInterruptor(texto: string, { encendido, cambiar, nota = '' }: Interruptor): HTMLElement {
+    const estado = elemento('span', 'cifra');
+    const valor = elemento('span', 'valor-ajuste');
+    valor.append(estado, elemento('i', 'palanca'));
+    const fila = this.#crearAjuste(texto, valor, nota);
+    fila.setAttribute('role', 'switch');
+    const mostrar = (): void => {
+      estado.textContent = encendido() ? 'Sí' : 'No';
+      fila.setAttribute('aria-checked', String(encendido()));
+    };
+    const mover = (): void => {
+      cambiar();
+      mostrar();
+      this.#alSonar('menuMover');
+    };
+    mostrar();
+    fila.addEventListener('click', mover);
+    // Izquierda apaga y derecha enciende.
+    this.#valores.set(fila, { mover: (pasos) => encendido() !== pasos > 0 && mover(), mostrar });
+    return fila;
+  }
+
+  #crearEleccion(texto: string, { opciones, cual, elegir, nota = '' }: Eleccion): HTMLElement {
+    const actual = elemento('span', 'cifra');
+    const valor = elemento('span', 'valor-ajuste');
+    const fila = this.#crearAjuste(texto, valor, nota);
+    fila.setAttribute('role', 'group');
+    const mostrar = (): void => {
+      actual.textContent = opciones[cual()]!;
+      fila.setAttribute('aria-label', `${texto}: ${opciones[cual()]}`);
+    };
+    const mover = (pasos: -1 | 1): void => {
+      if (opciones.length < 2) return;
+      elegir((cual() + pasos + opciones.length) % opciones.length);
+      mostrar();
+      this.#alSonar('menuMover');
+    };
+    mostrar();
+    // Con una sola posibilidad no hay flechas que ofrecer.
+    const flecha = (signo: string, pasos: -1 | 1): HTMLElement[] => {
+      if (opciones.length < 2) return [];
+      const f = elemento('span', 'flecha-ajuste', signo);
+      f.addEventListener('click', () => mover(pasos));
+      return [f];
+    };
+    valor.append(...flecha('‹', -1), actual, ...flecha('›', 1));
+    this.#valores.set(fila, { mover, mostrar });
     return fila;
   }
 

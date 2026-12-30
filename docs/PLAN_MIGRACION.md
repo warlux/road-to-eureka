@@ -494,6 +494,14 @@ Visión del autor: un nivel puede tener un bloque con un jefe. Antes de llegar, 
 - Mientras se cierra, nada se mueve y ninguna tecla cuenta; el nivel arranca cuando empieza a abrirse.
 - `Director.ts` pone y quita las escenas; `Transicion.ts` es el círculo.
 
+### 5.16 Portada, menú y opciones
+
+- **Logo.** Es el túnel de meta: su techo, sus letras y las banderas de cuadros del «EUREKA presenta» de v1. Un camino lo atraviesa; cada 9 s lo cruza el carro y las letras se encienden a su paso. Se dibuja por código (`pintor/logo.ts`).
+- **Fondo.** Un nivel pequeño, `src/datos/portada.json`, que se juega solo con la simulación de verdad: descubre bloques, recoge, salta una rampa, abre el túnel y vuelve a empezar. No suena.
+- **Menú.** Jugar, Continuar, Opciones, Editor y Controles. Sale elegido Continuar si hay partida. Escape vuelve siempre un paso atrás: de un submenú al menú, y del mapa a la portada. En un nivel abre y cierra la pausa. Salir de un nivel a medias pide confirmación.
+- **Opciones.** El mismo submenú en la portada y en la pausa (`Opciones.ts`): volumen, sacudida de la cámara y estilo visual. Un valor no lleva fondo ni marco de botón. La sacudida ocurre solo si está encendida **y** el sistema no pide movimiento reducido; si lo pide, se avisa debajo.
+- **Desarrollo.** `?nivel=`, o cualquiera de sus ayudas, abre el nivel sin portada. Lo que pase en él no cuenta para la partida. Al salir se va al mapa.
+
 ---
 
 ## 6. Datos de referencia (normativo)
@@ -717,7 +725,7 @@ Las pruebas de las reglas no leen `src/datos/niveles`, que el autor irá editand
 
 - [x] **T6.1 Overworld.** *(S, medium)* `overworld.json` como grafo (6.4) y movimiento por tramos entre nodos, no por coincidencia de rectángulos. Los nodos de paso avanzan solos.
   Aceptación: se recorre como en v1; completar n1 abre el norte; `n2` muestra «próximamente» en lugar de no reaccionar.
-- [ ] **T6.2 Menú e intro.** *(S, medium)* Logo «Road to Eureka», con las letras del rótulo del túnel de meta como punto de partida; menú con Jugar, Continuar, Opciones, Editor y Controles. Con teclado y con ratón. **Opciones**, también desde la pausa (el submenú ya existe, con el volumen): estilo visual (solo «Clásico» hasta la fase 8), sacudida de la cámara y volumen (5.12).
+- [x] **T6.2 Menú e intro.** *(S, medium)* Logo «Road to Eureka», con las letras del rótulo del túnel de meta como punto de partida; menú con Jugar, Continuar, Opciones, Editor y Controles. Con teclado y con ratón. **Opciones**, también desde la pausa (el submenú ya existe, con el volumen): estilo visual (solo «Clásico» hasta la fase 8), sacudida de la cámara y volumen (5.12).
   Aceptación: se llega a cada opción y se vuelve al menú solo con teclado y solo con ratón; «Continuar» aparece desactivado si no hay partida.
 - [ ] **T6.3 Guardado.** *(S, medium)* Progreso en `localStorage` con versión: niveles completados, secretos encontrados en cada uno, bolsa, vidas y posición. Las opciones se guardan aparte, para que borrar la partida no las pierda. Datos corruptos o de otra versión no rompen el arranque.
   Aceptación: pruebas de guardar y leer, de JSON corrupto y de versión desconocida; recargar la página conserva el progreso.

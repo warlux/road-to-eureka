@@ -1,19 +1,26 @@
-// Lleva de una vista a otra (plan, fase 6): el mapa del mundo y los niveles, con su transición. También anota en la partida
+// Lleva de una vista a otra (plan, fase 6): la portada, el mapa del mundo y los niveles, con su transición. También anota en la partida
 // lo que pasa en ellos; las reglas de qué se conserva están en `nucleo/partida.ts`.
 import type * as Phaser from 'phaser';
-import type { Nivel } from '../nucleo/nivel.ts';
+import portada from '../datos/portada.json';
+import { leerNivel, type Nivel } from '../nucleo/nivel.ts';
 import { empezarViaje, sePuedeEntrar, type NodoMundo } from '../nucleo/overworld.ts';
 import { anotarSecretos, completar, estaCompletado, jugadorDe, partidaNueva, secretosDe, trasGameOver, type Partida } from '../nucleo/partida.ts';
-import type { Jugador } from '../nucleo/sim/estado.ts';
+import { jugadorInicial, type Jugador } from '../nucleo/sim/estado.ts';
 import { recuentoSecretos } from '../nucleo/sim/secretos.ts';
 import type { Reproductor } from '../sonido/Reproductor.ts';
 import type { Ayudas } from './desarrollo.ts';
+import { PORTADA } from './ajustes.ts';
+import { marcarSilencio } from './dom.ts';
 import { EscenaMundo, type NovedadMundo } from './EscenaMundo.ts';
 import { EscenaNivel, type Fotograma } from './EscenaNivel.ts';
 import { FichaMundo } from './FichaMundo.ts';
 import { Interfaz, type FinalNivel } from './Interfaz.ts';
 import { MUNDO, NIVELES } from './niveles.ts';
+import { Opciones } from './Opciones.ts';
+import { Piloto } from './piloto.ts';
+import { Portada } from './Portada.ts';
 import type { Teclas } from './teclas.ts';
+import { resumenPartida } from './textos.ts';
 import { Transicion, type Punto } from './Transicion.ts';
 
 /** Nivel en curso. */
@@ -32,12 +39,17 @@ export class Director {
   readonly #ayudas: Ayudas | null;
   readonly #interfaz: Interfaz;
   readonly #ficha: FichaMundo;
+  readonly #portada: Portada;
+  readonly #opciones: Opciones;
   readonly #transicion: Transicion;
   #area = { x: 0, y: 0, ancho: 0, alto: 0 };
-  #partida: Partida;
+  /** `null` si no hay ninguna empezada. */
+  #guardada: Partida | null = null;
   /** Niveles que ya estaban completados la última vez que se vio el mapa. */
-  #vistos: readonly string[];
+  #vistos: readonly string[] = [];
   #escena: EscenaMundo | EscenaNivel | null = null;
+  /** Quita lo que la vista actual tiene en la página. */
+  #cerrarVista: () => void = () => {};
   #enNivel: EnNivel | null = null;
 
   constructor(juego: Phaser.Game, contenedor: HTMLElement, teclas: Teclas, sonido: Reproductor, ayudas: Ayudas | null) {
@@ -45,32 +57,108 @@ export class Director {
     this.#teclas = teclas;
     this.#sonido = sonido;
     this.#ayudas = ayudas;
-    this.#partida = partidaNueva(MUNDO.inicio);
-    this.#vistos = this.#partida.completados;
-    this.#interfaz = new Interfaz(contenedor, teclas, sonido, {
+    this.#opciones = new Opciones(sonido);
+    this.#opciones.alCambiarSonido = () => this.#mostrarSilencio();
+    this.#interfaz = new Interfaz(contenedor, teclas, sonido, this.#opciones, {
       salirAlMapa: () => void this.#salirAlMapa(),
+      volverAlMenu: () => void this.#irAPortada(),
       avisoSalida: () => this.#avisoSalida(),
       final: () => this.#final(),
     });
     this.#ficha = new FichaMundo(MUNDO, NIVELES, {
       pulsarNodo: (nodo) => this.#pulsarNodo(nodo),
       entrar: () => this.#intentarEntrar(),
-      salir: () => {},
+      salir: () => void this.#irAPortada(),
       silenciar: () => this.#silenciar(),
     });
-    contenedor.append(this.#ficha.raiz);
+    this.#portada = new Portada(sonido, this.#opciones, () => ({ resumen: this.#guardada && resumenPartida(this.#guardada) }), {
+      jugar: () => {
+        this.#guardada = null;
+        void this.#irAlMapa();
+      },
+      continuar: () => void this.#irAlMapa(),
+      silenciar: () => this.#silenciar(),
+    });
+    contenedor.append(this.#ficha.raiz, this.#portada.raiz);
     this.#transicion = new Transicion(contenedor);
+  }
+
+  /** Al salir de una prueba de desarrollo al mapa puede no haber ninguna: se empieza entonces. */
+  get #partida(): Partida {
+    return (this.#guardada ??= partidaNueva(MUNDO.inicio));
+  }
+
+  set #partida(partida: Partida) {
+    this.#guardada = partida;
   }
 
   /** Dónde está el área de juego dentro del contenedor, en px de la página. */
   encuadrar(area: { x: number; y: number; ancho: number; alto: number }): void {
     this.#area = area;
     this.#interfaz.encuadrar(area);
+    this.#portada.encuadrar(area.ancho);
   }
 
   async empezar(): Promise<void> {
     if (this.#ayudas?.directo) await this.#abrirNivel(this.#ayudas.directo.nivel, this.#ayudas.directo.jugador, false);
-    else await this.#abrirMundo();
+    else await this.#abrirPortada();
+  }
+
+  // ---------- Portada ----------
+
+  /** Detrás, un nivel que se juega solo hasta EUREKA, y vuelta a empezar. */
+  async #abrirPortada(): Promise<Punto> {
+    const nivel = leerNivel(portada);
+    const piloto = new Piloto(nivel);
+    /** Ms desde que llegó a la meta. */
+    let fin: number | null = null;
+    await this.#poner('nivel', () => this.#portada.cerrar(), (lista) => new EscenaNivel({
+      nivel,
+      jugador: jugadorInicial,
+      leerEntrada: () => piloto.leer((this.#escena as EscenaNivel).sim.estado),
+      enPausa: () => this.#transicion.cerrando,
+      sacude: () => false,
+      encuadre: PORTADA.encuadre,
+      alDibujar: (e, { eventos, delta }) => {
+        lista();
+        this.#atenderPortada();
+        if (eventos.some((x) => x.tipo === 'nivelCompleto')) {
+          fin = 0;
+          e.cameras.main.fadeOut(PORTADA.fundidoMs, 6, 10, 9);
+        } else if (fin !== null && (fin += delta) > PORTADA.fundidoMs + PORTADA.esperaMs) {
+          fin = null;
+          e.empezar();
+          e.cameras.main.fadeIn(PORTADA.fundidoMs, 6, 10, 9);
+        }
+      },
+    }));
+    this.#mostrarSilencio();
+    this.#portada.abrir();
+    return this.#centro();
+  }
+
+  #atenderPortada(): void {
+    this.#teclas.leer(); // lo que se pulsa en el menú no debe llegar al mapa
+    for (const orden of this.#teclas.leerOrdenes()) {
+      if (this.#transicion.enMarcha) continue;
+      if (orden === 'silencio') this.#silenciar();
+      if (orden === 'pausa') this.#portada.atras();
+    }
+  }
+
+  async #irAPortada(): Promise<void> {
+    if (this.#transicion.enMarcha) return;
+    this.#sonido.callarJuego();
+    this.#sonido.sonar('salirNivel', { deMenu: true });
+    await this.#transicion.pasar(this.#centro(), () => this.#abrirPortada());
+  }
+
+  async #irAlMapa(): Promise<void> {
+    if (this.#transicion.enMarcha) return;
+    this.#portada.despedir();
+    this.#vistos = this.#partida.completados;
+    this.#sonido.sonar('entrarNivel', { deMenu: true });
+    await this.#transicion.pasar(this.#centro(), () => this.#abrirMundo());
   }
 
   // ---------- Mapa del mundo ----------
@@ -80,7 +168,7 @@ export class Director {
     const { completados, nodo } = this.#partida;
     this.#vistos = completados;
     const viaje = empezarViaje(MUNDO, nodo, completados);
-    const escena = await this.#poner('mundo', (lista) => new EscenaMundo({
+    const escena = await this.#poner('mundo', () => this.#ficha.cerrar(), (lista) => new EscenaMundo({
       mundo: MUNDO, viaje, completados, vistos,
       leerLado: () => this.#teclas.leer().mira,
       enPausa: () => this.#transicion.enMarcha,
@@ -89,6 +177,7 @@ export class Director {
         this.#alDibujarMundo(e, novedades);
       },
     }));
+    this.#mostrarSilencio();
     return this.#enContenedor(escena.carroEnPagina);
   }
 
@@ -110,6 +199,7 @@ export class Director {
     for (const orden of ordenes) {
       if (orden === 'silencio') this.#silenciar();
       if (orden === 'aceptar') this.#intentarEntrar();
+      if (orden === 'pausa') void this.#irAPortada();
     }
   }
 
@@ -146,8 +236,13 @@ export class Director {
 
   async #abrirNivel(nivel: Nivel, jugador: () => Jugador, cuenta: boolean): Promise<Punto> {
     this.#enNivel = { nivel, cuenta, repetido: false };
-    const escena = await this.#poner('nivel', (lista) => new EscenaNivel({
+    const cerrar = (): void => {
+      this.#interfaz.cerrar();
+      this.#ayudas?.alCerrar();
+    };
+    const escena = await this.#poner('nivel', cerrar, (lista) => new EscenaNivel({
       nivel,
+      sacude: () => this.#opciones.sacude,
       jugador: () => this.#ayudas?.ajustar(jugador()) ?? jugador(),
       leerEntrada: () => this.#teclas.leer(),
       enPausa: () => this.#transicion.cerrando || this.#interfaz.enPausa,
@@ -212,7 +307,18 @@ export class Director {
 
   #silenciar(): void {
     this.#sonido.alternarSilencio();
-    this.#interfaz.mostrarSilencio(this.#ficha.sonido);
+    this.#mostrarSilencio();
+  }
+
+  #mostrarSilencio(): void {
+    for (const { sonido } of [this.#ficha, this.#portada]) marcarSilencio(sonido, this.#sonido.opciones.silencio);
+    this.#interfaz.mostrarSilencio();
+    this.#portada.refrescar();
+  }
+
+  /** El del área de juego. */
+  #centro(): Punto {
+    return this.#enContenedor({ x: this.#area.ancho / 2, y: this.#area.alto / 2 });
   }
 
   #enContenedor({ x, y }: Punto): Punto {
@@ -223,19 +329,16 @@ export class Director {
     return this.#enContenedor(escena.enPagina(escena.centroCarro.x, escena.centroCarro.y));
   }
 
-  /** Quita la escena que haya y pone otra. Termina cuando la nueva se ha dibujado por primera vez. */
-  async #poner<E extends EscenaMundo | EscenaNivel>(clave: string, crear: (lista: () => void) => E): Promise<E> {
+  /** Quita la escena que haya y pone otra. Termina cuando la nueva se ha dibujado por primera vez. `cerrar`: lo que hará falta para quitarla. */
+  async #poner<E extends EscenaMundo | EscenaNivel>(clave: string, cerrar: () => void, crear: (lista: () => void) => E): Promise<E> {
     const { scene } = this.#juego;
     if (this.#escena) {
       const { key } = this.#escena.scene;
       scene.stop(key);
       scene.remove(key);
     }
-    if (this.#escena instanceof EscenaMundo) this.#ficha.cerrar();
-    else if (this.#escena) {
-      this.#interfaz.cerrar();
-      this.#ayudas?.alCerrar();
-    }
+    this.#cerrarVista();
+    this.#cerrarVista = cerrar;
     return new Promise((listo) => {
       const escena = crear(() => {
         if (!puesta) listo(escena);

@@ -153,6 +153,7 @@ export function crearAyudas(): Ayudas {
   }
 
   const lugar = cartel({ top: '8px', left: '50%', transform: 'translateX(-50%)' });
+  lugar.hidden = true;
   let verLugar = false;
   let escena: EscenaNivel | undefined;
 

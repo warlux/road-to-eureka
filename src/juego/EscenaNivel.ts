@@ -56,6 +56,10 @@ export interface OpcionesNivel {
   readonly leerEntrada: () => Entrada;
   /** Mientras devuelva `true`, la escena se queda quieta. */
   readonly enPausa: () => boolean;
+  /** La cámara se puede sacudir (opciones). */
+  readonly sacude: () => boolean;
+  /** Dónde se ve el carro, en partes del área de juego, y casillas a lo alto. Sin él, como en el juego (5.10). */
+  readonly encuadre?: { readonly x: number; readonly y: number; readonly casillas: number };
   /** Tras cada fotograma, también en pausa. */
   readonly alDibujar?: (escena: EscenaNivel, fotograma: Fotograma) => void;
 }
@@ -119,6 +123,7 @@ export class EscenaNivel extends Phaser.Scene {
     this.nivel = opciones.nivel;
     this.#laberinto = crearLaberinto(opciones.nivel);
     this.#en = this.#laberinto.en;
+    this.#casillas = opciones.encuadre?.casillas ?? VISTA.alto;
   }
 
   preload(): void {
@@ -141,7 +146,7 @@ export class EscenaNivel extends Phaser.Scene {
       if (esEntrada(p.item)) this.#techos.set(i, imagen(CAPA.techo));
     });
     this.#items = new CapaItems(this, pistas, this.#textura.bind(this), CAPA.item);
-    this.#efectos = new Efectos(this, { lado: () => this.#lado, imagen: (dibujo) => this.#items.imagen(dibujo), capa: () => (muerto(this.sim.estado) ? CAPA.efectoMuerte : CAPA.efecto), capaCombate: CAPA.combate, capaMancha: CAPA.mancha, capaObstaculo: CAPA.item + 0.1 });
+    this.#efectos = new Efectos(this, { sacude: this.#opciones.sacude, lado: () => this.#lado, imagen: (dibujo) => this.#items.imagen(dibujo), capa: () => (muerto(this.sim.estado) ? CAPA.efectoMuerte : CAPA.efecto), capaCombate: CAPA.combate, capaMancha: CAPA.mancha, capaObstaculo: CAPA.item + 0.1 });
     this.#combate = new CapaCombate(this, this.#laberinto, (dibujo) => this.#items.imagen(dibujo), { zona: CAPA.zona, jefe: CAPA.jefe, bajoPuente: CAPA.jefeBajoPuente, disparo: CAPA.disparo });
     this.#compuertas = new CapaCompuertas(this, this.#laberinto, CAPA.compuerta);
     this.#senales = new CapaSenales(this, this.nivel, this.#laberinto, { suelo: CAPA.senal, topes: CAPA.tope });
@@ -415,11 +420,12 @@ export class EscenaNivel extends Phaser.Scene {
     const centro = (previa: number, ahora: number): number => (previa + (ahora - previa) * alfa + CARRO / 2) * escala;
     const [centroX, centroY] = [centro(carro.previa.x, carro.x), centro(carro.previa.y, carro.y)];
     this.centroCarro = { x: centroX / this.#lado, y: centroY / this.#lado };
-    const camaraX = Math.round(centroX - width / 2);
-    const camaraY = Math.round(centroY - height / 2);
+    const { x: parteX, y: parteY } = this.#opciones.encuadre ?? { x: 0.5, y: 0.5 };
+    const camaraX = Math.round(centroX - width * parteX);
+    const camaraY = Math.round(centroY - height * parteY);
     const { camara } = this.#efectos;
     this.cameras.main.setScroll(camaraX + camara.x, camaraY + camara.y);
-    let [x, y] = [camaraX + width / 2, camaraY + height / 2];
+    let [x, y] = [camaraX + width * parteX, camaraY + height * parteY];
 
     // Cae si está sobre un hueco o fuera de las pistas; si lo destruye un golpe, tiembla y estalla.
     const bajo = this.#opciones.nivel.pistas[this.#en(Math.floor((carro.x + CARRO / 2) / PISTA), Math.floor((carro.y + CARRO / 2) / PISTA)) ?? -1];

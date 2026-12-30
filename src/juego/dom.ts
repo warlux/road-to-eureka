@@ -24,3 +24,9 @@ export function botonSuelto(texto: string, accion: () => void, clase = ''): HTML
   boton.addEventListener('click', accion);
   return boton;
 }
+
+/** Botón del sonido: tachado si está en silencio. */
+export function marcarSilencio(boton: HTMLElement, silencio: boolean): void {
+  boton.classList.toggle('callado', silencio);
+  boton.title = silencio ? 'Activar el sonido (N)' : 'Silenciar (N)';
+}
