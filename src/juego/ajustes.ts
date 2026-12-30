@@ -1,7 +1,7 @@
 // Valores de la vista que no afectan a las reglas.
 
-/** Casillas que caben en el lado corto de la ventana. v1 enseñaba 3×3. A 1280×720 cada una mide 180 px. */
-export const CASILLAS_VISIBLES = 4;
+/** Casillas que caben en el lado corto de la ventana. Lo eligió el autor jugando (T3.4); v1 enseñaba 3×3. */
+export const CASILLAS_VISIBLES = 5;
 /** Una pista nunca se dibuja más pequeña, en px de pantalla. */
 export const LADO_MINIMO = 40;
 /** Césped alrededor del nivel, en casillas. */

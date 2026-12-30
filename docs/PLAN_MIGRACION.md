@@ -487,12 +487,12 @@ Las pruebas de las reglas no leen `src/datos/niveles`, que el autor irá editand
   Aceptación: captura del navegador comparable a `sample/v1/game.png`; recorrer varios bloques sin errores en consola; redimensionar la ventana escala bien. Mientras no haya menú (T6.2), la compilación abre siempre n1.
 - [x] **T3.3 Entrada.** *(O, medium)* Flechas y WASD para mover, Espacio para usar, Control o Q para cambiar de item, `M` para el mapa, Escape para pausa. Última dirección pulsada manda, también entre dos opuestas. Al perder el foco se sueltan todas las teclas. Evitar que las flechas y el espacio desplacen la página.
   Aceptación: pruebas de la lógica de teclas sin Phaser; comprobación manual en el navegador.
-- [ ] **T3.4 Ajuste de tacto (con el autor).** *(S, low)* Panel de desarrollo para variar velocidades y zoom en vivo (hecho: se ve al arrancar y `F4` lo oculta). El autor juega y decide; se anotan los valores en `constantes.ts`.
+- [x] **T3.4 Ajuste de tacto (con el autor).** *(S, low)* Panel de desarrollo para variar velocidades y zoom en vivo (se ve al arrancar y `F4` lo oculta). Valores elegidos por el autor: 188 px/s, los de v1, y 5 casillas en el lado corto de la ventana. El autor juega y decide; se anotan los valores en `constantes.ts`.
   Aceptación: el autor confirma los valores y `constantes.ts` los recoge; las pruebas de la fase 2 siguen pasando con ellos.
 
 ### Fase 4 — Mecánicas
 
-- [ ] **T4.1 Recoger y daño.** *(O, medium)* Tabla 6.2, energía, vidas, escudo, muerte y reaparición. Todo el daño pasa por `recibirDanio` (4.4). Al caer en un abismo o agua sin descubrir, esa pista se dibuja: si no, parece que el carro muere en el césped.
+- [ ] **T4.1 Recoger y daño.** *(O, medium)* Tabla 6.2, energía, vidas, escudo, muerte y reaparición. Todo el daño pasa por `recibirDanio` (4.4). Incluye **dibujar los items** en las pistas descubiertas, con los PNG de `referencia/objects`, y su desaparición al recogerlos. Al caer en un abismo o agua sin descubrir, esa pista se dibuja: si no, parece que el carro muere en el césped.
   Aceptación: una prueba por fila de la tabla, incluidas las correcciones L1 y L2, el rearme de permanentes y el peaje con 0, con 3.000 y con 20.000 de dinero.
 - [ ] **T4.2 Sierra.** *(O, medium)* Duración, destrucción y rotura de puente (usa T2.3).
   Aceptación: destruye un muro sin perder energía; no destruye monedas.
@@ -576,8 +576,7 @@ Dirección en la sección 9.2.
 | 1 | T2.1, T2.2, T2.3 | Opus 5.6 | high | El núcleo. Las tres comparten el mismo estado |
 | 2 | T3.1, T3.2, T3.3 | Opus 5.6 | medium | Primera versión jugable |
 | 3 | T3.4 | Sonnet 5.6 | low | Ajuste de valores con el autor jugando |
-| 4 | T4.1, T4.2 | Opus 5.6 | medium | Reglas de items y daño |
-| 5 | T4.3, T4.4, T4.5 | Opus 5.6 | medium | Interfaz del nivel y minimapa |
+| 4 y 5 | T4.1 a T4.5 | Opus 5.6 | medium | Items, daño, interfaz del nivel y minimapa |
 | 6 | T5.1, T5.2, T5.3 | Opus 5.6 | medium | Combate |
 | 7 | T6.1, T6.2, T6.3 | Sonnet 5.6 | medium | Piezas sueltas y bien definidas |
 | 8 | T6.4 | Opus 5.6 | high | Revisión de paridad. En sesión aparte, para que no se revise a sí misma |
@@ -666,6 +665,7 @@ Alternativa si el SVG no convence: paquetes CC0 de Kenney (carreras y tanques ce
 | D12 | El juego se llama **Road to Eureka** | Título, menú, página y repositorio |
 | D13 | El editor muestra coordenadas | 9.1, T7.2, T3.2 |
 | D14 | Usar Opus 5.6 donde mejore el resultado, con el esfuerzo que haga falta | Sección 8 |
+| D15 | 188 px/s y 5 casillas a la vista | T3.4 |
 
 ### 10.2 Pendientes
 
