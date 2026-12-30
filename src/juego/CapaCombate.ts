@@ -86,7 +86,7 @@ export class CapaCombate {
     this.#item = item;
     this.#capas = capas;
     // Con contorno, como los items: el jefe es verde y el bloque activo también.
-    escena.textures.addCanvas('jefe', conContorno(escena.textures.get('jefeOriginal').getSourceImage() as HTMLImageElement, LADO_JEFE, MARGEN));
+    if (!escena.textures.exists('jefe')) escena.textures.addCanvas('jefe', conContorno(escena.textures.get('jefeOriginal').getSourceImage() as HTMLImageElement, LADO_JEFE, MARGEN));
     crearManchas(escena);
     this.#sellos = new Sellos(escena);
     this.#fuego = escena.add.graphics().setDepth(capas.zona + 0.2);

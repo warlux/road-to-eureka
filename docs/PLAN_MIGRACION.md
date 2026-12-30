@@ -171,6 +171,8 @@ road-to-eureka/                      repositorio nuevo, junto a JuegoWarlux en e
 │  │  ├─ nivel.ts                    tipos, lectura y validación del JSON v2
 │  │  ├─ analisis.ts                 ruta a la meta, callejones, inalcanzables, llaves
 │  │  ├─ mapa.ts                     datos y encuadre del minimapa (5.8)
+│  │  ├─ overworld.ts                mapa del mundo: lectura, qué está abierto y movimiento (6.4)
+│  │  ├─ partida.ts                  lo que se conserva entre niveles (6.6)
 │  │  ├─ constantes.ts               todas las medidas y tiempos (sección 6.1)
 │  │  ├─ azar.ts                     generador con semilla
 │  │  └─ sim/
@@ -425,7 +427,8 @@ Pedido por el autor; se adelanta desde la fase 9. Efectos cortos con carácter d
 | Modo jefe | empezar, volver a él, cambio de fase, la cuenta de un arma y su aparición, las compuertas al cerrarse y al abrirse, cortar al jefe y las chispas si no se le puede herir, lo que quedaba en el aire al apagarse |
 | Combate | láser, bola de fuego, mortero al avisar y al estallar, dejar una TNT, su mecha y su explosión, recibir un proyectil, chocar con el jefe, jefe herido y jefe derrotado |
 | Camino | descubrir un bloque, puerta que se cierra, romper un puente, reaparecer, nivel completo |
-| Menús | moverse, aceptar, abrir y cerrar el mapa y la pausa |
+| Menús | moverse, aceptar, volver atrás, abrir y cerrar el mapa y la pausa |
+| Mapa del mundo | arrancar hacia otro nodo, llegar, entrar a un nivel, volver de él, un camino que se abre |
 
 - **Que no canse.** Los más frecuentes son los más suaves; los repetidos varían un poco; hay un límite de voces y nada satura aunque coincidan varios.
 - **Volumen y silencio**, en Pausa → Opciones, con una barra que se arrastra o se mueve con izquierda y derecha, y con la tecla `N`. Un ajuste no debe parecer un botón: no se resalta entero al pasar el ratón. Se recuerdan al volver. En pausa o sin foco no suena nada, salvo los menús.
@@ -484,6 +487,12 @@ Visión del autor: un nivel puede tener un bloque con un jefe. Antes de llegar, 
 **Aspecto de los ataques.** Lo de T5.3 se veía cuadrado y estático. Sin bordes ni rejillas: el aviso del mortero es la sombra de lo que cae, que se concentra y oscurece mientras se oye llegar; el fuego es irregular, se mueve, se consume y deja una mancha que se borra. Láser y bola de fuego, con brillo y estela vivos. Debe seguir entendiéndose sin pensar dónde y cuándo va a doler, también en gris.
 
 - **Detalles de la primera versión (T5.6).** Todo son manchas difusas hechas por código (`Sellos.ts`), sin imágenes nuevas. El disco oscuro que se ve desde el primer instante es ya la zona que dañará; una sombra mayor se cierra sobre él y una brasa crece en su centro. Esa brasa, que está desde el principio, lo distingue de una mancha vieja del suelo, que es más clara y se borra en 2,2 s. El fogonazo sí sobresale un poco del círculo durante un cuarto de segundo; el fuego que daña, no. Las explosiones de bombas y del carro siguen como estaban.
+
+### 5.15 De una vista a otra
+
+- Entrar a un nivel y volver es un cambio de mundo: un círculo se cierra sobre el carro y se abre, ya al otro lado, sobre el mismo carro. Al entrar se lee el nombre del nivel. Dura alrededor de un segundo. Con movimiento reducido, solo se funde.
+- Mientras se cierra, nada se mueve y ninguna tecla cuenta; el nivel arranca cuando empieza a abrirse.
+- `Director.ts` pone y quita las escenas; `Transicion.ts` es el círculo.
 
 ---
 
@@ -575,6 +584,12 @@ Coordenadas de v1: esquina superior izquierda de una caja de 100×100 sobre `ove
 | `n0` | 269, 1377 | este → n1 | Rejugable siempre. Cruza el césped: es un nodo de pruebas |
 | `p1` | 669, 1268 | sur → n1, oeste → n2 | Nodo de paso |
 | `n2` | 269, 1268 | este → p1 | Aún sin nivel |
+
+- **Detalles de la primera versión (T6.1).** Está en `src/datos/overworld.json`: cada nodo dice sus salidas por lado, y una salida con `tras` se abre al completar ese nivel. `nivel`, `nombre`, `rotulo` (a qué lado va su nombre), `repetible` y `proximamente` también son datos. Los nombres que se leen son «Nivel 1», «Arena del jefe» (`n0`) y «Nivel 2».
+- Se ve un trozo de 1001 × 910 px del mapa, siempre el mismo: así caben los tres niveles desde `n1` y el carro se dibuja casi a su tamaño original.
+- **Estado de cada nodo.** Oro: se puede jugar. Gris: no. Una marca verde dice que está completado, un candado que aún no se llega, y tres puntos que está por venir. El norte de `n1` lo cierra una valla; al volver de completarlo, la valla se aparta y una luz recorre el camino nuevo.
+- **Secretos en el mapa.** El total solo se dice con el nivel completado, por 5.11. Antes, si se ha encontrado alguno: «Secretos: 1 de ?».
+- Con el ratón, pulsar un nodo lleva hasta él, y pulsar el nodo en el que se está entra en su nivel.
 
 ### 6.5 Formato de nivel v2
 
@@ -700,7 +715,7 @@ Las pruebas de las reglas no leen `src/datos/niveles`, que el autor irá editand
 
 ### Fase 6 — Juego completo
 
-- [ ] **T6.1 Overworld.** *(S, medium)* `overworld.json` como grafo (6.4) y movimiento por tramos entre nodos, no por coincidencia de rectángulos. Los nodos de paso avanzan solos.
+- [x] **T6.1 Overworld.** *(S, medium)* `overworld.json` como grafo (6.4) y movimiento por tramos entre nodos, no por coincidencia de rectángulos. Los nodos de paso avanzan solos.
   Aceptación: se recorre como en v1; completar n1 abre el norte; `n2` muestra «próximamente» en lugar de no reaccionar.
 - [ ] **T6.2 Menú e intro.** *(S, medium)* Logo «Road to Eureka», con las letras del rótulo del túnel de meta como punto de partida; menú con Jugar, Continuar, Opciones, Editor y Controles. Con teclado y con ratón. **Opciones**, también desde la pausa (el submenú ya existe, con el volumen): estilo visual (solo «Clásico» hasta la fase 8), sacudida de la cámara y volumen (5.12).
   Aceptación: se llega a cada opción y se vuelve al menú solo con teclado y solo con ratón; «Continuar» aparece desactivado si no hay partida.

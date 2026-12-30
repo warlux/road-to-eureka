@@ -4,7 +4,7 @@ import { terminar, type Entrada, type EstadoSim, type Mundo, type Origen, type S
 import { activarBloque, posicionInicial } from './laberinto.ts';
 
 /** `true` desde que muere hasta que reaparece, y también en GAME OVER. */
-export const muerto = (estado: SoloLectura<EstadoSim>): boolean => estado.reapareceEn !== null;
+export const muerto = (estado: Pick<SoloLectura<EstadoSim>, 'reapareceEn'>): boolean => estado.reapareceEn !== null;
 
 /** Pasos desde que murió. `null` si está vivo. */
 export const pasosMuerto = ({ paso, reapareceEn }: SoloLectura<EstadoSim>): number | null =>

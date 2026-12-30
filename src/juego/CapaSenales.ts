@@ -56,7 +56,8 @@ export class CapaSenales {
     if (!escena.textures.exists('inicio-gastado')) crearTexturaInicio(escena);
     this.#inicio = escena.add.image(0, 0, 'inicio-gastado').setDepth(capas.suelo + 0.1);
     this.#palabra = escena.add.image(0, 0, 'inicio-palabra').setDepth(capas.suelo + 0.1);
-    this.#lienzoRampa = escena.textures.createCanvas('rampa-viva', 1, 1)!;
+    const { textures } = escena;
+    this.#lienzoRampa = textures.exists('rampa-viva') ? (textures.get('rampa-viva') as Phaser.Textures.CanvasTexture) : textures.createCanvas('rampa-viva', 1, 1)!;
     this.#rampa = escena.add.image(0, 0, 'rampa-viva').setOrigin(0).setDepth(capas.suelo - 0.1).setVisible(false);
     if (!escena.textures.exists('tope')) crearTexturaTope(escena);
     // El dibujo mira al norte, con su línea más fuerte en el origen.

@@ -339,7 +339,41 @@ const RECETAS = {
   menuMover: { que: 'Moverse por un menú', cadaMs: 40, capas: [{ onda: 'square', tono: 660, vol: 0.06, dura: 35 }] },
   menuAceptar: { que: 'Aceptar', capas: notas([72, 79], 55, 70, { onda: 'square', vol: 0.09 }, { ultima: 130 }) },
   abrir: { que: 'Abrir el mapa o la pausa', capas: [{ onda: 'triangle', tono: [330, 560], vol: 0.17, dura: 130 }] },
+  menuVolver: { que: 'Volver un paso atrás en un menú', capas: notas([76, 69], 50, 60, { onda: 'square', vol: 0.07 }, { ultima: 100 }) },
   cerrar: { que: 'Cerrar el mapa o la pausa', capas: [{ onda: 'triangle', tono: [560, 330], vol: 0.17, dura: 130 }] },
+
+  // ---------- Mapa del mundo: más suave y redondo que los niveles ----------
+  viajar: {
+    que: 'El carro grande arranca hacia otro nodo',
+    varia: 0.04,
+    capas: [
+      { onda: 'triangle', tono: [92, 168], vol: 0.15, dura: 420, ataque: 50, aguanta: 0.4, vibrato: { hz: 26, cents: 60 } },
+      { onda: 'ruido', tono: 0.7, vol: 0.06, dura: 460, ataque: 120, filtro: { tipo: 'bandpass', hz: [380, 1100], q: 0.8 } },
+    ],
+  },
+  nodo: { que: 'Llega a un nodo', capas: notas([67, 74], 60, 90, { onda: 'triangle', vol: 0.17 }, { ultima: 180 }) },
+  entrarNivel: {
+    que: 'Entrar a un nivel: se cierra el círculo',
+    capas: [
+      ...notas([60, 64, 67, 72], 85, 130, { onda: 'triangle', vol: 0.19 }, { ultima: 380 }),
+      { onda: 'ruido', tono: 0.8, vol: 0.09, dura: 520, ataque: 260, filtro: { tipo: 'bandpass', hz: [400, 2200], q: 0.9 } },
+    ],
+  },
+  salirNivel: {
+    que: 'Volver del nivel al mapa',
+    capas: [
+      ...notas([72, 67, 64], 85, 130, { onda: 'triangle', vol: 0.18 }, { ultima: 340 }),
+      { onda: 'ruido', tono: 0.8, vol: 0.08, dura: 460, ataque: 60, filtro: { tipo: 'bandpass', hz: [1800, 380], q: 0.9 } },
+    ],
+  },
+  caminoAbierto: {
+    que: 'Se abre un camino nuevo en el mapa: la valla se aparta y la luz lo recorre',
+    capas: [
+      { onda: 'ruido', tono: 0.4, vol: 0.13, dura: 380, ataque: 60, aguanta: 0.5, filtro: { tipo: 'bandpass', hz: [480, 900], q: 1.6 } },
+      ...notas([67, 71, 74, 79, 83, 86], 95, 170, { onda: 'triangle', vol: 0.17 }, { desde: 380, ultima: 620 }),
+      ...notas([91, 98], 190, 260, { onda: 'sine', vol: 0.05 }, { desde: 760, ultima: 420 }),
+    ],
+  },
 } satisfies Record<string, Receta>;
 
 export type Sonido = keyof typeof RECETAS;

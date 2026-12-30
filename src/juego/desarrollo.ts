@@ -1,14 +1,14 @@
 // Ayudas para probar el juego. Solo en desarrollo: la compilación final no incluye este archivo.
 //
 // Parámetros de la URL: ?nivel=n0&saltos=9&escudos=2&sierras=5&tnts=8&llaves=3&llantas=9&fantasmas=1&vidas=9
-// Sin ellos se empieza como en una partida real, con la bolsa vacía.
+// Con cualquiera de ellos se abre ese nivel, o n1, directamente: sin portada ni mapa, y sin tocar la partida guardada.
 import { describirPista } from '../nucleo/descripcion.ts';
 import { leerNivel, type Nivel } from '../nucleo/nivel.ts';
-import { jugadorInicial, type EstadoSim } from '../nucleo/sim/estado.ts';
+import { jugadorInicial, type EstadoSim, type Jugador } from '../nucleo/sim/estado.ts';
 import type { Simulacion } from '../nucleo/sim/Simulacion.ts';
 import { VEHICULO_V1 } from '../nucleo/vehiculos.ts';
 import { EN_PRUEBA, VISTA } from './ajustes.ts';
-import type { EscenaNivel, OpcionesNivel } from './EscenaNivel.ts';
+import type { EscenaNivel } from './EscenaNivel.ts';
 
 declare global {
   interface Window {
@@ -118,7 +118,20 @@ function panelAjustes(ajustes: Ajustes, alCambiar: () => void): HTMLElement {
   return panel;
 }
 
-export function conAyudas(base: OpcionesNivel): OpcionesNivel {
+const PARAMETROS = ['nivel', 'saltos', 'escudos', 'sierras', 'tnts', 'llaves', 'fantasmas', 'llantas', 'vidas'];
+
+export interface Ayudas {
+  /** Nivel pedido en la URL y cómo se entra en él. */
+  readonly directo: { readonly nivel: Nivel; readonly jugador: () => Jugador } | null;
+  /** Aplica lo elegido en el panel a quien entra en un nivel. */
+  readonly ajustar: (jugador: Jugador) => Jugador;
+  /** Tras cada fotograma de un nivel. */
+  readonly alDibujar: (escena: EscenaNivel) => void;
+  /** Se ha salido del nivel. */
+  readonly alCerrar: () => void;
+}
+
+export function crearAyudas(): Ayudas {
   const parametros = new URLSearchParams(location.search);
   const cantidad = (nombre: string): number => {
     const n = Number.parseInt(parametros.get(nombre) ?? '', 10);
@@ -129,7 +142,7 @@ export function conAyudas(base: OpcionesNivel): OpcionesNivel {
     llaveFantasma: cantidad('fantasmas'), ...(parametros.has('llantas') && { llanta: cantidad('llantas') }),
   };
 
-  let nivel: Nivel = base.nivel;
+  let nivel: Nivel = leerNivel(niveles.get('n1'));
   const pedido = parametros.get('nivel');
   if (pedido !== null) {
     if (niveles.has(pedido)) nivel = leerNivel(niveles.get(pedido));
@@ -144,14 +157,13 @@ export function conAyudas(base: OpcionesNivel): OpcionesNivel {
   let escena: EscenaNivel | undefined;
 
   const ajustes = leerAjustes();
-  const jugador = jugadorInicial(bolsa, { ...VEHICULO_V1, velocidad: ajustes.velocidad });
-  if (parametros.has('vidas')) jugador.vidas = cantidad('vidas');
+  const conVelocidad = (jugador: Jugador): Jugador => ({ ...jugador, vehiculo: { ...jugador.vehiculo, velocidad: ajustes.velocidad } });
   const aplicarAjustes = (): void => {
     for (const clave of Object.keys(EN_PRUEBA) as (keyof typeof EN_PRUEBA)[]) EN_PRUEBA[clave] = ajustes[clave];
-    jugador.vehiculo = { ...jugador.vehiculo, velocidad: ajustes.velocidad };
     if (!escena) return;
     // Única excepción a «la vista no escribe en el estado»: probar otra velocidad sin reiniciar.
-    (escena.sim.estado as EstadoSim).jugador.vehiculo = { ...jugador.vehiculo };
+    const { jugador } = escena.sim.estado as EstadoSim;
+    jugador.vehiculo = conVelocidad(jugador).vehiculo;
     escena.ajustarZoom(ajustes.casillas);
   };
   const panel = panelAjustes(ajustes, aplicarAjustes);
@@ -170,11 +182,16 @@ export function conAyudas(base: OpcionesNivel): OpcionesNivel {
   });
 
   return {
-    ...base,
-    nivel,
-    jugador,
-    alDibujar(actual, fotograma) {
-      base.alDibujar?.(actual, fotograma);
+    directo: PARAMETROS.some((p) => parametros.has(p))
+      ? { nivel, jugador: () => ({ ...jugadorInicial(bolsa), ...(parametros.has('vidas') && { vidas: cantidad('vidas') }) }) }
+      : null,
+    ajustar: conVelocidad,
+    alCerrar() {
+      escena = undefined;
+      delete window.__juego;
+      escribir(lugar, '');
+    },
+    alDibujar(actual) {
       if (escena !== actual) {
         escena = actual;
         aplicarAjustes();
@@ -182,7 +199,7 @@ export function conAyudas(base: OpcionesNivel): OpcionesNivel {
       const { sim } = actual;
       if (window.__juego?.sim !== sim) window.__juego = { sim };
       const { estado } = sim;
-      escribir(lugar, verLugar ? describirPista(nivel.pistas[estado.actual]!) : '');
+      escribir(lugar, verLugar ? describirPista(actual.nivel.pistas[estado.actual]!) : '');
     },
   };
 }

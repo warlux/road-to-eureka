@@ -1,30 +1,38 @@
 // Une el HUD, los menús, el mapa y sus teclas con la escena del nivel (plan, T4.3 a T4.5).
 import { pasosMuerto } from '../nucleo/sim/danio.ts';
 import type { Fin } from '../nucleo/sim/estado.ts';
-import { recuentoSecretos } from '../nucleo/sim/secretos.ts';
 import { MUERTE_SALTABLE_MS, pasos, PISTA } from '../nucleo/constantes.ts';
 import { hayMecha } from '../nucleo/sim/proyectiles.ts';
 import { sierraActiva } from '../nucleo/sim/recoger.ts';
 import { Cambios, sonidosDe } from '../sonido/eventos.ts';
 import type { Reproductor } from '../sonido/Reproductor.ts';
-import { MARCO_PARA_MARCADORES, MUERTE } from './ajustes.ts';
-import { elemento } from './dom.ts';
+import { MUERTE } from './ajustes.ts';
+import { botonSuelto, elemento } from './dom.ts';
 import { CapaAvisos } from './CapaAvisos.ts';
 import { CapaHallazgo } from './CapaHallazgo.ts';
 import type { EscenaNivel, Fotograma } from './EscenaNivel.ts';
 import { Hud } from './Hud.ts';
-import './interfaz.css';
 import { Mapa } from './Mapa.ts';
 import { PanelJefe } from './PanelJefe.ts';
 import type { Rect } from './guia.ts';
-import { Menu, type DatosMenu, type Opcion } from './Menu.ts';
+import { Menu, type DatosMenu } from './Menu.ts';
 import { pantallaSegun, siguientePantalla, type Aviso, type Pantalla } from './pantallas.ts';
 import { textoDinero } from './resumenHud.ts';
 import type { Teclas } from './teclas.ts';
 
-// El overworld (T6.1) y el menú principal (T6.2) aún no existen.
-const AUN_NO = 'más adelante';
-const SALIR_AL_MAPA: Opcion = { texto: 'Salir al mapa', nota: AUN_NO };
+/** Lo que se dice al completar un nivel. */
+export interface FinalNivel {
+  readonly secretos: { readonly encontrados: number; readonly total: number };
+  readonly lineas: readonly string[];
+}
+
+/** Lo que no depende del nivel, sino de la partida: lo resuelve `Director`. */
+export interface AccionesNivel {
+  readonly salirAlMapa: () => void;
+  /** Qué se pierde si se sale sin terminar. */
+  readonly avisoSalida: () => readonly string[];
+  readonly final: () => FinalNivel;
+}
 
 export class Interfaz {
   readonly #teclas: Teclas;
@@ -48,11 +56,14 @@ export class Interfaz {
   readonly #velo = elemento('div', 'velo');
   #mapa: Mapa | null = null;
   #pantalla: Pantalla = 'juego';
-  /** En la pausa, se ven las opciones en vez de su menú. */
-  #enOpciones = false;
+  /** Cómo volver al menú de pausa desde lo que se ve en su lugar. `null` si se ve él. */
+  #atras: (() => void) | null = null;
+  readonly #acciones: AccionesNivel;
   #escena: EscenaNivel | null = null;
 
-  constructor(contenedor: HTMLElement, teclas: Teclas, sonido: Reproductor) {
+  constructor(contenedor: HTMLElement, teclas: Teclas, sonido: Reproductor, acciones: AccionesNivel) {
+    this.#acciones = acciones;
+    this.#capa.hidden = true;
     this.#teclas = teclas;
     this.#sonido = sonido;
     contenedor.append(this.#capa);
@@ -62,7 +73,7 @@ export class Interfaz {
     this.#botonSonido = this.#boton('♪ N', 'silencio');
     this.#botonSonido.classList.add('sonido');
     accesos.append(this.#botonSonido);
-    this.#mostrarSilencio();
+    this.mostrarSilencio();
     this.#velo.hidden = true;
     this.#avisos = new CapaAvisos((item) => this.#hud.destino(item), (item) => this.#hud.iluminar(item));
     this.#saltar.append(elemento('kbd', '', 'Espacio'), ' seguir');
@@ -76,15 +87,10 @@ export class Interfaz {
     });
   }
 
-  /**
-   * Dónde está el área de juego dentro del contenedor, en px de la página. Si el marco de los lados es ancho, los
-   * marcadores van en él (5.10). La hoja de estilo coloca todo a partir de estos datos.
-   */
+  /** Dónde está el área de juego dentro del contenedor, en px de la página. */
   encuadrar({ x, y, ancho, alto }: { x: number; y: number; ancho: number; alto: number }): void {
     this.#esquina = { x, y };
     this.#area = { x, y, ancho, alto };
-    for (const [nombre, v] of Object.entries({ x, y, ancho, alto })) this.#capa.parentElement!.style.setProperty(`--area-${nombre}`, `${v}px`);
-    this.#capa.classList.toggle('con-marco', x >= MARCO_PARA_MARCADORES);
   }
 
   /** Punto del nivel, en casillas, a px de la página respecto al contenedor. */
@@ -101,6 +107,7 @@ export class Interfaz {
   /** Tras cada fotograma, también en pausa. */
   mostrar(escena: EscenaNivel, { eventos, delta }: Fotograma): void {
     this.#escena = escena;
+    this.#capa.hidden = false;
     const { estado } = escena.sim;
     this.#ir(pantallaSegun(this.#pantalla, estado.fin));
     for (const orden of this.#teclas.leerOrdenes()) this.#avisar(orden);
@@ -138,6 +145,22 @@ export class Interfaz {
     }
   }
 
+  /** Se sale del nivel: no queda nada de él. */
+  cerrar(): void {
+    this.#sonido.callarJuego();
+    this.#escena = null;
+    this.#sim = null;
+    this.#atras = null;
+    this.#pantalla = 'juego';
+    this.#menu.cerrar();
+    this.#velo.hidden = true;
+    this.#velo.replaceChildren();
+    this.#capa.classList.remove('con-mapa');
+    this.#mapa?.minimapa.remove();
+    this.#mapa = null;
+    this.#capa.hidden = true;
+  }
+
   /** Lo que ocupan ahora los marcadores, en px de la página respecto al contenedor. */
   #marcadores(): Rect[] {
     const base = this.#capa.getBoundingClientRect();
@@ -161,10 +184,13 @@ export class Interfaz {
     this.#sonido.mantener('mecha', !this.enPausa && hayMecha(sim.estado));
   }
 
-  #mostrarSilencio(): void {
+  /** Tras cambiar el silencio, aquí o en otra vista. `otro`: el botón de esa vista. */
+  mostrarSilencio(otro?: HTMLElement): void {
     const { silencio } = this.#sonido.opciones;
-    this.#botonSonido.classList.toggle('callado', silencio);
-    this.#botonSonido.title = silencio ? 'Activar el sonido (N)' : 'Silenciar (N)';
+    for (const boton of [this.#botonSonido, ...(otro ? [otro] : [])]) {
+      boton.classList.toggle('callado', silencio);
+      boton.title = silencio ? 'Activar el sonido (N)' : 'Silenciar (N)';
+    }
   }
 
   #crearMapa(escena: EscenaNivel): Mapa {
@@ -178,25 +204,21 @@ export class Interfaz {
     return mapa;
   }
 
-  /** Botón que hace lo mismo que una tecla. No coge el foco: Espacio seguiría pulsándolo durante el juego. */
   #boton(texto: string, aviso: Aviso): HTMLButtonElement {
-    const boton = elemento('button', '', texto);
-    boton.type = 'button';
-    boton.tabIndex = -1;
-    boton.addEventListener('pointerdown', (e) => e.preventDefault());
-    boton.addEventListener('mousedown', (e) => e.preventDefault());
-    boton.addEventListener('click', () => this.#avisar(aviso));
-    return boton;
+    return botonSuelto(texto, () => this.#avisar(aviso));
   }
 
   #avisar(aviso: Aviso): void {
     if (aviso === 'silencio') {
       this.#sonido.alternarSilencio();
-      this.#mostrarSilencio();
+      this.mostrarSilencio();
       this.#menu.refrescar();
       return;
     }
-    if (aviso === 'pausa' && this.#enOpciones) return this.#verOpciones(false);
+    if (aviso === 'pausa' && this.#atras) {
+      this.#sonido.sonar('menuVolver', { deMenu: true });
+      return this.#atras();
+    }
     if (this.#escena) this.#ir(siguientePantalla(this.#pantalla, aviso));
   }
 
@@ -208,7 +230,7 @@ export class Interfaz {
       this.#sonido.callarJuego();
       this.#sonido.sonar('abrir', { deMenu: true });
     } else if (pantalla === 'juego' && (anterior === 'pausa' || anterior === 'mapa')) this.#sonido.sonar('cerrar', { deMenu: true });
-    this.#enOpciones = false;
+    this.#atras = null;
     this.#velo.hidden = pantalla !== 'mapa';
     this.#capa.classList.toggle('con-mapa', pantalla === 'mapa');
     if (pantalla === 'juego' || pantalla === 'mapa') this.#menu.cerrar();
@@ -216,9 +238,31 @@ export class Interfaz {
     if (pantalla === 'juego') this.#teclas.leer(); // lo pulsado en el menú no llega al juego; lo que siga pulsado, sí
   }
 
-  #verOpciones(ver: boolean): void {
-    this.#enOpciones = ver;
-    this.#menu.abrir(ver ? this.#datosOpciones() : { ...this.#datosMenu('pausa'), elegida: 'Opciones' });
+  /** Cambia el menú de pausa por otro, del que se vuelve a la opción `elegida`. */
+  #enSuLugar(datos: DatosMenu, elegida: string): void {
+    this.#menu.abrir(datos);
+    this.#atras = () => {
+      this.#atras = null;
+      this.#menu.abrir({ ...this.#datosMenu('pausa'), elegida });
+    };
+  }
+
+  #confirmarSalida(): void {
+    this.#enSuLugar(
+      {
+        titulo: '¿Salir al mapa?',
+        clase: 'confirmar',
+        lineas: this.#acciones.avisoSalida(),
+        opciones: [{ texto: 'Seguir jugando', nota: 'Esc', accion: () => this.#atras!() }, { texto: 'Salir al mapa', accion: () => this.#salir() }],
+      },
+      'Salir al mapa',
+    );
+  }
+
+  /** El menú se quita ya; la escena sigue quieta hasta que la transición la tape. */
+  #salir(): void {
+    this.#menu.cerrar();
+    this.#acciones.salirAlMapa();
   }
 
   /** Aquí irán también el estilo visual y la sacudida (T6.2). */
@@ -226,7 +270,7 @@ export class Interfaz {
     const sonido = this.#sonido;
     const conAviso = (hacer: () => void): void => {
       hacer();
-      this.#mostrarSilencio();
+      this.mostrarSilencio();
     };
     return {
       titulo: 'Opciones',
@@ -241,7 +285,7 @@ export class Interfaz {
             poner: (fraccion) => conAviso(() => sonido.ponerVolumen(fraccion)),
           },
         },
-        { texto: 'Volver', nota: 'Esc', accion: () => this.#verOpciones(false) },
+        { texto: 'Volver', nota: 'Esc', accion: () => this.#atras!() },
       ],
     };
   }
@@ -252,9 +296,7 @@ export class Interfaz {
   };
 
   #datosMenu(pantalla: 'pausa' | Fin): DatosMenu {
-    const { nivel, sim } = this.#escena!;
-    const { jugador, descubiertos } = sim.estado;
-    const secretos = recuentoSecretos(nivel.pistas, sim.estado);
+    const { jugador, descubiertos } = this.#escena!.sim.estado;
     switch (pantalla) {
       case 'pausa':
         return {
@@ -263,8 +305,8 @@ export class Interfaz {
           opciones: [
             { texto: 'Continuar', nota: 'Esc', accion: () => this.#ir('juego') },
             { texto: 'Reiniciar nivel', accion: this.#reiniciar },
-            { texto: 'Opciones', accion: () => this.#verOpciones(true) },
-            SALIR_AL_MAPA,
+            { texto: 'Opciones', accion: () => this.#enSuLugar(this.#datosOpciones(), 'Opciones') },
+            { texto: 'Salir al mapa', accion: () => this.#confirmarSalida() },
           ],
         };
       case 'gameOver':
@@ -272,9 +314,10 @@ export class Interfaz {
           titulo: 'GAME OVER',
           clase: 'game-over',
           lineas: ['No quedan vidas'],
-          opciones: [{ texto: 'Reintentar', accion: this.#reiniciar }, { texto: 'Volver al menú', nota: AUN_NO }],
+          opciones: [{ texto: 'Reintentar', accion: this.#reiniciar }, { texto: 'Salir al mapa', accion: () => this.#salir() }],
         };
-      case 'nivelCompleto':
+      case 'nivelCompleto': {
+        const { secretos, lineas } = this.#acciones.final();
         return {
           titulo: '¡Nivel completo!',
           clase: 'completo',
@@ -282,9 +325,11 @@ export class Interfaz {
             `Dinero: ${textoDinero(jugador.dinero)}`,
             `Bloques descubiertos: ${descubiertos.length}`,
             ...(secretos.total ? [`Secretos encontrados: ${secretos.encontrados} de ${secretos.total}`] : []),
+            ...lineas,
           ],
-          opciones: [{ texto: 'Jugar otra vez', accion: this.#reiniciar }, SALIR_AL_MAPA],
+          opciones: [{ texto: 'Salir al mapa', accion: () => this.#salir() }, { texto: 'Jugar otra vez', accion: this.#reiniciar }],
         };
+      }
     }
   }
 }

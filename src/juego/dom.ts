@@ -13,3 +13,14 @@ export function icono(ruta: string, clase = ''): HTMLElement {
   i.style.backgroundImage = `url("${ruta}")`;
   return i;
 }
+
+/** Botón que hace lo mismo que una tecla. No coge el foco: Espacio seguiría pulsándolo durante el juego. */
+export function botonSuelto(texto: string, accion: () => void, clase = ''): HTMLButtonElement {
+  const boton = elemento('button', clase, texto);
+  boton.type = 'button';
+  boton.tabIndex = -1;
+  boton.addEventListener('pointerdown', (e) => e.preventDefault());
+  boton.addEventListener('mousedown', (e) => e.preventDefault());
+  boton.addEventListener('click', accion);
+  return boton;
+}

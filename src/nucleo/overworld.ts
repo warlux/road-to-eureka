@@ -1,0 +1,268 @@
+// Mapa del mundo (plan, 6.4): un grafo de nodos unidos por tramos rectos. Tipos, lectura con validación y movimiento.
+// El carro va de nodo a nodo por el grafo; nunca se compara su posición con la de los nodos.
+import { VELOCIDAD_CARRO_OVERWORLD } from './constantes.ts';
+import { LADOS, OPUESTO, VECINO, type Lado } from './pistas.ts';
+
+export interface SalidaMundo {
+  /** Nodo al que lleva. */
+  readonly a: string;
+  /** Nivel que hay que completar para que se abra. Sin él, está siempre abierta. */
+  readonly tras?: string;
+}
+
+/** Sin `nivel`, es un nodo de paso: el carro no se detiene en él. */
+export interface NodoMundo {
+  readonly id: string;
+  /** Esquina superior izquierda de su caja de `NODO` px, sobre la imagen del mapa. */
+  readonly x: number;
+  readonly y: number;
+  readonly nivel?: string;
+  readonly nombre?: string;
+  /** A qué lado del nodo va su nombre. */
+  readonly rotulo?: Lado;
+  /** Se puede volver a entrar una vez completado. */
+  readonly repetible?: true;
+  /** Su nivel aún no existe. */
+  readonly proximamente?: true;
+  readonly salidas: Readonly<Partial<Record<Lado, SalidaMundo>>>;
+}
+
+export interface Overworld {
+  /** Medidas de la imagen, en px. */
+  readonly ancho: number;
+  readonly alto: number;
+  /** Nodo donde empieza una partida nueva. */
+  readonly inicio: string;
+  readonly nodos: readonly NodoMundo[];
+}
+
+/** Lado de la caja de un nodo, en px del mapa. */
+export const NODO = 100;
+export const VERSION_OVERWORLD = 1;
+
+export class ErrorOverworld extends Error {
+  readonly errores: readonly string[];
+
+  constructor(errores: readonly string[]) {
+    super(`Mapa del mundo no válido:\n${errores.join('\n')}`);
+    this.name = 'ErrorOverworld';
+    this.errores = errores;
+  }
+}
+
+type Objeto = Record<string, unknown>;
+const esObjeto = (v: unknown): v is Objeto => typeof v === 'object' && v !== null && !Array.isArray(v);
+const esLado = (v: unknown): v is Lado => LADOS.includes(v as Lado);
+const texto = (v: unknown): string => (v === undefined ? 'nada' : JSON.stringify(v));
+
+const CLAVES_MAPA = ['version', 'ancho', 'alto', 'inicio', 'nodos'];
+const CLAVES_NODO = ['id', 'x', 'y', 'nivel', 'nombre', 'rotulo', 'repetible', 'proximamente', 'salidas'];
+const CLAVES_SALIDA = ['a', 'tras'];
+
+/** Lee el mapa a partir del objeto de su archivo. Lanza `ErrorOverworld` con todos los fallos encontrados. */
+export function leerOverworld(json: unknown): Overworld {
+  if (!esObjeto(json)) throw new ErrorOverworld([`se esperaba un objeto y hay ${texto(json)}`]);
+  const errores: string[] = [];
+  const claves = (o: Objeto, conocidas: readonly string[], donde: string): void => {
+    for (const c of Object.keys(o)) if (!conocidas.includes(c)) errores.push(`${donde}${c}: clave desconocida`);
+  };
+  const medida = (campo: 'ancho' | 'alto'): number => {
+    const v = json[campo];
+    if (typeof v === 'number' && Number.isInteger(v) && v >= NODO) return v;
+    errores.push(`${campo}: se esperaba un entero de ${NODO} o más y hay ${texto(v)}`);
+    return Infinity;
+  };
+  claves(json, CLAVES_MAPA, '');
+  if (json.version !== VERSION_OVERWORLD) errores.push(`version: se esperaba ${VERSION_OVERWORLD} y hay ${texto(json.version)}`);
+  const [ancho, alto] = [medida('ancho'), medida('alto')];
+
+  const nodos: NodoMundo[] = [];
+  if (!Array.isArray(json.nodos)) errores.push(`nodos: se esperaba una lista y hay ${texto(json.nodos)}`);
+  for (const [i, v] of (Array.isArray(json.nodos) ? json.nodos : []).entries() as Iterable<[number, unknown]>) {
+    if (!esObjeto(v) || typeof v.id !== 'string' || !v.id) {
+      errores.push(`nodos[${i}]: se esperaba un objeto con su id y hay ${texto(v)}`);
+      continue;
+    }
+    const donde = `nodo ${v.id}, `;
+    claves(v, CLAVES_NODO, donde);
+    if (nodos.some((n) => n.id === v.id)) errores.push(`${donde}id: repetido`);
+    for (const [campo, max] of [['x', ancho - NODO], ['y', alto - NODO]] as const) {
+      const c = v[campo];
+      if (typeof c !== 'number' || !Number.isInteger(c) || c < 0 || c > max) errores.push(`${donde}${campo}: ${texto(c)} no cabe en el mapa`);
+    }
+    for (const campo of ['nivel', 'nombre'] as const) {
+      if (v[campo] !== undefined && (typeof v[campo] !== 'string' || !v[campo])) errores.push(`${donde}${campo}: se esperaba un texto y hay ${texto(v[campo])}`);
+    }
+    for (const campo of ['repetible', 'proximamente'] as const) {
+      if (v[campo] !== undefined && typeof v[campo] !== 'boolean') errores.push(`${donde}${campo}: se esperaba true o false y hay ${texto(v[campo])}`);
+    }
+    if (v.rotulo !== undefined && !esLado(v.rotulo)) errores.push(`${donde}rotulo: lado desconocido ${texto(v.rotulo)}`);
+    if ((v.nivel === undefined) !== (v.nombre === undefined)) errores.push(`${donde}nombre: va en los nodos con nivel, y solo en ellos`);
+
+    const salidas: Partial<Record<Lado, SalidaMundo>> = {};
+    if (!esObjeto(v.salidas)) errores.push(`${donde}salidas: se esperaba un objeto y hay ${texto(v.salidas)}`);
+    for (const [lado, s] of Object.entries(esObjeto(v.salidas) ? v.salidas : {})) {
+      if (!esLado(lado)) errores.push(`${donde}salidas: lado desconocido ${texto(lado)}`);
+      else if (!esObjeto(s) || typeof s.a !== 'string' || (s.tras !== undefined && typeof s.tras !== 'string')) errores.push(`${donde}salida ${lado}: no se entiende ${texto(s)}`);
+      else {
+        claves(s, CLAVES_SALIDA, `${donde}salida ${lado}, `);
+        salidas[lado] = { a: s.a, ...(s.tras !== undefined && { tras: s.tras }) };
+      }
+    }
+    const { id, x, y, nivel, nombre, rotulo, repetible, proximamente } = v as unknown as NodoMundo;
+    nodos.push({ id, x, y, ...(nivel && { nivel }), ...(nombre && { nombre }), ...(rotulo && { rotulo }), ...(repetible && { repetible }), ...(proximamente && { proximamente }), salidas });
+  }
+
+  const de = (id: unknown): NodoMundo | undefined => nodos.find((n) => n.id === id);
+  if (!de(json.inicio)) errores.push(`inicio: no existe el nodo ${texto(json.inicio)}`);
+  for (const n of nodos) {
+    if (n.nivel && nodos.find((m) => m.nivel === n.nivel) !== n) errores.push(`nodo ${n.id}, nivel: ${texto(n.nivel)} ya está en otro nodo`);
+    for (const [lado, { a, tras }] of Object.entries(n.salidas) as [Lado, SalidaMundo][]) {
+      const donde = `nodo ${n.id}, salida ${lado}: `;
+      const m = de(a);
+      if (!m) errores.push(`${donde}no existe el nodo ${texto(a)}`);
+      else {
+        // Los tramos son rectos: el otro nodo está justo hacia ese lado.
+        const [dx, dy] = VECINO[lado];
+        if (Math.sign(m.x - n.x) !== dx || Math.sign(m.y - n.y) !== dy) errores.push(`${donde}${a} no está en esa dirección`);
+      }
+      if (tras !== undefined && !nodos.some((k) => k.nivel === tras)) errores.push(`${donde}ningún nodo tiene el nivel ${texto(tras)}`);
+    }
+  }
+  if (errores.length) throw new ErrorOverworld(errores);
+  return { ancho, alto, inicio: json.inicio as string, nodos };
+}
+
+export function nodoDe(mundo: Overworld, id: string): NodoMundo {
+  const nodo = mundo.nodos.find((n) => n.id === id);
+  if (!nodo) throw new Error(`No existe el nodo "${id}"`);
+  return nodo;
+}
+
+/** Niveles ya completados. */
+export type Completados = readonly string[];
+
+const abierta = ({ tras }: SalidaMundo, completados: Completados): boolean => tras === undefined || completados.includes(tras);
+
+/** Lados por los que se puede salir de un nodo, en orden `NSEO`. */
+export const salidasAbiertas = ({ salidas }: NodoMundo, completados: Completados): Lado[] =>
+  LADOS.filter((l) => salidas[l] && abierta(salidas[l], completados));
+
+/** Tramos que aún no se pueden recorrer. */
+export function tramosCerrados({ nodos }: Overworld, completados: Completados): { readonly nodo: NodoMundo; readonly lado: Lado; readonly tras: string }[] {
+  return nodos.flatMap((nodo) =>
+    LADOS.flatMap((lado) => {
+      const s = nodo.salidas[lado];
+      return s?.tras && !abierta(s, completados) ? [{ nodo, lado, tras: s.tras }] : [];
+    }),
+  );
+}
+
+/** Nodos a los que se puede llegar desde el inicio. */
+export function alcanzables(mundo: Overworld, completados: Completados): Set<string> {
+  const vistos = new Set([mundo.inicio]);
+  for (const id of vistos) {
+    const nodo = nodoDe(mundo, id);
+    for (const l of salidasAbiertas(nodo, completados)) vistos.add(nodo.salidas[l]!.a);
+  }
+  return vistos;
+}
+
+/** `cerrado`: todavía no se llega hasta él. `proximamente`: se llega, pero su nivel aún no existe. */
+export type EstadoNodo = 'cerrado' | 'proximamente' | 'abierto' | 'completado';
+
+export function estadoNodo(mundo: Overworld, nodo: NodoMundo, completados: Completados): EstadoNodo {
+  if (nodo.nivel && completados.includes(nodo.nivel)) return 'completado';
+  if (!alcanzables(mundo, completados).has(nodo.id)) return 'cerrado';
+  return nodo.proximamente ? 'proximamente' : 'abierto';
+}
+
+/** Se puede jugar su nivel. Uno completado solo se repite si es `repetible`, como en v1. */
+export function sePuedeEntrar(mundo: Overworld, nodo: NodoMundo, completados: Completados): boolean {
+  if (!nodo.nivel) return false;
+  const estado = estadoNodo(mundo, nodo, completados);
+  return estado === 'abierto' || (estado === 'completado' && nodo.repetible === true);
+}
+
+/** Lados que hay que tomar para ir de un nodo a otro por el camino más corto. `null` si no se puede. */
+export function camino(mundo: Overworld, desde: string, hasta: string, completados: Completados): Lado[] | null {
+  const lados = new Map<string, Lado[]>([[desde, []]]);
+  for (const [id, hechos] of lados) {
+    if (id === hasta) return hechos;
+    const nodo = nodoDe(mundo, id);
+    for (const l of salidasAbiertas(nodo, completados)) {
+      const { a } = nodo.salidas[l]!;
+      if (!lados.has(a)) lados.set(a, [...hechos, l]);
+    }
+  }
+  return null;
+}
+
+/** Dónde está el carro en el mapa. Son datos planos. */
+export interface Viaje {
+  /** Último nodo en el que ha estado. */
+  nodo: string;
+  /** Hacia dónde va desde él. `null` si está parado en el nodo. */
+  hacia: Lado | null;
+  /** Px recorridos desde el nodo. */
+  avance: number;
+  mira: Lado;
+}
+
+/** Llega a un nodo con el tramo terminado. `sigue`: era de paso y ya va hacia el siguiente. */
+export interface Llegada {
+  readonly nodo: string;
+  readonly sigue: boolean;
+}
+
+/** Lado por el que un nodo de paso deja seguir a quien llega yendo hacia `mira`: el único que no es volver atrás. */
+function continuacion(nodo: NodoMundo, mira: Lado | null, completados: Completados): Lado | null {
+  if (nodo.nivel) return null;
+  const lados = salidasAbiertas(nodo, completados).filter((l) => mira === null || l !== OPUESTO[mira]);
+  return lados.length === 1 ? lados[0]! : null;
+}
+
+/** Empieza en un nodo. Si es de paso, como el del inicio, el carro ya sale hacia el siguiente. */
+export function empezarViaje(mundo: Overworld, id: string, completados: Completados): Viaje {
+  const hacia = continuacion(nodoDe(mundo, id), null, completados);
+  return { nodo: id, hacia, avance: 0, mira: hacia ?? 'N' };
+}
+
+/** `cerrado`: hay camino, pero aún no está abierto. `nada`: no lo hay, o ya está en marcha. */
+export function partir(mundo: Overworld, viaje: Viaje, lado: Lado, completados: Completados): 'parte' | 'cerrado' | 'nada' {
+  if (viaje.hacia) return 'nada';
+  const salida = nodoDe(mundo, viaje.nodo).salidas[lado];
+  if (!salida) return 'nada';
+  viaje.mira = lado;
+  if (!abierta(salida, completados)) return 'cerrado';
+  viaje.hacia = lado;
+  viaje.avance = 0;
+  return 'parte';
+}
+
+const largo = (a: NodoMundo, b: NodoMundo): number => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
+
+/** Avanza `ms` y devuelve los nodos a los que ha llegado, en orden. Lo que sobra al pasar por un nodo de paso no se pierde. */
+export function avanzarViaje(mundo: Overworld, viaje: Viaje, ms: number, completados: Completados): Llegada[] {
+  const llegadas: Llegada[] = [];
+  viaje.avance += viaje.hacia ? (VELOCIDAD_CARRO_OVERWORLD * ms) / 1000 : 0;
+  while (viaje.hacia) {
+    const desde = nodoDe(mundo, viaje.nodo);
+    const hasta = nodoDe(mundo, desde.salidas[viaje.hacia]!.a);
+    const falta = viaje.avance - largo(desde, hasta);
+    if (falta < 0) break;
+    viaje.nodo = hasta.id;
+    viaje.hacia = continuacion(hasta, viaje.hacia, completados);
+    viaje.avance = viaje.hacia ? falta : 0;
+    viaje.mira = viaje.hacia ?? viaje.mira;
+    llegadas.push({ nodo: hasta.id, sigue: viaje.hacia !== null });
+  }
+  return llegadas;
+}
+
+/** Centro del carro, en px del mapa. */
+export function posicionViaje(mundo: Overworld, { nodo, hacia, avance }: Viaje): { x: number; y: number } {
+  const { x, y } = nodoDe(mundo, nodo);
+  const [dx, dy] = hacia ? VECINO[hacia] : [0, 0];
+  return { x: x + NODO / 2 + dx * avance, y: y + NODO / 2 + dy * avance };
+}

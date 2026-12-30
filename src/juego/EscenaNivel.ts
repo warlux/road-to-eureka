@@ -50,8 +50,8 @@ import { casillaDeMuerte, estadoBloque, estadoPista, rampaPisada, fundidosDe, sa
 
 export interface OpcionesNivel {
   readonly nivel: Nivel;
-  /** Como está al entrar al nivel. No se modifica. */
-  readonly jugador: Jugador;
+  /** Como está al entrar al nivel. Se pide otra vez al reiniciar, y no se modifica. */
+  readonly jugador: () => Jugador;
   /** Se llama una vez por paso. */
   readonly leerEntrada: () => Entrada;
   /** Mientras devuelva `true`, la escena se queda quieta. */
@@ -160,7 +160,10 @@ export class EscenaNivel extends Phaser.Scene {
     this.#escudo = new CapaEscudo(this);
 
     this.scale.on(Phaser.Scale.Events.RESIZE, this.#encuadrar, this);
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.scale.off(Phaser.Scale.Events.RESIZE, this.#encuadrar, this));
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.scale.off(Phaser.Scale.Events.RESIZE, this.#encuadrar, this);
+      this.#borrarTexturas(this.#lado);
+    });
     this.empezar();
     this.#encuadrar();
   }
@@ -168,7 +171,7 @@ export class EscenaNivel extends Phaser.Scene {
   /** Empieza el nivel desde cero. */
   empezar(): void {
     const { nivel, jugador } = this.#opciones;
-    this.sim = new Simulacion(nivel, jugador, Date.now());
+    this.sim = new Simulacion(nivel, jugador(), Date.now());
     this.#bucle = new Bucle();
     this.#estallado = false;
     this.ultimaMuerte = null;
@@ -318,7 +321,12 @@ export class EscenaNivel extends Phaser.Scene {
       .setSize((ancho + 2 * MARGEN_CESPED) * lado, (alto + 2 * MARGEN_CESPED) * lado)
       .setTileScale(lado / this.textures.get('cesped').getSourceImage().width);
     this.#pintarLaberinto(false);
-    for (const clave of this.textures.getTextureKeys()) if (clave.startsWith(`${anterior}:`)) this.textures.remove(clave);
+    this.#borrarTexturas(anterior);
+  }
+
+  /** Las que se dibujaron para ese tamaño de casilla. */
+  #borrarTexturas(lado: number): void {
+    for (const clave of this.textures.getTextureKeys()) if (clave.startsWith(`${lado}:`)) this.textures.remove(clave);
   }
 
   /** Textura de una combinación, dibujada una sola vez para cada tamaño. */

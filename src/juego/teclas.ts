@@ -4,7 +4,7 @@ import { VECINO, type Lado } from '../nucleo/pistas.ts';
 import type { Entrada } from '../nucleo/sim/estado.ts';
 
 /** Teclas que no llegan a la simulación. */
-export type Orden = 'mapa' | 'pausa' | 'silencio';
+export type Orden = 'mapa' | 'pausa' | 'silencio' | 'aceptar';
 type Accion = 'usarItem' | 'siguienteItem' | Orden;
 
 // Por posición en el teclado (`KeyboardEvent.code`), para que WASD valga con cualquier distribución.
@@ -26,6 +26,8 @@ const ACCIONES: Readonly<Record<string, Accion>> = {
   KeyM: 'mapa',
   KeyN: 'silencio',
   Escape: 'pausa',
+  Enter: 'aceptar',
+  NumpadEnter: 'aceptar',
 };
 
 /** `1` a `5`, también en el teclado numérico: cada una elige su casilla. */
@@ -97,7 +99,7 @@ export class Teclas {
 
   /** Órdenes pulsadas desde la última vez. */
   leerOrdenes(): Orden[] {
-    return (['mapa', 'pausa', 'silencio'] as const).filter((orden) => this.#acciones.delete(orden));
+    return (['mapa', 'pausa', 'silencio', 'aceptar'] as const).filter((orden) => this.#acciones.delete(orden));
   }
 
   #quitar(tecla: string): void {

@@ -155,3 +155,12 @@ export function areaDeJuego(ancho: number, alto: number): AreaJuego {
   const [w, h] = [VISTA.ancho * lado, VISTA.alto * lado];
   return { lado, ancho: w, alto: h, x: Math.max(0, Math.floor((ancho - w) / 2)), y: Math.max(0, Math.floor((alto - h) / 2)) };
 }
+
+// Mapa del mundo (T6.1).
+/**
+ * `alto`: px del mapa que se ven a lo alto; a lo ancho, 1,1 veces más (5.10). Desde n1 se ven los tres niveles. `camaraMs`: lo
+ * que tarda la cámara en alcanzar al carro. Un camino nuevo se abre `abreTrasMs` después de verse el mapa.
+ */
+export const MUNDO_VISTA = { alto: 910, giro: 14, camaraMs: 130, abreTrasMs: 350, barreraMs: 700, estelaMs: 1500 } as const;
+/** Paso entre la portada, el mapa y un nivel. */
+export const TRANSICION = { cierraMs: 420, abreMs: 480, cartelMs: 380, cartelSaleMs: 220 } as const;

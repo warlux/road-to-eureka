@@ -1,6 +1,5 @@
 // Panel de vidas, energía y dinero, y barra de items (plan, T4.3). HTML sobre el canvas del juego.
 import { ITEMS, SELECTOR, type ItemContable, type ItemId } from '../nucleo/items.ts';
-import type { EstadoSim, SoloLectura } from '../nucleo/sim/estado.ts';
 import { elemento, icono } from './dom.ts';
 import imagenCarro from './imagenes/carro.png';
 import imagenEnergia from './imagenes/energia.png';
@@ -63,7 +62,7 @@ export class Hud {
   }
 
   /** Solo toca la página si algo ha cambiado. */
-  mostrar(estado: SoloLectura<EstadoSim>): void {
+  mostrar(estado: Parameters<typeof resumenHud>[0]): void {
     const r = resumenHud(estado);
     const firma = JSON.stringify(r);
     if (firma === this.#firma) return;
@@ -128,9 +127,9 @@ function partirCasilla(casilla: HTMLElement, normales: number, fantasmas: number
   }
 }
 
-/** Nombre del item elegido y sus teclas. Con la bolsa vacía no hay nada que decir. */
+/** Nombre del item elegido y sus teclas. Con la bolsa vacía no hay nada que decir, y en el mapa del mundo no se elige. */
 function rotulo(r: ResumenHud): HTMLElement[] {
-  if (!r.elegido) return [elemento('span', 'ayuda', 'Sin items')];
+  if (!r.elegido) return [elemento('span', 'ayuda', casillasLlenas(r) ? 'Tu bolsa' : 'Sin items')];
   const { cantidad } = r.items.find((i) => i.item === r.elegido)!;
   const nombre = r.elegido === 'llaveN' && r.fantasmas !== null ? 'Llaves' : `${NOMBRES[r.elegido]} × ${cantidad}`;
   return [elemento('strong', '', nombre), ...ayudas(r, cantidad)];

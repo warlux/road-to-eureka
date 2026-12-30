@@ -22,6 +22,9 @@
   user-select: none;
   pointer-events: none;
 }
+.interfaz[hidden] {
+  display: none;
+}
 
 .panel {
   position: absolute;
@@ -939,4 +942,159 @@ kbd {
 .guia.fuego .aro {
   border-color: #ffd27a;
   box-shadow: 0 0 14px 5px #ff6a1a;
+}
+
+/* ---------- Mapa del mundo ---------- */
+
+.mundo {
+  animation: aparecer 0.25s;
+}
+/* Ocupa el área de juego: por aquí se pulsan los nodos. */
+.mundo .suelo,
+.mundo .rotulos {
+  position: absolute;
+  top: var(--area-y);
+  left: var(--area-x);
+  width: var(--area-ancho);
+  height: var(--area-alto);
+  overflow: hidden;
+}
+.mundo .suelo {
+  pointer-events: auto;
+}
+.mundo .suelo.sobre {
+  cursor: pointer;
+}
+.rotulo-nodo {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 4px 12px 5px;
+  border: 2px solid #1a1208;
+  border-radius: 9px;
+  background: #fff8e2;
+  box-shadow: 0 2px 5px #0006;
+  color: #1a1208;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.rotulo-nodo strong {
+  font-size: 17px;
+}
+.rotulo-nodo.completado {
+  background: #dff3e2;
+}
+.rotulo-nodo.cerrado,
+.rotulo-nodo.proximamente {
+  background: #cfd5d3;
+  color: #434c4a;
+}
+.ficha {
+  top: calc(var(--area-y) + 12px);
+  left: calc(var(--area-x) + var(--area-ancho) / 2);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  width: 300px;
+  padding: 10px 14px 12px;
+  text-align: center;
+  translate: -50% 0;
+  transition: opacity 0.18s, translate 0.18s;
+}
+.ficha.fuera {
+  opacity: 0;
+  translate: -50% -12px;
+}
+.ficha h2 {
+  margin: 0;
+  color: #ffd21f;
+  font-size: 23px;
+}
+.ficha p {
+  margin: 3px 0 0;
+  color: #d5ddd8;
+  font-size: 15px;
+}
+.ficha .completado {
+  color: #8df0a4;
+}
+.ficha .motivo {
+  color: #ffb4a8;
+  font-weight: 600;
+}
+.ficha.agita {
+  animation: agita 0.35s;
+}
+@keyframes agita {
+  20%, 60% { margin-left: -6px; }
+  40%, 80% { margin-left: 6px; }
+}
+.entrar {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 7px 18px;
+  border: 0;
+  border-radius: 9px;
+  background: #ffd21f;
+  color: #171300;
+  font: 700 17px system-ui, sans-serif;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.entrar[hidden] {
+  display: none;
+}
+.entrar:hover {
+  background: #ffe27a;
+}
+.entrar kbd {
+  border-color: #0005;
+  background: #0001;
+  font-size: 13px;
+}
+.ficha.fuera .entrar {
+  pointer-events: none;
+}
+.mundo .accesos {
+  top: calc(var(--area-y) + 12px);
+}
+
+/* ---------- De un mundo a otro ---------- */
+
+.transicion {
+  position: absolute;
+  z-index: 3;
+  top: var(--area-y);
+  left: var(--area-x);
+  display: grid;
+  place-items: center;
+  width: var(--area-ancho);
+  height: var(--area-alto);
+  overflow: hidden;
+}
+.transicion[hidden] {
+  display: none;
+}
+.transicion .hueco {
+  position: absolute;
+  border-radius: 50%;
+  box-shadow: 0 0 0 300vmax #05080a;
+  translate: -50% -50%;
+}
+.transicion strong {
+  position: relative;
+  color: #ffd21f;
+  font: 800 38px system-ui, sans-serif;
+  opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ficha.agita {
+    animation: none;
+  }
 }

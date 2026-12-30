@@ -19,7 +19,7 @@ export interface ResumenHud {
   readonly items: readonly { readonly item: ItemContable; readonly cantidad: number }[];
 }
 
-export function resumenHud(estado: SoloLectura<EstadoSim>): ResumenHud {
+export function resumenHud(estado: Pick<SoloLectura<EstadoSim>, 'jugador' | 'seleccionado' | 'escudoActivo' | 'conoceFantasma' | 'reapareceEn'>): ResumenHud {
   const { jugador, seleccionado, escudoActivo, conoceFantasma } = estado;
   const { vidas, energia, vehiculo, dinero, bolsa } = jugador;
   return {
