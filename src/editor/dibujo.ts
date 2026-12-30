@@ -246,7 +246,7 @@ function pintarSecreto(ctx: Ctx, { x, y, lado }: Destino, escala: number): void 
 
 function pintarForma(ctx: Ctx, forma: FormaPista, d: Destino, cerrados: readonly Lado[] = [], estilo: Estilo = ESTILO_V1): void {
   pintarPista(ctx, forma, uniforme('descubierto'), d, estilo, { cerrados });
-  if (forma.tablero) pintarTablero(ctx, forma.tablero, false, d);
+  if (forma.tablero) pintarTablero(ctx, forma.tablero, false, 'descubierto', d, estilo);
 }
 
 /** En la esquina, que en todas las pistas queda fuera del pasillo. */

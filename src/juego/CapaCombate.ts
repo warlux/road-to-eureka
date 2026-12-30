@@ -6,7 +6,7 @@ import * as Phaser from 'phaser';
 import { APAGAR_MS, JEFE_INVULNERABLE_MS, PASO_MS, PISTA, pasos } from '../nucleo/constantes.ts';
 import type { Carga, Disparo, EstadoSim, Jefe, Proyectil, SoloLectura } from '../nucleo/sim/estado.ts';
 import { muerto } from '../nucleo/sim/danio.ts';
-import { bajoTablero, faseDe, invulnerable, tocado } from '../nucleo/sim/jefe.ts';
+import { aOtraAltura, bajoTablero, faseDe, invulnerable, tocado } from '../nucleo/sim/jefe.ts';
 import type { Laberinto } from '../nucleo/sim/laberinto.ts';
 import { esCarga, estallando } from '../nucleo/sim/proyectiles.ts';
 import { VECINO } from '../nucleo/pistas.ts';
@@ -24,6 +24,8 @@ export interface CapasCombate {
   readonly jefe: number;
   /** Un jefe que pasa por debajo de un puente. */
   readonly bajoPuente: number;
+  /** El que cruza por arriba el puente bajo el que está el carro. */
+  readonly sobreTablero: number;
   /** Lo que vuela, por encima del carro. */
   readonly disparo: number;
 }
@@ -357,8 +359,9 @@ export class CapaCombate {
 
     const x = (mezcla(jefe.previa.x, jefe.x, alfa) + jefe.w / 2) * e;
     const y = (mezcla(jefe.previa.y, jefe.y, alfa) + jefe.h / 2) * e;
-    const abajo = bajoTablero(this.#laberinto, estado, jefe);
-    imagen.setPosition(x, y).setRotation(ficha.giro).setScale((e * LADO_JEFE) / imagen.width).setDepth(abajo ? this.#capas.bajoPuente : this.#capas.jefe);
+    const { bajoPuente, sobreTablero, jefe: suelo } = this.#capas;
+    const capa = bajoTablero(this.#laberinto, estado, jefe) ? bajoPuente : aOtraAltura(this.#laberinto, estado, jefe) ? sobreTablero : suelo;
+    imagen.setPosition(x, y).setRotation(ficha.giro).setScale((e * LADO_JEFE) / imagen.width).setDepth(capa);
 
     // Recién herido, destella; después parpadea mientras no se le puede volver a herir.
     const herido = invulnerable(jefe, estado.paso);
@@ -370,7 +373,7 @@ export class CapaCombate {
     imagen.setAlpha(herido && !aturdido && Math.floor(desde / PARPADEO.ms) % 2 ? PARPADEO.opacidad : 1);
 
     const ahora = estado.paso - 1 + alfa;
-    if (faseDe(jefe) === 2) this.#quemar(ficha, jefe, estado.paso, ahora, x, y, abajo, e);
+    if (faseDe(jefe) === 2) this.#quemar(ficha, jefe, estado.paso, ahora, x, y, capa + 0.05, e);
     if (aturdido) {
       // Se sacude y ve las estrellas.
       imagen.setPosition(x + Math.sin(ahora * 2.3) * 1.5 * e, y);
@@ -384,7 +387,7 @@ export class CapaCombate {
       // Arranca: da un par de tirones cada vez más fuertes.
       const t = Math.max(0, 1 - (jefe.despiertaEn - ahora) / 40);
       imagen.setPosition(x + Math.sin(ahora * 1.9) * 1.6 * t * e, y).setScale(imagen.scale * (1 + 0.16 * t * Math.abs(Math.sin(ahora * 0.3))));
-    } else if (!aturdido && !muerto(estado) && !estado.fin && !abajo) this.#cargar(jefe, ahora, x, y, ficha.giro, e);
+    } else if (!aturdido && !muerto(estado) && !estado.fin && capa !== bajoPuente) this.#cargar(jefe, ahora, x, y, ficha.giro, e);
   }
 
   #estrella(x: number, y: number, r: number): void {
@@ -396,8 +399,7 @@ export class CapaCombate {
   }
 
   /** En las últimas: deja humo por donde pasa y le arde algo por detrás. No daña, así que es pequeño y no toca el suelo. */
-  #quemar(ficha: Ficha, jefe: SoloLectura<Jefe>, paso: number, ahora: number, x: number, y: number, abajo: boolean, e: number): void {
-    const capa = (abajo ? this.#capas.bajoPuente : this.#capas.jefe) + 0.05;
+  #quemar(ficha: Ficha, jefe: SoloLectura<Jefe>, paso: number, ahora: number, x: number, y: number, capa: number, e: number): void {
     const [atrasX, atrasY] = [-Math.sin(ficha.giro), Math.cos(ficha.giro)];
     const [ladoX, ladoY] = [Math.cos(ficha.giro), Math.sin(ficha.giro)];
     const foco = (atras: number, lado: number): [number, number] => [x / e + atrasX * atras + ladoX * lado, y / e + atrasY * atras + ladoY * lado];

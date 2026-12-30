@@ -10,7 +10,7 @@ import { zonaSaltoLargo } from '../nucleo/sim/vuelo.ts';
 import type { EstadoBloque, EstadoPista, Fundido } from '../pintor/pintor.ts';
 import { A_LA_VISTA } from './ajustes.ts';
 
-type Vista = Pick<SoloLectura<EstadoSim>, 'bloqueActivo' | 'fase' | 'descubiertos' | 'actual' | 'ejePuente' | 'huecosVistos'>;
+type Vista = Pick<SoloLectura<EstadoSim>, 'bloqueActivo' | 'fase' | 'descubiertos' | 'huecosVistos'>;
 
 /** Mientras se cruza una flecha (`entrando`) no hay ningún bloque encendido. */
 export function estadoBloque(v: Vista, bloque: string): EstadoBloque {
@@ -33,13 +33,10 @@ export function estadoPista(pistas: readonly PistaNivel[], en: Buscar, v: Vista,
         return otro === 'oculto' && propio !== 'oculto' ? 'descubierto' : otro;
       }
     }
-    // En un puente solo se enciende el eje por el que se circula, como en v1.
-    const eje = l === 'E' || l === 'O' ? 'H' : 'V';
-    return propio === 'activo' && i === v.actual && v.ejePuente && v.ejePuente !== eje ? 'descubierto' : propio;
+    return propio;
   };
   const brazos = Object.fromEntries(LADOS.map((l) => [l, brazo(l)])) as Record<Lado, EstadoBloque>;
-  // Bajo el tablero se ve el eje inferior.
-  return { centro: p.tablero ? brazos[p.tablero === 'H' ? 'N' : 'E'] : propio, brazos };
+  return { centro: propio, brazos };
 }
 
 /** Brazos por los que no se puede salir nunca: sin pista al lado, con una que no da a este, o contra la salida de una rampa. Por la suya propia se sale volando. */

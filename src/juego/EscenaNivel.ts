@@ -74,7 +74,7 @@ export interface Fotograma {
   readonly delta: number;
 }
 
-const CAPA = { cesped: 0, niebla: 0.5, pista: 1, senal: 1.5, nieblaEncima: 1.6, puerta: 2, compuerta: 2.2, jefeBajoPuente: 2.5, tablero: 3, mancha: 3.5, item: 4, zona: 4.3, jefe: 4.8, tope: 4.9, carro: 5, efecto: 6, tableroEncima: 7, techo: 8, disparo: 8.4, combate: 8.6, sombraVuelo: 9, carroVuelo: 10, velo: 11, carroMuerto: 12, efectoMuerte: 13, iris: 14 };
+const CAPA = { cesped: 0, niebla: 0.5, pista: 1, senal: 1.5, nieblaEncima: 1.6, puerta: 2, compuerta: 2.2, jefeBajoPuente: 2.5, tablero: 3, mancha: 3.5, item: 4, zona: 4.3, jefe: 4.8, tope: 4.9, carro: 5, efecto: 6, tableroEncima: 7, jefeSobreTablero: 7.1, techo: 8, disparo: 8.4, combate: 8.6, sombraVuelo: 9, carroVuelo: 10, velo: 11, carroMuerto: 12, efectoMuerte: 13, iris: 14 };
 
 type Imagen = Phaser.GameObjects.Image;
 /** Aumento de la foto que da el paisaje de alrededor. */
@@ -154,7 +154,7 @@ export class EscenaNivel extends Phaser.Scene {
     });
     this.#items = new CapaItems(this, pistas, this.#textura.bind(this), CAPA.item);
     this.#efectos = new Efectos(this, { sacude: this.#opciones.sacude, lado: () => this.#lado, imagen: (dibujo) => this.#items.imagen(dibujo), capa: () => (muerto(this.sim.estado) ? CAPA.efectoMuerte : CAPA.efecto), capaCombate: CAPA.combate, capaMancha: CAPA.mancha, capaObstaculo: CAPA.item + 0.1 });
-    this.#combate = new CapaCombate(this, this.#laberinto, (dibujo) => this.#items.imagen(dibujo), { zona: CAPA.zona, jefe: CAPA.jefe, bajoPuente: CAPA.jefeBajoPuente, disparo: CAPA.disparo });
+    this.#combate = new CapaCombate(this, this.#laberinto, (dibujo) => this.#items.imagen(dibujo), { zona: CAPA.zona, jefe: CAPA.jefe, bajoPuente: CAPA.jefeBajoPuente, sobreTablero: CAPA.jefeSobreTablero, disparo: CAPA.disparo });
     this.#compuertas = new CapaCompuertas(this, this.#laberinto, CAPA.compuerta);
     this.#senales = new CapaSenales(this, this.nivel, this.#laberinto, { suelo: CAPA.senal, topes: CAPA.tope });
     this.#niebla = new CapaNiebla(this, this.#laberinto, { bajo: CAPA.niebla, sobre: CAPA.nieblaEncima });
@@ -445,7 +445,7 @@ export class EscenaNivel extends Phaser.Scene {
         const debajo = i === actual && ejePuente !== null && ejePuente !== tablero;
         this.#tableros
           .get(i)!
-          .setTexture(this.#textura(`tablero:${tablero}:${roto}`, 1, (ctx, d) => pintarTablero(ctx, tablero, roto, d)))
+          .setTexture(this.#textura(`tablero:${tablero}:${roto}:${e.centro}`, 1, (ctx, d) => pintarTablero(ctx, tablero, roto, e.centro, d)))
           .setPosition(p.x * lado, p.y * lado)
           .setDepth(debajo ? CAPA.tableroEncima : CAPA.tablero)
           .setVisible(e.centro !== 'oculto');

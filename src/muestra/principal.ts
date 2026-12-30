@@ -2,7 +2,7 @@
 // Solo existe en desarrollo: no es una entrada de la compilación (vite.config.ts).
 import textos from 'virtual:niveles/todos';
 import { indexar, leerNivel, tunelDe, type Nivel } from '../nucleo/nivel.ts';
-import { desdeModeloV1, LADOS, MODELOS_V1, OPUESTO, type FormaPista, type Lado } from '../nucleo/pistas.ts';
+import { desdeModeloV1, LADOS, MODELOS_V1, type FormaPista, type Lado } from '../nucleo/pistas.ts';
 import { LARGO_TUNEL, pintarPista, pintarTablero, pintarTunel, uniforme, type EstadoBloque, type EstadoPista } from '../pintor/pintor.ts';
 
 const lado = Number(new URLSearchParams(location.search).get('lado')) || 60;
@@ -51,7 +51,7 @@ for (const nombre of MODELOS_V1) {
   estados.forEach((estado, i) => {
     const d = { x: i * (lado + 6), y: 0, lado };
     pintarPista(ctx, forma, estado, d);
-    if (forma.tablero) pintarTablero(ctx, forma.tablero, false, d);
+    if (forma.tablero) pintarTablero(ctx, forma.tablero, false, estado.centro, d);
   });
 }
 
@@ -66,16 +66,14 @@ for (let n = 1; n < 16; n++) {
   pintarPista(lienzo(cruces, flechas.join(''), lado, lado), { tipo: 'pista', brazos: LADOS, flechas }, uniforme('descubierto'), { x: 0, y: 0, lado });
 }
 
-const puentes = seccion('Puentes: carro en el eje E-O y en el eje N-S; entero y roto');
+const puentes = seccion('Puentes: apagado y encendido; entero y roto');
 for (const tablero of ['H', 'V'] as const) {
   const forma = desdeModeloV1(`pPuente${tablero}`);
   for (const roto of [false, true]) {
-    for (const eje of ['E', 'N'] as const) {
-      const activo = (l: Lado): EstadoBloque => (l === eje || l === OPUESTO[eje] ? 'activo' : 'descubierto');
-      const brazos = { N: activo('N'), S: activo('S'), E: activo('E'), O: activo('O') };
-      const ctx = lienzo(puentes, `tablero ${tablero}, eje ${eje}${roto ? ', roto' : ''}`, lado, lado);
-      pintarPista(ctx, forma, { centro: brazos[tablero === 'H' ? 'N' : 'E'], brazos }, { x: 0, y: 0, lado });
-      pintarTablero(ctx, tablero, roto, { x: 0, y: 0, lado });
+    for (const estado of ['descubierto', 'activo'] as const) {
+      const ctx = lienzo(puentes, `tablero ${tablero}, ${estado}${roto ? ', roto' : ''}`, lado, lado);
+      pintarPista(ctx, forma, uniforme(estado), { x: 0, y: 0, lado });
+      pintarTablero(ctx, tablero, roto, estado, { x: 0, y: 0, lado });
     }
   }
 }
@@ -95,7 +93,7 @@ function pintarNivel(donde: HTMLElement, nivel: Nivel, l: number): void {
   const destino = (p: { x: number; y: number }) => ({ x: p.x * l, y: p.y * l, lado: l });
   for (const p of nivel.pistas) {
     pintarPista(ctx, p, uniforme(Number(p.bloque) % 2 ? 'activo' : 'descubierto'), destino(p));
-    if (p.tablero) pintarTablero(ctx, p.tablero, false, destino(p));
+    if (p.tablero) pintarTablero(ctx, p.tablero, false, Number(p.bloque) % 2 ? 'activo' : 'descubierto', destino(p));
   }
   nivel.pistas.forEach((p, i) => {
     if (tunelDe(nivel.pistas, en, p) === i) pintarTunel(ctx, { meta: p.item === 'tunelMeta', abierto: false }, destino(p));

@@ -319,7 +319,7 @@ export function bajoTablero({ pistas }: Laberinto, { puentesRotos }: Pick<SoloLe
 }
 
 /** En el mismo puente que el carro, pero uno por arriba y otro por abajo. */
-function aOtraAltura({ pistas }: Laberinto, { actual, ejePuente }: EstadoSim, jefe: Jefe): boolean {
+export function aOtraAltura({ pistas }: Laberinto, { actual, ejePuente }: Pick<SoloLectura<EstadoSim>, 'actual' | 'ejePuente'>, jefe: SoloLectura<Jefe>): boolean {
   return ejePuente !== null && pistas[actual]!.tablero !== undefined && pistaDelJefe(jefe) === actual && ejeDe(jefe.mira) !== ejePuente;
 }
 

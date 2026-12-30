@@ -101,14 +101,15 @@ describe('lo que se ve de cada pista', () => {
     for (const i of [0, 1]) expect(estadoPista(pistas, indexar(pistas), c.estado, i).brazos.O).toBe('activo');
   });
 
-  test('en un puente solo se enciende el eje por el que se circula', () => {
+  test('un puente se enciende entero: al cruzarlo, ningún brazo cambia de color', () => {
     const pistas = [pista(0, 0, 'EO'), pista(1, 0, 'NSEO', { tipo: 'puente', tablero: 'H' })];
     const c = new Conductor(nivel(pistas));
     const ver = () => estadoPista(pistas, indexar(pistas), c.estado, 1);
     expect(ver().brazos).toEqual({ N: 'activo', S: 'activo', E: 'activo', O: 'activo' });
 
     c.hastaPista('E', 1, 0);
-    expect(ver()).toEqual({ centro: 'descubierto', brazos: { N: 'descubierto', S: 'descubierto', E: 'activo', O: 'activo' } });
+    expect(c.estado.ejePuente).toBe('H');
+    expect(ver()).toEqual({ centro: 'activo', brazos: { N: 'activo', S: 'activo', E: 'activo', O: 'activo' } });
   });
 });
 

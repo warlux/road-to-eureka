@@ -230,8 +230,8 @@ function pintarHueco(p: Pincel, tipo: 'abismo' | 'agua', estado: EstadoBloque, e
   if (estado !== 'activo') p.poligono(octogono(0.9), estilo.velo);
 }
 
-/** Tablero de un puente. Va encima del carro cuando este circula por el eje inferior (5.4). */
-export function pintarTablero(ctx: Ctx, tablero: Tablero, roto: boolean, d: Destino, estilo: Estilo = ESTILO_V1): void {
+/** Tablero de un puente. Va encima del carro cuando este circula por el eje inferior, y entero lo tapa (5.4). `estado`: el de su bloque. */
+export function pintarTablero(ctx: Ctx, tablero: Tablero, roto: boolean, estado: EstadoBloque, d: Destino, estilo: Estilo = ESTILO_V1): void {
   const p = new Pincel(ctx, d);
   const { color, borde, rotura } = estilo.tablero;
   const [desde, hasta] = [M - estilo.borde.grosor, F + estilo.borde.grosor];
@@ -239,6 +239,7 @@ export function pintarTablero(ctx: Ctx, tablero: Tablero, roto: boolean, d: Dest
   const caja = (a: number, b: number, largo: number, ancho: number, c: string): void =>
     p.caja(tablero === 'H' ? { x: a, y: b, w: largo, h: ancho } : { x: b, y: a, w: ancho, h: largo }, c);
 
+  if (!roto) caja(desde, M, hasta - desde, F - M, estilo.pasillo[estado === 'activo' ? 'activo' : 'descubierto']);
   const TABLAS = 8;
   const paso = (hasta - desde) / TABLAS;
   const quedan = (i: number): boolean => !roto || i === 0 || i === TABLAS - 1;
