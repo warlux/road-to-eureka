@@ -23,7 +23,7 @@ commit ejecuta sus criterios de aceptación y marca su casilla en el plan.
 Reglas para quien ejecute:
 
 1. El repositorio Java (`JuegoWarlux`) es **solo lectura**: es la referencia. Todo lo nuevo va en el repositorio `road-to-eureka`.
-2. Nada de mecánicas nuevas antes del hito de paridad (fin de la fase 6), con las excepciones pedidas por el autor: el minimapa (T4.5) y lo que describen 5.9 a 5.11 (T4.6 a T4.9). La visión de cada item está en la sección 11 y se implementa en la etapa 2.
+2. Nada de mecánicas nuevas antes del hito de paridad (fin de la fase 6), con las excepciones pedidas por el autor: el minimapa (T4.5) y lo que describen 5.9 a 5.14 (T4.6 a T4.9, T9.1 y T5.4 a T5.6). La visión de cada item está en la sección 11 y se implementa en la etapa 2.
 3. `src/nucleo` no importa Phaser ni usa el DOM, `Date`, `performance`, `Math.random`, `setTimeout` ni `setInterval`. Hay una prueba que lo vigila (T0.4).
 4. Una tarea termina cuando `npm run verificar` pasa y sus criterios se cumplen. Si algo no se pudo comprobar, se dice.
 5. Identificadores del dominio en español, como en el código original (`pista`, `bloque`, `puerta`).
@@ -432,6 +432,44 @@ Pedido por el autor; se adelanta desde la fase 9. Efectos cortos con carácter d
 - **Detalles de la primera versión.** Está en `/sonidos.html`. Las recetas van en `src/sonido/catalogo.ts` y qué suena con cada evento, en `src/sonido/eventos.ts`. El núcleo tiene un evento más, `usoVacio`, que no cambia ninguna regla. Suenan 10 voces como mucho; con más, se corta la más antigua. El volumen empieza al 80 %, y moverlo quita el silencio. Si un secreto coincide con un item, su sonido entra 0,42 s después para que se oigan los dos; su aviso, no. La pausa corta lo que esté sonando.
 - **Combate (T5.3).** Los disparos, los estallidos y las heridas del jefe se oyen enteros dentro de la vista y se apagan con la distancia hasta callarse a 7 casillas, para que un jefe lejano ni canse ni se delate. Los cinco morteros de una ráfaga suenan como uno.
 
+### 5.13 Elegir items
+
+Pedido por el autor tras jugar la fase 5: con prisa, pasar por casillas vacías cuesta caro.
+
+- **Solo se elige lo que se tiene.** `Q` salta las casillas con 0. Sin nada en la bolsa no hay nada elegido (`seleccionado: null`), y ninguna casilla se resalta.
+- **Se elige solo cuando es evidente.** Al coger algo sin tener nada elegido, queda elegido. Al gastar el último, pasa al siguiente que se tenga.
+- **Directo.** Las teclas `1` a `5` eligen cada casilla, si no está vacía. La casilla enseña su número, pequeño.
+- La casilla de llaves cuenta como llena con cualquiera de las dos llaves.
+
+### 5.14 Modo jefe
+
+Visión del autor: un nivel puede tener un bloque con un jefe. Antes de llegar, el jefe está inactivo; al llegar empieza el **modo jefe**, que debe ser difícil. `n0` es solo el banco de pruebas: su único bloque es el del jefe, así que empieza ya en ese modo.
+
+- **Dormido.** Hasta que el carro entra en su bloque y este se descubre, el jefe no se mueve, no ataca, no se le puede herir y no suena.
+- **Entrada.** Al empezar el modo hay una presentación breve, de algo más de un segundo, en la que el jefe aún no ataca. Baja su barra de vida desde arriba.
+- **Su bloque es la arena.** El jefe no sale de él. Si el carro se va o muere, el modo se suspende: el jefe vuelve a su casilla y se duerme, con la vida que le quede. Al volver, continúa, sin repetir la presentación entera.
+- **Vida siempre a la vista.** Una barra en la parte superior, centrada, con un tramo por vida. Con varios jefes, una por jefe. Sustituye a la que iba sobre el jefe.
+- **Dónde está.** Si el jefe queda fuera de la vista, en el borde del área de juego aparece un círculo con su dibujo y una flecha hacia él. No tapa los marcadores.
+- **Evoluciona en tres momentos.** «100 %» es la cadencia de la fase 5. Cada cambio se nota: destello, sonido y la barra reacciona.
+
+| Vida | Cadencia | Láser | Bola de fuego, espera máxima | Mortero, espera máxima | Proyectiles por ráfaga |
+|---|---|---|---|---|---|
+| Más de la mitad | 50 % | 4000 ms | 20 s | 10 s | 2 |
+| La mitad o menos | 75 % | 2700 ms | 13 s | 6,7 s | 3 |
+| Un cuarto o menos | 100 % | 2000 ms | 10 s | 5 s | 5 |
+
+  Las esperas al azar van de un cuarto del máximo al máximo, no desde 0: así no se amontonan varias ráfagas.
+- **Nunca sin armas.** Si en la arena no queda ninguna TNT ni sierra por coger, el jugador tampoco lleva, y no hay ninguna encendida, empieza una cuenta de 5 s. Al acabar aparece una de las dos, al azar con semilla, en una casilla de la arena que tuviera originalmente TNT o sierra, y nunca en la que está el carro. La cuenta se ve arriba, bajo la vida del jefe: el dibujo de lo que va a salir dentro de un círculo que se llena, se resalta un poco al completarse y desaparece. El item surge con su propio efecto, para que se vea dónde. La cuenta se cancela si el modo se suspende.
+- El analizador avisa, como leve, si el bloque de un jefe no tiene ninguna TNT ni sierra: no habría dónde reponerlas.
+
+**Armas.**
+
+- **Sierra.** Al tocar a un enemigo o un obstáculo quita 1 y se apaga: hace daño una sola vez por uso. Contra el jefe, el carro rebota sin aturdirse ni dañarse y durante un segundo tocarlo no golpea, para que acercarse valga la pena. Si el jefe aún es invulnerable, saltan chispas y la sierra no se gasta. Un corte se ve y se oye distinto de una explosión.
+- **Explosiones más cortas.** El fuego daña 700 ms en el mortero y 1500 en la TNT (antes, 1500 y 3000). El aviso y la mecha no cambian.
+- **Zonas redondas.** Mortero y TNT dañan en un **círculo** de 22 px de radio, no en un cuadrado de 40: lo que se dibuja sigue siendo exactamente lo que daña. **Diferencia con v1.**
+
+**Aspecto de los ataques.** Lo de T5.3 se veía cuadrado y estático. Sin bordes ni rejillas: el aviso del mortero es la sombra de lo que cae, que se concentra y oscurece mientras se oye llegar; el fuego es irregular, se mueve, se consume y deja una mancha que se borra. Láser y bola de fuego, con brillo y estela vivos. Debe seguir entendiéndose sin pensar dónde y cuándo va a doler, también en gris.
+
 ---
 
 ## 6. Datos de referencia (normativo)
@@ -636,6 +674,12 @@ Las pruebas de las reglas no leen `src/datos/niveles`, que el autor irá editand
   Aceptación: persigue por la ruta más corta; una TNT quita exactamente 1; misma semilla, misma pelea; derrotarlo permite abrir la meta de n0.
 - [x] **T5.3 Efectos.** *(O, medium)* Reutiliza los de T4.7. Explosiones, aviso del mortero, parpadeo al recibir daño y animación de vuelo (escala y sombra) hechos con tweens y partículas. Phaser no reproduce GIF y no hace falta convertirlos.
   Aceptación: el aviso visual coincide con el momento en que la caja de daño se activa.
+- [ ] **T5.4 Elegir items y armas.** *(O, medium)* 5.13, y de 5.14 la parte de armas: sierra contra el jefe, explosiones más cortas y zonas redondas.
+  Aceptación: con cualquier combinación de la bolsa, `Q` nunca elige una casilla vacía y `null` solo aparece con la bolsa vacía; la sierra quita exactamente 1 y no vuelve a dañar en ese uso; las zonas que se dibujan y las que dañan coinciden.
+- [ ] **T5.5 Modo jefe.** *(O, medium)* El resto de 5.14. Incluye un nivel de desarrollo, `prueba-jefe`, donde se llega a la arena después de otros bloques.
+  Aceptación: dormido no hace nada ni se le puede herir; nunca sale de su bloque; las tres fases cambian en el golpe que toca; en ninguna partida al azar se queda el jugador en modo jefe sin arma posible más de 5 s y lo que tarde en llegar a ella; el bot gana en `n0` y en `prueba-jefe`, con cifras para juzgar la dificultad.
+- [ ] **T5.6 Aspecto de los ataques.** *(O, medium)* Último párrafo de 5.14.
+  Aceptación: capturas de cada ataque en varios instantes, en color y en gris; ningún borde recto en avisos ni explosiones.
 
 ### Fase 6 — Juego completo
 
@@ -704,6 +748,7 @@ Dirección en la sección 9.2.
 | 5c | T4.8, T4.9 | Opus 5.6 | medium | Segunda ronda: vista fija, niebla, muerte y secretos |
 | 5d | Tercera ronda de 5.9 y T9.1 | Opus 5.6 | medium | Sigue la misma sesión, que conoce el código |
 | 6 | T5.1, T5.2, T5.3 | Opus 5.6 | medium | Combate |
+| 6b | T5.4, T5.5, T5.6 | Opus 5.6 | medium | Modo jefe. Sigue la misma sesión de la fase 5 |
 | 7 | T6.1, T6.2, T6.3 | Sonnet 5.6 | medium | Piezas sueltas y bien definidas |
 | 8 | T6.4 | Opus 5.6 | high | Revisión de paridad. En sesión aparte, para que no se revise a sí misma |
 | 9 | T7.1, T7.2 | Opus 5.6 | medium | Base del editor |
@@ -798,6 +843,8 @@ Alternativa si el SVG no convence: paquetes CC0 de Kenney (carreras y tanques ce
 | D17 | Todos ven 5,5 × 5 casillas; los marcadores salen del área de juego si hay sitio | 5.10, T4.8 |
 | D18 | Secretos marcados en el nivel, con su aviso y su recuento al terminar | 5.11, T4.9, T6.3, T7.4 |
 | D19 | Efectos de sonido antes del jefe, generados por código | 5.12, T9.1 |
+| D20 | Modo jefe: dormido hasta llegar a su bloque, tres fases, vida arriba, guía hacia él y armas que reaparecen | 5.14, T5.5 |
+| D21 | Solo se elige lo que se tiene; la sierra daña a enemigos ya en la primera versión | 5.13, 5.14, T5.4 |
 
 ### 10.2 Pendientes
 
@@ -821,7 +868,7 @@ No empezar hasta cerrar la fase 9. Cada fila será una o dos tareas, con su prop
 |---|---|---|---|
 | Salto | Saltar obstáculos o encontrar atajos | Funciona | Niveles con atajos pensados para él |
 | Escudo | Absorbe una instancia de daño, con animación | Funciona, llamado `coraza` | La animación se adelanta a T8.4 |
-| Sierra | Daña a enemigos frontales o rompe obstáculos | Solo rompe obstáculos y puentes | 1 de daño al enemigo tocado, una vez por uso |
+| Sierra | Daña a enemigos frontales o rompe obstáculos | Solo rompía obstáculos y puentes | Adelantado a T5.4 |
 | TNT | Como la sierra, con efecto diferido | Solo daña al jefe y al jugador | Que rompa también los obstáculos de su zona |
 | Llave | Abre túneles | Funciona | — |
 | Llave fantasma | Abre túneles especiales o secretos | Se dibuja, pero no se puede obtener (L1) ni usar | Túnel que parece pared hasta llevar la llave |
