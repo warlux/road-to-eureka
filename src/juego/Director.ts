@@ -77,6 +77,7 @@ export class Director {
     });
     this.#portada = new Portada(sonido, this.#opciones, () => this.#estadoPartida(), {
       jugar: () => {
+        if (this.#transicion.enMarcha) return; // no se borra una partida sin llegar a empezar la otra
         this.#partida = partidaNueva(MUNDO.inicio);
         void this.#irAlMapa();
       },
