@@ -294,6 +294,7 @@ Un vuelo es `{desde, hasta, inicio, duracion}`. Mientras dura, el carro no choca
 
 - El salto normal pasa por encima de los items: es su utilidad. Si la distancia posible es 0, no se gasta.
 - Rampa sin salto hacia un abismo: se cae en él y se muere. Es intencional.
+- **El agua mata igual que el abismo**: solo cambia el dibujo. En ambos el efecto lo da el tipo de pista (6.5), al tocar su zona central o al aterrizar en ella.
 - Aterrizar en otro bloque lo activa sin puerta. Aterrizar en una casilla vacía cuenta como caída (v1 lanzaba una excepción).
 
 ### 5.7 Movimiento
