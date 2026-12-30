@@ -200,7 +200,7 @@ export function pintarNivel(ctx: Ctx, plano: Plano, imagenes: Imagenes, e: Encua
   for (const { pista: t } of plano.techos) for (const p of pistas) if (p.y === t.y && p.x === t.x + 1 && p.item) imagenes.pintar(ctx, p.item, destino(e, p));
   ctx.globalAlpha = 1;
   if (e.lado / e.escala >= LADO_CON_BLOQUE) for (const p of pistas) pintarBloque(ctx, p, destino(e, p), e.escala);
-  if (!sinRejilla) for (const p of pistas) if (p.secreto) pintarSecreto(ctx, destino(e, p), e.escala);
+  if (!sinRejilla) for (const p of pistas) if (p.secreto || p.itemSecreto) pintarSecreto(ctx, destino(e, p), e.escala);
   ctx.globalAlpha = marcas?.viejas ? 0.4 : 1;
   for (const c of marcas?.casillas ?? []) if (seVe(c)) pintarAviso(ctx, destino(e, c), c.importante, e.escala);
   ctx.globalAlpha = 1;

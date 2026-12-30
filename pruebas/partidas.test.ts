@@ -4,11 +4,11 @@ import { describe, expect, test } from 'vitest';
 import { analizar, type PasoRuta } from '../src/nucleo/analisis.ts';
 import { siguienteAzar } from '../src/nucleo/azar.ts';
 import { contiene, intersecta, type Caja } from '../src/nucleo/geometria.ts';
-import { ITEMS, SELECTOR, type ItemId } from '../src/nucleo/items.ts';
+import { ITEMS, seGana, SELECTOR, type ItemId } from '../src/nucleo/items.ts';
 import { limites, resumenMapa, ventanaMapa, type Limites } from '../src/nucleo/mapa.ts';
 import type { Nivel, PistaNivel } from '../src/nucleo/nivel.ts';
 import { LADOS, OPUESTO, solidosFijos, VECINO, type Lado } from '../src/nucleo/pistas.ts';
-import { MUERTE_MS, MUERTE_SALTABLE_MS, pasos as enPasos, REBOTE_PX } from '../src/nucleo/constantes.ts';
+import { MUERTE_MS, MUERTE_SALTABLE_MS, pasos as enPasos, PISTA, REBOTE_PX } from '../src/nucleo/constantes.ts';
 import { aturdido, rebotando } from '../src/nucleo/sim/choque.ts';
 import { sierraActiva } from '../src/nucleo/sim/recoger.ts';
 import { muerto, pasosMuerto } from '../src/nucleo/sim/danio.ts';
@@ -338,22 +338,26 @@ function vigilarJefes(c: Conductor, nuevos: readonly Evento[], fallo: (motivo: s
 /** Cada secreto se encuentra una vez, donde toca, y no se pierde. */
 function vigilarSecretos(c: Conductor, nuevos: readonly Evento[], fallo: (motivo: string) => never): void {
   const { nivel, estado } = c;
-  const antes = HALLADOS.get(c) ?? [];
-  const recien = nuevos.flatMap((e) => (e.tipo === 'secretoEncontrado' ? e.pista : []));
-  if (JSON.stringify(estado.secretos) !== JSON.stringify([...antes, ...recien])) fallo('Secretos que cambian sin encontrarlos');
-  if (new Set(estado.secretos).size !== estado.secretos.length) fallo('Secreto repetido');
-  if (recien.length) HALLADOS.set(c, [...estado.secretos]);
-  const p = nivel.pistas[estado.actual]!;
-  const seGana = p.item !== undefined && ['dinero', 'sumarItem'].includes(ITEMS[p.item].efecto.tipo);
-  for (const i of recien) {
-    if (i !== estado.actual || !p.secreto) fallo('Secreto fuera de su sitio');
-    if (seGana && !nuevos.some((e) => e.tipo === 'itemRecogido')) fallo('Secreto a destiempo');
+  const antes = HALLADOS.get(c) ?? { pista: [], item: [] };
+  const recien = nuevos.flatMap((e) => (e.tipo === 'secretoEncontrado' ? [e] : []));
+  const ahora = { pista: estado.secretos, item: estado.itemsSecretos };
+  for (const de of ['pista', 'item'] as const) {
+    if (JSON.stringify(ahora[de]) !== JSON.stringify([...antes[de], ...recien.filter((e) => e.de === de).map((e) => e.pista)])) fallo('Secretos que cambian sin encontrarlos');
+    if (new Set(ahora[de]).size !== ahora[de].length) fallo('Secreto repetido');
   }
+  if (recien.length) HALLADOS.set(c, { pista: [...ahora.pista], item: [...ahora.item] });
+  const p = nivel.pistas[estado.actual]!;
+  for (const { de, pista: i } of recien) {
+    if (i !== estado.actual || !(de === 'pista' ? p.secreto : p.itemSecreto)) fallo('Secreto fuera de su sitio');
+  }
+  const recoge = nuevos.some((e) => e.tipo === 'itemRecogido' && e.x === (p.x + 0.5) * PISTA && e.y === (p.y + 0.5) * PISTA);
+  if (recien.some((e) => e.de === 'item') && !recoge) fallo('Secreto a destiempo');
+  if (p.itemSecreto && recoge && !estado.itemsSecretos.includes(estado.actual)) fallo('Objeto secreto sin encontrar');
   // En la pista de inicio se está sin haber entrado.
   const [x, y] = [nivel.inicio!.x, nivel.inicio!.y];
-  if (p.secreto && !seGana && (p.x !== x || p.y !== y) && !estado.secretos.includes(estado.actual)) fallo('Secreto sin encontrar');
+  if (p.secreto && (p.x !== x || p.y !== y) && !estado.secretos.includes(estado.actual)) fallo('Secreto sin encontrar');
 }
-const HALLADOS = new WeakMap<Conductor, number[]>();
+const HALLADOS = new WeakMap<Conductor, { readonly pista: readonly number[]; readonly item: readonly number[] }>();
 
 /** Dónde estaba el carro al chocar, mientras dura el aturdimiento. */
 const CHOQUES = new WeakMap<Conductor, { x: number; y: number; actual: number; hasta: number }>();
@@ -481,13 +485,14 @@ const REPARTIBLES: readonly ItemId[] = [
 
 /**
  * El mismo nivel con otro item en casi la mitad de sus pistas: en los de v1 apenas hay con qué hacerse daño. Y una de
- * cada cinco es un secreto, tenga lo que tenga.
+ * cada cinco es un secreto, tenga lo que tenga, y uno de cada cinco items que se ganan, otro.
  */
 function conMasItems(nivel: Nivel, serie: Azar): Nivel {
   const pistas = nivel.pistas.map((p) => {
     const marca = siguienteAzar(serie) < 0.2 && { secreto: true as const };
     if (p.tipo !== 'pista' || siguienteAzar(serie) > 0.4) return { ...p, ...marca };
-    return { ...p, ...marca, item: REPARTIBLES[Math.floor(siguienteAzar(serie) * REPARTIBLES.length)]! };
+    const item = REPARTIBLES[Math.floor(siguienteAzar(serie) * REPARTIBLES.length)]!;
+    return { ...p, ...marca, item, itemSecreto: (seGana(item) && siguienteAzar(serie) < 0.2) || undefined };
   });
   return { ...nivel, pistas };
 }

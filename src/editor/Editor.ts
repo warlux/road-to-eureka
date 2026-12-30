@@ -688,8 +688,7 @@ export class Editor {
   #alternarSecreto(): void {
     const p = this.#elegida();
     if (!p) return this.#avisar('Elige una pista con Seleccionar y vuelve a pulsar Secreto.');
-    this.#doc.aplicar({ tipo: 'cambiar', casillas: [p], cambios: { secreto: !p.secreto } });
-    this.#avisar(`${textoCasilla(p)} ${p.secreto ? 'ya no es' : 'es'} un secreto${p.secreto ? '' : p.item && seGana(p.item) ? `: se encuentra al recoger ${nombreItem(p.item)}` : ': se encuentra al entrar en la pista'}.`);
+    this.#doc.aplicar({ tipo: 'cambiar', casillas: [p], cambios: p.item && seGana(p.item) ? { itemSecreto: !p.itemSecreto } : { secreto: !p.secreto } });
   }
 
   #historia(que: 'deshacer' | 'rehacer'): void {
@@ -997,7 +996,7 @@ export class Editor {
     if (!dentro(nivel, casilla)) return 'Fuera del nivel';
     const p = this.#doc.en(casilla);
     const esInicio = nivel.inicio?.x === casilla.x && nivel.inicio.y === casilla.y;
-    return [p ? describirPista(p, nombreItem) : `${textoCasilla(casilla)} · vacía`, ...(p?.secreto ? ['secreto'] : []), ...(esInicio ? ['inicio'] : [])].join(' · ');
+    return [p ? describirPista(p, nombreItem) : `${textoCasilla(casilla)} · vacía`, ...(p?.secreto ? ['pista secreta'] : []), ...(p?.itemSecreto ? ['objeto secreto'] : []), ...(esInicio ? ['inicio'] : [])].join(' · ');
   }
 
   /** Pone al día la barra inferior. */

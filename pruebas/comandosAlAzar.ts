@@ -22,6 +22,7 @@ export function crearAzar(semilla: number) {
       () => ({ bloque: String(entre(0, 40)) }),
       () => ({ item: entre(0, 2) ? uno(items) : null }),
       () => ({ secreto: !!entre(0, 1) }),
+      () => ({ itemSecreto: !!entre(0, 1) }),
       () => ({ brazos: lados() }),
       () => ({ flechas: lados(), compuertas: lados() }),
       () => forma(),
@@ -30,7 +31,7 @@ export function crearAzar(semilla: number) {
     uno<() => Comando>([
       () => ({ tipo: 'forma', casilla: casilla(n), forma: forma(), bloque: String(entre(0, 9)) }),
       () => ({ tipo: 'forma', casilla: casilla(n), forma: forma(), bloque: String(entre(0, 9)) }),
-      () => ({ tipo: 'poner', pistas: varias(n).map(({ x, y }) => ({ ...pista(x, y, lados().join('')), secreto: true as const, item: uno(items) })) }),
+      () => ({ tipo: 'poner', pistas: varias(n).map(({ x, y }) => ({ ...pista(x, y, lados().join('')), secreto: true as const, itemSecreto: true as const, item: uno(items) })) }),
       () => ({ tipo: 'cambiar', casillas: varias(n), cambios: cambios() }),
       () => ({ tipo: 'cambiar', casillas: varias(n), cambios: cambios() }),
       () => ({ tipo: 'borrar', casillas: varias(n) }),

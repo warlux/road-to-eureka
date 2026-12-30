@@ -149,7 +149,7 @@ export function tocarCentro(mundo: Mundo): void {
   else if (item && !itemsGastados[actual] && seRecoge(item)) {
     itemsGastados[actual] = 'usado';
     recoger(mundo, item, centroDe(p));
-    buscarSecreto(mundo, actual, 'recoger');
+    buscarSecreto(mundo, actual, 'item');
   }
 }
 

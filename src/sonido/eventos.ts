@@ -112,7 +112,9 @@ const RETRASO_SECRETO_MS = 420;
 
 export function sonidosDe(eventos: readonly Evento[], contexto: Contexto, estallaMs: number): Peticion[] {
   const conItem = eventos.some((e) => e.tipo === 'itemRecogido' && seGana(e.item));
+  const secretos = eventos.filter((e) => e.tipo === 'secretoEncontrado');
   return eventos.flatMap((e): Peticion[] => {
+    if (e.tipo === 'secretoEncontrado' && e !== secretos[0]) return []; // dos a la vez se anuncian juntos
     // La tabla está bien tipada entrada a entrada; TypeScript no puede seguirlo al indexarla con la unión.
     const eleccion = SONIDO_DE_EVENTO[e.tipo] as Eleccion | ((e: Evento, contexto: Contexto) => Eleccion);
     const sonido = typeof eleccion === 'function' ? eleccion(e, contexto) : eleccion;

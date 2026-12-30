@@ -14,7 +14,10 @@ export interface Partida {
   readonly bolsa: Readonly<Record<ItemContable, number>>;
   /** Niveles completados, en orden. */
   readonly completados: readonly string[];
-  /** Secretos encontrados en cada nivel, por su casilla (`"9,24"`): así siguen valiendo si se edita el nivel. */
+  /**
+   * Secretos encontrados en cada nivel, por su clase y su casilla (`"pista 6,17"`, `"item 9,24"`): así siguen valiendo si se edita
+   * el nivel. Las partidas de antes solo dicen la casilla (`"9,24"`), porque no podía tener más que uno.
+   */
   readonly secretos: Readonly<Record<string, readonly string[]>>;
 }
 
@@ -42,12 +45,20 @@ export function completar(partida: Partida, nivel: string, { vidas, dinero, bols
 /** Tras un GAME OVER se vuelve a empezar con las vidas del principio, o con las que tuviera al entrar si eran más. */
 export const trasGameOver = (partida: Partida): Partida => ({ ...partida, vidas: Math.max(partida.vidas, VIDAS_INICIALES) });
 
-const casillasSecretas = ({ pistas }: Nivel): string[] => pistas.filter((p) => p.secreto).map((p) => `${p.x},${p.y}`);
+/** Las formas en que una partida puede decir que ha encontrado cada secreto de un nivel: la de ahora y, si es el que había antes, la de entonces. */
+const secretosPosibles = ({ pistas }: Pick<Nivel, 'pistas'>): string[][] =>
+  pistas.flatMap(({ x, y, secreto, itemSecreto }) => [
+    ...(itemSecreto ? [[`item ${x},${y}`, `${x},${y}`]] : []),
+    // Con un item secreto al lado, el que había antes era el suyo.
+    ...(secreto ? [[`pista ${x},${y}`, ...(itemSecreto ? [] : [`${x},${y}`])]] : []),
+  ]);
 
 /** Apunta los secretos que se llevan encontrados. Se conservan aunque el nivel no se termine. */
-export function anotarSecretos(partida: Partida, nivel: Nivel, { secretos }: Pick<SoloLectura<EstadoSim>, 'secretos'>): Partida {
+export function anotarSecretos(partida: Partida, nivel: Nivel, { secretos, itemsSecretos }: Pick<SoloLectura<EstadoSim>, 'secretos' | 'itemsSecretos'>): Partida {
   const antes = partida.secretos[nivel.id] ?? [];
-  const nuevos = secretos.map((i) => `${nivel.pistas[i]!.x},${nivel.pistas[i]!.y}`).filter((c) => !antes.includes(c));
+  const casilla = (i: number): string => `${nivel.pistas[i]!.x},${nivel.pistas[i]!.y}`;
+  const hallados = new Set([...secretos.map((i) => `pista ${casilla(i)}`), ...itemsSecretos.map((i) => `item ${casilla(i)}`)]);
+  const nuevos = secretosPosibles(nivel).filter(([clave, ...otras]) => hallados.has(clave!) && ![clave!, ...otras].some((c) => antes.includes(c))).map(([clave]) => clave!);
   return nuevos.length ? { ...partida, secretos: { ...partida.secretos, [nivel.id]: [...antes, ...nuevos] } } : partida;
 }
 
@@ -56,7 +67,7 @@ export function anotarSecretos(partida: Partida, nivel: Nivel, { secretos }: Pic
  * cuántos hay (5.11).
  */
 export function secretosDe(partida: Partida, nivel: Nivel): { encontrados: number; total: number | null } {
-  const hay = casillasSecretas(nivel);
-  const encontrados = hay.filter((c) => partida.secretos[nivel.id]?.includes(c)).length;
+  const hay = secretosPosibles(nivel);
+  const encontrados = hay.filter((claves) => claves.some((c) => partida.secretos[nivel.id]?.includes(c))).length;
   return { encontrados, total: estaCompletado(partida, nivel.id) ? hay.length : null };
 }

@@ -132,6 +132,7 @@ function estadoInicial(laberinto: Laberinto, jugador: Jugador, semilla: number):
     reapareceEn: null,
     huecosVistos: [],
     secretos: [],
+    itemsSecretos: [],
     proyectiles: [],
     jefes: crearJefes(laberinto.pistas),
     sueltos: [],

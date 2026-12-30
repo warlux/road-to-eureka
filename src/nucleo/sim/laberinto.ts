@@ -160,7 +160,7 @@ function entrar(mundo: Mundo, destino: number, vuelo: Lado | undefined): void {
   const libre = compuertaVencida(laberinto, estado, destino, lado) || compuertaVencida(laberinto, estado, estado.actual, OPUESTO[lado]);
   estado.actual = destino;
   estado.ejePuente = p.tipo !== 'puente' ? null : LADOS_DE.H.includes(lado) ? 'H' : 'V';
-  buscarSecreto(mundo, destino, 'entrar');
+  buscarSecreto(mundo, destino, 'pista');
   if (p.bloque === estado.bloqueActivo) return;
 
   // Se rearma ya, aunque la fase sea `entrando`: el carro toca el centro, y su item, antes de salir del brazo.

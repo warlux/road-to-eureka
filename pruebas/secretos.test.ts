@@ -12,12 +12,12 @@ import { nivel, original, pista } from './niveles.ts';
 
 const conductor = (pistas: PistaNivel[], bolsa = {}): Conductor => new Conductor(nivel(pistas), jugadorInicial(bolsa));
 const hallazgos = (c: Conductor) => c.eventos.filter((e) => e.tipo === 'secretoEncontrado');
-const secreto = true;
+const [secreto, itemSecreto] = [true, true] as const;
 
 describe('cuándo se encuentra', () => {
   test('sin item, al entrar en la pista, y una sola vez', () => {
     const c = conductor([pista(0, 0, 'E'), pista(1, 0, 'EO', { secreto })]).hastaPista('E', 1, 0);
-    expect(hallazgos(c)).toEqual([{ tipo: 'secretoEncontrado', pista: 1, x: 1, y: 0 }]);
+    expect(hallazgos(c)).toEqual([{ tipo: 'secretoEncontrado', de: 'pista', pista: 1, x: 1, y: 0 }]);
     c.hastaPista('O', 0, 0).hastaPista('E', 1, 0);
 
     expect(hallazgos(c)).toHaveLength(1);
@@ -25,11 +25,27 @@ describe('cuándo se encuentra', () => {
   });
 
   test('con un item que se gana, al recogerlo y después de él', () => {
-    const c = conductor([pista(0, 0, 'E'), pista(1, 0, 'EO', { secreto, item: 'moneda' })]).hastaPista('E', 1, 0);
-    expect(c.estado.secretos).toEqual([]);
-    c.hasta('E', () => c.estado.secretos.length > 0);
+    const c = conductor([pista(0, 0, 'E'), pista(1, 0, 'EO', { itemSecreto, item: 'moneda' })]).hastaPista('E', 1, 0);
+    expect(c.estado.itemsSecretos).toEqual([]);
+    c.hasta('E', () => c.estado.itemsSecretos.length > 0);
 
     expect(c.tipos()).toEqual(['itemRecogido', 'secretoEncontrado']);
+  });
+
+  test('la pista y su objeto son dos: uno al entrar y otro al recoger, y el recuento dice 2 de 2', () => {
+    const pistas = [pista(0, 0, 'E'), pista(1, 0, 'EO', { secreto, itemSecreto, item: 'moneda' })];
+    const c = conductor(pistas).hastaPista('E', 1, 0);
+    expect(recuentoSecretos(pistas, c.estado)).toEqual({ encontrados: 1, total: 2 });
+    c.hasta('E', () => c.estado.itemsSecretos.length > 0);
+
+    expect(hallazgos(c).map((e) => e.tipo === 'secretoEncontrado' && e.de)).toEqual(['pista', 'item']);
+    expect(c.tipos()).toEqual(['secretoEncontrado', 'itemRecogido', 'secretoEncontrado']);
+    expect(recuentoSecretos(pistas, c.estado)).toEqual({ encontrados: 2, total: 2 });
+  });
+
+  test('si solo es secreta la pista, coger su objeto no cuenta', () => {
+    const c = conductor([pista(0, 0, 'E'), pista(1, 0, 'EO', { secreto, item: 'moneda' })]).hasta('E', (d) => d.estado.jugador.dinero > 0);
+    expect([c.estado.secretos, c.estado.itemsSecretos]).toEqual([[1], []]);
   });
 
   test('un obstáculo no se gana: basta con entrar, y romperlo con la sierra no lo pierde', () => {
@@ -39,13 +55,13 @@ describe('cuándo se encuentra', () => {
   });
 
   test('saltar por encima del item no lo encuentra', () => {
-    const c = conductor([pista(0, 0, 'E'), pista(1, 0, 'EO', { secreto, item: 'moneda' }), pista(2, 0, 'O')], { salto: 1 });
+    const c = conductor([pista(0, 0, 'E'), pista(1, 0, 'EO', { itemSecreto, item: 'moneda' }), pista(2, 0, 'O')], { salto: 1 });
     c.hasta('E', () => c.local(1, 0).x >= 5);
     c.usar('E');
     c.aterrizar();
 
     expect(c.local(1, 0).x).toBeGreaterThanOrEqual(70);
-    expect(c.estado.secretos).toEqual([]);
+    expect(c.estado.itemsSecretos).toEqual([]);
   });
 
   test('aterrizando en la pista, y no al pasar volando sobre otra', () => {
@@ -62,14 +78,14 @@ describe('cuándo se encuentra', () => {
   test('ni un ladrón ni la muerte lo quitan', () => {
     const c = conductor([
       pista(0, 0, 'E'),
-      pista(1, 0, 'EO', { secreto, item: 'llaveFantasma' }),
+      pista(1, 0, 'EO', { itemSecreto, item: 'llaveFantasma' }),
       pista(2, 0, 'EO', { item: 'robaObjetos' }),
       pista(3, 0, 'NSEO', { tipo: 'abismo' }),
     ]);
     c.hasta('E', () => muerto(c.estado)).hasta('', () => !muerto(c.estado));
 
     expect(c.estado.jugador.bolsa.llaveFantasma).toBe(0);
-    expect(c.estado.secretos).toEqual([1]);
+    expect(c.estado.itemsSecretos).toEqual([1]);
   });
 });
 

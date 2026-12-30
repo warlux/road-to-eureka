@@ -65,19 +65,29 @@ describe('comandos', () => {
       doc.aplicar({ tipo: 'tamano', bordes: { E: ancho - 10, S: alto - 10 } });
       doc.aplicar({ tipo: 'datos', id, desarrollo: !!desarrollo });
       doc.aplicar({ tipo: 'inicio', casilla: inicio ?? null });
-      for (const { x, y, bloque, item, secreto, compuertas = [], ...forma } of modelo.pistas) {
+      for (const { x, y, bloque, item, secreto, itemSecreto, compuertas = [], ...forma } of modelo.pistas) {
         doc.aplicar({ tipo: 'forma', casilla: { x, y }, forma, bloque });
-        doc.aplicar({ tipo: 'cambiar', casillas: [{ x, y }], cambios: { item: (item as ItemNivel | undefined) ?? null, secreto: !!secreto, compuertas } });
+        doc.aplicar({ tipo: 'cambiar', casillas: [{ x, y }], cambios: { item: (item as ItemNivel | undefined) ?? null, secreto: !!secreto, itemSecreto: !!itemSecreto, compuertas } });
       }
       expect(doc.texto).toBe(escribirNivel(modelo));
     }
   });
 
   test('E6: cambiar la forma de una pista conserva su bloque, su item, su secreto y las compuertas que quepan', () => {
-    const doc = new Documento(nivel([pista(2, 3, 'NSE', { bloque: '7', item: 'llaveN', secreto: true, flechas: ['N'], compuertas: ['N', 'E'] })]));
+    const doc = new Documento(nivel([pista(2, 3, 'NSE', { bloque: '7', item: 'llaveN', secreto: true, itemSecreto: true, flechas: ['N'], compuertas: ['N', 'E'] })]));
     doc.aplicar({ tipo: 'forma', casilla: en(2, 3), forma: RECTA, bloque: '1' });
 
-    expect(doc.en(en(2, 3))).toStrictEqual(pista(2, 3, 'EO', { bloque: '7', item: 'llaveN', secreto: true, compuertas: ['E'] }));
+    expect(doc.en(en(2, 3))).toStrictEqual(pista(2, 3, 'EO', { bloque: '7', item: 'llaveN', secreto: true, itemSecreto: true, compuertas: ['E'] }));
+  });
+
+  test('el secreto del objeto se va con él, y no lo hereda uno que no se gana; el de la pista se queda', () => {
+    const con = (item: ItemNivel | null) => {
+      const doc = new Documento(nivel([pista(2, 3, 'NS', { item: 'moneda', secreto: true, itemSecreto: true })]));
+      doc.aplicar({ tipo: 'cambiar', casillas: [en(2, 3)], cambios: { item } });
+      const { secreto, itemSecreto } = doc.en(en(2, 3))!;
+      return [secreto, itemSecreto];
+    };
+    expect([con(null), con('muro'), con('diamante')]).toEqual([[true, undefined], [true, undefined], [true, true]]);
   });
 
   test('una pista nueva lleva el bloque que se le da', () => {

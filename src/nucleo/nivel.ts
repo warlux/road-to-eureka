@@ -1,7 +1,7 @@
 // Formato de nivel v2 (plan, 6.5): tipos, lectura con validación y escritura canónica.
 // La lectura solo rechaza lo que no se puede interpretar. Las inconsistencias de diseño
 // (sin inicio, sin meta, brazos sin pareja, túneles a medias) las avisa el analizador.
-import { ITEMS, type ItemId } from './items.ts';
+import { ITEMS, seGana, type ItemId } from './items.ts';
 import { esHueco, LADOS, OPUESTO, VECINO, type FormaPista, type Lado, type Tablero, type TipoPista } from './pistas.ts';
 
 export interface Casilla {
@@ -13,8 +13,10 @@ export interface Casilla {
 export interface PistaNivel extends FormaPista, Casilla {
   readonly bloque: string;
   readonly item?: ItemId;
-  /** Cuenta como secreto al recoger su item o, si no lo tiene, al entrar (5.11). */
+  /** La pista es un secreto: se encuentra al entrar en ella (5.11). */
   readonly secreto?: true;
+  /** Su item es otro secreto: se encuentra al recogerlo. Solo si es uno que se gana. */
+  readonly itemSecreto?: true;
   /** Brazos que se cierran durante el modo jefe de su bloque, en orden `NSEO` (5.14). */
   readonly compuertas?: readonly Lado[];
 }
@@ -116,6 +118,15 @@ const CLAVES_NIVEL = ['version', 'id', 'desarrollo', 'ancho', 'alto', 'inicio', 
 const CLAVES_CASILLA = ['x', 'y'];
 const CLAVES_PISTA = [...CLAVES_CASILLA, 'bloque', 'tipo', 'brazos', 'flechas', 'compuertas', 'rampa', 'tablero', 'item', 'secreto'];
 
+/**
+ * El campo `secreto` del archivo. `true` es lo que valía antes de haber dos clases: el del item, si lleva uno que se gana, y si
+ * no, el de la pista. Se sigue escribiendo así cuando es eso lo que se quiere decir; las palabras son solo para lo demás.
+ */
+const SECRETOS = ['pista', 'item', 'ambos'];
+
+/** Puede ser un secreto por sí mismo. */
+const itemPuedeSerSecreto = (item: unknown): boolean => typeof item === 'string' && Object.hasOwn(ITEMS, item) && seGana(item as ItemId);
+
 type Objeto = Record<string, unknown>;
 type Anotar = (campo: string, problema: string) => void;
 
@@ -209,7 +220,14 @@ function leerPista(
     anotar('item', `item desconocido ${texto(item)}`);
   }
 
-  if (secreto !== undefined && typeof secreto !== 'boolean') anotar('secreto', `se esperaba true o false y hay ${texto(secreto)}`);
+  const seGanaSuItem = itemPuedeSerSecreto(item);
+  if (typeof secreto === 'string' && SECRETOS.includes(secreto)) {
+    if (secreto !== 'pista' && !seGanaSuItem) anotar('secreto', `${texto(secreto)} pide un item que se gane`);
+  } else if (secreto !== undefined && typeof secreto !== 'boolean') {
+    anotar('secreto', `se esperaba true, false, ${SECRETOS.map(texto).join(', ')} y hay ${texto(secreto)}`);
+  }
+  const deItem = secreto === 'item' || secreto === 'ambos' || (secreto === true && seGanaSuItem);
+  const dePista = secreto === 'pista' || secreto === 'ambos' || (secreto === true && !seGanaSuItem);
 
   if (errores.length > antes || !casilla || !tipo || !brazos || !flechas || !compuertas || typeof bloque !== 'string') return undefined;
   return {
@@ -222,7 +240,8 @@ function leerPista(
     ...(rampa && { rampa }),
     ...(tablero && { tablero }),
     ...(item !== undefined && { item: item as ItemId }),
-    ...(secreto === true && { secreto }),
+    ...(dePista && { secreto: true }),
+    ...(deItem && { itemSecreto: true }),
   };
 }
 
@@ -302,7 +321,7 @@ export function leerNivel(json: unknown): Nivel {
 }
 
 /** `{ "clave": valor, … }` en una línea, sin los campos `undefined`. */
-function enLinea(campos: Readonly<Record<string, string | number | true | undefined>>): string {
+function enLinea(campos: Readonly<Record<string, string | number | boolean | undefined>>): string {
   const partes = Object.entries(campos)
     .filter(([, v]) => v !== undefined)
     .map(([clave, v]) => `"${clave}": ${JSON.stringify(v)}`);
@@ -310,6 +329,13 @@ function enLinea(campos: Readonly<Record<string, string | number | true | undefi
 }
 
 const cadenaLados = (lados: readonly Lado[]): string => LADOS.filter((l) => lados.includes(l)).join('');
+
+function textoSecreto({ item, secreto, itemSecreto }: PistaNivel): string | true | undefined {
+  const deItem = itemSecreto && itemPuedeSerSecreto(item);
+  if (secreto && deItem) return 'ambos';
+  if (deItem) return true;
+  return secreto && (itemPuedeSerSecreto(item) ? 'pista' : true);
+}
 
 /** Una pista tal como se guarda, en una línea. */
 export function escribirPista(p: PistaNivel): string {
@@ -324,7 +350,7 @@ export function escribirPista(p: PistaNivel): string {
     rampa: p.rampa,
     tablero: p.tablero,
     item: p.item,
-    secreto: p.secreto,
+    secreto: textoSecreto(p),
   });
 }
 

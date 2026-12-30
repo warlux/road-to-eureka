@@ -52,15 +52,31 @@ describe('secretos', () => {
   const [llave, salto] = [n1.pistas.findIndex((p) => p.x === 9 && p.y === 24), n1.pistas.findIndex((p) => p.x === 6 && p.y === 17)] as [number, number];
 
   test('se suman los de todos los intentos, una vez cada uno, y se guardan por su casilla', () => {
-    let p = anotarSecretos(nueva, n1, { secretos: [llave] });
-    p = anotarSecretos(p, n1, { secretos: [llave] });
-    expect(p.secretos).toEqual({ n1: ['9,24'] });
-    expect(anotarSecretos(p, n1, { secretos: [] })).toBe(p);
-    expect(anotarSecretos(p, n1, { secretos: [salto] }).secretos).toEqual({ n1: ['9,24', '6,17'] });
+    let p = anotarSecretos(nueva, n1, { secretos: [], itemsSecretos: [llave] });
+    p = anotarSecretos(p, n1, { secretos: [], itemsSecretos: [llave] });
+    expect(p.secretos).toEqual({ n1: ['item 9,24'] });
+    expect(anotarSecretos(p, n1, { secretos: [], itemsSecretos: [] })).toBe(p);
+    expect(anotarSecretos(p, n1, { secretos: [salto], itemsSecretos: [] }).secretos).toEqual({ n1: ['item 9,24', 'pista 6,17'] });
+  });
+
+  test('una partida de antes conserva los suyos: valen lo mismo y no se apuntan dos veces', () => {
+    const vieja = con({ completados: ['n1'], secretos: { n1: ['9,24', '6,17'] } });
+    expect(secretosDe(vieja, n1)).toEqual({ encontrados: 2, total: 2 });
+    expect(anotarSecretos(vieja, n1, { secretos: [salto], itemsSecretos: [llave] })).toBe(vieja);
+    expect(anotarSecretos(con({ secretos: { n1: ['9,24'] } }), n1, { secretos: [salto], itemsSecretos: [llave] }).secretos.n1).toEqual(['9,24', 'pista 6,17']);
+  });
+
+  test('si a esa casilla se le añade el otro secreto, el de antes sigue siendo el del objeto', () => {
+    const dos = { ...n1, pistas: n1.pistas.map((p, i) => (i === llave ? { ...p, secreto: true as const } : p)) };
+    const vieja = con({ completados: ['n1'], secretos: { n1: ['9,24'] } });
+    expect(secretosDe(vieja, dos)).toEqual({ encontrados: 1, total: 3 });
+    const luego = anotarSecretos(vieja, dos, { secretos: [llave], itemsSecretos: [llave] });
+    expect(luego.secretos.n1).toEqual(['9,24', 'pista 9,24']);
+    expect(secretosDe(luego, dos).encontrados).toBe(2);
   });
 
   test('cuántos hay solo se dice con el nivel completado', () => {
-    const p = anotarSecretos(nueva, n1, { secretos: [llave] });
+    const p = anotarSecretos(nueva, n1, { secretos: [], itemsSecretos: [llave] });
     expect(secretosDe(nueva, n1)).toEqual({ encontrados: 0, total: null });
     expect(secretosDe(p, n1)).toEqual({ encontrados: 1, total: null });
     expect(secretosDe(completar(p, 'n1', alAcabar), n1)).toEqual({ encontrados: 1, total: 2 });

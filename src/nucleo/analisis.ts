@@ -495,8 +495,8 @@ export function analizar(nivel: Nivel, { limiteEstados = LIMITE_ESTADOS }: Opcio
   if (exploracion && !parcial) {
     avisarSiHay(
       'secretoInalcanzable',
-      pistas.filter((p) => p.secreto && !alcanzadas.has(p) && !esHueco(p)),
-      (n) => `${cuantas(n, 'secreto al que', 'secretos a los que')} no se puede llegar: nadie completaría el recuento.`,
+      pistas.filter((p) => (p.secreto || p.itemSecreto) && !alcanzadas.has(p) && !esHueco(p)),
+      (n) => `${cuantas(n, 'casilla con secreto a la que', 'casillas con secretos a las que')} no se puede llegar: nadie completaría el recuento.`,
     );
   }
 

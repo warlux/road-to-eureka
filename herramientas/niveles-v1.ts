@@ -1,7 +1,7 @@
 // Conversión de `referencia/niveles.json` (v1) al formato v2. Sin efectos: la usan
 // `convertir-niveles.ts`, que escribe los archivos, y las pruebas.
 import { PISTA } from '../src/nucleo/constantes.ts';
-import { desdeItemV1 } from '../src/nucleo/items.ts';
+import { desdeItemV1, seGana } from '../src/nucleo/items.ts';
 import type { Nivel, PistaNivel } from '../src/nucleo/nivel.ts';
 import { desdeModeloV1 } from '../src/nucleo/pistas.ts';
 
@@ -44,7 +44,7 @@ export function convertirNivel(v1: NivelV1): Nivel {
       const item = desdeItemV1(p.item);
       const [x, y] = [casilla(p.x), casilla(p.y)];
       const secreto = SECRETOS[v1.idNivel]?.includes(`${x},${y}`);
-      return { ...desdeModeloV1(p.modelo), x, y, bloque: p.bloque, ...(item && { item }), ...(secreto && { secreto }) };
+      return { ...desdeModeloV1(p.modelo), x, y, bloque: p.bloque, ...(item && { item }), ...(secreto && (item && seGana(item) ? { itemSecreto: true } : { secreto })) };
     }),
   };
 }

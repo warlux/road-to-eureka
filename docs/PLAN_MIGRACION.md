@@ -460,13 +460,14 @@ Todos los jugadores ven el mismo trozo de nivel, tengan la pantalla que tengan: 
 
 ### 5.11 Secretos
 
-- Una pista se marca con `"secreto": true` (6.5). Si lleva un item que se recoge, el secreto se encuentra **al recogerlo**; si no, **al entrar en la pista**, también aterrizando en ella. Cuenta una vez, y no se pierde al morir ni por un ladrón.
+- Hay secretos de pista, que se encuentran **al entrar en ella**, también aterrizando, y de objeto, **al recogerlo** (6.5). Cada uno cuenta una vez, y no se pierde al morir ni por un ladrón.
 - Al encontrar uno hay un momento propio, distinto de cualquier otra recogida: un aviso de «¡Secreto encontrado!» con una animación que no se confunda con la de una llave o un diamante. Si coincide con recoger un item, se ven los dos, primero el item.
 - Durante la partida nada dice cuántos hay ni dónde. Al completar el nivel se muestra **«Secretos encontrados: 1 de 2»**. Si el nivel no tiene, esa línea no aparece.
 - `n1` tiene dos: la llave fantasma de (9,24) y el aterrizaje de (6,17), al que solo se llega con un salto desde la rampa (6,19).
 - **Detalles de la primera versión (T4.9).** «Un item que se recoge» es uno que se gana: dinero o algo para la bolsa. Con un obstáculo, un peaje o un ladrón basta con entrar. Empezar o reaparecer en una pista no es entrar en ella. El aviso va arriba, en violeta y escrito letra a letra, y espera a que el item llegue a su casilla. En el GAME OVER no se dice cuántos se llevaban.
 
 - **Dos clases de secreto, aclarado por el autor (T7.7).** El de una **pista** se encuentra al entrar en ella; el de un **objeto**, al recogerlo. Una casilla puede tener uno, otro o los dos, y cada uno cuenta por separado. Solo puede ser secreto un objeto que se gana. Los niveles y las partidas anteriores siguen valiendo: un `secreto` en una casilla con un objeto de esos pasa a ser del objeto.
+- **Detalles de las dos clases (T7.7).** Si los dos de una casilla se dan en el mismo instante, un solo aviso dice «¡Dos secretos encontrados!»; si llega uno mientras se ve el otro, sale después «¡Otro secreto encontrado!». La partida guarda `"pista 6,17"` y `"item 9,24"`. Las de antes dicen solo `"9,24"`: vale para el del objeto y, si la casilla no tiene, para el de la pista.
 
 ### 5.12 Sonido
 
@@ -750,7 +751,7 @@ Un archivo por nivel en `src/datos/niveles/<id>.json`:
 - Coordenadas en casillas, no en píxeles. `x` e `y` son columna y fila. El ejemplo es un fragmento real de n1. El carro empieza en (+40, +40) dentro de la casilla de inicio.
 - `"desarrollo": true`, opcional y a nivel de archivo, marca un nivel que no está pensado para completarse. El analizador omite entonces los avisos sobre la meta, y el nivel no se incluye en la versión publicada.
 - `tipo` se omite si es `pista`. Otros: `rampa`, `puente`, `tunel`, `abismo`, `agua`.
-- `"secreto": true` marca una pista como secreto (5.11); se omite si no lo es.
+- `secreto` dice qué es secreto en la casilla (5.11), y se omite si nada lo es. `true` conserva lo que valía antes de haber dos clases: el objeto, si se gana, y si no, la pista. Para lo demás, `"pista"` cuando hay un objeto que se gana y no es él, y `"ambos"`. Así, ningún archivo anterior cambia, ni al leerlo ni al volver a guardarlo. `"item"` también se entiende.
 - `compuertas` son los brazos que se cierran durante el modo jefe de su bloque (5.14), con el mismo formato que `flechas` y compatible con ellas.
 - `flechas`, `compuertas` e `item` se omiten si están vacíos. Orden canónico de lados: `NSEO`.
 - Los items `puenteH` y `puenteV` de v1 desaparecen: eran solo el dibujo del tablero. En `abismo` y `agua` el efecto lo da el tipo, no un item.

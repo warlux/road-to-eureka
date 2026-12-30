@@ -84,7 +84,7 @@ describe('secreto al que no se llega', () => {
   test('es un aviso leve con sus casillas; los de n1 se alcanzan', () => {
     const base = [pista(0, 0, 'E'), pista(1, 0, 'EO', { secreto: true }), ...eureka(2, 0)];
     expect(secretos(nivel(base))).toEqual([]);
-    expect(secretos(nivel([...base, pista(9, 9, 'E', { secreto: true })]))).toMatchObject([{ importancia: 'leve', casillas: [{ x: 9, y: 9 }], mensaje: expect.stringContaining('1 secreto al que') }]);
+    expect(secretos(nivel([...base, pista(9, 9, 'E', { secreto: true })]))).toMatchObject([{ importancia: 'leve', casillas: [{ x: 9, y: 9 }], mensaje: expect.stringContaining('1 casilla con secreto') }]);
     expect(secretos(original('n1'))).toEqual([]);
   });
 });
