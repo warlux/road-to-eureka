@@ -168,3 +168,7 @@ export const TRANSICION = { cierraMs: 420, abreMs: 480, cartelMs: 380, cartelSal
 export const PORTADA = { encuadre: { x: 0.27, y: 0.68, casillas: 6 }, fundidoMs: 800, esperaMs: 400 } as const;
 /** Lo que se ve el aviso de que no se puede guardar. */
 export const AVISO_GUARDADO_MS = 7000;
+/** Mensaje sobre el carro (5.17). `sube` y `separacion`, en casillas. */
+export const MENSAJE = { ms: 1500, entraMs: 130, saleMs: 550, sube: 0.32, separacion: 0.16 } as const;
+/** Final del nivel (5.18). Lo encontrado empieza a salir cuando el carro ya ha cruzado el rótulo. */
+export const FINAL = { empiezaMs: 1150, cadaMs: 190, pausaMs: 220, cuentaMs: 850, ticMs: 55, confeti: 46 } as const;

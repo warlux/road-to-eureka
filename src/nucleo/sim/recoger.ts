@@ -1,12 +1,12 @@
 // Items: uso de la bolsa, sierra y efecto de lo que hay en el centro de la pista (plan, 6.2).
 import { PISTA, pasos, SIERRA_CAJA, SIERRA_DESPLAZAMIENTO, SIERRA_MS, ZONA_CENTRAL } from '../constantes.ts';
 import { contiene, intersecta, type Caja } from '../geometria.ts';
-import { ITEMS, SELECTOR, type ItemContable, type ItemId } from '../items.ts';
+import { ITEMS, seGana, SELECTOR, type ItemContable, type ItemId } from '../items.ts';
 import type { Casilla } from '../nivel.ts';
 import { esHueco, VECINO } from '../pistas.ts';
 import { aturdido, aturdir } from './choque.ts';
 import { caerEnHueco, morir, muerto, recibirDanio } from './danio.ts';
-import { terminar, type EstadoSim, type Ganable, type Mundo, type SoloLectura } from './estado.ts';
+import { terminar, type EstadoSim, type Ganable, type Mundo, type SinEfecto, type SoloLectura } from './estado.ts';
 import { cortarJefe } from './jefe.ts';
 import { caerDelTablero, enMundo, enTablero, itemEn, tunelCerrado } from './laberinto.ts';
 import { ponerTnt } from './proyectiles.ts';
@@ -45,10 +45,27 @@ export function usarItem(mundo: Mundo): void {
   const { estado, eventos } = mundo;
   const { bolsa } = estado.jugador;
   const item = estado.seleccionado;
+  // Con solo la llave fantasma, su casilla está llena pero aún no hay nada que abra (6.2).
+  if (item === 'llaveN' && bolsa.llaveN <= 0 && bolsa.llaveFantasma > 0) return noSirve(mundo, item, 'otraLlave');
   if (!item || bolsa[item] <= 0) return void eventos.push({ tipo: 'usoVacio', item });
-  if (!USOS[item]?.(mundo)) return;
+  if (!USOS[item]?.(mundo)) {
+    if (item === 'salto') noSirve(mundo, item, 'sinSitio');
+    if (item === 'llaveN') noSirve(mundo, item, porQueNoAbre(mundo));
+    return;
+  }
   bolsa[item]--;
   eventos.push({ tipo: 'itemUsado', item });
+}
+
+function noSirve({ eventos }: Mundo, item: ItemContable, por: SinEfecto): void {
+  eventos.push({ tipo: 'usoSinEfecto', item, por });
+}
+
+function porQueNoAbre({ laberinto, estado: { actual, tunelesAbiertos } }: Mundo): SinEfecto {
+  const tunel = laberinto.tuneles[actual];
+  if (tunel !== undefined) return tunelesAbiertos.includes(tunel) ? 'tunelAbierto' : 'fueraDeLaBoca';
+  // Dentro de un túnel: si ha entrado, es que está abierto.
+  return laberinto.pistas[actual]!.tipo === 'tunel' ? 'tunelAbierto' : 'sinTunel';
 }
 
 /** Encenderlo no lo gasta: lo hace el golpe que absorbe. */
@@ -150,6 +167,7 @@ function recoger(mundo: Mundo, item: ItemId, { x, y }: { x: number; y: number })
   /** Encendido, el escudo se lleva también la sacudida (5.9). */
   const protegido = estado.escudoActivo;
   eventos.push({ tipo: 'itemRecogido', item, x, y });
+  if (seGana(item)) estado.hallados[item] = (estado.hallados[item] ?? 0) + 1;
   switch (efecto.tipo) {
     case 'dinero':
       ganar(estado, 'dinero', efecto.cantidad);
@@ -166,11 +184,14 @@ function recoger(mundo: Mundo, item: ItemId, { x, y }: { x: number; y: number })
       bolsa.llanta = Math.max(0, bolsa.llanta - efecto.cantidad);
       if (!protegido) aturdir(mundo);
       break;
-    case 'peaje':
-      jugador.dinero -= Math.min(efecto.precio, jugador.dinero);
+    case 'peaje': {
+      const cobra = Math.min(efecto.precio, jugador.dinero);
+      jugador.dinero -= cobra;
+      eventos.push({ tipo: 'cobrado', dinero: cobra });
       break;
+    }
     case 'robo':
-      robar(estado);
+      robar(mundo);
       break;
     case 'muerte':
       morir(mundo);
@@ -193,11 +214,16 @@ function ganar(estado: EstadoSim, que: Ganable, cantidad: number): void {
  * Quita lo ganado en el nivel. Lo que ya se usó no se descuenta: por eso puede llegar a 0 (6.2).
  * La llave normal no la toca, como en v1: sin ella el nivel podría quedarse sin salida.
  */
-function robar(estado: EstadoSim): void {
+function robar({ estado, eventos }: Mundo): void {
+  const { jugador } = estado;
+  const antes = { dinero: jugador.dinero, bolsa: { ...jugador.bolsa } };
   for (const que of Object.keys(estado.ganado) as Ganable[]) {
     if (que === 'llaveN') continue;
     sumar(estado, que, -estado.ganado[que]);
     estado.ganado[que] = 0;
   }
-  if (estado.jugador.bolsa.escudo === 0) estado.escudoActivo = false;
+  if (jugador.bolsa.escudo === 0) estado.escudoActivo = false;
+  const items: Partial<Record<ItemContable, number>> = {};
+  for (const item of Object.keys(jugador.bolsa) as ItemContable[]) if (jugador.bolsa[item] < antes.bolsa[item]) items[item] = antes.bolsa[item] - jugador.bolsa[item];
+  eventos.push({ tipo: 'robado', dinero: antes.dinero - jugador.dinero, items });
 }

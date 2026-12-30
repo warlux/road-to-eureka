@@ -125,6 +125,15 @@ const RECETAS = {
     ],
   },
 
+  // ---------- Final del nivel ----------
+  hallado: {
+    que: 'Final del nivel: aparece un tipo de objeto encontrado. Seguidos, cada uno más agudo',
+    cadena: { ventanaMs: 600, max: 9 },
+    capas: notas([72, 79], 45, 80, { onda: 'square', vol: 0.085 }, { ultima: 170 }),
+  },
+  contar: { que: 'Final del nivel: el dinero sube contando', varia: 0.05, cadaMs: 45, capas: [{ onda: 'square', tono: 1180, vol: 0.03, dura: 28 }] },
+  sello: { que: 'Final del nivel: los secretos encontrados', capas: [...notas([74, 81, 86], 70, 130, { onda: 'triangle', vol: 0.17 }, { ultima: 380 }), { onda: 'sine', tono: [150, 80], vol: 0.12, dura: 90 }] },
+
   // ---------- Usar ----------
   salto: { que: 'Salto', varia: 0.03, capas: [{ onda: 'square', tono: [240, 720], vol: 0.14, dura: 190 }] },
   rampa: { que: 'Rampa', varia: 0.03, capas: [{ onda: 'square', tono: [190, 520], vol: 0.12, dura: 220 }, { onda: 'ruido', tono: 1, vol: 0.09, dura: 280, ataque: 60, filtro: { tipo: 'bandpass', hz: [700, 2600] } }] },

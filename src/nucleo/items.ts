@@ -85,6 +85,9 @@ export const ITEMS: Readonly<Record<ItemId, DatosItem>> = {
   jefe1: item({ tipo: 'aparicionJefe' }),
 };
 
+/** Es bueno recogerlo: da dinero o algo para la bolsa. */
+export const seGana = (item: ItemId): boolean => ['dinero', 'sumarItem'].includes(ITEMS[item].efecto.tipo);
+
 /** Items con los que se hiere a un jefe. */
 export type Arma = Extract<ItemId, 'tnt' | 'sierra'>;
 export const esArma = (id: ItemId | undefined): id is Arma => id === 'tnt' || id === 'sierra';

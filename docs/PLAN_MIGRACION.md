@@ -429,6 +429,7 @@ Pedido por el autor; se adelanta desde la fase 9. Efectos cortos con carácter d
 | Combate | láser, bola de fuego, mortero al avisar y al estallar, dejar una TNT, su mecha y su explosión, recibir un proyectil, chocar con el jefe, jefe herido y jefe derrotado |
 | Camino | descubrir un bloque, puerta que se cierra, romper un puente, reaparecer, nivel completo |
 | Menús | moverse, aceptar, volver atrás, abrir y cerrar el mapa y la pausa |
+| Final del nivel | cada objeto encontrado, el dinero que sube, los secretos |
 | Mapa del mundo | arrancar hacia otro nodo, llegar, entrar a un nivel, volver de él, un camino que se abre |
 
 - **Que no canse.** Los más frecuentes son los más suaves; los repetidos varían un poco; hay un límite de voces y nada satura aunque coincidan varios.
@@ -512,6 +513,7 @@ Pedido por el autor tras jugar la fase 6. Un texto corto que sube desde el carro
 - **Salto sin sitio.** Lo mismo con «No hay sitio para saltar». Hoy no pasa nada, y parece que la tecla falla.
 - **Peaje.** Lo que ha cobrado de verdad, en rojo y con degradado: «−5.000 monedas». Sin dinero: «Sin monedas».
 - **Ladrón.** Igual, con el dinero perdido y los items que se lleva.
+- **Detalles de la primera versión (T6.5).** El núcleo dice por qué no ha servido (`usoSinEfecto`) y lo que se han llevado (`cobrado` y `robado`). Duran 1,5 s y siguen al carro. Uno nuevo empuja al anterior hacia arriba; insistir con la misma tecla no los amontona. Si hay sobre el carro un aviso de lo recogido, salen por encima de él. Con solo la llave fantasma: «Esta llave no abre aquí». Un ladrón sin nada que llevarse: «Nada que robar».
 
 ### 5.18 Final del nivel
 
@@ -522,6 +524,7 @@ El autor lo ve frío y descuadrado. Es el momento del premio: debe celebrarlo.
 - **Un solo botón, Continuar**, que lleva al mapa. No se ofrece repetir el nivel: quien llega a EUREKA sabe que termina.
 - Con el estilo del túnel de meta y bien alineado: columnas parejas y números a la misma altura. Aceptar mientras se anima lo enseña todo de golpe; otra vez, continúa.
 - Pausa, GAME OVER y las confirmaciones siguen la misma alineación.
+- **Detalles de la primera versión (T6.5).** La ventana es el propio túnel: el carro cruza su rótulo, las letras se encienden y caen papelitos una vez. Lo encontrado va en celdas iguales, de 3 o 4 por fila, y ninguna fila se queda con una sola; se cuenta en `estado.hallados`. Con todo lo que se puede encontrar tarda 4 s, y sin nada, 1,6. Sin objetos: «Esta vez, sin objetos». Los tiempos están en `final.ts`. En todos los menús, título, textos y botones van centrados en el mismo eje, y las teclas, aparte a la derecha.
 
 ### 5.19 Ventana pequeña
 
@@ -783,7 +786,7 @@ Las pruebas de las reglas no leen `src/datos/niveles`, que el autor irá editand
   Aceptación: se llega a cada opción y se vuelve al menú solo con teclado y solo con ratón; «Continuar» aparece desactivado si no hay partida.
 - [x] **T6.3 Guardado.** *(S, medium)* Progreso en `localStorage` con versión: niveles completados, secretos encontrados en cada uno, bolsa, vidas y posición. Las opciones se guardan aparte, para que borrar la partida no las pierda. Datos corruptos o de otra versión no rompen el arranque.
   Aceptación: pruebas de guardar y leer, de JSON corrupto y de versión desconocida; recargar la página conserva el progreso.
-- [ ] **T6.5 Mensajes y final del nivel.** *(O, medium)* 5.17 y 5.18. Antes que T6.4.
+- [x] **T6.5 Mensajes y final del nivel.** *(O, medium)* 5.17 y 5.18. Antes que T6.4.
   Aceptación: una prueba por mensaje, con la cantidad cobrada con 0, con 3.000 y con 20.000 de dinero; lo encontrado coincide con lo recogido en partidas al azar con ladrones, muertes y reinicios; capturas del final con mucho, con poco y sin nada.
 - [ ] **T6.6 Ventana pequeña y mapa.** *(O, medium)* 5.19, y de 6.4 explorar el mapa y los nodos de desarrollo. Antes que T6.4.
   Aceptación: capturas de cada pantalla a 400×360, 640×480, 980×890 y 1920×1080, sin nada cortado; el mapa se recorre entero con ratón y con teclado; sin `?dev` no hay rastro de `n0`, y una partida que estuviera en él continúa desde el inicio.

@@ -41,6 +41,8 @@ export const textoDinero = (n: number): string => String(n).replace(/\B(?=(\d{3}
 
 /** Nombre de una unidad, para el aviso al conseguirla. */
 export const NOMBRE_AVISO: Readonly<Partial<Record<ItemId, string>>> = {
+  moneda: 'Moneda',
+  diamante: 'Diamante',
   salto: 'Salto',
   escudo: 'Escudo',
   sierra: 'Sierra',

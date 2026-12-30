@@ -151,6 +151,9 @@ export type Fin = 'gameOver' | 'nivelCompleto';
 /** Contadores que `robaObjetos` puede quitar. */
 export type Ganable = ItemContable | 'dinero';
 
+/** Por qué no ha servido de nada usar un item que se tiene (5.17). */
+export type SinEfecto = 'sinTunel' | 'fueraDeLaBoca' | 'tunelAbierto' | 'otraLlave' | 'sinSitio';
+
 export interface EstadoSim {
   /** Pasos dados desde el principio. */
   paso: number;
@@ -202,6 +205,8 @@ export interface EstadoSim {
   conoceFantasma: boolean;
   /** Lo recogido en este nivel desde el último robo. */
   ganado: Record<Ganable, number>;
+  /** Lo bueno que se ha recogido en este intento, para el final del nivel (5.18). Nada lo descuenta: ni gastarlo, ni un ladrón, ni morir. */
+  hallados: Partial<Record<ItemId, number>>;
   /** Muerto: paso en el que termina la pausa. `null` si está vivo. */
   reapareceEn: number | null;
   /** Abismos y agua en los que ha caído: se dibujan aunque su bloque no se haya descubierto. */
@@ -226,6 +231,12 @@ export type Evento =
   | { readonly tipo: 'itemUsado'; readonly item: ItemContable }
   /** Ha querido usar un item y no tiene. */
   | { readonly tipo: 'usoVacio'; readonly item: ItemContable | null }
+  /** Tiene el item, pero ahí no sirve. No se gasta. */
+  | { readonly tipo: 'usoSinEfecto'; readonly item: ItemContable; readonly por: SinEfecto }
+  /** Lo que el peaje ha cobrado de verdad. */
+  | { readonly tipo: 'cobrado'; readonly dinero: number }
+  /** Lo que el ladrón se ha llevado de verdad. */
+  | { readonly tipo: 'robado'; readonly dinero: number; readonly items: Readonly<Partial<Record<ItemContable, number>>> }
   | { readonly tipo: 'despegue'; readonly vuelo: Vuelo['tipo'] }
   | { readonly tipo: 'aterrizaje' }
   | { readonly tipo: 'puenteRoto'; readonly pista: number }

@@ -482,6 +482,20 @@ function sinRepetir({ nivel, eventos }: Conductor): void {
   if (repetido) throw new Error(`Recogido dos veces en ${nivel.id}: ${repetido}`);
 }
 
+/** Lo encontrado es lo bueno que hay gastado en el nivel, más lo que soltaron los jefes y las armas repuestas: ni robos ni muertes lo cambian. */
+function vigilarHallados({ nivel, estado, eventos }: Conductor): void {
+  const buenos = new Set<ItemId>(['moneda', 'diamante', 'salto', 'escudo', 'sierra', 'tnt', 'llanta', 'llaveN', 'llaveFantasma']);
+  const cuenta = (items: readonly (ItemId | undefined)[]): Record<string, number> => {
+    const n: Record<string, number> = {};
+    for (const i of items) if (i && buenos.has(i)) n[i] = (n[i] ?? 0) + 1;
+    return n;
+  };
+  const recogidos = eventos.flatMap((e) => (e.tipo === 'itemRecogido' ? [e.item] : []));
+  expect(estado.hallados).toEqual(cuenta(recogidos));
+  if (eventos.some((e) => e.tipo === 'jefeDerrotado' || e.tipo === 'armaAparece')) return;
+  expect(estado.hallados).toEqual(cuenta(Object.keys(estado.itemsGastados).map((i) => nivel.pistas[Number(i)]!.item)));
+}
+
 /**
  * Juega `pasos` pasos en partidas de hasta 500. Una de cada dos lleva más items, y empieza con pocas vidas y 1 de energía. La primera sale del inicio del nivel y las demás,
  * de una pista cualquiera, para que no todas recorran los mismos bloques. De esas, la mitad empieza
@@ -512,6 +526,7 @@ function jugarAlAzar(id: string, pasos: number, velocidad: number, semilla: numb
       revisar(c, entrada, nuevos);
     }
     sinRepetir(c);
+    vigilarHallados(c);
     for (const e of c.eventos) cuenta[e.tipo] = (cuenta[e.tipo] ?? 0) + 1;
     finales.push(JSON.stringify(c.estado));
     const lista = finales.length % 2 ? especiales : pisables;

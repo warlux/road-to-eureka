@@ -15,7 +15,8 @@ import { EscenaMundo, type NovedadMundo } from './EscenaMundo.ts';
 import { EscenaNivel, type Fotograma } from './EscenaNivel.ts';
 import { FichaMundo } from './FichaMundo.ts';
 import { Guardado } from './guardado.ts';
-import { Interfaz, type FinalNivel } from './Interfaz.ts';
+import type { DatosFinal } from './final.ts';
+import { Interfaz } from './Interfaz.ts';
 import { MUNDO, NIVELES } from './niveles.ts';
 import { Opciones } from './Opciones.ts';
 import { Piloto } from './piloto.ts';
@@ -29,8 +30,6 @@ interface EnNivel {
   readonly nivel: Nivel;
   /** Lo que pase en él cuenta para la partida. Si no, es una prueba de desarrollo. */
   readonly cuenta: boolean;
-  /** Al terminar: ya estaba completado de antes. */
-  repetido: boolean;
 }
 
 export class Director {
@@ -268,7 +267,7 @@ export class Director {
   // ---------- Niveles ----------
 
   async #abrirNivel(nivel: Nivel, jugador: () => Jugador, cuenta: boolean): Promise<Punto> {
-    this.#enNivel = { nivel, cuenta, repetido: false };
+    this.#enNivel = { nivel, cuenta };
     const cerrar = (): void => {
       this.#interfaz.cerrar();
       this.#ayudas?.alCerrar();
@@ -301,7 +300,6 @@ export class Director {
       if (tipo === 'secretoEncontrado') this.#partida = anotarSecretos(this.#partida, en.nivel, estado);
       else if (tipo === 'gameOver') this.#partida = trasGameOver(this.#partida);
       else if (tipo === 'nivelCompleto') {
-        en.repetido = estaCompletado(this.#partida, en.nivel.id);
         this.#partida = completar(this.#partida, en.nivel.id, estado.jugador);
       }
     }
@@ -309,26 +307,22 @@ export class Director {
 
   #avisoSalida(): string[] {
     const { cuenta, nivel } = this.#enNivel!;
-    if (!cuenta) return ['Es una prueba: no cuenta para tu partida'];
-    return estaCompletado(this.#partida, nivel.id) ? ['Ya lo habías completado:', 'tu partida no cambia'] : ['Se pierde lo de este intento:', 'tu bolsa queda como al entrar'];
+    if (!cuenta) return ['Es una prueba: no cuenta para tu partida.'];
+    return estaCompletado(this.#partida, nivel.id) ? ['Ya lo habías completado: tu partida no cambia.'] : ['Se pierde lo de este intento.', 'Tu bolsa queda como al entrar.'];
   }
 
   #avisoGameOver(): string[] {
-    return this.#enNivel!.cuenta ? [`Reintentar: ${this.#partida.vidas} vidas y`, 'tu bolsa como al entrar'] : [];
+    return this.#enNivel!.cuenta ? [`Al reintentar tienes ${this.#partida.vidas} vidas y la bolsa con la que entraste.`] : [];
   }
 
-  #final(): FinalNivel {
-    const { nivel, cuenta, repetido } = this.#enNivel!;
+  #final(): DatosFinal {
+    const { nivel, cuenta } = this.#enNivel!;
     const { estado } = (this.#escena as EscenaNivel).sim;
-    if (!cuenta) return { secretos: recuentoSecretos(nivel.pistas, estado), lineas: [] };
     const { encontrados, total } = secretosDe(this.#partida, nivel);
-    const repetible = MUNDO.nodos.find((n) => n.nivel === nivel.id)?.repetible;
     return {
-      secretos: { encontrados, total: total ?? 0 },
-      lineas: [
-        repetido ? 'Repetido: tu bolsa no cambia' : this.#guardado.falla ? 'No se ha podido guardar' : 'Progreso guardado',
-        ...(repetible ? [] : ['Si sales, ya no podrás repetirlo']),
-      ],
+      hallados: estado.hallados,
+      dinero: estado.jugador.dinero,
+      secretos: cuenta ? { encontrados, total: total ?? 0 } : recuentoSecretos(nivel.pistas, estado),
     };
   }
 

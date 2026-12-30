@@ -1,0 +1,149 @@
+// Mensajes sobre el carro (plan, 5.17) y final del nivel (5.18).
+import { describe, expect, test } from 'vitest';
+import { FINAL, MENSAJE } from '../src/juego/ajustes.ts';
+import { columnas, dineroEn, guion, listaHallados } from '../src/juego/final.ts';
+import { Mensajes, textoDe } from '../src/juego/mensajes.ts';
+import type { ItemId } from '../src/nucleo/items.ts';
+import type { PistaNivel } from '../src/nucleo/nivel.ts';
+import { jugadorInicial, type Evento, type Jugador } from '../src/nucleo/sim/estado.ts';
+import { Conductor } from './conductor.ts';
+import { eureka, nivel, pista, tunel } from './niveles.ts';
+
+const recta = (...items: (ItemId | undefined)[]): PistaNivel[] => [
+  pista(0, 0, 'E'), ...items.map((item, i) => pista(i + 1, 0, 'EO', item && { item })), pista(items.length + 1, 0, 'O'),
+];
+const con = (pistas: PistaNivel[], bolsa: Partial<Jugador['bolsa']> = {}, dinero = 0): Conductor => new Conductor(nivel(pistas), { ...jugadorInicial(bolsa), dinero });
+const textos = (eventos: readonly Evento[]): string[] => eventos.flatMap((e) => textoDe(e)?.lineas ?? []);
+
+describe('usar algo donde no sirve lo dice, y no lo gasta', () => {
+  const conTunel = [pista(0, 0, 'E'), pista(1, 0, 'EO'), ...eureka(2, 0)];
+
+  test('llave lejos de cualquier túnel', () => {
+    const c = con(conTunel, { llaveN: 1 });
+    expect(textos(c.usarItem('llaveN'))).toEqual(['Necesitas un túnel']);
+    expect(c.estado.jugador.bolsa.llaveN).toBe(1);
+  });
+
+  test('en la boca, sin haber llegado a su centro; en él, abre; después, ya está abierto', () => {
+    const c = con(conTunel, { llaveN: 2 }).hastaPista('E', 2, 0);
+    expect(textos(c.usarItem('llaveN'))).toEqual(['Entra en la boca del túnel']);
+    c.hasta('E', () => c.local(2, 0).x >= 30);
+    expect(textos(c.usarItem('llaveN'))).toEqual([]);
+    expect(c.tipos()).toContain('tunelAbierto');
+    expect(textos(c.usarItem('llaveN'))).toEqual(['Ya está abierto']);
+    expect(c.estado.jugador.bolsa.llaveN).toBe(1);
+  });
+
+  test('por dentro de un túnel, también está abierto', () => {
+    const c = con([pista(0, 0, 'E'), tunel(1, 0, 'tunel'), tunel(2, 0), tunel(3, 0, 'tunelSalida'), pista(4, 0, 'O')], { llaveN: 2 });
+    c.hasta('E', () => c.local(1, 0).x >= 30);
+    c.usarItem('llaveN');
+    c.hastaPista('E', 2, 0);
+    expect(textos(c.usarItem('llaveN'))).toEqual(['Ya está abierto']);
+  });
+
+  test('con solo la llave fantasma', () => {
+    expect(textos(con(conTunel, { llaveFantasma: 1 }).usarItem('llaveN'))).toEqual(['Esta llave no abre aquí']);
+  });
+
+  test('salto sin sitio', () => {
+    const c = con([pista(0, 0, 'E')], { salto: 1 }).mover('E', 30);
+    expect(textos(c.usarItem('salto', 'E'))).toEqual(['No hay sitio para saltar']);
+    expect(c.estado.jugador.bolsa.salto).toBe(1);
+  });
+});
+
+describe('lo que se pierde', () => {
+  test.each([[0, 'Sin monedas', false], [3000, '−3.000 monedas', true], [20_000, '−5.000 monedas', true]] as const)('peaje con %i de dinero: «%s»', (dinero, texto, pierde) => {
+    const c = con(recta('peaje'), {}, dinero).hastaPista('E', 2, 0);
+    expect(c.eventos.map(textoDe).filter(Boolean)).toEqual([{ lineas: [texto], pierde }]);
+  });
+
+  test('ladrón: solo lo que se lleva de verdad', () => {
+    const c = con(recta('moneda', 'moneda', 'peaje', 'salto', 'salto', 'tnt', 'escudo', 'llaveN', 'robaObjetos'), { sierra: 4 }).hastaPista('E', 7, 0);
+    c.usarItem('tnt');
+    c.hastaPista('E', 10, 0);
+    // La TNT ya se ha usado, la llave normal no la toca, y del dinero queda lo que dejó el peaje.
+    expect(c.eventos.find((e) => e.tipo === 'robado')).toEqual({ tipo: 'robado', dinero: 15_000, items: { salto: 2, escudo: 1 } });
+    expect(textos(c.eventos.filter((e) => e.tipo === 'robado'))).toEqual(['−15.000 monedas', '−2 saltos  −1 escudo']);
+    expect(c.estado.jugador.bolsa).toMatchObject({ sierra: 4, llaveN: 1, salto: 0, escudo: 0 });
+  });
+
+  test('ladrón sin nada que llevarse', () => {
+    expect(textos(con(recta('robaObjetos'), { salto: 2 }, 500).hastaPista('E', 2, 0).eventos)).toEqual(['Nada que robar']);
+  });
+});
+
+describe('cómo conviven', () => {
+  test('uno nuevo empuja al anterior, y todos se van a su hora', () => {
+    const m = new Mensajes();
+    m.agregar({ lineas: ['a'], pierde: true });
+    m.avanzar(100);
+    m.agregar({ lineas: ['b', 'c'], pierde: true });
+    expect(m.lista.map((x) => x.empuje)).toEqual([2, 0]);
+    m.avanzar(MENSAJE.ms - 50);
+    expect(m.lista.map((x) => x.lineas[0])).toEqual(['b']);
+  });
+
+  test('insistir con una tecla no los amontona; dos pérdidas iguales sí se ven las dos', () => {
+    const m = new Mensajes();
+    for (let i = 0; i < 9; i++) {
+      m.agregar({ lineas: ['Necesitas un túnel'], pierde: false });
+      m.avanzar(200);
+    }
+    expect(m.lista).toHaveLength(1);
+    m.limpiar();
+    for (let i = 0; i < 2; i++) m.agregar({ lineas: ['−5.000 monedas'], pierde: true });
+    expect(m.lista).toHaveLength(2);
+  });
+});
+
+describe('final del nivel', () => {
+  test('cuenta lo encontrado aunque se gaste, se robe o se muera, y empieza de cero en otro intento', () => {
+    const pistas = recta('salto', 'moneda', 'moneda', 'llaveFantasma', 'robaObjetos', 'muroGrande', 'muro', 'diamante');
+    const c = con(pistas);
+    c.hastaPista('E', 2, 0).usarItem('salto', 'E');
+    c.aterrizar();
+    c.hasta('E', () => c.tipos().includes('reaparicion'), 900);
+    c.hastaPista('E', 9, 0);
+    expect(c.estado.jugador.bolsa).toMatchObject({ salto: 0, llaveFantasma: 0 });
+    expect(c.estado.hallados.salto).toBe(1);
+    expect(c.estado.hallados).toMatchObject({ llaveFantasma: 1, diamante: 1 });
+    expect(c.estado.hallados.moneda).toBeGreaterThan(0);
+    expect(Object.keys(c.estado.hallados)).not.toContain('muro');
+    expect(con(pistas).estado.hallados).toEqual({});
+  });
+
+  test('en su orden, y sin nombrar lo que no se ha encontrado', () => {
+    expect(listaHallados({ tnt: 1, moneda: 2, diamante: 2, salto: 1 })).toEqual([
+      { item: 'diamante', cantidad: 2 }, { item: 'moneda', cantidad: 2 }, { item: 'salto', cantidad: 1 }, { item: 'tnt', cantidad: 1 },
+    ]);
+    expect(listaHallados({})).toEqual([]);
+  });
+
+  test('ninguna fila se queda con un solo objeto', () => {
+    for (let n = 2; n <= 9; n++) expect(n % columnas(n), String(n)).not.toBe(1 % columnas(n));
+  });
+
+  test('todo sale por orden, y con el nivel vacío no se hace esperar', () => {
+    const lleno = guion({ hallados: { moneda: 3, salto: 1, tnt: 1 }, dinero: 30_000, secretos: { encontrados: 1, total: 2 } });
+    const orden = [...lleno.objetos, lleno.dinero, lleno.contado, lleno.secretos, lleno.fin];
+    expect(orden).toEqual([...orden].sort((a, b) => a - b));
+    const vacio = guion({ hallados: {}, dinero: 0, secretos: { encontrados: 0, total: 0 } });
+    expect(vacio.fin).toBeLessThan(FINAL.empiezaMs + 1000);
+    const todo = guion({ hallados: { moneda: 1, diamante: 1, salto: 1, escudo: 1, sierra: 1, tnt: 1, llanta: 1, llaveN: 1, llaveFantasma: 1 }, dinero: 1, secretos: { encontrados: 2, total: 2 } });
+    expect(todo.fin).toBeLessThan(4500);
+  });
+
+  test('el dinero sube sin retroceder y acaba en la cifra exacta', () => {
+    const g = guion({ hallados: {}, dinero: 123_456, secretos: { encontrados: 0, total: 0 } });
+    let antes = 0;
+    for (let t = 0; t <= g.contado; t += 10) {
+      const ahora = dineroEn(t, g, 123_456);
+      expect(ahora).toBeGreaterThanOrEqual(antes);
+      antes = ahora;
+    }
+    expect(dineroEn(g.contado, g, 123_456)).toBe(123_456);
+    expect(dineroEn(g.dinero, g, 123_456)).toBe(0);
+  });
+});

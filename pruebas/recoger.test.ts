@@ -376,7 +376,7 @@ describe('sierra contra obstáculos (T4.2)', () => {
   test.each(['moneda', 'diamante', 'salto', 'llaveN', 'robaObjetos', 'escudo'] as const)('%s se recoge, no se destruye', (item) => {
     const c = cortar(item);
 
-    expect(c.tipos()).toEqual(['itemUsado', 'itemRecogido']);
+    expect(c.tipos()).toEqual(['itemUsado', 'itemRecogido', ...(item === 'robaObjetos' ? ['robado'] : [])]);
     expect(sierraActiva(c.estado)).toBe(true);
   });
 

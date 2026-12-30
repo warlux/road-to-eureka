@@ -312,6 +312,41 @@ kbd {
   color: #ffe27a;
 }
 
+/* ---------- Mensajes que suben desde el carro ---------- */
+
+.mensaje {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 21px;
+  font-weight: 800;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+  white-space: pre;
+}
+.mensaje span {
+  position: relative;
+  background: linear-gradient(#fff 35%, #ffe27a);
+  background-clip: text;
+  color: transparent;
+}
+.mensaje.pierde span {
+  background-image: linear-gradient(#ffb09c 15%, #ff2a18 70%);
+}
+/* El contorno: se lee sobre cualquier color. */
+.mensaje span::before {
+  content: attr(data-texto);
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  color: #160805;
+  -webkit-text-stroke: 5px #160805;
+  stroke-linejoin: round;
+}
+
 /* ---------- Algo oculto que se acaba de encontrar ---------- */
 
 /* Ocupa el área de juego. Es violeta y se escribe letra a letra: nada más en el juego se anuncia así. */
@@ -460,6 +495,8 @@ kbd {
   margin: 0;
   color: #d5ddd8;
   font-size: 17px;
+  line-height: 1.35;
+  text-wrap: balance; /* ninguna palabra se queda sola en su línea */
 }
 .menu p + button {
   margin-top: 10px;
@@ -470,13 +507,9 @@ kbd {
 .menu.game-over h1 {
   color: #ff7a68;
 }
-.menu.completo h1 {
-  color: #ffd21f;
-}
+/* Todo comparte el eje de la ventana: el título, los textos y los botones. La nota va aparte, a la derecha. */
 .menu button {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
+  position: relative;
   padding: 11px 16px;
   border: 2px solid #ffffff33;
   border-radius: 9px;
@@ -486,8 +519,12 @@ kbd {
   cursor: pointer;
 }
 .menu button small {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  translate: 0 -50%;
   color: #aab5ad;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 400;
 }
 /* Una barra no se pulsa: no lleva fondo ni marco de botón, y al elegirla solo se resalta el carril. */
@@ -1323,4 +1360,216 @@ kbd {
 }
 .aviso-guardado[hidden] {
   display: none;
+}
+
+/* ---------- Final del nivel ---------- */
+
+/* La ventana es el túnel de meta: su techo, su borde y su rótulo, que el carro acaba de cruzar. */
+.menu.final {
+  position: relative;
+  gap: 14px;
+  width: min(500px, 92vw);
+  padding: 0 34px 26px;
+  border: 4px solid #000;
+  border-radius: 6px;
+  background: #24170f;
+  box-shadow: inset 0 0 0 7px #b97a57, inset 0 10px 0 7px #d29a78, 0 14px 50px #000c;
+  animation: bajar 0.45s cubic-bezier(0.2, 1.25, 0.4, 1);
+}
+@keyframes bajar {
+  from { opacity: 0; translate: 0 -60px; }
+}
+.premio {
+  display: contents;
+}
+.menu.final .logo {
+  position: relative;
+  z-index: 1;
+  order: -1;
+  top: 0;
+  left: auto;
+  align-self: center;
+  flex: none;
+  margin: -26px -200px 0;
+  translate: none;
+  animation: none;
+}
+.menu.final h1 {
+  z-index: 1;
+  margin: 0;
+  color: #fff3b0;
+  font-size: 27px;
+  text-shadow: 0 2px 0 #5b3420;
+}
+.logo.una-vez .carro-logo {
+  animation: cruzar-una 1.1s 0.3s linear both;
+}
+@keyframes cruzar-una {
+  0% { left: 0; opacity: 0; }
+  12%, 88% { opacity: 1; }
+  100% { left: 100%; opacity: 0; }
+}
+.logo.una-vez .luces {
+  animation: encender-una 0.65s 0.55s linear both;
+}
+@keyframes encender-una {
+  0% { clip-path: inset(0 100% 0 0); }
+  100% { clip-path: inset(0 0 0 0); }
+}
+/* Celdas iguales; una última fila más corta queda centrada. */
+.hallados {
+  --celda: 88px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-self: center;
+  gap: 8px;
+  z-index: 1;
+  width: calc(var(--columnas) * var(--celda) + (var(--columnas) - 1) * 8px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.hallados li {
+  display: grid;
+  grid-template-rows: 46px 24px 16px;
+  place-items: center;
+  box-sizing: border-box;
+  width: var(--celda);
+  padding: 4px 2px 7px;
+  border-radius: 6px;
+  background: #3a2618;
+  box-shadow: inset 0 0 0 2px #5b3f2b;
+}
+.hallados .icono {
+  filter: drop-shadow(0 0 1px #ffe9c8) drop-shadow(0 0 1px #ffe9c8); /* la llave es oscura, como la madera */
+}
+.hallados .nada {
+  display: block;
+  width: 100%;
+  padding: 12px;
+  background: none;
+  box-shadow: none;
+  color: #cdb7a5;
+  font-size: 16px;
+}
+.hallados b {
+  color: #ffdf6b;
+  font-size: 20px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.hallados span:last-child {
+  color: #e3d3c4;
+  font-size: 12px;
+  line-height: 1;
+  white-space: nowrap;
+}
+.cuentas {
+  z-index: 1;
+  margin: 2px 0 4px;
+  border-top: 2px solid #5b3f2b;
+}
+.cuentas > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  height: 38px;
+  border-bottom: 2px solid #5b3f2b;
+  font-size: 17px;
+}
+.cuentas dt {
+  color: #e3d3c4;
+}
+.cuentas dd {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0;
+  color: #ffdf6b;
+  font-size: 20px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.marcas {
+  display: flex;
+  gap: 9px;
+  margin-right: 5px;
+}
+.marcas i {
+  width: 12px;
+  height: 12px;
+  border: 2px solid #b98aff;
+  border-radius: 3px;
+  rotate: 45deg;
+}
+.marcas .si {
+  background: #b98aff;
+  box-shadow: 0 0 8px #a45cff;
+}
+.por-ver {
+  opacity: 0;
+}
+.por-ver.visto {
+  opacity: 1;
+}
+li.visto {
+  animation: saltar 0.42s cubic-bezier(0.2, 1.7, 0.4, 1);
+}
+@keyframes saltar {
+  0% { opacity: 0; scale: 0.3; background: #ffdf6b; }
+  35% { opacity: 1; background: #ffdf6b; }
+}
+.cuentas .visto {
+  animation: aparecer 0.25s;
+}
+.menu.final button {
+  z-index: 1;
+  border-color: #000;
+  background: #b97a57;
+}
+.menu.final button:focus {
+  border-color: #000;
+  background: #ffdf6b;
+}
+/* Cae por delante del juego y por detrás de todo lo que se lee. */
+.confeti {
+  position: absolute;
+  z-index: 0;
+  inset: -190px -230px -160px;
+  overflow: hidden;
+  pointer-events: none;
+}
+.confeti i {
+  position: absolute;
+  top: -12px;
+  left: var(--x);
+  width: 9px;
+  height: 9px;
+  background: #ffdf6b;
+  opacity: 0;
+  animation: caer-papel 2.6s linear both;
+}
+.confeti i:nth-child(3n) { background: #fff; }
+.confeti i:nth-child(4n) { background: #11fe00; }
+.confeti i:nth-child(5n) { background: #ff5a45; }
+@keyframes caer-papel {
+  0% { opacity: 1; }
+  80% { opacity: 1; }
+  100% { opacity: 0; translate: var(--va) 660px; rotate: var(--gira); }
+}
+/* Todo de golpe. */
+.premio.ya * {
+  animation-delay: -10s !important;
+  animation-duration: 1ms !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .menu.final,
+  .premio * {
+    animation: none !important;
+  }
+  .confeti,
+  .premio .carro-logo {
+    display: none;
+  }
 }

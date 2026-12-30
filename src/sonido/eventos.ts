@@ -1,6 +1,6 @@
 // Qué suena con cada cosa que ocurre en el nivel (plan, 5.12). Sin Web Audio ni DOM.
 import type { ItemId } from '../nucleo/items.ts';
-import { ITEMS } from '../nucleo/items.ts';
+import { seGana } from '../nucleo/items.ts';
 import type { Lado } from '../nucleo/pistas.ts';
 import { PISTA } from '../nucleo/constantes.ts';
 import type { EstadoSim, Evento, Origen, SoloLectura } from '../nucleo/sim/estado.ts';
@@ -54,6 +54,9 @@ export const SONIDO_DE_EVENTO: TablaEventos = {
   // Los demás suenan por su efecto: el despegue, el túnel que se abre o la sierra, que va aparte. La TNT tarda en tenerlo.
   itemUsado: (e) => (e.item === 'tnt' ? 'tntPoner' : MUDO),
   usoVacio: 'vacio',
+  usoSinEfecto: 'vacio',
+  cobrado: MUDO, // ya suenan al tocarlos
+  robado: MUDO,
   despegue: (e) => DESPEGUES[e.vuelo],
   aterrizaje: 'aterrizar',
   puenteRoto: 'romperPuente',
@@ -108,7 +111,7 @@ function volumenDe(e: Evento, { x, y }: Contexto['carro']): number {
 const RETRASO_SECRETO_MS = 420;
 
 export function sonidosDe(eventos: readonly Evento[], contexto: Contexto, estallaMs: number): Peticion[] {
-  const conItem = eventos.some((e) => e.tipo === 'itemRecogido' && ['dinero', 'sumarItem'].includes(ITEMS[e.item].efecto.tipo));
+  const conItem = eventos.some((e) => e.tipo === 'itemRecogido' && seGana(e.item));
   return eventos.flatMap((e): Peticion[] => {
     // La tabla está bien tipada entrada a entrada; TypeScript no puede seguirlo al indexarla con la unión.
     const eleccion = SONIDO_DE_EVENTO[e.tipo] as Eleccion | ((e: Evento, contexto: Contexto) => Eleccion);

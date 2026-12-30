@@ -125,6 +125,7 @@ function estadoInicial(laberinto: Laberinto, jugador: Jugador, semilla: number):
     itemsGastados: {},
     conoceFantasma: jugador.bolsa.llaveFantasma > 0,
     ganado: { dinero: 0, salto: 0, escudo: 0, sierra: 0, tnt: 0, llanta: 0, llaveN: 0, llaveFantasma: 0 },
+    hallados: {},
     reapareceEn: null,
     huecosVistos: [],
     secretos: [],

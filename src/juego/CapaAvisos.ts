@@ -35,6 +35,8 @@ export class CapaAvisos {
   readonly #fichas = new Map<Aviso, Ficha>();
   readonly #destino: (item: ItemId) => HTMLElement;
   readonly #alLlegar: (item: ItemId) => void;
+  /** Hasta qué altura sobre el carro llega el que está quieto, en px de la página. */
+  ocupa = 0;
 
   /** `destino`: donde acaba cada item. `alLlegar`: se llama cuando el suyo llega. */
   constructor(destino: (item: ItemId) => HTMLElement, alLlegar: (item: ItemId) => void) {
@@ -73,6 +75,7 @@ export class CapaAvisos {
       this.#fichas.delete(llegado);
       this.#alLlegar(llegado.item);
     }
+    this.ocupa = 0;
     for (const [aviso, ficha] of this.#fichas) this.#colocar(aviso, ficha, carro, lado);
   }
 
@@ -86,6 +89,7 @@ export class CapaAvisos {
     const arriba = { x: carro.x, y: carro.y - AVISO.separacion * lado - ALTO_TEXTO - alTexto };
     let [x, y, escala] = [arriba.x, arriba.y, grande];
     let alfaTexto = 1;
+    if (aviso.fase !== 'vuela') this.ocupa = carro.y - arriba.y + alTexto;
     if (aviso.fase === 'sube') {
       const s = frena(t);
       [x, y, escala] = [mezcla(desde.x, arriba.x, s), mezcla(desde.y, arriba.y, s), mezcla(normal, grande, s)];

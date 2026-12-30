@@ -10,7 +10,10 @@ import { MUERTE } from './ajustes.ts';
 import { botonSuelto, elemento, marcarSilencio } from './dom.ts';
 import { CapaAvisos } from './CapaAvisos.ts';
 import { CapaHallazgo } from './CapaHallazgo.ts';
+import { CapaMensajes } from './CapaMensajes.ts';
 import type { EscenaNivel, Fotograma } from './EscenaNivel.ts';
+import type { DatosFinal } from './final.ts';
+import { FinalNivel } from './FinalNivel.ts';
 import { Hud } from './Hud.ts';
 import { Mapa } from './Mapa.ts';
 import { PanelJefe } from './PanelJefe.ts';
@@ -18,14 +21,10 @@ import type { Rect } from './guia.ts';
 import { Menu, type DatosMenu } from './Menu.ts';
 import type { Opciones } from './Opciones.ts';
 import { pantallaSegun, siguientePantalla, type Aviso, type Pantalla } from './pantallas.ts';
-import { textoDinero } from './resumenHud.ts';
 import type { Teclas } from './teclas.ts';
 
-/** Lo que se dice al completar un nivel. */
-export interface FinalNivel {
-  readonly secretos: { readonly encontrados: number; readonly total: number };
-  readonly lineas: readonly string[];
-}
+/** Lo que ocupa el rótulo del final a lo ancho del área de juego. Su camino sobresale de la ventana. */
+const PARTE_ROTULO = 0.62;
 
 /** Lo que no depende del nivel, sino de la partida: lo resuelve `Director`. */
 export interface AccionesNivel {
@@ -35,7 +34,8 @@ export interface AccionesNivel {
   readonly avisoSalida: () => readonly string[];
   /** Con qué se vuelve a empezar tras un GAME OVER. */
   readonly avisoGameOver: () => readonly string[];
-  readonly final: () => FinalNivel;
+  /** Lo que se enseña al completar el nivel. */
+  readonly final: () => DatosFinal;
 }
 
 export class Interfaz {
@@ -43,6 +43,8 @@ export class Interfaz {
   readonly #hud: Hud;
   readonly #menu: Menu;
   readonly #avisos: CapaAvisos;
+  readonly #mensajes = new CapaMensajes();
+  readonly #final: FinalNivel;
   readonly #hallazgo = new CapaHallazgo();
   readonly #jefe = new PanelJefe();
   readonly #sonido: Reproductor;
@@ -83,7 +85,8 @@ export class Interfaz {
     this.#velo.hidden = true;
     this.#avisos = new CapaAvisos((item) => this.#hud.destino(item), (item) => this.#hud.iluminar(item));
     this.#saltar.append(elemento('kbd', '', 'Espacio'), ' seguir');
-    this.#capa.append(accesos, this.#avisos.raiz, this.#saltar, this.#velo);
+    this.#final = new FinalNivel((que) => this.#sonido.sonar(que, { deMenu: true }));
+    this.#capa.append(accesos, this.#avisos.raiz, this.#mensajes.raiz, this.#saltar, this.#velo);
     this.#capa.prepend(this.#jefe.raiz, this.#hallazgo.raiz); // su resplandor no tiñe los marcadores
     this.#menu = new Menu(this.#capa, (que) => this.#sonido.sonar(que, { deMenu: true }));
     const sinFoco = (): void => this.#avisar('sinFoco');
@@ -120,6 +123,7 @@ export class Interfaz {
     this.#sonar(escena, eventos, this.#sim !== escena.sim);
     if (this.#sim !== escena.sim || estado.fin) {
       this.#avisos.limpiar();
+      this.#mensajes.limpiar();
       this.#hallazgo.limpiar();
     }
     if (this.#sim !== escena.sim) this.#jefe.limpiar();
@@ -128,10 +132,14 @@ export class Interfaz {
     this.#hud.mostrar(estado);
     this.#saltar.hidden = estado.fin !== null || (pasosMuerto(estado) ?? 0) < pasos(MUERTE_SALTABLE_MS);
     for (const e of estado.fin ? [] : eventos) {
+      this.#mensajes.ocurre(e);
       if (e.tipo === 'secretoEncontrado') this.#hallazgo.encontrado();
       if (e.tipo === 'itemRecogido') this.#avisos.recogido(e.item, this.#enPagina(escena, { x: e.x / PISTA, y: e.y / PISTA }));
     }
-    this.#avisos.pintar(delta, this.#enPagina(escena, escena.centroCarro), escena.ladoEnPagina);
+    const carro = this.#enPagina(escena, escena.centroCarro);
+    this.#avisos.pintar(delta, carro, escena.ladoEnPagina);
+    this.#mensajes.pintar(delta, carro, escena.ladoEnPagina, this.#avisos.ocupa);
+    this.#final.avanzar(performance.now());
     this.#hallazgo.pintar(delta);
     this.#jefe.mostrar(
       estado,
@@ -159,6 +167,7 @@ export class Interfaz {
     this.#atras = null;
     this.#pantalla = 'juego';
     this.#menu.cerrar();
+    this.#final.cerrar();
     this.#velo.hidden = true;
     this.#velo.replaceChildren();
     this.#capa.classList.remove('con-mapa');
@@ -272,7 +281,6 @@ export class Interfaz {
   };
 
   #datosMenu(pantalla: 'pausa' | Fin): DatosMenu {
-    const { jugador, descubiertos } = this.#escena!.sim.estado;
     switch (pantalla) {
       case 'pausa':
         return {
@@ -289,23 +297,23 @@ export class Interfaz {
         return {
           titulo: 'GAME OVER',
           clase: 'game-over',
-          lineas: ['No quedan vidas', ...this.#acciones.avisoGameOver()],
+          lineas: ['No quedan vidas.', ...this.#acciones.avisoGameOver()],
           opciones: [{ texto: 'Reintentar', accion: this.#reiniciar }, { texto: 'Volver al menú', accion: () => this.#salir(this.#acciones.volverAlMenu) }],
         };
-      case 'nivelCompleto': {
-        const { secretos, lineas } = this.#acciones.final();
+      case 'nivelCompleto':
         return {
           titulo: '¡Nivel completo!',
-          clase: 'completo',
-          lineas: [
-            `Dinero: ${textoDinero(jugador.dinero)}`,
-            `Bloques descubiertos: ${descubiertos.length}`,
-            ...(secretos.total ? [`Secretos encontrados: ${secretos.encontrados} de ${secretos.total}`] : []),
-            ...lineas,
-          ],
-          opciones: [{ texto: 'Salir al mapa', accion: () => this.#salir(this.#acciones.salirAlMapa) }, { texto: 'Jugar otra vez', accion: this.#reiniciar }],
+          clase: 'final',
+          contenido: this.#final.abrir(this.#acciones.final(), this.#area.ancho * PARTE_ROTULO, performance.now()),
+          opciones: [{ texto: 'Continuar', accion: () => this.#continuar() }],
         };
-      }
     }
+  }
+
+  /** Con el final a medias, lo enseña entero; si no, al mapa. */
+  #continuar(): void {
+    const ahora = performance.now();
+    if (this.#final.terminado(ahora)) this.#salir(this.#acciones.salirAlMapa);
+    else this.#final.completar(ahora);
   }
 }

@@ -1,10 +1,9 @@
 // Portada y menú principal (plan, 5.16 y T6.2). HTML sobre un nivel que se juega solo.
-import { LOGO, LOGO_CAMINO, pintarCaminoLogo, pintarLucesLogo, pintarPreludioLogo, pintarTechoLogo } from '../pintor/logo.ts';
 import type { Reproductor } from '../sonido/Reproductor.ts';
 import { botonSuelto, elemento } from './dom.ts';
-import imagenCarro from './imagenes/carro.png';
 import { Menu, type DatosMenu, type Opcion } from './Menu.ts';
 import type { Opciones } from './Opciones.ts';
+import { montarRotulo } from './Rotulo.ts';
 
 export interface AccionesPortada {
   readonly jugar: () => void;
@@ -58,7 +57,7 @@ export class Portada {
   readonly #partida: () => EstadoPartida;
   /** Vuelve al menú principal. `null` si ya se está en él. */
   #atras: (() => void) | null = null;
-  #u = 0;
+  #ancho = 0;
 
   constructor(reproductor: Reproductor, opciones: Opciones, partida: () => EstadoPartida, acciones: AccionesPortada) {
     this.#reproductor = reproductor;
@@ -107,24 +106,9 @@ export class Portada {
 
   /** `ancho`: el del área de juego, en px de la página. */
   encuadrar(ancho: number): void {
-    const escala = window.devicePixelRatio;
-    const u = Math.max(1, Math.floor((ancho * ANCHO_LOGO * escala) / LOGO.ancho));
-    if (u === this.#u) return;
-    this.#u = u;
-    const capa = (pintar: (ctx: CanvasRenderingContext2D, u: number) => void, clase = ''): HTMLCanvasElement => {
-      const c = elemento('canvas', clase);
-      c.width = LOGO.ancho * u;
-      c.height = LOGO.alto * u;
-      pintar(c.getContext('2d')!, u);
-      return c;
-    };
-    this.#logo.style.width = `${(LOGO.ancho * u) / escala}px`;
-    this.#logo.style.height = `${(LOGO.alto * u) / escala}px`;
-    const carro = elemento('div', 'carro-logo');
-    carro.style.backgroundImage = `url("${imagenCarro}")`;
-    carro.style.top = `${(LOGO_CAMINO / LOGO.alto) * 100}%`;
-    carro.style.width = carro.style.height = `${(5.5 * u) / escala}px`;
-    this.#logo.replaceChildren(capa(pintarCaminoLogo), carro, capa(pintarTechoLogo), capa(pintarLucesLogo, 'luces'), capa(pintarPreludioLogo, 'preludio'));
+    if (ancho === this.#ancho) return;
+    this.#ancho = ancho;
+    montarRotulo(this.#logo, ancho * ANCHO_LOGO, { preludio: true });
   }
 
   #principal(elegida?: string): void {

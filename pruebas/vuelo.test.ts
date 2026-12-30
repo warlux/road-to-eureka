@@ -181,7 +181,7 @@ describe('salto normal', () => {
     const c = asomado();
     expect(c.casilla).toEqual([0, 0]);
 
-    expect(c.usar('E')).toEqual([]);
+    expect(c.usar('E')).toEqual([{ tipo: 'usoSinEfecto', item: 'salto', por: 'sinSitio' }]);
     expect(c.estado.vuelo).toBeNull();
     c.usar('O');
     expect(c.estado.vuelo!.desde.x - c.estado.vuelo!.hasta.x).toBeCloseTo(70);
@@ -190,7 +190,7 @@ describe('salto normal', () => {
   test('con distancia 0 no se gasta', () => {
     const c = conductor([recta(0)]).mover('E', 30);
 
-    expect(c.usar('E')).toEqual([]);
+    expect(c.usar('E')).toEqual([{ tipo: 'usoSinEfecto', item: 'salto', por: 'sinSitio' }]);
     expect(c.estado.vuelo).toBeNull();
     expect(saltos(c)).toBe(3);
   });
