@@ -16,11 +16,12 @@ describe('el bot llega a la meta', () => {
   for (const id of ['n0', 'n1', 'prueba']) {
     test.each(VELOCIDADES)(`${id} por la ruta más corta a %i px/s`, (velocidad) => {
       const nivel = original(id);
-      const c = new Conductor(nivel, aVelocidad(velocidad, { salto: 5 }));
+      const c = new Conductor(nivel, aVelocidad(velocidad, { salto: 5, llaveN: 1 }));
 
       seguirRuta(c, analizar(nivel).ruta!);
 
       expect(c.estado.fin).toBe('nivelCompleto');
+      expect(c.estado.jugador.bolsa.llaveN).toBe(0);
     });
   }
 
@@ -31,7 +32,7 @@ describe('el bot llega a la meta', () => {
   for (const id of ['n0', 'n1']) {
     test.each(VELOCIDADES)(`${id} sin usar rampas a %i px/s`, (velocidad) => {
       const nivel = original(id);
-      const c = new Conductor(nivel, aVelocidad(velocidad));
+      const c = new Conductor(nivel, aVelocidad(velocidad, { llaveN: 1 }));
 
       seguirRuta(c, sinRampas(nivel));
 
@@ -50,6 +51,13 @@ const FRANJA = {
   S: { x: 30, y: 98, w: 40, h: 2 },
   E: { x: 98, y: 30, w: 2, h: 40 },
   O: { x: 0, y: 30, w: 2, h: 40 },
+};
+
+const BRAZOS = {
+  N: { x: 30, y: 0, w: 40, h: 30 },
+  S: { x: 30, y: 70, w: 40, h: 30 },
+  E: { x: 70, y: 30, w: 30, h: 40 },
+  O: { x: 0, y: 30, w: 30, h: 40 },
 };
 
 /** Lanza un error si el estado incumple algo que debe cumplirse siempre. */
@@ -103,6 +111,16 @@ function vigilar(c: Conductor): void {
       if (s.x !== p.x * 100 + v.x || s.y !== p.y * 100 + v.y || s.w !== v.w || s.h !== v.h) fallo('Puerta desplazada');
     });
   }
+  // En un puente nunca se está en un brazo del eje que no es el suyo.
+  const { ejePuente } = estado;
+  const puente = nivel.pistas[estado.actual]!;
+  if (ejePuente) {
+    if (puente.tipo !== 'puente') fallo('Eje de puente fuera de un puente');
+    const ajenos: Caja[] = ejePuente === 'H' ? [BRAZOS.N, BRAZOS.S] : [BRAZOS.E, BRAZOS.O];
+    if (ajenos.some((b) => intersecta({ ...b, x: b.x + puente.x * 100, y: b.y + puente.y * 100 }, carro))) {
+      fallo('Fuera de su eje en un puente');
+    }
+  }
   if (estado.fase === 'activo' && !estado.descubiertos.includes(estado.bloqueActivo)) fallo('Bloque activo sin descubrir');
 }
 
@@ -118,26 +136,28 @@ function* pulsaciones(serie: Azar): Generator<Partial<Entrada>, never> {
     const dy = (entero(3) - 1) as Entrada['dy'];
     const mira = dx ? (dx > 0 ? 'E' : 'O') : dy ? (dy > 0 ? 'S' : 'N') : null;
     for (let n = 5 + entero(40); n > 0; n--) {
-      yield { dx, dy, mira, usarItem: entero(40) === 0, siguienteItem: entero(60) === 0 };
+      yield { dx, dy, mira, usarItem: entero(12) === 0, siguienteItem: entero(12) === 0 };
     }
   }
 }
 
 /**
  * Juega `pasos` pasos en partidas de hasta 500. La primera sale del inicio del nivel y las demás,
- * de una pista cualquiera, para que no todas recorran los mismos bloques.
+ * de una pista cualquiera, para que no todas recorran los mismos bloques. De esas, la mitad empieza
+ * en una rampa, un puente o un túnel, que es donde hay más reglas.
  */
 function jugarAlAzar(id: string, pasos: number, velocidad: number, semilla: number, revisar = vigilar) {
   const base = original(id);
   const serie: Azar = { azar: semilla };
   const pisables = base.pistas.filter((p) => p.tipo !== 'abismo' && p.tipo !== 'agua');
+  const especiales = pisables.filter((p) => p.tipo !== 'pista');
   const teclas = pulsaciones(serie);
   const visitadas = new Set<number>();
   const cuenta: Record<string, number> = {};
   const finales: string[] = [];
   let nivel = base;
   for (let dados = 0; dados < pasos; ) {
-    const c = new Conductor(nivel, aVelocidad(velocidad, { salto: 20 }), semilla);
+    const c = new Conductor(nivel, aVelocidad(velocidad, { salto: 20, sierra: 20, llaveN: 5 }), semilla);
     for (let n = 0; n < 500 && dados < pasos && !c.estado.fin; n++, dados++) {
       c.paso(teclas.next().value);
       visitadas.add(c.estado.actual);
@@ -145,20 +165,24 @@ function jugarAlAzar(id: string, pasos: number, velocidad: number, semilla: numb
     }
     for (const e of c.eventos) cuenta[e.tipo] = (cuenta[e.tipo] ?? 0) + 1;
     finales.push(JSON.stringify(c.estado));
-    const { x, y } = pisables[Math.floor(siguienteAzar(serie) * pisables.length)]!;
+    const lista = finales.length % 2 ? especiales : pisables;
+    const { x, y } = lista[Math.floor(siguienteAzar(serie) * lista.length)]!;
     nivel = { ...base, inicio: { x, y } };
   }
   return { visitadas: visitadas.size / base.pistas.length, cuenta, finales };
 }
 
 describe('partidas al azar', () => {
-  for (const id of ['n0', 'n1', 'prueba']) {
+  // Sucesos que deben darse en cada nivel para que la prueba valga de algo. n0 tiene un solo bloque y
+  // ningún puente; n1, un único puente entre 203 pistas, que se rompe en puentes-tuneles.test.ts.
+  const EN_TODOS = ['despegue', 'aterrizaje', 'tunelAbierto', 'nivelCompleto'];
+  const CON_BLOQUES = [...EN_TODOS, 'puertaCerrada', 'bloqueDescubierto', 'muerte'];
+  for (const [id, sucesos] of [['n0', EN_TODOS], ['n1', CON_BLOQUES], ['prueba', [...CON_BLOQUES, 'puenteRoto', 'caidaPuente']]] as const) {
     test(`${id}: 60.000 pasos sin incumplir nada`, () => {
       const { visitadas, cuenta } = jugarAlAzar(id, 60_000, 188, 7);
 
-      // Que de verdad recorra el nivel y vuele.
       expect(visitadas).toBeGreaterThan(0.8);
-      for (const tipo of ['despegue', 'aterrizaje']) expect(cuenta[tipo], tipo).toBeGreaterThan(100);
+      expect(Object.keys(cuenta)).toEqual(expect.arrayContaining([...sucesos]));
     });
 
     test.each([600, 1500])(`${id}: 20.000 pasos a %i px/s`, (velocidad) => {

@@ -3,7 +3,7 @@
 import { LLANTAS_INICIALES, VIDAS_INICIALES } from '../constantes.ts';
 import type { Caja } from '../geometria.ts';
 import type { ItemContable } from '../items.ts';
-import type { Lado } from '../pistas.ts';
+import type { Lado, Tablero } from '../pistas.ts';
 import { VEHICULO_V1, type Vehiculo } from '../vehiculos.ts';
 import type { Laberinto } from './laberinto.ts';
 
@@ -85,6 +85,13 @@ export interface EstadoSim {
   puerta: Puerta | null;
   /** Bloques, en el orden en que se descubrieron. */
   descubiertos: string[];
+  /** Eje por el que circula en el puente actual. `null` fuera de un puente. */
+  ejePuente: Tablero | null;
+  puentesRotos: number[];
+  /** Túneles ya abiertos, por su pista de entrada. */
+  tunelesAbiertos: number[];
+  /** Primer paso en el que la sierra ya no está activa. */
+  sierraHasta: number;
 }
 
 export type Evento =
@@ -93,6 +100,11 @@ export type Evento =
   | { readonly tipo: 'itemUsado'; readonly item: ItemContable }
   | { readonly tipo: 'despegue'; readonly vuelo: Vuelo['tipo'] }
   | { readonly tipo: 'aterrizaje' }
+  | { readonly tipo: 'puenteRoto'; readonly pista: number }
+  /** Cae del tablero roto al paso inferior. */
+  | { readonly tipo: 'caidaPuente'; readonly pista: number }
+  /** `pista`: la entrada, aunque se abra desde la salida. */
+  | { readonly tipo: 'tunelAbierto'; readonly pista: number }
   | { readonly tipo: 'muerte' }
   | { readonly tipo: 'nivelCompleto' };
 

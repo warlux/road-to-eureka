@@ -33,6 +33,19 @@ export function indexar(pistas: readonly PistaNivel[]): Buscar {
   return (x, y) => rejilla.get(`${x},${y}`);
 }
 
+/** `true` si el item marca la primera pista de un túnel. */
+export const esEntrada = (item: ItemId | undefined): boolean => item === 'tunel' || item === 'tunelMeta';
+
+/** Índice de la entrada del túnel al que da la boca `p`. Una salida suelta no es boca de ninguno (5.5). */
+export function tunelDe(pistas: readonly PistaNivel[], en: Buscar, p: PistaNivel): number | undefined {
+  if (p.item !== 'tunelSalida' && !esEntrada(p.item)) return undefined;
+  const entrada = en(p.item === 'tunelSalida' ? p.x - 2 : p.x, p.y);
+  return entrada !== undefined && esEntrada(pistas[entrada]!.item) ? entrada : undefined;
+}
+
+/** Lado por el que una boca lleva al interior de su túnel. */
+export const interiorDe = (boca: PistaNivel): Lado => (boca.item === 'tunelSalida' ? 'O' : 'E');
+
 export const VERSION_NIVEL = 2;
 
 export class ErrorNivel extends Error {

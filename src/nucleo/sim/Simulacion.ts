@@ -4,8 +4,8 @@ import { moverEje, type Caja } from '../geometria.ts';
 import { SELECTOR } from '../items.ts';
 import type { Nivel } from '../nivel.ts';
 import type { Entrada, EstadoSim, Evento, Jugador, Mundo, SoloLectura } from './estado.ts';
-import { actualizarPista, crearLaberinto, murosCerca, type Laberinto } from './laberinto.ts';
-import { siguienteItem, tocarCentro, usarItem } from './recoger.ts';
+import { actualizarPista, caerDelTablero, crearLaberinto, murosCerca, type Laberinto } from './laberinto.ts';
+import { golpearFrente, siguienteItem, tocarCentro, usarItem } from './recoger.ts';
 import { avanzarVuelo, lanzarDesdeRampa } from './vuelo.ts';
 
 export type { Entrada, EstadoSim, Evento, Jugador } from './estado.ts';
@@ -50,7 +50,9 @@ export class Simulacion {
     if (entrada.siguienteItem) siguienteItem(mundo);
     if (entrada.usarItem) usarItem(mundo);
     if (!estado.vuelo) conducir(mundo, entrada);
-    if (!estado.vuelo) tocarCentro(mundo);
+    if (estado.vuelo) return;
+    golpearFrente(mundo);
+    tocarCentro(mundo);
   }
 }
 
@@ -74,6 +76,10 @@ function estadoInicial(nivel: Nivel, laberinto: Laberinto, jugador: Jugador, sem
     fase: 'activo',
     puerta: null,
     descubiertos: [bloque],
+    ejePuente: null,
+    puentesRotos: [],
+    tunelesAbiertos: [],
+    sierraHasta: 0,
   };
 }
 
@@ -92,6 +98,6 @@ function conducir(mundo: Mundo, { dx, dy }: Entrada): void {
     moverEje(carro, 'y', dy * d, muros);
     actualizarPista(mundo);
     lanzarDesdeRampa(mundo);
-    if (estado.vuelo) return;
+    if (estado.vuelo || caerDelTablero(mundo)) return;
   }
 }

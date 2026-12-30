@@ -1,5 +1,6 @@
 // Ayudas para manejar una simulación desde las pruebas: órdenes sueltas y un bot que sigue una ruta.
 import type { PasoRuta } from '../src/nucleo/analisis.ts';
+import type { ItemContable } from '../src/nucleo/items.ts';
 import type { Casilla, Nivel } from '../src/nucleo/nivel.ts';
 import { LADOS, VECINO, type Lado } from '../src/nucleo/pistas.ts';
 import { jugadorInicial, type Entrada, type Evento, type Jugador } from '../src/nucleo/sim/estado.ts';
@@ -66,6 +67,12 @@ export class Conductor {
     return this.paso({ mira, usarItem: true });
   }
 
+  /** Pasa el selector hasta `item` y lo usa. */
+  usarItem(item: ItemContable, mira: Lado | null = null): Evento[] {
+    while (this.estado.seleccionado !== item) this.paso({ siguienteItem: true });
+    return this.usar(mira);
+  }
+
   /** Espera a que termine el vuelo en curso. Devuelve los pasos que ha durado. */
   aterrizar(): number {
     let n = 0;
@@ -93,6 +100,10 @@ export function hacia(lados: string): Partial<Entrada> {
   return { dx: dx as Entrada['dx'], dy: dy as Entrada['dy'], mira: (lados[0] as Lado | undefined) ?? null };
 }
 
+/** Carro entero en la zona central, con holgura para los decimales. */
+const enCentro = ({ x, y }: { x: number; y: number }): boolean =>
+  Math.min(x, y) >= 30 - 1e-6 && Math.max(x, y) <= 50 + 1e-6;
+
 /** Lado de `a` por el que se va hacia `b`. */
 const ladoEntre = (a: Casilla, b: Casilla): Lado => (b.x > a.x ? 'E' : b.x < a.x ? 'O' : b.y > a.y ? 'S' : 'N');
 
@@ -105,16 +116,22 @@ export function seguirRuta(c: Conductor, ruta: readonly PasoRuta[]): number {
   for (let i = 0; i < ruta.length - 1; i++) {
     const [a, b] = [ruta[i]!, ruta[i + 1]!];
     const lado = ladoEntre(a, b);
+    if (a.usarLlave) {
+      // La boca cerrada detiene al carro en el centro, que es donde se usa la llave.
+      c.hasta(lado, () => enCentro(c.local(a.x, a.y)));
+      if (!c.usarItem('llaveN').some((e) => e.tipo === 'tunelAbierto')) throw new Error(`La llave no abre en ${donde(a)}`);
+    }
     /** Hay que caer dos casillas más allá: gastar un salto en la rampa. */
     const largo = Math.abs(b.x - a.x) + Math.abs(b.y - a.y) === 2;
     for (let n = 0; c.casilla[0] !== b.x || c.casilla[1] !== b.y; n++) {
       if (n > 400) throw new Error(`Atascado en ${donde(a)}`);
-      const { x, y } = c.local(a.x, a.y);
+      const local = c.local(a.x, a.y);
+      const { x, y } = local;
       const desvio = VECINO[lado][0] ? y : x;
       const [antes, despues] = VECINO[lado][0] ? ['S', 'N'] : ['E', 'O'];
       const teclas = hacia(lado + (desvio < 30 ? antes : desvio > 50 ? despues : ''));
-      const enZona = Math.min(x, y) >= 30 && Math.max(x, y) <= 50;
-      c.paso({ ...teclas, usarItem: largo && enZona && !c.estado.vuelo });
+      if (largo && enCentro(local) && !c.estado.vuelo) c.usarItem('salto');
+      else c.paso(teclas);
     }
   }
   // La última casilla es la meta: basta con tocar su centro.

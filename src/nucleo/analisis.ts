@@ -8,7 +8,7 @@
 // Como el prototipo, simplifica las reglas de 5.4: en un puente sigue siempre de frente y no lo rompe
 // con la sierra.
 import type { ItemId } from './items.ts';
-import { indexar, type Buscar, type Casilla, type Nivel, type PistaNivel } from './nivel.ts';
+import { esEntrada, indexar, interiorDe, tunelDe, type Buscar, type Casilla, type Nivel, type PistaNivel } from './nivel.ts';
 import { esHueco, LADOS, OPUESTO, VECINO, type Lado } from './pistas.ts';
 
 export const LIMITE_ESTADOS = 200_000;
@@ -103,7 +103,6 @@ interface Arista {
   readonly necesitaSalto: boolean;
 }
 
-const esEntrada = (item: ItemId | undefined): boolean => item === 'tunel' || item === 'tunelMeta';
 /** El jefe suelta una llave al morir. */
 const daLlave = (item: ItemId | undefined): boolean => item === 'llaveN' || item === 'jefe1';
 
@@ -137,13 +136,13 @@ interface Exploracion {
 /** Búsqueda en anchura desde el inicio. Abrir un túnel no suma pistas a la ruta. */
 function explorar(pistas: readonly PistaNivel[], en: Buscar, inicio: number, limite: number): Exploracion {
   const bitsLlave = new Map<number, bigint>();
-  /** Túnel de cada boca: el índice de su entrada. Una salida suelta no tiene cierre. */
+  /** Túnel de cada boca: el índice de su entrada. */
   const bocas = new Map<number, number>();
   const bitsTunel = new Map<number, bigint>();
   pistas.forEach((p, i) => {
     if (daLlave(p.item)) bitsLlave.set(i, 1n << BigInt(bitsLlave.size));
-    const entrada = p.item === 'tunelSalida' ? en(p.x - 2, p.y) : esEntrada(p.item) ? i : undefined;
-    if (entrada === undefined || !esEntrada(pistas[entrada]!.item)) return;
+    const entrada = tunelDe(pistas, en, p);
+    if (entrada === undefined) return;
     bocas.set(i, entrada);
     if (!bitsTunel.has(entrada)) bitsTunel.set(entrada, 1n << BigInt(bitsTunel.size));
   });
@@ -189,7 +188,7 @@ function explorar(pistas: readonly PistaNivel[], en: Buscar, inicio: number, lim
       const estado = { ...s, abiertos: s.abiertos | bitTunel, llaves: s.llaves - 1 };
       out.push({ estado, abre: true, necesitaSalto: false });
     }
-    const ladoCerrado: Lado = p.item === 'tunelSalida' ? 'O' : 'E';
+    const ladoCerrado = interiorDe(p);
     for (const { lado, destino, vuelo, necesitaSalto } of salidas[s.pista]!) {
       if (s.puerta === s.pista * 4 + LADOS.indexOf(lado)) continue;
       if (p.tipo === 'puente' && s.por && s.por !== OPUESTO[lado]) continue;

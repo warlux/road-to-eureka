@@ -113,14 +113,15 @@ export function avanzarVuelo(mundo: Mundo): boolean {
 function aterrizar(mundo: Mundo, { tipo, lado }: Vuelo): void {
   const { laberinto, estado, eventos } = mundo;
   const { carro } = estado;
-  const p = laberinto.pistas[pistaBajo(laberinto, carro) ?? -1];
-  if (!p || esHueco(p)) {
+  const i = pistaBajo(laberinto, carro);
+  const p = laberinto.pistas[i ?? -1];
+  if (i === undefined || !p || esHueco(p)) {
     terminar(mundo, 'muerte');
     return;
   }
   // El salto normal ya viene recortado. Una rampa puede dejar el carro sobre el brazo de enfrente
   // aunque por ahí no se pueda salir: se corre hacia el centro lo justo.
-  if (tipo !== 'salto' && salidaCerrada(p, lado) && intersecta(enMundo(p, BRAZO[lado]), carro)) {
+  if (tipo !== 'salto' && salidaCerrada(mundo, i, lado) && intersecta(enMundo(p, BRAZO[lado]), carro)) {
     const centro = enMundo(p, ZONA_CENTRAL);
     carro.x = Math.min(Math.max(carro.x, centro.x), centro.x + centro.w - carro.w);
     carro.y = Math.min(Math.max(carro.y, centro.y), centro.y + centro.h - carro.h);

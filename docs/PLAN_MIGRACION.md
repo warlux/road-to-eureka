@@ -271,7 +271,7 @@ Unidades en píxeles de mundo. Una pista mide 100×100; el pasillo, 40; el carro
 - El eje del carro se decide **cada vez que entra** (corrige L7) y pone barandas direccionales en los dos lados del otro eje.
 - Si el carro va por el eje inferior, el tablero se dibuja encima de él.
 - **Romper:** con la sierra activa, la caja de la sierra entera dentro del centro y circulando por el tablero. El puente queda `roto`, la sierra se apaga, y el carro cae al centro con el eje inferior.
-- **Puente roto por el eje del tablero:** al tocar la zona central cae al centro y pasa al eje inferior. Con un salto usado desde el brazo, mirando hacia el hueco, avanza 70 px y cruza.
+- **Puente roto por el eje del tablero:** al tocar la zona central cae al centro y pasa al eje inferior. Con un salto usado desde el brazo, mirando hacia el hueco, avanza 70 px y cruza. Es el mismo salto normal de 5.6: con el carro entero en el brazo, 70 px salvan justo el centro. Desde más atrás se queda corto y cae, y una puerta al otro lado lo recorta sin impedir el cruce.
 
 ### 5.5 Túneles
 
@@ -297,7 +297,7 @@ Un vuelo es `{desde, hasta, inicio, duracion}`. Mientras dura, el carro no choca
 - Rampa sin salto hacia un abismo: se cae en él y se muere. Es intencional.
 - **El agua mata igual que el abismo**: solo cambia el dibujo. En ambos el efecto lo da el tipo de pista (6.5), al tocar su zona central o al aterrizar en ella.
 - La rampa con salto avanza siempre 200 px, haya debajo un abismo o una pista cualquiera: sirve también de atajo. Caso real: (6,19) en n1.
-- **Aterrizar sobre un muro:** si el carro queda encima de un sólido de la pista de destino, se corre hacia el centro de esa pista lo justo para quedar libre. Caso real: la rampa (7,3) de `prueba`, que cae en (5,3), sin brazos E ni O. En v1 el carro podía quedarse atascado. Una flecha cuenta aquí como muro: no se aterriza al otro lado de ella, igual que supone el analizador.
+- **Aterrizar sobre un muro:** si el carro queda encima de un sólido de la pista de destino, se corre hacia el centro de esa pista lo justo para quedar libre. Caso real: la rampa (7,3) de `prueba`, que cae en (5,3), sin brazos E ni O. En v1 el carro podía quedarse atascado. Una flecha y la boca de un túnel cerrado cuentan aquí como muro: no se aterriza al otro lado de ellas, igual que supone el analizador.
 - Aterrizar en otro bloque lo activa sin puerta. Aterrizar en una casilla vacía cuenta como caída (v1 lanzaba una excepción).
 
 ### 5.7 Movimiento
@@ -476,7 +476,7 @@ Las pruebas de las reglas no leen `src/datos/niveles`, que el autor irá editand
   Aceptación: el bot completa n0 y n1 a 188, 600 y 1.500 px/s; 0 penetraciones en 60.000 pasos aleatorios por nivel; pruebas específicas de C1 (pasar dos veces por la misma flecha), C2 (la puerta visible y la sólida coinciden siempre), C3 (deslizar contra la pared avanza los 80 px completos en el eje libre) y C7 (el número de muros no crece estando quieto).
 - [x] **T2.2 Vuelos.** *(O, high)* `vuelo.ts` según 5.6.
   Aceptación: una prueba por fila de la tabla, más: salto recortado por muro, por flecha y por puerta; salto con distancia 0 no gasta; rampa al abismo mata; rampa con salto lo cruza en `prueba` y en n1; la rampa (6,19) de n1 con salto cae en (6,17), por encima del pasillo; aterrizar sobre un muro deja el carro libre; los proyectiles y el jefe siguen moviéndose durante el vuelo (aún no existen: esto último queda para T5.1 y T5.2).
-- [ ] **T2.3 Puentes y túneles.** *(O, high)* Según 5.4 y 5.5.
+- [x] **T2.3 Puentes y túneles.** *(O, high)* Según 5.4 y 5.5.
   Aceptación: cruzar el mismo puente por ambos ejes en la misma visita; romperlo y caer; cruzarlo roto con salto; no romperlo desde abajo; túnel cerrado sin llave y abierto por ambas bocas con ella; abrir gasta exactamente una llave; volver a cruzarlo no gasta otra.
 
 ### Fase 3 — Primera versión jugable
@@ -671,7 +671,7 @@ Alternativa si el SVG no convence: paquetes CC0 de Kenney (carreras y tanques ce
 
 | # | Pregunta | Por defecto | Se necesita antes de |
 |---|---|---|---|
-| P2 | ¿El túnel queda abierto tras gastar la llave, o se gasta una por cada cruce? | Queda abierto | T2.3 |
+| P2 | ¿El túnel queda abierto tras gastar la llave, o se gasta una por cada cruce? | Queda abierto (así se hizo en T2.3) | T2.3 |
 | P3 | ¿Repositorio público o privado? | Público | T0.2 |
 | P4 | ¿Publicar el juego en GitHub Pages? | No, hasta que se diga | T9.3 |
 

@@ -3,7 +3,7 @@ import type { Nivel, PistaNivel } from '../src/nucleo/nivel.ts';
 import { jugadorInicial } from '../src/nucleo/sim/estado.ts';
 import { Simulacion } from '../src/nucleo/sim/Simulacion.ts';
 import { aVelocidad, Conductor, murosMoviles } from './conductor.ts';
-import { eureka, nivel, pista } from './niveles.ts';
+import { nivel, pista } from './niveles.ts';
 
 /** Avance por paso a la velocidad normal. */
 const V = 188 / 60;
@@ -281,7 +281,8 @@ describe('la puerta que se ve es la que frena', () => {
 });
 
 test('tocar el centro de la meta completa el nivel y la partida se detiene', () => {
-  const c = conductor([pista(0, 0, 'E'), ...eureka(1, 0)]).hasta('E', (c) => c.estado.fin !== null);
+  const c = conductor([pista(0, 0, 'E'), pista(1, 0, 'EO'), pista(2, 0, 'EO', { item: 'pasarNivel' })]);
+  c.hasta('E', () => c.estado.fin !== null);
 
   expect(c.estado.fin).toBe('nivelCompleto');
   expect(c.tipos()).toEqual(['nivelCompleto']);
