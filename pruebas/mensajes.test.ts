@@ -15,7 +15,7 @@ const recta = (...items: (ItemId | undefined)[]): PistaNivel[] => [
 const con = (pistas: PistaNivel[], bolsa: Partial<Jugador['bolsa']> = {}, dinero = 0): Conductor => new Conductor(nivel(pistas), { ...jugadorInicial(bolsa), dinero });
 const textos = (eventos: readonly Evento[]): string[] => eventos.flatMap((e) => textoDe(e)?.lineas ?? []);
 
-describe('usar algo donde no sirve lo dice, y no lo gasta', () => {
+describe('usar una llave donde no abre lo dice, y no la gasta', () => {
   const conTunel = [pista(0, 0, 'E'), pista(1, 0, 'EO'), ...eureka(2, 0)];
 
   test('llave lejos de cualquier túnel', () => {
@@ -44,12 +44,6 @@ describe('usar algo donde no sirve lo dice, y no lo gasta', () => {
 
   test('con solo la llave fantasma', () => {
     expect(textos(con(conTunel, { llaveFantasma: 1 }).usarItem('llaveN'))).toEqual(['Esta llave no abre aquí']);
-  });
-
-  test('salto sin sitio', () => {
-    const c = con([pista(0, 0, 'E')], { salto: 1 }).mover('E', 30);
-    expect(textos(c.usarItem('salto', 'E'))).toEqual(['No hay sitio para saltar']);
-    expect(c.estado.jugador.bolsa.salto).toBe(1);
   });
 });
 

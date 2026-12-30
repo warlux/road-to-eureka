@@ -296,10 +296,11 @@ Un vuelo es `{desde, hasta, inicio, duracion}`. Mientras dura, el carro no choca
 |---|---|---|---|
 | Rampa | Carro entero dentro de los últimos 25 px de la rampa | 65 px | 300 ms |
 | Rampa con salto | Usar `salto` con el carro entero en la zona de 65 px previa al borde (del 30 al 95 en una rampa E) | 200 px | 750 ms |
-| Salto normal | Usar `salto` en cualquier otro sitio | hasta 70 px (10 más por punto de `potenciaSalto`, como en v1), recortado por el primer muro, flecha, puerta o cambio de bloque | 750 ms × distancia / 70 |
+| Salto normal | Usar `salto` en cualquier otro sitio | hasta 70 px (10 más por punto de `potenciaSalto`, como en v1), recortado por el primer muro, flecha, puerta, compuerta cerrada o cambio de bloque. Puede ser 0 | 750 ms; por encima de 70 px, 750 × distancia / 70 |
 | Puente roto | Usar `salto` mirando al hueco | 70 px | 750 ms |
 
-- El salto normal pasa por encima de los items: es su utilidad. Si la distancia posible es 0, no se gasta.
+- **El salto normal siempre sale y siempre gasta uno**, también pegado a una pared: entonces salta en el sitio. Sirve para pasar por encima de items y obstáculos, y para dejar pasar los ataques por debajo, que es cuando más falta hace estando arrinconado. **Cambio pedido por el autor tras jugar la fase 6**, y diferencia con v1: antes duraba en proporción a lo que avanzaba, y con distancia 0 no salía.
+- Con una compuerta cerrada delante de una rampa, donde el salto largo no puede salir, se hace el salto normal con lo que quepa.
 - Rampa sin salto hacia un abismo: se cae en él y se muere. Es intencional.
 - **El agua mata igual que el abismo**: solo cambia el dibujo. En ambos el efecto lo da el tipo de pista (6.5), al tocar su zona central o al aterrizar en ella.
 - La rampa con salto avanza siempre 200 px, haya debajo un abismo o una pista cualquiera: sirve también de atajo. Caso real: (6,19) en n1.
@@ -510,10 +511,9 @@ Visión del autor: un nivel puede tener un bloque con un jefe. Antes de llegar, 
 Pedido por el autor tras jugar la fase 6. Un texto corto que sube desde el carro y se desvanece en algo más de un segundo, con contorno para leerse sobre cualquier color. No detiene el juego ni tapa el camino, y dos seguidos no se pisan.
 
 - **Llave sin uso.** Al usarla donde no abre nada: «Necesitas un túnel». Si ya está en la boca de uno pero mal colocado, «Entra en la boca del túnel»; si está abierto, «Ya está abierto». La llave no se gasta, y suena como usar algo vacío.
-- **Salto sin sitio.** Lo mismo con «No hay sitio para saltar». Hoy no pasa nada, y parece que la tecla falla.
 - **Peaje.** Lo que ha cobrado de verdad, en rojo y con degradado: «−5.000 monedas». Sin dinero: «Sin monedas».
 - **Ladrón.** Igual, con el dinero perdido y los items que se lleva.
-- **Detalles de la primera versión (T6.5).** El núcleo dice por qué no ha servido (`usoSinEfecto`) y lo que se han llevado (`cobrado` y `robado`). Duran 1,5 s y siguen al carro. Uno nuevo empuja al anterior hacia arriba; insistir con la misma tecla no los amontona. Si hay sobre el carro un aviso de lo recogido, salen por encima de él. Con solo la llave fantasma: «Esta llave no abre aquí». Un ladrón sin nada que llevarse: «Nada que robar».
+- **Detalles de la primera versión (T6.5).** El núcleo dice por qué no ha abierto (`llaveSinUso`) y lo que se han llevado (`cobrado` y `robado`). Duran 1,5 s y siguen al carro. Uno nuevo empuja al anterior hacia arriba; insistir con la misma tecla no los amontona. Si hay sobre el carro un aviso de lo recogido, salen por encima de él. Con solo la llave fantasma: «Esta llave no abre aquí». Un ladrón sin nada que llevarse: «Nada que robar».
 
 ### 5.18 Final del nivel
 
@@ -728,7 +728,7 @@ Las pruebas de las reglas no leen `src/datos/niveles`, que el autor irá editand
 - [x] **T2.1 Mundo, bloques y puerta.** *(O, high)* `Simulacion.paso` con movimiento, entrada a pista, puerta, fase `entrando`, flechas y descubrimiento (5.1 a 5.3 y 5.7).
   Aceptación: el bot completa n0 y n1 a 188, 600 y 1.500 px/s; 0 penetraciones en 60.000 pasos aleatorios por nivel; pruebas específicas de C1 (pasar dos veces por la misma flecha), C2 (la puerta visible y la sólida coinciden siempre), C3 (deslizar contra la pared avanza los 80 px completos en el eje libre) y C7 (el número de muros no crece estando quieto).
 - [x] **T2.2 Vuelos.** *(O, high)* `vuelo.ts` según 5.6.
-  Aceptación: una prueba por fila de la tabla, más: salto recortado por muro, por flecha y por puerta; salto con distancia 0 no gasta; rampa al abismo mata; rampa con salto lo cruza en `prueba` y en n1; la rampa (6,19) de n1 con salto cae en (6,17), por encima del pasillo; aterrizar sobre un muro deja el carro libre; los proyectiles y el jefe siguen moviéndose durante el vuelo (aún no existen: esto último queda para T5.1 y T5.2).
+  Aceptación: una prueba por fila de la tabla, más: salto recortado por muro, por flecha y por puerta; salto con distancia 0 no gasta (cambiado después: ver 5.6); rampa al abismo mata; rampa con salto lo cruza en `prueba` y en n1; la rampa (6,19) de n1 con salto cae en (6,17), por encima del pasillo; aterrizar sobre un muro deja el carro libre; los proyectiles y el jefe siguen moviéndose durante el vuelo (aún no existen: esto último queda para T5.1 y T5.2).
 - [x] **T2.3 Puentes y túneles.** *(O, high)* Según 5.4 y 5.5.
   Aceptación: cruzar el mismo puente por ambos ejes en la misma visita; romperlo y caer; cruzarlo roto con salto; no romperlo desde abajo; túnel cerrado sin llave y abierto por ambas bocas con ella; abrir gasta exactamente una llave; volver a cruzarlo no gasta otra.
 

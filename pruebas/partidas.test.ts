@@ -153,7 +153,7 @@ function vigilarMuerte(c: Conductor, { usarItem = false }: Partial<Entrada>, nue
   const toca = lleva === enPasos(MUERTE_MS) || (usarItem && lleva >= enPasos(MUERTE_SALTABLE_MS));
   const termina = nuevos.some((e) => e.tipo === 'reaparicion' || e.tipo === 'gameOver');
   const suyos = nuevos.filter((e) => !DEL_COMBATE.has(e.tipo));
-  if (termina !== toca || suyos.length > (toca ? 2 : 0)) fallo(`La muerte va por el paso ${lleva}`);
+  if (termina !== toca || suyos.length > (toca ? 2 : 0)) fallo(`La muerte va por el paso ${lleva}, con ${suyos.map((e) => e.tipo)}`);
   if (termina) MUERTES.delete(c);
 }
 const MUERTES = new WeakMap<Conductor, number>();
@@ -161,7 +161,7 @@ const MUERTES = new WeakMap<Conductor, number>();
 /** Dañan sin aturdir. */
 const DE_PROYECTIL: ReadonlySet<Origen> = new Set<Origen>(['tnt', 'mortero', 'laser', 'bolaFuego']);
 /** Lo que sigue ocurriendo con el jugador muerto. */
-const DEL_COMBATE: ReadonlySet<Evento['tipo']> = new Set<Evento['tipo']>(['explosion', 'jefeHerido', 'jefeDerrotado', 'jefeFase', 'jefeDespierta', 'jefeDuerme', 'compuertaCerrada', 'compuertasAbiertas']);
+const DEL_COMBATE: ReadonlySet<Evento['tipo']> = new Set<Evento['tipo']>(['explosion', 'jefeHerido', 'jefeDerrotado', 'jefeFase', 'jefeDespierta', 'jefeDuerme', 'compuertaCerrada', 'compuertasAbiertas', 'proyectilesApagados']);
 
 /** Ninguno vive más de lo suyo ni daña dos veces. Lo que ha dañado cada uno se apunta aparte de su `haDaniado`. */
 function vigilarProyectiles(c: Conductor, nuevos: readonly Evento[], fallo: (motivo: string) => never): void {
@@ -378,6 +378,7 @@ function vigilar(c: Conductor, entrada: Partial<Entrada>, nuevos: readonly Event
   vigilarInvencible(c, nuevos, fallo);
   vigilarCompuertas(c, fallo);
   vigilarSierra(c, nuevos, fallo);
+  vigilarVuelo(c, nuevos, fallo);
   if (![carro.x, carro.y].every(Number.isFinite)) fallo('Posición no válida');
   const { jugador, ganado, escudoActivo } = estado;
   const contadores = [...Object.values(jugador.bolsa), ...Object.values(ganado), jugador.dinero, jugador.vidas, jugador.energia];
@@ -441,17 +442,33 @@ function vigilar(c: Conductor, entrada: Partial<Entrada>, nuevos: readonly Event
   if (estado.fase === 'activo' && !estado.descubiertos.includes(estado.bloqueActivo)) fallo('Bloque activo sin descubrir');
 }
 
+/** Un salto está en el aire 750 ms o más, avance o no, y mientras tanto nada lo toca. */
+function vigilarVuelo({ estado }: Conductor, nuevos: readonly Evento[], fallo: (motivo: string) => never): void {
+  const { vuelo } = estado;
+  if (nuevos.some((e) => e.tipo === 'usoVacio' && e.item === 'salto')) fallo('Salto que no sale');
+  if (!vuelo) return;
+  if (vuelo.tipo === 'salto' && vuelo.duracion < 45) fallo('Salto demasiado corto');
+  if (nuevos.some((e) => ['golpe', 'escudoGastado', 'itemRecogido', 'muerte'].includes(e.tipo)) && !nuevos.some((e) => e.tipo === 'despegue')) fallo('Algo lo toca en vuelo');
+}
+/** Acaba de despegar sin sitio delante. */
+const enElSitio = ({ estado: { vuelo } }: Conductor, nuevos: readonly Evento[]): boolean =>
+  vuelo?.tipo === 'salto' && nuevos.some((e) => e.tipo === 'despegue') && vuelo.desde.x === vuelo.hasta.x && vuelo.desde.y === vuelo.hasta.y;
+
 interface Azar {
   azar: number;
 }
 
-/** Entradas al azar: mantiene cada dirección un rato para llegar lejos. */
+/** Entradas al azar: mantiene cada dirección un rato para llegar lejos. A veces empuja hasta topar y salta ahí. */
 function* pulsaciones(serie: Azar): Generator<Partial<Entrada>, never> {
   const entero = (n: number): number => Math.floor(siguienteAzar(serie) * n);
   for (;;) {
     const dx = (entero(3) - 1) as Entrada['dx'];
     const dy = (entero(3) - 1) as Entrada['dy'];
     const mira = dx ? (dx > 0 ? 'E' : 'O') : dy ? (dy > 0 ? 'S' : 'N') : null;
+    if (entero(12) === 0) {
+      for (let n = 0; n < 35; n++) yield { dx, dy, mira, elegir: 'salto' };
+      yield { dx, dy, mira, usarItem: true };
+    }
     for (let n = 5 + entero(40); n > 0; n--) {
       yield { dx, dy, mira, usarItem: entero(12) === 0, siguienteItem: entero(12) === 0, elegir: entero(20) === 0 ? SELECTOR[entero(5)]! : null };
     }
@@ -521,6 +538,7 @@ function jugarAlAzar(id: string, pasos: number, velocidad: number, semilla: numb
       const entrada = teclas.next().value;
       const lleva = pasosMuerto(c.estado);
       const nuevos = c.paso(entrada);
+      if (enElSitio(c, nuevos)) cuenta.saltoEnElSitio = (cuenta.saltoEnElSitio ?? 0) + 1;
       if (lleva !== null && !muerto(c.estado) && lleva + 1 < enPasos(MUERTE_MS)) cuenta.muerteSaltada = (cuenta.muerteSaltada ?? 0) + 1;
       visitadas.add(c.estado.actual);
       revisar(c, entrada, nuevos);
@@ -601,6 +619,7 @@ function pelearAlAzar(partidas: number, pasos: number, semilla: number, revisar 
       const entrada = teclas.next().value;
       const nuevos = c.paso(entrada);
       revisar(c, entrada, nuevos);
+      if (enElSitio(c, nuevos)) cuenta.saltoEnElSitio = (cuenta.saltoEnElSitio ?? 0) + 1;
       maximo = Math.max(maximo, c.estado.proyectiles.length);
       for (const e of nuevos) {
         const clave = 'con' in e ? `${e.tipo}:${e.con}` : 'origen' in e ? `${e.tipo}:${e.origen}` : e.tipo;
@@ -620,7 +639,7 @@ describe('peleas al azar', () => {
     expect(Object.keys(cuenta)).toEqual(
       expect.arrayContaining([
         'disparo', 'morteroAviso', 'explosion', 'jefeHerido:tnt', 'jefeHerido:sierra', 'jefeDerrotado:tnt', 'sierraChispas',
-        'jefeDespierta', 'jefeDuerme', 'jefeFase', 'rearme', 'armaAparece', 'compuertaCerrada', 'compuertasAbiertas', 'muerte', 'reaparicion', 'itemRecogido',
+        'jefeDespierta', 'jefeDuerme', 'jefeFase', 'rearme', 'armaAparece', 'compuertaCerrada', 'compuertasAbiertas', 'muerte', 'reaparicion', 'itemRecogido', 'saltoEnElSitio',
         ...['tnt', 'mortero', 'laser', 'bolaFuego', 'jefe'].map((o) => `golpe:${o}`), 'escudoGastado:jefe',
       ]),
     );
@@ -641,7 +660,7 @@ describe('partidas al azar', () => {
   const EN_TODOS = [
     'despegue', 'aterrizaje', 'tunelAbierto', 'nivelCompleto',
     'itemRecogido', 'itemDestruido', 'golpe', 'escudo', 'escudoGastado', 'muerte', 'reaparicion', 'gameOver', 'secretoEncontrado', 'muerteSaltada',
-    'explosion',
+    'explosion', 'saltoEnElSitio',
   ];
   const CON_BLOQUES = [...EN_TODOS, 'puertaCerrada', 'bloqueDescubierto'];
   for (const [id, sucesos] of [['n0', EN_TODOS], ['n1', CON_BLOQUES], ['prueba', [...CON_BLOQUES, 'puenteRoto', 'caidaPuente']]] as const) {

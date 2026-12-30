@@ -6,7 +6,7 @@ import type { Casilla } from '../nivel.ts';
 import { esHueco, VECINO } from '../pistas.ts';
 import { aturdido, aturdir } from './choque.ts';
 import { caerEnHueco, morir, muerto, recibirDanio } from './danio.ts';
-import { terminar, type EstadoSim, type Ganable, type Mundo, type SinEfecto, type SoloLectura } from './estado.ts';
+import { terminar, type EstadoSim, type Ganable, type Mundo, type NoAbre, type SoloLectura } from './estado.ts';
 import { cortarJefe } from './jefe.ts';
 import { caerDelTablero, enMundo, enTablero, itemEn, tunelCerrado } from './laberinto.ts';
 import { ponerTnt } from './proyectiles.ts';
@@ -46,22 +46,17 @@ export function usarItem(mundo: Mundo): void {
   const { bolsa } = estado.jugador;
   const item = estado.seleccionado;
   // Con solo la llave fantasma, su casilla está llena pero aún no hay nada que abra (6.2).
-  if (item === 'llaveN' && bolsa.llaveN <= 0 && bolsa.llaveFantasma > 0) return noSirve(mundo, item, 'otraLlave');
+  if (item === 'llaveN' && bolsa.llaveN <= 0 && bolsa.llaveFantasma > 0) return void eventos.push({ tipo: 'llaveSinUso', por: 'otraLlave' });
   if (!item || bolsa[item] <= 0) return void eventos.push({ tipo: 'usoVacio', item });
   if (!USOS[item]?.(mundo)) {
-    if (item === 'salto') noSirve(mundo, item, 'sinSitio');
-    if (item === 'llaveN') noSirve(mundo, item, porQueNoAbre(mundo));
+    if (item === 'llaveN') eventos.push({ tipo: 'llaveSinUso', por: porQueNoAbre(mundo) });
     return;
   }
   bolsa[item]--;
   eventos.push({ tipo: 'itemUsado', item });
 }
 
-function noSirve({ eventos }: Mundo, item: ItemContable, por: SinEfecto): void {
-  eventos.push({ tipo: 'usoSinEfecto', item, por });
-}
-
-function porQueNoAbre({ laberinto, estado: { actual, tunelesAbiertos } }: Mundo): SinEfecto {
+function porQueNoAbre({ laberinto, estado: { actual, tunelesAbiertos } }: Mundo): NoAbre {
   const tunel = laberinto.tuneles[actual];
   if (tunel !== undefined) return tunelesAbiertos.includes(tunel) ? 'tunelAbierto' : 'fueraDeLaBoca';
   // Dentro de un túnel: si ha entrado, es que está abierto.

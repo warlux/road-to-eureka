@@ -115,20 +115,27 @@ describe('compuertas', () => {
     expect(cerradas(c)).toEqual(['2O', '5E']);
   });
 
-  test('una rampa no lanza por encima de una compuerta cerrada, ni con un salto; abierta, sí', () => {
+  test('una rampa no lanza por encima de una compuerta cerrada, y un salto en ella se queda delante; abierta, lanza', () => {
     const c = conductor({ salto: 2 }, { tipo: 'rampa', rampa: 'E' });
     arena(c).mover('E', 4);
     c.mundo.estado.jefes[0]!.contactoDesde = 1e9;
     c.hastaPista('E', 5, 0).hasta('E', () => c.local(5, 0).x >= 35);
     c.usarItem('salto', 'E');
+    expect(c.estado.vuelo).toMatchObject({ tipo: 'salto', duracion: 45 });
+    c.aterrizar();
+    expect(c.local(5, 0).x).toBeCloseTo(100 - 6 - 20);
     c.mover('E', 60);
+    // Ya pegado a ella, en el sitio.
+    c.usarItem('salto', 'E');
+    c.aterrizar();
+    expect(c.local(5, 0).x).toBeCloseTo(100 - 6 - 20);
     expect(c.casilla).toEqual([5, 0]);
-    expect(c.tipos()).not.toContain('despegue');
-    expect(c.estado.jugador.bolsa.salto).toBe(2);
+    expect(c.eventos.filter((e) => e.tipo === 'despegue')).toEqual([{ tipo: 'despegue', vuelo: 'salto' }, { tipo: 'despegue', vuelo: 'salto' }]);
+    expect(c.estado.jugador.bolsa.salto).toBe(0);
     derrotar(c);
     c.mover('E', 5);
 
-    expect(c.tipos()).toContain('despegue');
+    expect(c.eventos.at(-1)).toEqual({ tipo: 'despegue', vuelo: 'rampa' });
   });
 
   test('el analizador las da por cruzables, y avisa, como leve, si están en un bloque sin jefe', () => {

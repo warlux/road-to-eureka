@@ -151,8 +151,8 @@ export type Fin = 'gameOver' | 'nivelCompleto';
 /** Contadores que `robaObjetos` puede quitar. */
 export type Ganable = ItemContable | 'dinero';
 
-/** Por qué no ha servido de nada usar un item que se tiene (5.17). */
-export type SinEfecto = 'sinTunel' | 'fueraDeLaBoca' | 'tunelAbierto' | 'otraLlave' | 'sinSitio';
+/** Por qué una llave no ha abierto nada (5.17). */
+export type NoAbre = 'sinTunel' | 'fueraDeLaBoca' | 'tunelAbierto' | 'otraLlave';
 
 export interface EstadoSim {
   /** Pasos dados desde el principio. */
@@ -231,8 +231,8 @@ export type Evento =
   | { readonly tipo: 'itemUsado'; readonly item: ItemContable }
   /** Ha querido usar un item y no tiene. */
   | { readonly tipo: 'usoVacio'; readonly item: ItemContable | null }
-  /** Tiene el item, pero ahí no sirve. No se gasta. */
-  | { readonly tipo: 'usoSinEfecto'; readonly item: ItemContable; readonly por: SinEfecto }
+  /** Usa una llave donde no abre nada. No se gasta. */
+  | { readonly tipo: 'llaveSinUso'; readonly por: NoAbre }
   /** Lo que el peaje ha cobrado de verdad. */
   | { readonly tipo: 'cobrado'; readonly dinero: number }
   /** Lo que el ladrón se ha llevado de verdad. */

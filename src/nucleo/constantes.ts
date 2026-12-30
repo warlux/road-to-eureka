@@ -41,7 +41,7 @@ export const RAMPA_SALTO_MS = 750;
 export const SALTO_DISTANCIA = 70;
 /** Px que suma cada punto de `potenciaSalto` del vehículo, como en v1. */
 export const SALTO_POR_POTENCIA = 10;
-/** Duración del salto de `SALTO_DISTANCIA`; uno recortado dura en proporción. */
+/** Duración del salto de `SALTO_DISTANCIA` o menos, aunque no avance; uno más largo dura en proporción. */
 export const SALTO_MS = 750;
 
 // Velocidades (6.1). La del carro es la del vehículo: ver `vehiculos.ts`.

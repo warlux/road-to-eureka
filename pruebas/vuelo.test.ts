@@ -103,6 +103,72 @@ describe('rampa con salto', () => {
   });
 });
 
+/** Salta sin sitio delante: gasta un salto, está 750 ms en el aire y cae donde estaba, sin que pase nada más. */
+function enElSitio(c: Conductor, lado: Lado): void {
+  const [{ x, y }, antes, n] = [c.estado.carro, saltos(c), c.eventos.length];
+  expect(c.usarItem('salto', lado)).toEqual([{ tipo: 'despegue', vuelo: 'salto' }, { tipo: 'itemUsado', item: 'salto' }]);
+  expect(c.aterrizar()).toBe(45);
+  expect(c.estado.carro.x).toBeCloseTo(x);
+  expect(c.estado.carro.y).toBeCloseTo(y);
+  expect(saltos(c)).toBe(antes - 1);
+  expect(muerto(c.estado)).toBe(false);
+  expect(c.eventos.slice(n + 2).map((e) => e.tipo)).toEqual(['aterrizaje']);
+}
+
+describe('salto en el sitio', () => {
+  test.each(['N', 'S', 'E', 'O'] as const)('pegado a la pared de %s', (lado) => {
+    enElSitio(conductor([pista(0, 0, 'NSEO')]).mover(lado, 40), lado);
+  });
+
+  test('sobre el tablero de un puente y por debajo sigue en su altura', () => {
+    const cruce = (tablero: 'H' | 'V') => [recta(0), pista(1, 0, 'NSEO', { tipo: 'puente', tablero }), recta(2)];
+    for (const [tablero, eje] of [['H', 'H'], ['V', 'H']] as const) {
+      const c = conductor(cruce(tablero)).hasta('E', (c) => c.local(1, 0).x >= 38).mover('N', 20);
+      enElSitio(c, 'N'); // contra la baranda
+      expect(c.estado.ejePuente).toBe(eje);
+      c.hastaPista('E', 2, 0);
+    }
+  });
+
+  test('encima de un item o de un obstáculo que ya se ha tocado, no lo toca otra vez', () => {
+    for (const item of ['moneda', 'muro', 'clavos', 'peaje'] as const) {
+      const c = conductor([recta(0), recta(1, { item }), recta(2)]).hasta('E', (c) => c.tipos().includes('itemRecogido'));
+      c.mover('', 30).mover('E', 5).mover('N', 20);
+      expect(c.casilla).toEqual([1, 0]);
+      const { jugador } = structuredClone(c.estado) as typeof c.estado;
+      enElSitio(c, 'N');
+      c.mover('', 5);
+      expect(c.estado.jugador).toEqual({ ...jugador, bolsa: { ...jugador.bolsa, salto: jugador.bolsa.salto - 1 } });
+    }
+  });
+
+  test('al lado de un abismo, mirando a la pared', () => {
+    const c = conductor([recta(0), abismo(1)]).hasta('E', (c) => c.estado.carro.x > 74).mover('N', 20);
+    enElSitio(c, 'N');
+    expect(c.casilla).toEqual([0, 0]);
+  });
+
+  test('contra la puerta que se acaba de cerrar', () => {
+    const c = conductor([recta(0), recta(1, { bloque: '2' })]).hastaPista('E', 1, 0).mover('O', 10);
+    expect(c.local(1, 0).x).toBe(2);
+    enElSitio(c, 'O');
+    expect(c.estado.puerta).toEqual({ pista: 1, lado: 'O' });
+    expect(c.casilla).toEqual([1, 0]);
+  });
+
+  test('contra una flecha y contra un túnel cerrado', () => {
+    enElSitio(conductor([pista(0, 0, 'EO', { flechas: ['E'] }), recta(1)]).mover('E', 20), 'E');
+    enElSitio(conductor([recta(0), pista(1, 0, 'EO', { tipo: 'tunel', item: 'tunel' }), pista(2, 0, 'EO', { tipo: 'tunel' }), pista(3, 0, 'EO', { tipo: 'tunel', item: 'tunelSalida' })]).mover('E', 80), 'E');
+  });
+
+  test('aturdido o muerto no se salta', () => {
+    const c = conductor([recta(0), recta(1, { item: 'muro' }), recta(2)]).hasta('E', (c) => c.tipos().includes('golpe'));
+    c.usarItem('salto', 'O');
+    expect(c.estado.vuelo).toBeNull();
+    expect(saltos(c)).toBe(3);
+  });
+});
+
 describe('salto normal', () => {
   test('70 px en 750 ms', () => {
     const c = conductor([recta(0), recta(1)]);
@@ -131,7 +197,7 @@ describe('salto normal', () => {
     expect([c.estado.carro.x, c.estado.carro.y]).toEqual([40, 110]);
   });
 
-  test('L3: recortado por un muro, dura en proporción y se ve avanzar', () => {
+  test('L3: recortado por un muro, dura lo mismo y se ve avanzar', () => {
     const c = conductor([recta(0)]); // al este no hay pista: 40 px libres
     c.usar('E');
     const xs: number[] = [];
@@ -140,9 +206,9 @@ describe('salto normal', () => {
       xs.push(c.estado.carro.x);
     }
 
-    expect(xs).toHaveLength(26); // 750 × 40 / 70 = 429 ms
+    expect(xs).toHaveLength(45); // siempre 750 ms: también sirve para esquivar
     expect(xs.at(-1)).toBe(80);
-    for (let i = 1; i < xs.length; i++) expect(xs[i]! - xs[i - 1]!).toBeCloseTo(40 / 26);
+    for (let i = 1; i < xs.length; i++) expect(xs[i]! - xs[i - 1]!).toBeCloseTo(40 / 45);
   });
 
   test('recortado por una flecha en contra; a favor, no', () => {
@@ -176,23 +242,24 @@ describe('salto normal', () => {
     expect(c.estado).toMatchObject({ bloqueActivo: '1', descubiertos: ['1'] });
   });
 
-  test('asomado a otro bloque: hacia él no salta, hacia atrás sí', () => {
+  test('asomado a otro bloque: hacia él salta en el sitio, sin entrar; hacia atrás avanza', () => {
     const asomado = () => conductor([recta(0), recta(1, { bloque: '2' })]).hasta('E', (c) => c.estado.carro.x > 85);
     const c = asomado();
     expect(c.casilla).toEqual([0, 0]);
 
-    expect(c.usar('E')).toEqual([{ tipo: 'usoSinEfecto', item: 'salto', por: 'sinSitio' }]);
-    expect(c.estado.vuelo).toBeNull();
+    enElSitio(c, 'E');
+    expect(c.casilla).toEqual([0, 0]);
+    expect(c.estado).toMatchObject({ bloqueActivo: '1', descubiertos: ['1'], puerta: null });
     c.usar('O');
     expect(c.estado.vuelo!.desde.x - c.estado.vuelo!.hasta.x).toBeCloseTo(70);
   });
 
-  test('con distancia 0 no se gasta', () => {
-    const c = conductor([recta(0)]).mover('E', 30);
+  test('con más potencia llega más lejos y tarda más, en la misma proporción', () => {
+    const largo = { ...jugadorInicial({ salto: 1 }), vehiculo: { ...jugadorInicial().vehiculo, potenciaSalto: 2 } };
+    const c = new Conductor(nivel([recta(0), recta(1)]), largo);
+    c.usar('E');
 
-    expect(c.usar('E')).toEqual([{ tipo: 'usoSinEfecto', item: 'salto', por: 'sinSitio' }]);
-    expect(c.estado.vuelo).toBeNull();
-    expect(saltos(c)).toBe(3);
+    expect(c.estado.vuelo).toMatchObject({ hasta: { x: 130, y: 40 }, duracion: Math.round((45 * 90) / 70) });
   });
 
   test('sin saltos no hay vuelo', () => {

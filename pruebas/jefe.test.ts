@@ -548,6 +548,25 @@ describe('tocarlo', () => {
     expect(c.estado.carro.x).toBeGreaterThan(jefe(c).x + 40);
   });
 
+  test('arrinconado, un salto en el sitio deja pasar los disparos y el mortero por debajo', () => {
+    for (const ataque of ['laser', 'bolaFuego', 'mortero'] as const) {
+      for (const salta of [true, false]) {
+        const c = callar(conductor(recta(9), { bolsa: { salto: 1 } }));
+        c.mover('O', 40);
+        const { x, y } = c.estado.carro;
+        const { proyectiles, paso } = c.mundo.estado;
+        // Llega cuando el carro está en lo alto, y se ha ido antes de que caiga.
+        if (ataque === 'mortero') proyectiles.push({ tipo: 'mortero', x: x + 10, y: y + 10, radio: 22, puestoEn: paso, explotaEn: paso + 3, acabaEn: paso + 40, haDaniado: false, jefesHeridos: [], apagadoEn: null, vivo: true });
+        else proyectiles.push({ tipo: ataque, x: x + 60, y: y - 5, w: 30, h: 30, previa: { x: x + 60, y: y - 5 }, vx: -282 / 60, vy: 0, haDaniado: false, apagadoEn: null, vivo: true });
+        if (salta) c.usarItem('salto', 'O');
+        c.mover('', 60);
+
+        expect(c.estado.carro.x).toBeCloseTo(x);
+        expect(de(c, 'golpe').length, `${ataque}, ${salta ? 'saltando' : 'quieto'}`).toBe(salta ? 0 : 1);
+      }
+    }
+  });
+
   test('el rebote a medio cruzar entre dos pistas no da tirones', () => {
     for (let espera = 0; espera < 64; espera += 3) {
       const c = callar(conductor(recta(5)));

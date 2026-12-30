@@ -54,7 +54,7 @@ export const SONIDO_DE_EVENTO: TablaEventos = {
   // Los demás suenan por su efecto: el despegue, el túnel que se abre o la sierra, que va aparte. La TNT tarda en tenerlo.
   itemUsado: (e) => (e.item === 'tnt' ? 'tntPoner' : MUDO),
   usoVacio: 'vacio',
-  usoSinEfecto: 'vacio',
+  llaveSinUso: 'vacio',
   cobrado: MUDO, // ya suenan al tocarlos
   robado: MUDO,
   despegue: (e) => DESPEGUES[e.vuelo],

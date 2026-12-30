@@ -32,13 +32,15 @@ export function franja(lado: Lado, desde: number, hasta: number): Caja {
     : { x: MARGEN_PASILLO, y: inicio, w: PASILLO, h: largo };
 }
 
-/** `false` si una compuerta cerrada lo impide: entonces no despega. */
-function despegar(mundo: Mundo, tipo: Vuelo['tipo'], lado: Lado, distancia: number, ms: number): boolean {
-  const { estado, eventos } = mundo;
-  const { x, y, w, h } = estado.carro;
+/** Lo que barre el carro al avanzar en línea recta. */
+function recorrido({ x, y, w, h }: Caja, lado: Lado, distancia: number): Caja {
   const [dx, dy] = VECINO[lado];
-  const recorrido = { x: x + Math.min(0, dx * distancia), y: y + Math.min(0, dy * distancia), w: w + Math.abs(dx) * distancia, h: h + Math.abs(dy) * distancia };
-  if (tapaElVuelo(mundo, recorrido)) return false;
+  return { x: x + Math.min(0, dx * distancia), y: y + Math.min(0, dy * distancia), w: w + Math.abs(dx) * distancia, h: h + Math.abs(dy) * distancia };
+}
+
+function despegar({ estado, eventos }: Mundo, tipo: Vuelo['tipo'], lado: Lado, distancia: number, ms: number): void {
+  const { x, y } = estado.carro;
+  const [dx, dy] = VECINO[lado];
   estado.vuelo = {
     tipo,
     lado,
@@ -48,6 +50,12 @@ function despegar(mundo: Mundo, tipo: Vuelo['tipo'], lado: Lado, distancia: numb
     duracion: Math.max(1, pasos(ms)),
   };
   eventos.push({ tipo: 'despegue', vuelo: tipo });
+}
+
+/** Un vuelo desde una rampa, que no se recorta. `false` si una compuerta cerrada lo impide: entonces no despega. */
+function despegarDeRampa(mundo: Mundo, tipo: 'rampa' | 'rampaConSalto', lado: Lado, distancia: number, ms: number): boolean {
+  if (tapaElVuelo(mundo, recorrido(mundo.estado.carro, lado, distancia))) return false;
+  despegar(mundo, tipo, lado, distancia, ms);
   return true;
 }
 
@@ -56,37 +64,30 @@ export function lanzarDesdeRampa(mundo: Mundo): void {
   const { laberinto, estado } = mundo;
   const p = laberinto.pistas[estado.actual]!;
   if (!p.rampa || !contiene(enMundo(p, franja(p.rampa, PISTA - RAMPA_ZONA, PISTA)), estado.carro)) return;
-  despegar(mundo, 'rampa', p.rampa, RAMPA_DISTANCIA, RAMPA_MS);
+  despegarDeRampa(mundo, 'rampa', p.rampa, RAMPA_DISTANCIA, RAMPA_MS);
 }
 
 /** Parte de la rampa en la que usar un salto lanza lejos. */
 export const zonaSaltoLargo = (p: Casilla, rampa: Lado): Caja => enMundo(p, franja(rampa, MARGEN_PASILLO, MARGEN_PASILLO + RAMPA_SALTO_ZONA));
 
-/** Usa un salto. Devuelve `false` si no hay sitio para saltar, y entonces no se gasta. */
-export function saltar(mundo: Mundo): boolean {
+/** Usa un salto, que siempre se gasta. Avanza lo que quepa y dura lo mismo aunque no quepa nada: en el sitio también esquiva. */
+export function saltar(mundo: Mundo): true {
   const { laberinto, estado } = mundo;
   const { carro } = estado;
   const p = laberinto.pistas[estado.actual]!;
-  if (p.rampa && contiene(zonaSaltoLargo(p, p.rampa), carro)) {
-    return despegar(mundo, 'rampaConSalto', p.rampa, RAMPA_SALTO_DISTANCIA, RAMPA_SALTO_MS);
-  }
+  if (p.rampa && contiene(zonaSaltoLargo(p, p.rampa), carro) && despegarDeRampa(mundo, 'rampaConSalto', p.rampa, RAMPA_SALTO_DISTANCIA, RAMPA_SALTO_MS)) return true;
   const distancia = alcance(mundo);
-  if (!distancia) return false;
-  return despegar(mundo, 'salto', carro.mira, distancia, (SALTO_MS * distancia) / SALTO_DISTANCIA);
+  despegar(mundo, 'salto', carro.mira, distancia, SALTO_MS * Math.max(1, distancia / SALTO_DISTANCIA));
+  return true;
 }
 
-/** Distancia del salto normal: la máxima, recortada por el primer muro o por el borde de otro bloque. */
+/** Distancia del salto normal: la máxima, recortada por el primer muro o por el borde de otro bloque. Puede ser 0. */
 function alcance({ laberinto, estado }: Mundo): number {
   const { carro } = estado;
   const { mira } = carro;
   const maxima = SALTO_DISTANCIA + SALTO_POR_POTENCIA * estado.jugador.vehiculo.potenciaSalto;
   const [dx, dy] = VECINO[mira];
-  const zona: Caja = {
-    x: carro.x + Math.min(0, dx * maxima),
-    y: carro.y + Math.min(0, dy * maxima),
-    w: carro.w + Math.abs(dx) * maxima,
-    h: carro.h + Math.abs(dy) * maxima,
-  };
+  const zona = recorrido(carro, mira, maxima);
   const muros = murosCerca(laberinto, estado, zona);
   for (const { x, y } of casillasEn(zona)) {
     const q = laberinto.pistas[laberinto.en(x, y) ?? -1];

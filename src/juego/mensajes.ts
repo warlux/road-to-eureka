@@ -1,6 +1,6 @@
 // Mensajes cortos que suben desde el carro (plan, 5.17): qué dicen, cuánto duran y cómo conviven. Sin DOM ni Phaser.
 import type { ItemContable } from '../nucleo/items.ts';
-import type { Evento, SinEfecto } from '../nucleo/sim/estado.ts';
+import type { Evento, NoAbre } from '../nucleo/sim/estado.ts';
 import { MENSAJE } from './ajustes.ts';
 import { textoDinero } from './resumenHud.ts';
 
@@ -10,12 +10,11 @@ export interface Texto {
   readonly pierde: boolean;
 }
 
-const POR_QUE: Readonly<Record<SinEfecto, string>> = {
+const POR_QUE: Readonly<Record<NoAbre, string>> = {
   sinTunel: 'Necesitas un túnel',
   fueraDeLaBoca: 'Entra en la boca del túnel',
   tunelAbierto: 'Ya está abierto',
   otraLlave: 'Esta llave no abre aquí',
-  sinSitio: 'No hay sitio para saltar',
 };
 
 const UNIDADES: Readonly<Record<ItemContable, readonly [string, string]>> = {
@@ -34,7 +33,7 @@ const menosDinero = (n: number): string => `−${textoDinero(n)} monedas`;
 
 /** Lo que se dice de un evento, o `null` si nada. */
 export function textoDe(e: Evento): Texto | null {
-  if (e.tipo === 'usoSinEfecto') return { lineas: [POR_QUE[e.por]], pierde: false };
+  if (e.tipo === 'llaveSinUso') return { lineas: [POR_QUE[e.por]], pierde: false };
   if (e.tipo === 'cobrado') return e.dinero ? { lineas: [menosDinero(e.dinero)], pierde: true } : { lineas: ['Sin monedas'], pierde: false };
   if (e.tipo !== 'robado') return null;
   const items = Object.entries(e.items).map(([item, n]) => `−${n} ${UNIDADES[item as ItemContable][n === 1 ? 0 : 1]}`);

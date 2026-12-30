@@ -74,7 +74,7 @@ test('con solo la llave fantasma la casilla se elige, y usarla avisa sin gastar 
   const c = con({ llaveFantasma: 1 });
   expect(c.estado.seleccionado).toBe('llaveN');
 
-  expect(c.usar()).toEqual([{ tipo: 'usoSinEfecto', item: 'llaveN', por: 'otraLlave' }]);
+  expect(c.usar()).toEqual([{ tipo: 'llaveSinUso', por: 'otraLlave' }]);
   expect(c.estado.jugador.bolsa.llaveFantasma).toBe(1);
 });
 
