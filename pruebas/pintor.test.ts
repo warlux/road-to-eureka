@@ -1,0 +1,52 @@
+import { describe, expect, test } from 'vitest';
+import { desdeModeloV1 } from '../src/nucleo/pistas.ts';
+import { ESTILO_V1 } from '../src/pintor/estilo.ts';
+import { pintarPista, uniforme, type EstadoPista } from '../src/pintor/pintor.ts';
+
+/** Canvas de mentira: guarda los rectángulos, que es con lo que se pintan pasillos y bordes. */
+function lienzo() {
+  const cajas: { x: number; y: number; w: number; h: number; color: string }[] = [];
+  const ctx = {
+    fillStyle: '',
+    fillRect(x: number, y: number, w: number, h: number) {
+      cajas.push({ x, y, w, h, color: this.fillStyle });
+    },
+    save() {}, restore() {}, translate() {}, scale() {}, rotate() {}, beginPath() {}, lineTo() {}, fill() {}, stroke() {},
+  };
+  const del = (color: string) => cajas.filter((c) => c.color === color);
+  return { ctx: ctx as unknown as CanvasRenderingContext2D, del };
+}
+const { activo, descubierto } = ESTILO_V1.pasillo;
+
+test.each([7.3, 23.7, 33.35, 100, 137.5, 181.55])('dos rectas vecinas de %d px encajan sin corte ni solape', (lado) => {
+  for (let i = 0; i < 30; i++) {
+    const [a, b] = [lienzo(), lienzo()];
+    pintarPista(a.ctx, desdeModeloV1('pRectaH'), uniforme('activo'), { x: i * lado, y: 0, lado });
+    pintarPista(b.ctx, desdeModeloV1('pRectaH'), uniforme('activo'), { x: (i + 1) * lado, y: 0, lado });
+    const fin = Math.max(...a.del(activo).map((c) => c.x + c.w));
+    const inicio = Math.min(...b.del(activo).map((c) => c.x));
+
+    expect(fin).toBe(inicio);
+    expect(Number.isInteger(inicio)).toBe(true);
+  }
+});
+
+describe('brazo con flecha de otro bloque', () => {
+  const forma = desdeModeloV1('pInterseccionTN1WayN');
+  const pintar = (centro: EstadoPista['centro'], norte: EstadoPista['centro']) => {
+    const { ctx, del } = lienzo();
+    pintarPista(ctx, forma, { centro, brazos: { ...uniforme(centro).brazos, N: norte } }, { x: 0, y: 0, lado: 100 });
+    return { activo: del(activo).length, descubierto: del(descubierto).length };
+  };
+
+  test('se pinta con su propio estado', () => {
+    expect(pintar('activo', 'descubierto')).toEqual({ activo: 3, descubierto: 1 });
+    expect(pintar('descubierto', 'activo')).toEqual({ activo: 1, descubierto: 3 });
+  });
+
+  test('lo oculto no se dibuja', () => {
+    expect(pintar('activo', 'oculto')).toEqual({ activo: 3, descubierto: 0 });
+    expect(pintar('oculto', 'descubierto')).toEqual({ activo: 0, descubierto: 1 });
+    expect(pintar('oculto', 'oculto')).toEqual({ activo: 0, descubierto: 0 });
+  });
+});

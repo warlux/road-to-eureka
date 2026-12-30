@@ -263,7 +263,7 @@ Unidades en píxeles de mundo. Una pista mide 100×100; el pasillo, 40; el carro
 - Si se entró por un brazo normal, el bloque se descubre al instante y la puerta **sigue visible y sólida** hasta salir del bloque (corrige C2).
 - Al activarse un bloque, sus items permanentes se rearman (6.2).
 - Colores: bloque activo encendido, bloque descubierto apagado, no descubierto oculto.
-- Un brazo con flecha que da a otro bloque se pinta con el estado de ese otro bloque.
+- Un brazo con flecha que da a otro bloque se pinta con el estado de ese otro bloque. Si está oculto, el brazo no se dibuja; si es la pista la oculta y el otro bloque está descubierto, se dibuja solo el brazo.
 
 ### 5.4 Puentes
 
@@ -481,8 +481,8 @@ Las pruebas de las reglas no leen `src/datos/niveles`, que el autor irá editand
 
 ### Fase 3 — Primera versión jugable
 
-- [ ] **T3.1 Pintor de pistas.** *(O, medium)* `pintor/` dibuja una pista en un canvas 2D a partir de brazos, flechas, tipo y estado de cada brazo. Estilo v1: verde `#11fe00` activo, amarillo `#fef200` descubierto, borde negro de 3 px por fuera del pasillo (27–29 y 70–72), flechas, barrera y rampas. Es la base que se refina en la fase 8: colores, grosores y luces van en un objeto `Estilo`, no repartidos por el código.
-  Aceptación: página de muestra con todas las combinaciones, comparada a ojo con `sample/v1/editarNivel.png` y con los PNG de `assets/tracks`.
+- [x] **T3.1 Pintor de pistas.** *(O, medium)* `pintor/` dibuja una pista en un canvas 2D a partir de brazos, flechas, tipo y estado de cada brazo. Estilo v1: verde `#11fe00` activo, amarillo `#fef200` descubierto, borde negro de 3 px por fuera del pasillo (27–29 y 70–72), flechas, barrera y rampas. Es la base que se refina en la fase 8: colores, grosores y luces van en un objeto `Estilo`, no repartidos por el código.
+  Aceptación: página de muestra con todas las combinaciones, comparada a ojo con `sample/v1/editarNivel.png` y con los PNG de `assets/tracks`. La página es `/muestra.html`, solo en desarrollo.
 - [ ] **T3.2 Escena de nivel.** *(O, medium)* Phaser dibuja n1 con el bucle de 4.2, cámara centrada en el carro, césped de `fondoV.png`, solo bloques descubiertos, puerta roja y carro. Texturas de pista cacheadas por combinación. En desarrollo, exponer `window.__juego = { sim }` y admitir `index.html?nivel=prueba` para abrir cualquier nivel sin pasar por el overworld. También en desarrollo, la tecla `F3` muestra u oculta la casilla y el bloque del carro, con el mismo formato que el editor (9.1).
   Aceptación: captura del navegador comparable a `sample/v1/game.png`; recorrer varios bloques sin errores en consola; redimensionar la ventana escala bien.
 - [ ] **T3.3 Entrada.** *(O, medium)* Flechas y WASD para mover, Espacio para usar, Control o Q para cambiar de item, `M` para el mapa, Escape para pausa. Última dirección pulsada manda. Al perder el foco se sueltan todas las teclas. Evitar que las flechas y el espacio desplacen la página.
