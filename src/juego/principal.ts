@@ -2,23 +2,30 @@ import * as Phaser from 'phaser';
 import n1 from '../datos/niveles/n1.json';
 import { leerNivel } from '../nucleo/nivel.ts';
 import { jugadorInicial } from '../nucleo/sim/estado.ts';
+import { elemento } from './dom.ts';
 import { EscenaNivel, type OpcionesNivel } from './EscenaNivel.ts';
+import { Hud } from './Hud.ts';
+import './interfaz.css';
 import { escucharTeclado } from './teclado.ts';
 
+const contenedor = document.querySelector<HTMLElement>('#juego')!;
+const interfaz = elemento('div', 'interfaz');
+contenedor.append(interfaz);
+const hud = new Hud(interfaz);
 const teclas = escucharTeclado();
 let opciones: OpcionesNivel = {
   nivel: leerNivel(n1),
   jugador: jugadorInicial(),
   leerEntrada: () => teclas.leer(),
-  // El mapa (T4.5) y la pausa (T4.4) aún no existen: se descartan para que no se acumulen.
-  alDibujar: () => void teclas.leerOrdenes(),
+  alDibujar: ({ sim }) => {
+    teclas.leerOrdenes(); // el mapa (T4.5) y la pausa (T4.4) aún no existen: que no se acumulen
+    hud.mostrar(sim.estado);
+  },
 };
 if (import.meta.env.DEV) {
   const { conAyudas } = await import('./desarrollo.ts');
   opciones = conAyudas(opciones);
 }
-
-const contenedor = document.querySelector<HTMLElement>('#juego')!;
 
 /** Medida del canvas en px reales de la pantalla, para que se vea nítido con cualquier escala de Windows. */
 const medida = () => {

@@ -221,7 +221,7 @@ export class EscenaNivel extends Phaser.Scene {
           .setVisible(e.centro !== 'oculto');
       }
     });
-    this.#items.pintar(estado, lado);
+    this.#items.pintar(estado, lado, aparecer);
     for (const [i, techo] of this.#techos) {
       const p = pistas[i]!;
       const salida = pistas[this.#en(p.x + LARGO_TUNEL - 1, p.y) ?? -1];

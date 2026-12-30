@@ -5,6 +5,8 @@ import { indexar } from '../src/nucleo/nivel.ts';
 import { CASILLAS_VISIBLES, ladoCasilla } from '../src/juego/ajustes.ts';
 import { Bucle } from '../src/juego/bucle.ts';
 import { estadoPista } from '../src/juego/vision.ts';
+import { resumenHud, textoDinero } from '../src/juego/resumenHud.ts';
+import { jugadorInicial } from '../src/nucleo/sim/estado.ts';
 import { Conductor } from './conductor.ts';
 import { nivel, original, pista, tunel } from './niveles.ts';
 
@@ -86,5 +88,41 @@ describe('lo que se ve de cada pista', () => {
 
     c.hastaPista('E', 1, 0);
     expect(ver()).toEqual({ centro: 'descubierto', brazos: { N: 'descubierto', S: 'descubierto', E: 'activo', O: 'activo' } });
+  });
+});
+
+describe('HUD', () => {
+  test('todos los contadores cambian al recoger y al usar', () => {
+    const items = ['moneda', 'salto', 'escudo', 'sierra', 'tnt', 'llanta', 'llaveN', 'llaveFantasma'] as const;
+    const pistas = [
+      pista(0, 0, 'E'),
+      ...items.map((item, i) => pista(i + 1, 0, 'EO', { item })),
+      pista(9, 0, 'EO', { item: 'muro' }),
+      pista(10, 0, 'EO', { item: 'clavos' }),
+      tunel(11, 0, 'tunel'),
+      tunel(12, 0),
+      tunel(13, 0, 'tunelSalida'),
+    ];
+    const c = new Conductor(nivel(pistas), { ...jugadorInicial(), dinero: 500 });
+    const cantidades = () => Object.fromEntries(resumenHud(c.estado).items.map((i) => [i.item, i.cantidad]));
+    expect(resumenHud(c.estado)).toMatchObject({ vidas: 3, energia: 3, energiaMax: 3, dinero: 500, llantas: 4, elegido: 'salto' });
+    expect(cantidades()).toEqual({ salto: 0, escudo: 0, sierra: 0, tnt: 0, llaveN: 0, llaveFantasma: 0 });
+
+    c.hastaPista('E', 9, 0);
+    expect(resumenHud(c.estado)).toMatchObject({ dinero: 10_500, llantas: 5 });
+    expect(cantidades()).toEqual({ salto: 1, escudo: 1, sierra: 1, tnt: 1, llaveN: 1, llaveFantasma: 1 });
+
+    c.usarItem('escudo');
+    expect(resumenHud(c.estado)).toMatchObject({ escudoActivo: true, elegido: 'escudo' });
+    c.usar();
+    c.hastaPista('E', 11, 0);
+    expect(resumenHud(c.estado)).toMatchObject({ escudoActivo: false, energia: 2, llantas: 4 });
+    c.hasta('E', () => c.local(11, 0).x >= 30);
+    for (const item of ['llaveN', 'sierra', 'salto'] as const) c.usarItem(item, 'O');
+    expect(cantidades()).toEqual({ salto: 0, escudo: 1, sierra: 0, tnt: 1, llaveN: 0, llaveFantasma: 1 });
+  });
+
+  test('el dinero lleva puntos de millar', () => {
+    expect([0, 500, 5000, 110_000, 1_000_000].map(textoDinero)).toEqual(['0', '500', '5.000', '110.000', '1.000.000']);
   });
 });

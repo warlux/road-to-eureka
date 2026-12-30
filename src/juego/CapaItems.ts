@@ -3,7 +3,7 @@ import type * as Phaser from 'phaser';
 import { ITEMS } from '../nucleo/items.ts';
 import type { PistaNivel } from '../nucleo/nivel.ts';
 import type { EstadoSim, SoloLectura } from '../nucleo/sim/estado.ts';
-import { CONTORNO_ITEM, ITEM_APAGADO } from './ajustes.ts';
+import { CONTORNO_ITEM, DESCUBRIR_MS, ITEM_APAGADO } from './ajustes.ts';
 import { IMAGENES_ITEMS, type DibujoItem } from './imagenesItems.ts';
 import { estadoBloque } from './vision.ts';
 
@@ -67,12 +67,13 @@ export class CapaItems {
     });
   }
 
-  /** Coloca cada item según el estado de su bloque. */
-  pintar(estado: SoloLectura<EstadoSim>, lado: number): void {
+  /** Coloca cada item según el estado de su bloque. Con `aparecer`, los nuevos surgen a la vez que su pista. */
+  pintar(estado: SoloLectura<EstadoSim>, lado: number, aparecer: boolean): void {
     this.#lado = lado;
     for (const [i, imagen] of this.#imagenes) {
       const p = this.#pistas[i]!;
       const dibujo = dibujoDe(this.#pistas, estado, i);
+      const nuevo = aparecer && !imagen.visible;
       imagen.setVisible(dibujo !== null);
       if (!dibujo) continue;
       const encendido = estadoBloque(estado, p.bloque) === 'activo';
@@ -81,6 +82,7 @@ export class CapaItems {
         .setPosition((p.x + 0.5) * lado, (p.y + 0.5) * lado)
         .setTint(encendido ? 0xffffff : ITEM_APAGADO.tinte)
         .setAlpha(encendido ? 1 : ITEM_APAGADO.opacidad);
+      if (nuevo) this.#escena.tweens.add({ targets: imagen, alpha: { from: 0, to: imagen.alpha }, duration: DESCUBRIR_MS });
     }
   }
 

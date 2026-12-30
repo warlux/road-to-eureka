@@ -497,7 +497,7 @@ Las pruebas de las reglas no leen `src/datos/niveles`, que el autor irá editand
   Aceptación: una prueba por fila de la tabla, incluidas las correcciones L1 y L2, el rearme de permanentes y el peaje con 0, con 3.000 y con 20.000 de dinero.
 - [x] **T4.2 Sierra.** *(O, medium)* Duración, destrucción y rotura de puente (usa T2.3).
   Aceptación: destruye un muro sin perder energía; no destruye monedas.
-- [ ] **T4.3 HUD.** *(O, medium)* Vidas, energía, dinero, contadores e item seleccionado, a la vez que el juego. Reutilizar los PNG de `referencia/`. Sustituye a los paneles de `ScoreBoard` e `ItemBoard`.
+- [x] **T4.3 HUD.** *(O, medium)* Vidas, energía, dinero, contadores e item seleccionado, a la vez que el juego. Reutilizar los PNG de `referencia/`. Sustituye a los paneles de `ScoreBoard` e `ItemBoard`.
   Aceptación: captura del navegador; todos los contadores se actualizan al recoger y usar.
 - [ ] **T4.4 Pausa y fin.** *(O, medium)* Pausa con continuar, reiniciar nivel y salir al mapa. GAME OVER con reintentar y menú. Pantalla de nivel completo.
   Aceptación: reiniciar deja el nivel como nuevo; no hay estado del que no se pueda salir.

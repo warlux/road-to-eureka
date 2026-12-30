@@ -3,7 +3,6 @@
 // Parámetros de la URL: ?nivel=prueba&saltos=9&escudos=2&sierras=5&llaves=3
 // Sin ellos se empieza como en una partida real, con la bolsa vacía.
 import { describirPista } from '../nucleo/descripcion.ts';
-import type { ItemContable } from '../nucleo/items.ts';
 import { leerNivel, type Nivel } from '../nucleo/nivel.ts';
 import { jugadorInicial, type EstadoSim } from '../nucleo/sim/estado.ts';
 import type { Simulacion } from '../nucleo/sim/Simulacion.ts';
@@ -19,16 +18,6 @@ declare global {
 
 const archivos = import.meta.glob<unknown>('../datos/niveles/*.json', { eager: true, import: 'default' });
 const niveles = new Map(Object.entries(archivos).map(([ruta, json]) => [/([^/]+)\.json$/.exec(ruta)![1]!, json]));
-
-const NOMBRES: Readonly<Record<ItemContable, string>> = {
-  salto: 'Salto',
-  escudo: 'Escudo',
-  sierra: 'Sierra',
-  tnt: 'TNT (aún sin efecto)',
-  llanta: 'Llanta',
-  llaveN: 'Llave',
-  llaveFantasma: 'Llave fantasma (aún sin efecto)',
-};
 
 function cartel(estilo: Partial<CSSStyleDeclaration>): HTMLElement {
   const div = document.createElement('div');
@@ -68,7 +57,7 @@ function leerAjustes(): Ajustes {
 
 /** Panel para probar velocidad y zoom en vivo (T3.4). Recuerda los valores al recargar. */
 function panelAjustes(ajustes: Ajustes, alCambiar: () => void): HTMLElement {
-  const panel = cartel({ top: '8px', right: '8px', pointerEvents: 'auto', whiteSpace: 'normal', width: '210px' });
+  const panel = cartel({ bottom: '8px', right: '8px', pointerEvents: 'auto', whiteSpace: 'normal', width: '210px' });
   const aplicar = (): void => {
     localStorage.setItem(CLAVE_AJUSTES, JSON.stringify(ajustes));
     alCambiar();
@@ -130,8 +119,7 @@ export function conAyudas(base: OpcionesNivel): OpcionesNivel {
     }
   }
 
-  const item = cartel({ bottom: '8px', left: '8px' });
-  const lugar = cartel({ top: '8px', left: '8px' });
+  const lugar = cartel({ top: '8px', left: '50%', transform: 'translateX(-50%)' });
   const fin = cartel({ top: '30%', left: '50%', transform: 'translateX(-50%)', padding: '16px 24px', font: '22px system-ui, sans-serif', textAlign: 'center' });
   let verLugar = false;
   let escena: EscenaNivel | undefined;
@@ -146,6 +134,7 @@ export function conAyudas(base: OpcionesNivel): OpcionesNivel {
     escena.ajustarZoom(ajustes.casillas);
   };
   const panel = panelAjustes(ajustes, aplicarAjustes);
+  panel.hidden = true;
 
   window.addEventListener('keydown', (e) => {
     if (e.code === 'F3') {
@@ -172,8 +161,6 @@ export function conAyudas(base: OpcionesNivel): OpcionesNivel {
       const { sim } = actual;
       if (window.__juego?.sim !== sim) window.__juego = { sim };
       const { estado } = sim;
-      const { seleccionado } = estado;
-      escribir(item, `${NOMBRES[seleccionado]} × ${estado.jugador.bolsa[seleccionado]}`);
       escribir(lugar, verLugar ? describirPista(nivel.pistas[estado.actual]!) : '');
       const titulo = estado.fin === 'gameOver' ? 'GAME OVER' : '¡Nivel completo!';
       escribir(fin, estado.fin ? `${titulo}\nPulsa R para empezar de nuevo` : '');

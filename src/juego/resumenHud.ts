@@ -1,0 +1,42 @@
+// Lo que enseña el HUD (plan, T4.3). Sin DOM ni Phaser.
+import { SELECTOR, type ItemContable } from '../nucleo/items.ts';
+import type { EstadoSim, SoloLectura } from '../nucleo/sim/estado.ts';
+
+export interface ResumenHud {
+  readonly vidas: number;
+  readonly energia: number;
+  readonly energiaMax: number;
+  readonly dinero: number;
+  readonly llantas: number;
+  readonly escudoActivo: boolean;
+  readonly elegido: ItemContable;
+  /** En el orden del selector. */
+  readonly items: readonly { readonly item: ItemContable; readonly cantidad: number }[];
+}
+
+export function resumenHud({ jugador, seleccionado, escudoActivo }: SoloLectura<EstadoSim>): ResumenHud {
+  const { vidas, energia, vehiculo, dinero, bolsa } = jugador;
+  return {
+    vidas,
+    energia,
+    energiaMax: vehiculo.energiaMax,
+    dinero,
+    llantas: bolsa.llanta,
+    escudoActivo,
+    elegido: seleccionado,
+    items: SELECTOR.map((item) => ({ item, cantidad: bolsa[item] })),
+  };
+}
+
+/** `5.000`: con punto de millar siempre. `Intl` no lo pone en español con cuatro cifras. */
+export const textoDinero = (n: number): string => String(n).replace(/\B(?=(\d{3})+$)/g, '.');
+
+export const NOMBRES: Readonly<Record<ItemContable, string>> = {
+  salto: 'Salto',
+  escudo: 'Escudo',
+  sierra: 'Sierra',
+  tnt: 'TNT',
+  llanta: 'Llantas',
+  llaveN: 'Llave',
+  llaveFantasma: 'Llave fantasma',
+};
