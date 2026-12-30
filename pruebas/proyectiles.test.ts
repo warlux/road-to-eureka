@@ -4,7 +4,7 @@ import { siguienteAzar } from '../src/nucleo/azar.ts';
 import type { PistaNivel } from '../src/nucleo/nivel.ts';
 import type { Lado } from '../src/nucleo/pistas.ts';
 import { aturdido } from '../src/nucleo/sim/choque.ts';
-import { muerto } from '../src/nucleo/sim/danio.ts';
+import { invencible, muerto } from '../src/nucleo/sim/danio.ts';
 import { jugadorInicial, type Carga, type Disparo, type Jugador } from '../src/nucleo/sim/estado.ts';
 import { centroDe, daniarJugador, dispararBolaFuego, dispararLaser, dispararMortero } from '../src/nucleo/sim/proyectiles.ts';
 import { Conductor, hacia } from './conductor.ts';
@@ -168,26 +168,77 @@ describe('láser y bola de fuego', () => {
 describe('daño al jugador (6.3)', () => {
   const lanzar = (c: Conductor): void => dispararLaser(c.mundo, { x: centroDe(c.estado.carro).x - 90, y: 50 }, 'E');
 
-  test('cada proyectil daña una sola vez aunque siga encima, y no aturde', () => {
+  test('cada proyectil daña una sola vez aunque siga encima, y detiene 6 pasos sin rebote', () => {
     const c = conductor();
     lanzar(c);
     let encima = 0;
+    let parado = 0;
     for (let n = 0; n < 60; n++) {
       c.paso(hacia('E'));
-      expect(aturdido(c.estado)).toBe(false);
+      if (aturdido(c.estado)) parado++;
       if (disparos(c).some((p) => p.x < c.estado.carro.x + 20 && p.x + p.w > c.estado.carro.x)) encima++;
     }
 
     expect(encima).toBeGreaterThan(20);
     expect(golpes(c)).toHaveLength(1);
-    expect(c.estado.carro.x).toBeCloseTo(40 + (60 * 188) / 60);
+    expect(parado).toBe(7); // el paso del golpe y seis más
+    expect(c.estado.carro.x).toBeCloseTo(40 + (54 * 188) / 60);
   });
 
-  test('el escudo absorbe uno; el siguiente, no', () => {
+  test('la invencibilidad tras un golpe de jefe dura 96 pasos, y es solo contra ellos', () => {
+    for (const escudo of [0, 1]) {
+      const c = conductor({ escudo });
+      if (escudo) c.usarItem('escudo');
+      const { x, y } = centroDe(c.estado.carro);
+      const pegar = () => dispararLaser(c.mundo, { x: x - 45, y }, 'E');
+      pegar();
+      c.paso();
+      const { paso } = c.estado;
+      const golpeado = () => c.eventos.filter((e) => e.tipo === 'golpe' || e.tipo === 'escudoGastado').length;
+      expect(golpeado()).toBe(1);
+      expect(invencible(c.estado)).toBe(true);
+      expect(aturdido(c.estado)).toBe(!escudo);
+      while (golpeado() === 1) {
+        pegar();
+        c.paso();
+      }
+      expect(c.estado.paso - paso).toBe(97);
+      // Recién golpeado otra vez, la TNT propia sí daña, y no protege de la siguiente.
+      c.mundo.estado.jugador.energia = 9;
+      for (let i = 0; i < 2; i++) {
+        c.mundo.estado.proyectiles.push({ tipo: 'tnt', x, y, radio: 22, puestoEn: 0, explotaEn: c.estado.paso, acabaEn: c.estado.paso + 9, haDaniado: false, jefesHeridos: [], vivo: true });
+        c.paso();
+      }
+      expect(c.estado.jugador.energia).toBe(7);
+    }
+  });
+
+  test('invencible, los obstáculos y los abismos siguen haciendo lo suyo', () => {
+    const c = conductor({}, [pista(0, 0, 'E'), pista(1, 0, 'EO', { item: 'muro' }), pista(2, 0, 'NSEO', { tipo: 'abismo' })]);
+    c.mundo.estado.invencibleHasta = 1e9;
+    c.hasta('E', () => c.estado.jugador.energia === 2);
+    c.hasta('E', () => muerto(c.estado));
+
+    expect(c.tipos()).toContain('muerte');
+  });
+
+  test('un disparo que lo atraviesa invencible no se gasta: el fuego que sigue ahí daña al acabarse', () => {
+    const c = conductor();
+    c.mundo.estado.invencibleHasta = c.estado.paso + 10;
+    const { x, y } = centroDe(c.estado.carro);
+    c.mundo.estado.proyectiles.push({ tipo: 'mortero', x, y, radio: 22, puestoEn: 0, explotaEn: 0, acabaEn: 100, haDaniado: false, jefesHeridos: [], vivo: true });
+    c.mover('', 9);
+    expect(golpes(c)).toHaveLength(0);
+    c.paso();
+
+    expect(golpes(c)).toHaveLength(1);
+  });
+
+  test('el escudo absorbe uno; el siguiente, pasada la invencibilidad, no', () => {
     const c = conductor({ escudo: 1 });
     c.usarItem('escudo');
     lanzar(c);
-    c.mover('', 60);
+    c.mover('', 130);
     expect(c.estado.jugador).toMatchObject({ energia: 3, bolsa: { escudo: 0 } });
     expect(c.eventos).toContainEqual({ tipo: 'escudoGastado', origen: 'laser' });
     lanzar(c);

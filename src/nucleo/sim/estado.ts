@@ -111,6 +111,8 @@ export interface Jefe extends Caja {
   destino: number | null;
   /** Px recorridos entre las dos. */
   avance: number;
+  /** Primer paso en el que se recupera de una herida. */
+  aturdidoHasta: number;
   /** Primer paso en el que se le puede volver a herir. */
   invulnerableHasta: number;
   /** Primer paso en el que tocarlo vuelve a golpear. */
@@ -164,6 +166,8 @@ export interface EstadoSim {
   fase: 'activo' | 'entrando';
   /** La única puerta cerrada: la que se dibuja y la que frena son esta misma. */
   puerta: Puerta | null;
+  /** Compuertas cerradas ahora mismo. */
+  compuertas: { pista: number; lado: Lado }[];
   /** Bloques, en el orden en que se descubrieron. */
   descubiertos: string[];
   /** Eje por el que circula en el puente actual. `null` fuera de un puente. */
@@ -173,6 +177,8 @@ export interface EstadoSim {
   tunelesAbiertos: number[];
   /** Primer paso en el que el carro vuelve a obedecer tras un choque. */
   aturdidoHasta: number;
+  /** Primer paso en el que los jefes y sus disparos vuelven a hacerle daño. */
+  invencibleHasta: number;
   /** Hacia dónde lo empujó el último choque. */
   rebote: Lado | null;
   /** Primer paso de ese empujón. */
@@ -208,6 +214,9 @@ export interface EstadoSim {
 export type Evento =
   | { readonly tipo: 'bloqueDescubierto'; readonly bloque: string }
   | { readonly tipo: 'puertaCerrada'; readonly pista: number; readonly lado: Lado }
+  | { readonly tipo: 'compuertaCerrada'; readonly pista: number; readonly lado: Lado }
+  /** Todas a la vez. */
+  | { readonly tipo: 'compuertasAbiertas' }
   | { readonly tipo: 'itemUsado'; readonly item: ItemContable }
   /** Ha querido usar un item y no tiene. */
   | { readonly tipo: 'usoVacio'; readonly item: ItemContable | null }

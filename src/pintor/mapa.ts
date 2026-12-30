@@ -8,6 +8,7 @@ export const ESTILO_MAPA = {
   descubierto: '#a89a3a',
   salida: '#ffffff',
   puerta: '#ff3b30',
+  compuerta: '#ff8a1f',
   carro: { color: '#ff3b30', borde: '#ffffff' },
   inicio: { color: '#c04dff', borde: '#1a0826' },
   muerte: { color: '#141a17', borde: '#ffffff' },
@@ -66,13 +67,18 @@ export function pintarMapa(ctx: CanvasRenderingContext2D, mapa: ResumenMapa, ori
   }
 
   if (mapa.inicio) pintarInicio(ctx, (mapa.inicio.x + 0.5 - origen.x) * lado, (mapa.inicio.y + 0.5 - origen.y) * lado, 0.4 * lado);
-  if (mapa.puerta) {
-    const { x, y, lado: l } = mapa.puerta;
+  const cierre = (x: number, y: number, l: Lado, desde: number, hasta: number, color: string): void => {
     const [dx, dy] = VECINO[l];
-    const [cx, cy] = [x + 0.5 + dx * 0.42, y + 0.5 + dy * 0.42];
-    const [w, h] = dx ? [0.2, 0.9] : [0.9, 0.2];
-    caja({ x: cx - w / 2, y: cy - h / 2, w, h }, ESTILO_MAPA.puerta);
+    const [cx, cy, medio, largo] = [x + 0.5 + dx * 0.42, y + 0.5 + dy * 0.42, (desde + hasta) / 2, hasta - desde];
+    const [w, h] = dx ? [0.2, largo] : [largo, 0.2];
+    caja({ x: cx + (dy ? medio : 0) - w / 2, y: cy + (dx ? medio : 0) - h / 2, w, h }, color);
+  };
+  for (const { x, y, lado: l, cerrada } of mapa.compuertas) {
+    if (cerrada) cierre(x, y, l, -0.45, 0.45, ESTILO_MAPA.compuerta);
+    // Abierta, solo sus dos postes.
+    else for (const s of [-1, 1]) cierre(x, y, l, s > 0 ? 0.24 : -0.45, s > 0 ? 0.45 : -0.24, ESTILO_MAPA.compuerta);
   }
+  if (mapa.puerta) cierre(mapa.puerta.x, mapa.puerta.y, mapa.puerta.lado, -0.45, 0.45, ESTILO_MAPA.puerta);
   for (const { x, y, lado: l } of mapa.salidas) {
     circulo(x + 0.5 + VECINO[l][0] * 0.8, y + 0.5 + VECINO[l][1] * 0.8, RADIO_SALIDA, ESTILO_MAPA.salida);
   }

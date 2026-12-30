@@ -26,6 +26,15 @@ test('de 1 a 5 eligen su casilla durante un solo paso; con dos, la última', () 
   for (const tecla of ['Digit0', 'Digit6']) expect(esTeclaDelJuego(tecla)).toBe(false);
 });
 
+test('las dos formas de elegir conviven: Q y Control pasan al siguiente, y los números van directos', () => {
+  for (const tecla of ['KeyQ', 'ControlLeft', 'ControlRight']) {
+    pulsar(tecla, 'Digit3');
+    expect(t.leer()).toMatchObject({ siguienteItem: true, elegir: 'sierra' });
+    t.soltar(tecla);
+    t.soltar('Digit3');
+  }
+});
+
 test.each([
   ['ArrowUp', 'KeyW', 0, -1, 'N'],
   ['ArrowDown', 'KeyS', 0, 1, 'S'],

@@ -26,7 +26,8 @@ export type CodigoAviso =
   | 'brazoSinPareja'
   | 'brazoAHueco'
   | 'salidaSuelta'
-  | 'jefeSinArmas';
+  | 'jefeSinArmas'
+  | 'compuertaSinJefe';
 
 export type Importancia = 'importante' | 'leve';
 
@@ -531,6 +532,13 @@ export function analizar(nivel: Nivel, { limiteEstados = LIMITE_ESTADOS }: Opcio
     'jefeSinArmas',
     pistas.filter((p) => p.item === 'jefe1' && !conArmas.has(p.bloque)),
     (n) => `${cuantas(n, 'jefe', 'jefes')} sin ninguna TNT ni sierra en su bloque: si al jugador se le acaban, no aparecerán más.`,
+  );
+
+  const conJefe = new Set(pistas.filter((p) => p.item === 'jefe1').map((p) => p.bloque));
+  avisarSiHay(
+    'compuertaSinJefe',
+    pistas.filter((p) => p.compuertas?.length && !conJefe.has(p.bloque)),
+    (n) => `${cuantas(n, 'pista tiene', 'pistas tienen')} una compuerta en un bloque sin jefe: no se cerrará nunca.`,
   );
 
   // Primero los importantes; entre iguales, el orden en que se han comprobado.

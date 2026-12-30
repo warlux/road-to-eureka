@@ -1,5 +1,5 @@
 // Aturdimiento y rebote al chocar con un obstáculo (plan, 5.9).
-import { ATURDIDO_MS, CARRO, MARGEN_ENTRADA, PISTA, RAMPA_ZONA, REBOTE_MS, REBOTE_PX, ZONA_CENTRAL, pasos } from '../constantes.ts';
+import { ATURDIDO_JEFE_MS, ATURDIDO_MS, CARRO, MARGEN_ENTRADA, PISTA, RAMPA_ZONA, REBOTE_MS, REBOTE_PX, ZONA_CENTRAL, pasos } from '../constantes.ts';
 import { moverEje } from '../geometria.ts';
 import type { Casilla } from '../nivel.ts';
 import { OPUESTO, VECINO, type Lado } from '../pistas.ts';
@@ -11,11 +11,24 @@ import { franja } from './vuelo.ts';
 /** Mientras dura, el carro no obedece a la dirección ni usa items. */
 export const aturdido = (estado: SoloLectura<EstadoSim>): boolean => estado.paso < estado.aturdidoHasta;
 
-/** El carro acaba de chocar. Rebota hacia `lado`; si no se dice, se aparta del centro de su pista. Si el golpe lo ha matado, no hace nada. */
-export function aturdir({ laberinto, estado }: Mundo, lado = ladoDeLlegada(laberinto.pistas[estado.actual]!, estado.carro)): void {
+/** El carro acaba de chocar con lo que hay en su pista, y se aparta de él. Si el golpe lo ha matado, no hace nada. */
+export function aturdir({ laberinto, estado }: Mundo): void {
   if (estado.fin || muerto(estado)) return;
-  estado.aturdidoHasta = estado.paso + pasos(ATURDIDO_MS) + 1;
+  detener(estado, ATURDIDO_MS);
+  empujar(estado, ladoDeLlegada(laberinto.pistas[estado.actual]!, estado.carro));
+}
+
+/** Choca con un jefe: rebota hacia `lado`, pero se recupera antes que de un obstáculo. */
+export function embestido(estado: EstadoSim, lado: Lado): void {
+  if (estado.fin || muerto(estado)) return;
+  detener(estado, ATURDIDO_JEFE_MS);
   empujar(estado, lado);
+}
+
+/** No obedece durante `ms`, sin acortar un aturdimiento que ya tuviera. */
+export function detener(estado: EstadoSim, ms: number): void {
+  if (estado.fin || muerto(estado)) return;
+  estado.aturdidoHasta = Math.max(estado.aturdidoHasta, estado.paso + pasos(ms) + 1);
 }
 
 /** Lo hace retroceder hacia `lado` desde el paso siguiente. */

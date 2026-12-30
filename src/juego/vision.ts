@@ -3,7 +3,7 @@ import { CARRO, PISTA } from '../nucleo/constantes.ts';
 import { resumenMapa } from '../nucleo/mapa.ts';
 import type { Buscar, Casilla, PistaNivel } from '../nucleo/nivel.ts';
 import { contiene, intersecta, type Caja } from '../nucleo/geometria.ts';
-import { BRAZO, esHueco, LADOS, OPUESTO, PUERTA, VECINO, type Lado } from '../nucleo/pistas.ts';
+import { BRAZO, COMPUERTA, esHueco, LADOS, OPUESTO, PUERTA, VECINO, type Lado } from '../nucleo/pistas.ts';
 import type { EstadoSim, SoloLectura } from '../nucleo/sim/estado.ts';
 import { casillasEn, enMundo, murosCerca, pistaBajo, type Laberinto } from '../nucleo/sim/laberinto.ts';
 import { zonaSaltoLargo } from '../nucleo/sim/vuelo.ts';
@@ -77,7 +77,7 @@ export function fundidosDe(laberinto: Laberinto, estado: SoloLectura<EstadoSim>,
   });
 }
 
-export type Freno = 'pared' | 'puerta' | 'flecha';
+export type Freno = 'pared' | 'puerta' | 'compuerta' | 'flecha';
 
 /** Qué le impide al carro avanzar hacia `lado`. Las barandas de un puente y la boca de un túnel cerrado son paredes. */
 export function queFrena(laberinto: Laberinto, estado: SoloLectura<EstadoSim>, lado: Lado): Freno {
@@ -91,6 +91,7 @@ export function queFrena(laberinto: Laberinto, estado: SoloLectura<EstadoSim>, l
     return Math.abs(separacion) < holgura && solape > holgura;
   };
   if (puerta && toca(enMundo(laberinto.pistas[puerta.pista]!, PUERTA[puerta.lado]))) return 'puerta';
+  if (estado.compuertas.some((c) => toca(enMundo(laberinto.pistas[c.pista]!, COMPUERTA[c.lado])))) return 'compuerta';
   const zona = { x: carro.x - 1, y: carro.y - 1, w: CARRO + 2, h: CARRO + 2 };
   const direccional = murosCerca(laberinto, estado, zona).some((m) => m.solo === lado && toca(m));
   const bajo = laberinto.pistas[pistaBajo(laberinto, carro) ?? -1];

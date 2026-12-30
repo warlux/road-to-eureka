@@ -1,13 +1,14 @@
 // TNT, mortero, láser y bola de fuego (plan, 6.1 y 6.3). Son datos en `estado.proyectiles`, con sus tiempos en pasos.
 // Ningún muro los detiene, como en v1.
 import {
-  BOLA_FUEGO_CAJA, BOLA_FUEGO_SALIDA, EXPLOSION_RADIO, LASER_CAJA, LASER_SALIDA, MORTERO_AVISO_MS, MORTERO_DISPERSION, MORTERO_EXPLOSION_MS,
+  ATURDIDO_DISPARO_MS, BOLA_FUEGO_CAJA, BOLA_FUEGO_SALIDA, EXPLOSION_RADIO, LASER_CAJA, LASER_SALIDA, MORTERO_AVISO_MS, MORTERO_DISPERSION, MORTERO_EXPLOSION_MS,
   PASOS_POR_SEGUNDO, TNT_EXPLOSION_MS, TNT_MECHA_MS, VELOCIDAD_PROYECTIL, pasos,
 } from '../constantes.ts';
 import { siguienteAzar } from '../azar.ts';
 import { intersecta, tocaCirculo, type Caja } from '../geometria.ts';
 import { VECINO, type Lado } from '../pistas.ts';
-import { muerto, recibirDanio } from './danio.ts';
+import { detener } from './choque.ts';
+import { esDeJefe, invencible, muerto, recibirDanio } from './danio.ts';
 import type { Carga, Disparo, EstadoSim, Mundo, Proyectil, SoloLectura } from './estado.ts';
 
 export interface Punto {
@@ -95,14 +96,17 @@ export function avanzarProyectiles({ laberinto, estado, eventos }: Mundo): void 
   }
 }
 
-/** Cada uno daña al jugador una sola vez, sin aturdirlo. En vuelo pasan por debajo, y aún pueden darle al aterrizar. */
+/** Cada uno daña al jugador una sola vez. Los de un jefe lo detienen un instante y, mientras sea invencible, lo atraviesan. En vuelo pasan por debajo, y aún pueden darle al aterrizar. */
 export function daniarJugador(mundo: Mundo): void {
   const { estado } = mundo;
   for (const p of estado.proyectiles) {
     if (estado.vuelo || muerto(estado)) return;
+    if (esDeJefe(p.tipo) && invencible(estado)) continue;
     if (!p.vivo || p.haDaniado || !(esCarga(p) ? estallando(p, estado.paso) && tocaCirculo(p, estado.carro) : intersecta(p, estado.carro))) continue;
     p.haDaniado = true;
+    const protegido = estado.escudoActivo;
     recibirDanio(mundo, DANIO, p.tipo);
+    if (!protegido && esDeJefe(p.tipo)) detener(estado, ATURDIDO_DISPARO_MS);
   }
 }
 

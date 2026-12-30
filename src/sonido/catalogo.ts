@@ -242,6 +242,24 @@ const RECETAS = {
       ...notas([46, 45, 46, 45], 270, 240, { onda: 'triangle', vol: 0.2, aguanta: 0.5 }, { desde: 120, ultima: 380 }),
     ],
   },
+  compuertaCierra: {
+    que: 'Las compuertas de la arena caen. Varias a la vez cuentan como una',
+    cadaMs: 120,
+    capas: [
+      { onda: 'ruido', tono: 0.35, vol: 0.22, dura: 260, ataque: 40, aguanta: 0.7, filtro: { tipo: 'bandpass', hz: [500, 1100], q: 2 } },
+      { onda: 'square', tono: [170, 62], vol: 0.14, desde: 240, dura: 170 },
+      estruendo(0.32, 200, 1500, 240),
+      { onda: 'triangle', tono: [430, 405], vol: 0.11, desde: 245, dura: 260 },
+    ],
+  },
+  compuertaAbre: {
+    que: 'Las compuertas se abren: ya se puede salir',
+    capas: [
+      { onda: 'triangle', tono: [405, 430], vol: 0.1, dura: 130 },
+      { onda: 'ruido', tono: 0.35, vol: 0.2, desde: 60, dura: 420, ataque: 60, aguanta: 0.6, filtro: { tipo: 'bandpass', hz: [1100, 450], q: 2 } },
+      ...notas([60, 67], 120, 140, { onda: 'triangle', vol: 0.16 }, { desde: 260, ultima: 260 }),
+    ],
+  },
   jefeVuelve: {
     que: 'Vuelve el modo jefe: solo el motor',
     capas: [{ onda: 'sawtooth', tono: [45, 92], vol: 0.14, dura: 480, ataque: 60, aguanta: 0.6, vibrato: { hz: 24, cents: 120 } }, estruendo(0.18, 260, 800)],

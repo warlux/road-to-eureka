@@ -18,6 +18,7 @@ import {
 import { contiene, intersecta, moverEje, type Caja } from '../geometria.ts';
 import type { Casilla } from '../nivel.ts';
 import { BRAZO, esHueco, VECINO, type Lado } from '../pistas.ts';
+import { tapaElVuelo } from './compuertas.ts';
 import { caerEnHueco, morir } from './danio.ts';
 import type { Mundo, Vuelo } from './estado.ts';
 import { actualizarPista, casillasEn, enMundo, ladoHacia, murosCerca, pistaBajo, salidaCerrada } from './laberinto.ts';
@@ -31,9 +32,13 @@ export function franja(lado: Lado, desde: number, hasta: number): Caja {
     : { x: MARGEN_PASILLO, y: inicio, w: PASILLO, h: largo };
 }
 
-function despegar({ estado, eventos }: Mundo, tipo: Vuelo['tipo'], lado: Lado, distancia: number, ms: number): void {
-  const { x, y } = estado.carro;
+/** `false` si una compuerta cerrada lo impide: entonces no despega. */
+function despegar(mundo: Mundo, tipo: Vuelo['tipo'], lado: Lado, distancia: number, ms: number): boolean {
+  const { estado, eventos } = mundo;
+  const { x, y, w, h } = estado.carro;
   const [dx, dy] = VECINO[lado];
+  const recorrido = { x: x + Math.min(0, dx * distancia), y: y + Math.min(0, dy * distancia), w: w + Math.abs(dx) * distancia, h: h + Math.abs(dy) * distancia };
+  if (tapaElVuelo(mundo, recorrido)) return false;
   estado.vuelo = {
     tipo,
     lado,
@@ -43,6 +48,7 @@ function despegar({ estado, eventos }: Mundo, tipo: Vuelo['tipo'], lado: Lado, d
     duracion: Math.max(1, pasos(ms)),
   };
   eventos.push({ tipo: 'despegue', vuelo: tipo });
+  return true;
 }
 
 /** La rampa lanza por sí sola a quien llega a su extremo. */
@@ -62,13 +68,11 @@ export function saltar(mundo: Mundo): boolean {
   const { carro } = estado;
   const p = laberinto.pistas[estado.actual]!;
   if (p.rampa && contiene(zonaSaltoLargo(p, p.rampa), carro)) {
-    despegar(mundo, 'rampaConSalto', p.rampa, RAMPA_SALTO_DISTANCIA, RAMPA_SALTO_MS);
-    return true;
+    return despegar(mundo, 'rampaConSalto', p.rampa, RAMPA_SALTO_DISTANCIA, RAMPA_SALTO_MS);
   }
   const distancia = alcance(mundo);
   if (!distancia) return false;
-  despegar(mundo, 'salto', carro.mira, distancia, (SALTO_MS * distancia) / SALTO_DISTANCIA);
-  return true;
+  return despegar(mundo, 'salto', carro.mira, distancia, (SALTO_MS * distancia) / SALTO_DISTANCIA);
 }
 
 /** Distancia del salto normal: la máxima, recortada por el primer muro o por el borde de otro bloque. */

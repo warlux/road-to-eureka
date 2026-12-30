@@ -59,6 +59,8 @@ export const SONIDO_DE_EVENTO: TablaEventos = {
   puenteRoto: 'romperPuente',
   caidaPuente: 'aterrizar',
   tunelAbierto: 'tunel',
+  compuertaCerrada: 'compuertaCierra',
+  compuertasAbiertas: 'compuertaAbre',
   itemRecogido: (e) => SONIDO_DE_ITEM[e.item],
   itemDestruido: 'romper',
   secretoEncontrado: 'secreto',

@@ -69,7 +69,7 @@ describe('escribirNivel', () => {
     pistas: [
       { x: 3, y: 2, bloque: '2', tipo: 'puente', brazos: ['N', 'S', 'E', 'O'], flechas: [], tablero: 'H' },
       { x: 2, y: 2, bloque: '1', tipo: 'rampa', brazos: ['E', 'O'], flechas: [], rampa: 'E', item: 'moneda', secreto: true },
-      { x: 5, y: 1, bloque: '1', tipo: 'pista', brazos: ['N', 'S', 'O'], flechas: ['S', 'O'] },
+      { x: 5, y: 1, bloque: '1', tipo: 'pista', brazos: ['N', 'S', 'O'], flechas: ['S', 'O'], compuertas: ['N', 'O'] },
     ],
   };
   const texto = `{
@@ -79,7 +79,7 @@ describe('escribirNivel', () => {
   "ancho": 8, "alto": 6,
   "inicio": { "x": 1, "y": 2 },
   "pistas": [
-    { "x": 5, "y": 1, "bloque": "1", "brazos": "NSO", "flechas": "SO" },
+    { "x": 5, "y": 1, "bloque": "1", "brazos": "NSO", "flechas": "SO", "compuertas": "NO" },
     { "x": 2, "y": 2, "bloque": "1", "tipo": "rampa", "brazos": "EO", "rampa": "E", "item": "moneda", "secreto": true },
     { "x": 3, "y": 2, "bloque": "2", "tipo": "puente", "brazos": "NSEO", "tablero": "H" }
   ]
@@ -166,6 +166,8 @@ describe('leerNivel', () => {
     ['brazo repetido', conPista({ brazos: 'EOE' }), `${EN}brazos: lado "E" repetido en "EOE"`],
     ['flecha desconocida', conPista({ flechas: 'e' }), `${EN}flechas: lado desconocido "e" en "e"`],
     ['flecha repetida', conPista({ flechas: 'EE' }), `${EN}flechas: lado "E" repetido en "EE"`],
+    ['compuerta desconocida', conPista({ compuertas: 'X' }), `${EN}compuertas: lado desconocido "X" en "X"`],
+    ['compuerta sin brazo', conPista({ compuertas: 'N' }), `${EN}compuertas: el lado "N" no tiene brazo`],
     ['flecha sin brazo', conPista({ flechas: 'N' }), `${EN}flechas: el lado "N" no tiene brazo`],
     ['rampa sin dirección', conPista({ tipo: 'rampa' }), `${EN}rampa: falta en una pista de tipo "rampa"`],
     ['rampa en una recta', conPista({ rampa: 'E' }), `${EN}rampa: solo va en pistas de tipo "rampa"`],

@@ -7,6 +7,7 @@ import { BRAZO, LADOS, VECINO, type Lado } from '../nucleo/pistas.ts';
 import type { EstadoSim, SoloLectura } from '../nucleo/sim/estado.ts';
 import type { Laberinto } from '../nucleo/sim/laberinto.ts';
 import { ESTILO_V1 } from '../pintor/estilo.ts';
+import { COMPUERTA_VISTA } from './ajustes.ts';
 import { GIRO, pintarPista } from '../pintor/pintor.ts';
 import { EN_PRUEBA, FLECHA_CRUZADA, INICIO, ITEM_APAGADO, RAMPA_VIVA, TOPE } from './ajustes.ts';
 import imagenInicio from './imagenes/inicio.png';
@@ -18,6 +19,7 @@ const color = (css: string): number => Phaser.Display.Color.HexStringToColor(css
 const COLOR_FRENO: Readonly<Record<Freno, number>> = {
   pared: color(ESTILO_V1.borde.color),
   puerta: color(ESTILO_V1.puerta),
+  compuerta: COMPUERTA_VISTA.raya,
   flecha: color(ESTILO_V1.flecha.barrera),
 };
 

@@ -15,6 +15,8 @@ export interface PistaNivel extends FormaPista, Casilla {
   readonly item?: ItemId;
   /** Cuenta como secreto al recoger su item o, si no lo tiene, al entrar (5.11). */
   readonly secreto?: true;
+  /** Brazos que se cierran durante el modo jefe de su bloque, en orden `NSEO` (5.14). */
+  readonly compuertas?: readonly Lado[];
 }
 
 export interface Nivel {
@@ -66,7 +68,7 @@ const TABLEROS: readonly Tablero[] = ['H', 'V'];
 const ID_VALIDO = /^[a-z0-9_-]+$/;
 const CLAVES_NIVEL = ['version', 'id', 'desarrollo', 'ancho', 'alto', 'inicio', 'pistas'];
 const CLAVES_CASILLA = ['x', 'y'];
-const CLAVES_PISTA = [...CLAVES_CASILLA, 'bloque', 'tipo', 'brazos', 'flechas', 'rampa', 'tablero', 'item', 'secreto'];
+const CLAVES_PISTA = [...CLAVES_CASILLA, 'bloque', 'tipo', 'brazos', 'flechas', 'compuertas', 'rampa', 'tablero', 'item', 'secreto'];
 
 type Objeto = Record<string, unknown>;
 type Anotar = (campo: string, problema: string) => void;
@@ -137,8 +139,9 @@ function leerPista(
 
   const brazos = leerLados(v.brazos, 'brazos', anotar);
   const flechas = v.flechas === undefined ? [] : leerLados(v.flechas, 'flechas', anotar);
-  if (brazos && flechas) {
-    for (const l of flechas) if (!brazos.includes(l)) anotar('flechas', `el lado "${l}" no tiene brazo`);
+  const compuertas = v.compuertas === undefined ? [] : leerLados(v.compuertas, 'compuertas', anotar);
+  for (const [campo, lados] of [['flechas', flechas], ['compuertas', compuertas]] as const) {
+    for (const l of (brazos && lados) ?? []) if (!brazos!.includes(l)) anotar(campo, `el lado "${l}" no tiene brazo`);
   }
 
   const rampa = esLado(v.rampa) ? v.rampa : undefined;
@@ -162,13 +165,14 @@ function leerPista(
 
   if (secreto !== undefined && typeof secreto !== 'boolean') anotar('secreto', `se esperaba true o false y hay ${texto(secreto)}`);
 
-  if (errores.length > antes || !casilla || !tipo || !brazos || !flechas || typeof bloque !== 'string') return undefined;
+  if (errores.length > antes || !casilla || !tipo || !brazos || !flechas || !compuertas || typeof bloque !== 'string') return undefined;
   return {
     ...casilla,
     bloque,
     tipo,
     brazos,
     flechas,
+    ...(compuertas.length && { compuertas }),
     ...(rampa && { rampa }),
     ...(tablero && { tablero }),
     ...(item !== undefined && { item: item as ItemId }),
@@ -269,6 +273,7 @@ function escribirPista(p: PistaNivel): string {
     tipo: p.tipo === 'pista' ? undefined : p.tipo,
     brazos: cadenaLados(p.brazos),
     flechas: cadenaLados(p.flechas) || undefined,
+    compuertas: cadenaLados(p.compuertas ?? []) || undefined,
     rampa: p.rampa,
     tablero: p.tablero,
     item: p.item,

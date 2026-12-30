@@ -20,6 +20,7 @@ export const ZONA_CENTRAL = { x: MARGEN_PASILLO, y: MARGEN_PASILLO, w: PASILLO, 
 /** El carro pasa a la pista nueva cuando está entero dentro y a esta distancia de sus bordes. */
 export const MARGEN_ENTRADA = 3;
 export const GROSOR_PUERTA = 2;
+export const GROSOR_COMPUERTA = 6;
 /** Tope en el extremo de una rampa. */
 export const GROSOR_TAPA_RAMPA = 2;
 /** Un avance mayor en un solo paso se reparte en tramos de este largo como máximo (5.7). */
@@ -81,9 +82,9 @@ export const MORTERO_EXPLOSION_MS = 700;
  * de fuego y el mortero esperan al azar entre `ESPERA_MINIMA` de su máximo y su máximo.
  */
 export const FASES_JEFE = [
-  { hasta: 1, laserMs: 2800, bolaFuegoMs: 8000, morteroMs: 4500, morteros: 3 },
-  { hasta: 0.5, laserMs: 2000, bolaFuegoMs: 5500, morteroMs: 3200, morteros: 4 },
-  { hasta: 0.25, laserMs: 1400, bolaFuegoMs: 4000, morteroMs: 2100, morteros: 6 },
+  { hasta: 1, laserMs: 2400, bolaFuegoMs: 7000, morteroMs: 3800, morteros: 4 },
+  { hasta: 0.5, laserMs: 1700, bolaFuegoMs: 4600, morteroMs: 2700, morteros: 5 },
+  { hasta: 0.25, laserMs: 1100, bolaFuegoMs: 3200, morteroMs: 1700, morteros: 7 },
 ] as const;
 export const ESPERA_MINIMA = 0.25;
 
@@ -104,7 +105,10 @@ export const BOLA_FUEGO_SALIDA = 30;
 // Jefe.
 export const JEFE_VIDA = 4;
 export const JEFE_CAJA = { w: 40, h: 40 } as const;
+/** Desde el golpe, con su aturdimiento incluido. */
 export const JEFE_INVULNERABLE_MS = 3100;
+/** Herido, ni se mueve ni ataca. */
+export const JEFE_ATURDIDO_MS = 500;
 export const CONTACTO_JEFE_DANIO = 1;
 export const CONTACTO_JEFE_ESPERA_MS = 2000;
 /** Item suelto que deja el jefe al morir (6.3). */
@@ -119,6 +123,11 @@ export const MUERTE_SALTABLE_MS = 1000;
 /** Tiempo sin obedecer. */
 export const ATURDIDO_MS = 350;
 /** Retroceso máximo, y lo que tarda. Como el carro no sale de su pista, a la velocidad normal hay sitio para 7 a 10 px. */
+/** Contra un jefe, y al recibir uno de sus disparos, que no hace rebotar. Son menores, para no frenar el juego. */
+export const ATURDIDO_JEFE_MS = 200;
+export const ATURDIDO_DISPARO_MS = 100;
+/** Tras pasarse el aturdimiento, los jefes y sus disparos no le hacen nada durante este tiempo. */
+export const INVENCIBLE_MS = 1500;
 export const REBOTE_PX = 8;
 export const REBOTE_MS = 100;
 

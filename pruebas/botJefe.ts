@@ -240,6 +240,8 @@ export class BotJefe {
       moverEje(carro, 'x', dx * v, muros);
       moverEje(carro, 'y', dy * v, muros);
       for (const p of peligros) {
+        // Mientras parpadea, lo del jefe lo atraviesa.
+        if (!('tipo' in p && p.tipo === 'tnt') && estado.paso + n < estado.invencibleHasta) continue;
         if (enCirculo(p)) {
           if (estallando(p, estado.paso + n) && tocaCirculo({ x: p.x, y: p.y, radio: p.radio + 2 }, carro)) return n;
           continue;

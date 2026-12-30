@@ -927,6 +927,11 @@ kbd {
   filter: drop-shadow(0 0 1px #000);
   translate: 0 -50%;
 }
+/* En las últimas. */
+.guia[data-fase='2'] .aro {
+  border-color: #ff4a2e;
+  background: radial-gradient(circle at 50% 85%, #b3300ccc, rgb(26 14 10 / 0.85) 62%);
+}
 .guia.laser .aro {
   border-color: #8fc4ff;
   box-shadow: 0 0 14px 5px #3f86ff;

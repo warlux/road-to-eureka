@@ -1,5 +1,5 @@
 // Forma de las pistas (plan, 5.1). Sustituye a las 56 clases P*.java de v1.
-import { GROSOR_PUERTA, GROSOR_TAPA_RAMPA, MARGEN_PASILLO, PASILLO, PISTA } from './constantes.ts';
+import { GROSOR_COMPUERTA, GROSOR_PUERTA, GROSOR_TAPA_RAMPA, MARGEN_PASILLO, PASILLO, PISTA } from './constantes.ts';
 import type { Caja } from './geometria.ts';
 
 export type Lado = 'N' | 'S' | 'E' | 'O';
@@ -58,6 +58,8 @@ const cierre = (grosor: number): Readonly<Record<Lado, Readonly<Caja>>> => ({
 const TAPA_RAMPA = cierre(GROSOR_TAPA_RAMPA);
 /** Puerta cerrada en cada lado (5.3). */
 export const PUERTA = cierre(GROSOR_PUERTA);
+/** Compuerta en cada lado (5.14). */
+export const COMPUERTA = cierre(GROSOR_COMPUERTA);
 /** Línea entre el centro y cada brazo: ahí van las flechas (5.1). */
 export const BORDE_CENTRO: Readonly<Record<Lado, Readonly<Caja>>> = {
   N: { x: M, y: M, w: PASILLO, h: 0 },

@@ -25,6 +25,8 @@ import {
   MARGEN_CESPED,
   MOMENTO_MS,
   MUERTE,
+  PARPADEO,
+  SACUDIDA,
   SIERRA,
   VUELO_ESCALA,
   VUELO_REFERENCIA_PASOS,
@@ -34,6 +36,7 @@ import {
 import { Bucle, DELTA_MAX_MS } from './bucle.ts';
 import { esMomento } from './avisos.ts';
 import { CapaCombate } from './CapaCombate.ts';
+import { CapaCompuertas } from './CapaCompuertas.ts';
 import { CapaItems } from './CapaItems.ts';
 import { CapaMuerte } from './CapaMuerte.ts';
 import { CapaNiebla } from './CapaNiebla.ts';
@@ -64,7 +67,7 @@ export interface Fotograma {
   readonly delta: number;
 }
 
-const CAPA = { cesped: 0, niebla: 0.5, pista: 1, senal: 1.5, nieblaEncima: 1.6, puerta: 2, jefeBajoPuente: 2.5, tablero: 3, mancha: 3.5, item: 4, zona: 4.3, jefe: 4.8, tope: 4.9, carro: 5, efecto: 6, tableroEncima: 7, techo: 8, disparo: 8.4, combate: 8.6, sombraVuelo: 9, carroVuelo: 10, velo: 11, carroMuerto: 12, efectoMuerte: 13, iris: 14 };
+const CAPA = { cesped: 0, niebla: 0.5, pista: 1, senal: 1.5, nieblaEncima: 1.6, puerta: 2, compuerta: 2.2, jefeBajoPuente: 2.5, tablero: 3, mancha: 3.5, item: 4, zona: 4.3, jefe: 4.8, tope: 4.9, carro: 5, efecto: 6, tableroEncima: 7, techo: 8, disparo: 8.4, combate: 8.6, sombraVuelo: 9, carroVuelo: 10, velo: 11, carroMuerto: 12, efectoMuerte: 13, iris: 14 };
 
 type Imagen = Phaser.GameObjects.Image;
 
@@ -92,6 +95,7 @@ export class EscenaNivel extends Phaser.Scene {
   #niebla!: CapaNiebla;
   #efectos!: Efectos;
   #combate!: CapaCombate;
+  #compuertas!: CapaCompuertas;
   /** Ms que quedan de un momento especial: la simulación espera y lo demás sigue. */
   #momento = 0;
   #puerta!: Phaser.GameObjects.Rectangle;
@@ -139,6 +143,7 @@ export class EscenaNivel extends Phaser.Scene {
     this.#items = new CapaItems(this, pistas, this.#textura.bind(this), CAPA.item);
     this.#efectos = new Efectos(this, { lado: () => this.#lado, imagen: (dibujo) => this.#items.imagen(dibujo), capa: () => (muerto(this.sim.estado) ? CAPA.efectoMuerte : CAPA.efecto), capaCombate: CAPA.combate, capaMancha: CAPA.mancha, capaObstaculo: CAPA.item + 0.1 });
     this.#combate = new CapaCombate(this, this.#laberinto, (dibujo) => this.#items.imagen(dibujo), { zona: CAPA.zona, jefe: CAPA.jefe, bajoPuente: CAPA.jefeBajoPuente, disparo: CAPA.disparo });
+    this.#compuertas = new CapaCompuertas(this, this.#laberinto, CAPA.compuerta);
     this.#senales = new CapaSenales(this, this.nivel, this.#laberinto, { suelo: CAPA.senal, topes: CAPA.tope });
     this.#niebla = new CapaNiebla(this, this.#laberinto, { bajo: CAPA.niebla, sobre: CAPA.nieblaEncima });
     this.#muerte = new CapaMuerte(this, { velo: CAPA.velo, iris: CAPA.iris });
@@ -176,6 +181,7 @@ export class EscenaNivel extends Phaser.Scene {
     this.#niebla.limpiar();
     this.#efectos.limpiar();
     this.#combate.limpiar();
+    this.#compuertas.limpiar();
     this.#giro = GIRO[this.sim.estado.carro.mira];
     this.#firma = '';
     this.#pintarLaberinto(false);
@@ -246,6 +252,7 @@ export class EscenaNivel extends Phaser.Scene {
   #animar(e: Evento): void {
     if (e.tipo === 'muerte') this.ultimaMuerte = casillaDeMuerte(this.#laberinto, this.sim.estado);
     if (e.tipo === 'reaparicion') this.#muerte.reaparecer();
+    if (e.tipo === 'compuertaCerrada') this.#efectos.sacudir(SACUDIDA.golpe * 0.7);
     if (e.tipo === 'golpe') {
       this.#efectos.golpe(e.origen === 'jefe' ? 2 : e.unidades); // la embestida se siente como un muro grande
       if (!(e.origen in ITEMS) || e.origen === 'tnt') this.#efectos.impacto(this.centroCarro.x, this.centroCarro.y);
@@ -427,7 +434,10 @@ export class EscenaNivel extends Phaser.Scene {
     const alza = vuelo ? Math.max(0, altura) * Math.min(1, vuelo.duracion / VUELO_REFERENCIA_PASOS) : 0;
     this.#giro = Phaser.Math.Angle.RotateTo(this.#giro, GIRO[vuelo?.lado ?? carro.mira], (GIRO_CARRO * delta) / 1000);
     const giro = this.#giro + this.#efectos.tambaleo + 2 * Math.PI * MUERTE.vueltas * caida ** 1.5;
+    // Tras el golpe de un jefe parpadea mientras no pueden volver a dárselo.
+    const queda = (estado.invencibleHasta - estado.paso) * PASO_MS;
     this.#carro
+      .setAlpha(queda > 0 && !muerto(estado) && !fin && Math.floor(queda / PARPADEO.ms) % 2 ? PARPADEO.opacidad : 1)
       .setPosition(x, y)
       .setRotation(giro)
       .setScale(escala * (1 + VUELO_ESCALA * alza) * (1 - caida ** 1.7) * (1 + 0.35 * mecha ** 2))
@@ -444,6 +454,7 @@ export class EscenaNivel extends Phaser.Scene {
       .setRotation(giro)
       .setScale(escala);
 
+    this.#compuertas.pintar(estado, this.#lado, delta);
     this.#senales.pintar(estado, this.#lado, x, y, delta);
     this.#niebla.pintar(vuelo ? null : this.centroCarro, this.#lado, delta);
 

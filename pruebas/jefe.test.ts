@@ -219,7 +219,7 @@ describe('ataques', () => {
   /** Despierta en el paso 1. */
   const esperas = (pasos: readonly number[]): number[] => pasos.map((p, i) => p - (pasos[i - 1] ?? 1));
 
-  test.each([[4, 168], [3, 168], [2, 120], [1, 84]])('con %i de vida, un láser cada %i pasos, también el primero', (vida, cada) => {
+  test.each([[4, 144], [3, 144], [2, 102], [1, 66]])('con %i de vida, un láser cada %i pasos, también el primero', (vida, cada) => {
     expect(new Set(esperas(pasosDe(1, 3000, vida).laser))).toEqual(new Set([cada]));
   });
 
@@ -232,7 +232,7 @@ describe('ataques', () => {
     expect(laser.y + 6).toBe(50);
   });
 
-  test.each([[4, 480, 270], [2, 330, 192], [1, 240, 126]])('con %i de vida, bola de fuego y mortero esperan de un cuarto a %i y %i pasos', (vida, bola, morteros) => {
+  test.each([[4, 420, 228], [2, 276, 162], [1, 192, 102]])('con %i de vida, bola de fuego y mortero esperan de un cuarto a %i y %i pasos', (vida, bola, morteros) => {
     const { bolaFuego, mortero } = pasosDe(3, 60_000, vida);
     for (const [pasos, max] of [[bolaFuego, bola], [mortero, morteros]] as const) {
       const e = esperas(pasos);
@@ -244,7 +244,7 @@ describe('ataques', () => {
     }
   });
 
-  test.each([[4, 3], [3, 3], [2, 4], [1, 6]])('con %i de vida, %i morteros por ráfaga', (vida, cuantos) => {
+  test.each([[4, 4], [3, 4], [2, 5], [1, 7]])('con %i de vida, %i morteros por ráfaga', (vida, cuantos) => {
     const c = conductor(ISLAS);
     jefe(c).vida = vida;
     c.hasta('', () => c.tipos().includes('morteroAviso'), 700);
@@ -366,10 +366,10 @@ describe('herirlo', () => {
       const c = cortado(cara());
       let encima = 0;
       for (let n = 0; n < 59; n++) {
-        c.paso();
+        c.paso(hacia(n < 9 ? 'E' : ''));
         if (intersecta(jefe(c), c.estado.carro)) encima++;
       }
-      expect(encima).toBeGreaterThan(20);
+      expect(encima).toBeGreaterThan(15);
       expect(c.tipos()).not.toContain('golpe');
       Object.assign(jefe(c), { x: c.estado.carro.x, pista: 1, destino: 0, avance: 90 });
       c.paso();
@@ -445,6 +445,39 @@ describe('herirlo', () => {
   });
 });
 
+describe('herido se queda aturdido, y después sigue invulnerable', () => {
+  const herido = (): Conductor => {
+    const c = conductor(recta(5), { energia: 1000, bolsa: { tnt: 1 } });
+    c.hastaPista('E', 1, 0);
+    c.usarItem('tnt');
+    c.hastaPista('O', 0, 0);
+    return c.hasta('', () => jefe(c).vida === 3);
+  };
+
+  test('30 pasos justos sin moverse, sin atacar y con el reloj de sus ataques parado', () => {
+    const c = herido();
+    const { x, laserEn, bolaFuegoEn, morteroEn } = jefe(c);
+    const { paso } = c.estado;
+    const antes = c.eventos.length;
+    c.mover('', 30);
+    expect(jefe(c).x).toBe(x);
+    expect(jefe(c)).toMatchObject({ laserEn: laserEn + 30, bolaFuegoEn: bolaFuegoEn + 30, morteroEn: morteroEn + 30 });
+    expect(c.eventos.slice(antes).filter((e) => e.tipo === 'disparo' || e.tipo === 'morteroAviso')).toEqual([]);
+    c.paso();
+    expect(jefe(c).x).toBeLessThan(x);
+
+    expect(jefe(c).invulnerableHasta - paso).toBe(186);
+  });
+
+  test('tocarlo entonces no golpea', () => {
+    const c = herido();
+    Object.assign(c.estado.carro, { x: jefe(c).x + 10, y: 40 });
+    c.mover('', 30);
+
+    expect(de(c, 'golpe').some((e) => e.origen === 'jefe')).toBe(false);
+  });
+});
+
 describe('tocarlo', () => {
   const encuentro = (cambios: Cambios = {}): Conductor => {
     const c = callar(conductor(recta(4), cambios));
@@ -457,8 +490,11 @@ describe('tocarlo', () => {
     const { x } = carro;
     expect(c.estado).toMatchObject({ jugador: { energia: 2 }, rebote: 'O' });
     expect(aturdido(c.estado)).toBe(true);
-    c.mover('E', 21);
+    c.mover('E', 12);
     expect(x - c.estado.carro.x).toBeCloseTo(8);
+    expect(aturdido(c.estado)).toBe(true);
+    c.paso(hacia('E')); // 12 pasos justos
+    expect(aturdido(c.estado)).toBe(false);
     c.hasta('', () => de(c, 'golpe').length === 2);
 
     expect(c.estado.paso - paso).toBe(120);
@@ -493,10 +529,10 @@ describe('tocarlo', () => {
       const c = callar(conductor(recta(5)));
       c.mover('', espera);
       c.hasta('E', () => c.tipos().includes('golpe'));
-      for (let n = 0; n < 21; n++) {
+      for (let n = 0; n < 12; n++) {
         const { x } = c.estado.carro;
         c.paso(hacia('E'));
-        expect(Math.abs(c.estado.carro.x - x)).toBeLessThan(3);
+        expect(Math.abs(c.estado.carro.x - x)).toBeLessThan(3.2);
       }
     }
   });

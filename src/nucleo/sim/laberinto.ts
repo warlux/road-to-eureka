@@ -2,7 +2,7 @@
 import { CARRO, INICIO_CARRO, MARGEN_ENTRADA, PISTA, ZONA_CENTRAL } from '../constantes.ts';
 import { contiene, intersecta, type Caja, type Muro } from '../geometria.ts';
 import { indexar, interiorDe, tunelDe, type Buscar, type Casilla, type Nivel, type PistaNivel } from '../nivel.ts';
-import { BORDE_CENTRO, BRAZO, OPUESTO, PUERTA, solidosFijos, type Lado, type Tablero } from '../pistas.ts';
+import { BORDE_CENTRO, BRAZO, COMPUERTA, OPUESTO, PUERTA, solidosFijos, type Lado, type Tablero } from '../pistas.ts';
 import { ITEMS, type ItemId } from '../items.ts';
 import type { EstadoSim, Mundo, SoloLectura } from './estado.ts';
 import { buscarSecreto } from './secretos.ts';
@@ -17,6 +17,7 @@ export interface Laberinto {
   readonly muros: readonly (readonly Muro[])[];
   /** Por pista: entrada del túnel, si es una de sus dos bocas. */
   readonly tuneles: readonly (number | undefined)[];
+  readonly compuertas: readonly { readonly pista: number; readonly lado: Lado }[];
   /** La rejilla entera. Un disparo que sale de ella desaparece. */
   readonly zona: Caja;
 }
@@ -34,6 +35,7 @@ export function crearLaberinto({ id, ancho, alto, inicio: casillaInicio, pistas 
       ...p.flechas.map((lado) => soloHacia(p, lado)),
     ]),
     tuneles: pistas.map((p) => tunelDe(pistas, en, p)),
+    compuertas: pistas.flatMap((p, pista) => (p.compuertas ?? []).map((lado) => ({ pista, lado }))),
     zona: { x: 0, y: 0, w: ancho * PISTA, h: alto * PISTA },
   };
 }
@@ -81,6 +83,7 @@ export function murosCerca(laberinto: Laberinto, estado: SoloLectura<EstadoSim>,
     const p = pistas[i]!;
     cerca.push(...muros[i]!);
     if (estado.puerta?.pista === i) cerca.push(enMundo(p, PUERTA[estado.puerta.lado]));
+    for (const c of estado.compuertas) if (c.pista === i) cerca.push(enMundo(p, COMPUERTA[c.lado]));
     if (i === estado.actual && estado.ejePuente) {
       for (const lado of LADOS_DE[otroEje(estado.ejePuente)]) cerca.push(soloHacia(p, lado)); // barandas
     }
@@ -95,10 +98,13 @@ export function tunelCerrado({ tuneles }: Laberinto, estado: SoloLectura<EstadoS
   return tunel !== undefined && !estado.tunelesAbiertos.includes(tunel);
 }
 
-/** `true` si desde el centro de la pista no se puede salir por `lado`: sin brazo, con flecha o túnel cerrado. */
+export const compuertaCerrada = ({ compuertas }: Pick<SoloLectura<EstadoSim>, 'compuertas'>, pista: number, lado: Lado): boolean =>
+  compuertas.some((c) => c.pista === pista && c.lado === lado);
+
+/** `true` si desde el centro de la pista no se puede salir por `lado`: sin brazo, con flecha, compuerta o túnel cerrado. */
 export function salidaCerrada({ laberinto, estado }: Mundo, i: number, lado: Lado): boolean {
   const p = laberinto.pistas[i]!;
-  if (!p.brazos.includes(lado) || p.flechas.includes(lado)) return true;
+  if (!p.brazos.includes(lado) || p.flechas.includes(lado) || compuertaCerrada(estado, i, lado)) return true;
   return lado === interiorDe(p) && tunelCerrado(laberinto, estado, i);
 }
 

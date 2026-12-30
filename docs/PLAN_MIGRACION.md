@@ -421,7 +421,7 @@ Pedido por el autor; se adelanta desde la fase 9. Efectos cortos con carácter d
 | Chocar | bomba, muro, muro grande, clavos, y un toque muy leve al topar con una pared, solo al empezar a tocarla |
 | Perder | peaje, ladrón, golpe absorbido por el escudo, caer al abismo, estallar, GAME OVER |
 | Usar | salto, rampa, salto largo, aterrizar, sierra mientras corta, romper con ella, escudo encendido y apagado, abrir un túnel, cambiar de item, usar algo sin tenerlo |
-| Modo jefe | empezar, volver a él, cambio de fase, la cuenta de un arma y su aparición, cortar al jefe y las chispas si no se le puede herir |
+| Modo jefe | empezar, volver a él, cambio de fase, la cuenta de un arma y su aparición, las compuertas al cerrarse y al abrirse, cortar al jefe y las chispas si no se le puede herir |
 | Combate | láser, bola de fuego, mortero al avisar y al estallar, dejar una TNT, su mecha y su explosión, recibir un proyectil, chocar con el jefe, jefe herido y jefe derrotado |
 | Camino | descubrir un bloque, puerta que se cierra, romper un puente, reaparecer, nivel completo |
 | Menús | moverse, aceptar, abrir y cerrar el mapa y la pausa |
@@ -451,20 +451,25 @@ Visión del autor: un nivel puede tener un bloque con un jefe. Antes de llegar, 
 - **Entrada.** Al empezar el modo hay una presentación breve, de algo más de un segundo, en la que el jefe aún no ataca. Baja su barra de vida desde arriba.
 - **Su bloque es la arena.** El jefe no sale de él. Si el carro se va o muere, el modo se suspende: el jefe vuelve a su casilla y se duerme, con la vida que le quede. Al volver, continúa, sin repetir la presentación entera.
 - **Vida siempre a la vista.** Una barra en la parte superior, centrada, con un tramo por vida. Con varios jefes, una por jefe. Sustituye a la que iba sobre el jefe.
+- **Compuertas.** Un tipo de salida, pedido por el autor, que se cierra al empezar el modo jefe y se abre al derrotar al último jefe del bloque. Se marca con `compuertas` (6.5). También se abren si el modo se suspende, para no dejar a nadie fuera. Las salidas normales siguen igual: por ellas se puede huir, y entonces el jefe se duerme. Cerradas son sólidas en los dos sentidos, tampoco se cruzan volando, cuentan como tope y se ven en el mapa. Cada una se cierra cuando el carro ha pasado del todo, así que nunca lo atrapa. Abiertas se distinguen por sus postes, su carril en el suelo y sus luces: amarillas si se puede cerrar, verdes cuando ya no lo hará más.
 - **Dónde está.** Si el jefe queda fuera de la vista, en el borde del área de juego aparece un círculo con su dibujo y una flecha hacia él. No tapa los marcadores.
 - **Evoluciona en tres momentos.** Cada cambio se nota: destello, sonido y la barra reacciona.
 
 | Vida | Cadencia | Láser | Bola de fuego, espera máxima | Mortero, espera máxima | Proyectiles por ráfaga |
 |---|---|---|---|---|---|
-| Más de la mitad | 50 % | 2800 ms | 8 s | 4,5 s | 3 |
-| La mitad o menos | 70 % | 2000 ms | 5,5 s | 3,2 s | 4 |
-| Un cuarto o menos | 100 % | 1400 ms | 4 s | 2,1 s | 6 |
+| Más de la mitad | 45 % | 2400 ms | 7 s | 3,8 s | 4 |
+| La mitad o menos | 65 % | 1700 ms | 4,6 s | 2,7 s | 5 |
+| Un cuarto o menos | 100 % | 1100 ms | 3,2 s | 1,7 s | 7 |
 
-  **Cifras ajustadas en T5.5.** La propuesta inicial (láser cada 4000, 2700 y 2000 ms; bola 20, 13 y 10 s; mortero 10, 6,7 y 5 s; 2, 3 y 5 proyectiles) quedaba muy blanda, porque el fuego dura la mitad y la sierra también hiere: el bot ganaba en `prueba-jefe` siempre y en `n0` dos de cada tres veces **sin esquivar nada**. Se conservan las proporciones y se acelera todo.
+  **Cifras ajustadas en T5.5.** La propuesta inicial (láser cada 4000, 2700 y 2000 ms; bola 20, 13 y 10 s; mortero 10, 6,7 y 5 s; 2, 3 y 5 proyectiles) quedaba muy blanda, porque el fuego dura la mitad y la sierra también hiere: el bot ganaba en `prueba-jefe` siempre y en `n0` dos de cada tres veces **sin esquivar nada**. Se conservan las proporciones y se acelera todo. La invencibilidad del carro (abajo) volvió a ablandarla, y se compensó subiendo otra vez la cadencia, no quitándola.
 
   Las esperas al azar van de un cuarto del máximo al máximo, no desde 0: así no se amontonan varias ráfagas.
 - **Nunca sin armas.** Si en la arena no queda ninguna TNT ni sierra por coger, el jugador tampoco lleva, y no hay ninguna encendida, empieza una cuenta de 5 s. Al acabar aparece una de las dos, al azar con semilla, en una casilla de la arena que tuviera originalmente TNT o sierra, y nunca en la que está el carro. La cuenta se ve arriba, bajo la vida del jefe: el dibujo de lo que va a salir dentro de un círculo que se llena, se resalta un poco al completarse y desaparece. El item surge con su propio efecto, para que se vea dónde. La cuenta se cancela si el modo se suspende.
 - **Detalles de la primera versión (T5.5).** La presentación dura 1200 ms, y 500 al volver o tras perder una vida; mientras dura tampoco se le puede herir. Al cambiar de fase, los ataques pendientes se adelantan a su nuevo ritmo. Lo que ya estaba en el aire al irse el carro sigue su curso. Cada jefe despierta solo en su arena, así que un nivel puede tener varias. El arma se decide al empezar la cuenta, para poder enseñarla; si el único sitio es el del carro, espera a que se aparte. En la guía, el aro brilla azul o naranja cuando el jefe va a disparar, como su cañón. Si un marcador estorba, se corre por el borde. Dormido, el jefe se ve apagado y con unas zetas, si su bloque ya se conoce.
+- **Herido, el jefe se aturde** 500 ms: no se mueve, no ataca, sus esperas se paran y tocarlo no golpea. Después parpadea hasta completar los 3100 ms en los que no se le puede volver a herir.
+- **Herido por un jefe, el carro también.** Al chocar con él se aturde 200 ms y rebota; con uno de sus disparos, 100 ms sin rebote. Después parpadea y durante 1500 ms ni los jefes ni sus disparos le hacen nada, tampoco si el golpe se lo llevó el escudo, que evita el aturdimiento. No protege de abismos, obstáculos ni de la TNT propia. Un fuego que siga ahí al acabarse, daña.
+- **En las últimas, el jefe va quemado.** Con un cuarto de vida o menos deja humo por donde pasa, le arde algo por detrás y suelta alguna chispa. Es solo dibujo, pequeño y sin tocar el suelo, para no confundirlo con el fuego que daña. El fondo de su guía también se enciende. Sin sonido.
+- El analizador avisa, como leve, si hay una compuerta en un bloque sin jefe: no se cerraría nunca. Para la ruta las da por cruzables, porque al jefe se le puede derrotar.
 - El analizador avisa, como leve, si el bloque de un jefe no tiene ninguna TNT ni sierra: no habría dónde reponerlas.
 
 **Armas.**
@@ -495,10 +500,11 @@ Velocidades en px/s, calculadas con los 94 ticks/s medidos en v1. Son el punto d
 | Sierra activa | 1500 ms; caja de 20×20 desplazada 17 px hacia la mira | igual |
 | TNT | mecha 3000 ms, explosión 1500 ms, círculo de 22 px de radio en el centro del carro (5.14) | explosión 3000 ms, caja 40×40 |
 | Mortero | en ±100 px del carro; aviso 1500 ms, explosión 700 ms, círculo de 22 px de radio (5.14) | 5 proyectiles, explosión 1500 ms, caja 40×40 |
-| Láser del jefe | en la dirección del jefe, cada 2800 a 1400 ms según su vida (5.14) | cada 2000 ms |
+| Láser del jefe | en la dirección del jefe, cada 2400 a 1100 ms según su vida (5.14) | cada 2000 ms |
 | Bola de fuego | apuntada al carro, tras una espera aleatoria según su vida (5.14) | espera de 0 a 10 s |
-| Ráfaga de mortero | de 3 a 6 proyectiles, tras una espera aleatoria según su vida (5.14) | 5 proyectiles, espera de 0 a 5 s |
-| Jefe | 4 de vida, caja 40×40, invulnerable 3100 ms tras un golpe | igual |
+| Ráfaga de mortero | de 4 a 7 proyectiles, tras una espera aleatoria según su vida (5.14) | 5 proyectiles, espera de 0 a 5 s |
+| Jefe | 4 de vida, caja 40×40, invulnerable 3100 ms tras un golpe, los 500 primeros aturdido | sin aturdimiento |
+| Carro golpeado por un jefe | aturdido 200 ms, o 100 por un disparo, y luego invencible para ellos 1500 ms (5.14) | no existía |
 | Golpe por contacto con el jefe | 1 de energía, con 2000 ms de espera | igual |
 
 Cajas de proyectiles: en v1 el láser usaba la imagen completa (70×40) aunque el rayo visible es fino. **Cambio deliberado:** láser 70×12 y bola de fuego 30×30, centrados en su dibujo.
@@ -543,13 +549,13 @@ Uso de items (orden del selector: salto, escudo, sierra, tnt, llaves; la llave f
 ### 6.3 Daño, muerte y fin
 
 - Cada proyectil daña al jugador una sola vez, en cualquier momento de su explosión o de su vuelo. El carro que vuela no recibe daño, pero puede recibirlo al aterrizar en una explosión que siga activa.
-- **Los proyectiles dañan sin aturdir**, para no encadenar golpes. El escudo absorbe uno entero.
+- **La TNT daña sin aturdir.** Los disparos de un jefe detienen 100 ms y dan después 1500 ms de invencibilidad frente a jefes, para no encadenar golpes (5.14). El escudo absorbe uno entero.
 - **Al reaparecer se borran todos los proyectiles**, también la TNT propia, para que sea justo. **Diferencia con v1**, donde seguían.
 - Energía 0: si quedan vidas, −1 vida, energía 3, llantas 4, vuelta al inicio. Los items recogidos del nivel no reaparecen. Si no quedan, GAME OVER.
 - GAME OVER ofrece reintentar o volver al menú (corrige L4).
 - El jefe suelta `llaveN` donde muere, como item suelto con caja de 40×40.
 - **Al reaparecer, cada jefe vivo vuelve a su casilla** con la vida que le quede, y sus esperas empiezan de cero. **Diferencia con v1**, donde seguía donde estaba.
-- **Chocar con el jefe aturde y hace rebotar** como un obstáculo (5.9), alejándose de él. **Diferencia con v1**, donde solo dañaba. El escudo absorbe el golpe y el aturdimiento. Aturdido no se recibe otro choque.
+- **Chocar con el jefe aturde 200 ms y hace rebotar**, alejándose de él (5.14). **Diferencia con v1**, donde solo dañaba. El escudo absorbe el golpe y el aturdimiento. Aturdido no se recibe otro choque.
 - **Mientras el jugador está muerto o el nivel ha terminado, nadie ataca**, y los jefes se quedan quietos. Lo que ya estaba en el aire sigue su curso, sin dañar al jugador. **Diferencia con v1**.
 - **Detalles de la primera versión (T5.2).** Antes de cada ataque hay su espera, también del primero; en v1 los tres salían en el primer instante. Las puertas no frenan al jefe. Sin ruta hasta el carro, va a la pista alcanzable más cercana y espera allí; con el carro en un brazo de su misma pista, va a por él. En un puente no cambia de eje, y a distinta altura no se choca. Aturdido por él no se recogen items hasta recuperarse, pero sí se cae en un abismo. Medido en n0 con Node 26: 0,001 ms de media por paso y 0,3 ms el peor.
 - Al reaparecer se activa el bloque de inicio, sin puerta.
@@ -591,7 +597,8 @@ Un archivo por nivel en `src/datos/niveles/<id>.json`:
 - `"desarrollo": true`, opcional y a nivel de archivo, marca un nivel que no está pensado para completarse. El analizador omite entonces los avisos sobre la meta, y el nivel no se incluye en la versión publicada.
 - `tipo` se omite si es `pista`. Otros: `rampa`, `puente`, `tunel`, `abismo`, `agua`.
 - `"secreto": true` marca una pista como secreto (5.11); se omite si no lo es.
-- `flechas` e `item` se omiten si están vacíos. Orden canónico de lados: `NSEO`.
+- `compuertas` son los brazos que se cierran durante el modo jefe de su bloque (5.14), con el mismo formato que `flechas` y compatible con ellas.
+- `flechas`, `compuertas` e `item` se omiten si están vacíos. Orden canónico de lados: `NSEO`.
 - Los items `puenteH` y `puenteV` de v1 desaparecen: eran solo el dibujo del tablero. En `abismo` y `agua` el efecto lo da el tipo, no un item.
 - Una pista por línea y ordenadas por `y`, `x`, para que los cambios en git se lean bien.
 

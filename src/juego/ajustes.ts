@@ -80,6 +80,15 @@ export const DESTELLO = { ms: 320, parpadeoMs: 80, tambaleo: 0.3 } as const;
 export const SOMBRA = { tnt: { desde: 0.12, hasta: 0.55, ancha: 1.4, brasa: 0 }, mortero: { desde: 0.42, hasta: 0.88, ancha: 2.3, brasa: 0.24 }, color: 0x0b0705, caidaMs: 330, alturaPx: 170 } as const;
 /** Opacidad de un disparo que ya ha dado. */
 export const DISPARO_GASTADO = 0.35;
+/** Compuertas. Las luces dicen si está abierta, cerrada o vencida, cuando ya no se cerrará más. */
+export const COMPUERTA_VISTA = {
+  cierraMs: 260, abreMs: 520, hoja: 0x4b555c, raya: 0xff9a1f, canto: 0x12100d, poste: 0x39434a,
+  luz: { abierta: 0xffc93a, cerrada: 0xff2a18, vencida: 0x4dff86 },
+} as const;
+/** Parpadeo de quien no puede recibir daño, carro o jefe: opacidad de la mitad apagada y lo que dura cada mitad. */
+export const PARPADEO = { opacidad: 0.22, ms: 85 } as const;
+/** El jefe en su última fase va quemado: cada cuántos pasos deja una nube de humo y cuántos dura. */
+export const QUEMADO = { cada: 9, dura: 62 } as const;
 /** Giro del jefe, solo visual, en rad/s. Pesa más que el carro. */
 export const GIRO_JEFE = 9;
 /** Brillo en el cañón antes de disparar. */

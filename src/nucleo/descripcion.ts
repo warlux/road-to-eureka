@@ -14,5 +14,5 @@ function pieza({ tipo, brazos, flechas, rampa, tablero }: PistaNivel): string {
 
 /** Por ejemplo, `(6, 19) · bloque 25 · rampa N`. Añade el item si lo hay. */
 export function describirPista(p: PistaNivel): string {
-  return [textoCasilla(p), `bloque ${p.bloque}`, pieza(p), ...(p.item ? [p.item] : [])].join(' · ');
+  return [textoCasilla(p), `bloque ${p.bloque}`, pieza(p), ...(p.compuertas ? [`compuerta ${p.compuertas.join('')}`] : []), ...(p.item ? [p.item] : [])].join(' · ');
 }

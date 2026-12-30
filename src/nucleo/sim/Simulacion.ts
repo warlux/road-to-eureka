@@ -5,6 +5,7 @@ import type { Nivel } from '../nivel.ts';
 import { aturdido, rebotando, rebotar } from './choque.ts';
 import { avanzarMuerte, muerto } from './danio.ts';
 import type { Entrada, EstadoSim, Evento, Jugador, Mundo, SoloLectura } from './estado.ts';
+import { moverCompuertas } from './compuertas.ts';
 import { rearmar } from './rearme.ts';
 import { actualizarModo, avanzarJefes, chocarConJefes, crearJefes, herirJefes, limpiarJefes, volverACasa } from './jefe.ts';
 import { actualizarPista, caerDelTablero, crearLaberinto, murosCerca, posicionInicial, type Laberinto } from './laberinto.ts';
@@ -91,6 +92,7 @@ function combatir(mundo: Mundo): void {
   limpiarProyectiles(mundo.estado);
   limpiarJefes(mundo.estado);
   rearmar(mundo);
+  moverCompuertas(mundo);
 }
 
 function estadoInicial(laberinto: Laberinto, jugador: Jugador, semilla: number): EstadoSim {
@@ -109,11 +111,13 @@ function estadoInicial(laberinto: Laberinto, jugador: Jugador, semilla: number):
     bloqueActivo: bloque,
     fase: 'activo',
     puerta: null,
+    compuertas: [],
     descubiertos: [bloque],
     ejePuente: null,
     puentesRotos: [],
     tunelesAbiertos: [],
     aturdidoHasta: 0,
+    invencibleHasta: 0,
     rebote: null,
     reboteDesde: 0,
     sierraHasta: 0,

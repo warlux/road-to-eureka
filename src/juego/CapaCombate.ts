@@ -6,12 +6,12 @@ import * as Phaser from 'phaser';
 import { JEFE_INVULNERABLE_MS, PASO_MS, PISTA, pasos } from '../nucleo/constantes.ts';
 import type { Carga, Disparo, EstadoSim, Jefe, SoloLectura } from '../nucleo/sim/estado.ts';
 import { muerto } from '../nucleo/sim/danio.ts';
-import { bajoTablero, faseDe, invulnerable } from '../nucleo/sim/jefe.ts';
+import { bajoTablero, faseDe, invulnerable, tocado } from '../nucleo/sim/jefe.ts';
 import type { Laberinto } from '../nucleo/sim/laberinto.ts';
 import { esCarga, estallando } from '../nucleo/sim/proyectiles.ts';
 import { VECINO } from '../nucleo/pistas.ts';
 import { GIRO } from '../pintor/pintor.ts';
-import { AVISO_ATAQUE, COLOR_JEFE, DERROTA, DESTELLO, DISPARO_GASTADO, GIRO_JEFE, SOMBRA } from './ajustes.ts';
+import { AVISO_ATAQUE, COLOR_JEFE, DERROTA, DESTELLO, DISPARO_GASTADO, GIRO_JEFE, PARPADEO, QUEMADO, SOMBRA } from './ajustes.ts';
 import { crearManchas, ruido, Sellos } from './Sellos.ts';
 import { conContorno } from './CapaItems.ts';
 import type { DibujoItem } from './imagenesItems.ts';
@@ -34,6 +34,8 @@ type Estado = SoloLectura<EstadoSim>;
 interface Ficha {
   readonly imagen: Imagen;
   giro: number;
+  /** Humo que ha ido dejando, en px de mundo, con el paso en que salió. */
+  humo: { readonly x: number; readonly y: number; readonly paso: number }[];
 }
 
 /** Margen alrededor del dibujo del jefe para su contorno, en px de mundo. */
@@ -301,14 +303,17 @@ export class CapaCombate {
   #pintarJefe(jefe: SoloLectura<Jefe>, estado: Estado, alfa: number, e: number, delta: number): void {
     let ficha = this.#jefes.get(jefe.casa);
     if (!ficha) {
-      ficha = { imagen: this.#escena.add.image(0, 0, 'jefe'), giro: GIRO[jefe.mira] };
+      ficha = { imagen: this.#escena.add.image(0, 0, 'jefe'), giro: GIRO[jefe.mira], humo: [] };
       this.#jefes.set(jefe.casa, ficha);
     }
     const { imagen } = ficha;
     ficha.giro = Phaser.Math.Angle.RotateTo(ficha.giro, GIRO[jefe.mira], (GIRO_JEFE * delta) / 1000);
     const visto = jefeALaVista(this.#laberinto, estado, jefe);
     imagen.setVisible(visto);
-    if (!visto) return;
+    if (!visto) {
+      ficha.humo = [];
+      return;
+    }
 
     const x = (mezcla(jefe.previa.x, jefe.x, alfa) + jefe.w / 2) * e;
     const y = (mezcla(jefe.previa.y, jefe.y, alfa) + jefe.h / 2) * e;
@@ -321,15 +326,63 @@ export class CapaCombate {
     const blanco = desde < DESTELLO.ms && Math.floor(desde / DESTELLO.parpadeoMs) % 2 === 0;
     if (blanco) imagen.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
     else imagen.setTint(jefe.modo === 'dormido' ? COLOR_JEFE.dormido : COLOR_JEFE.fases[faseDe(jefe)]!).setTintMode(Phaser.TintModes.MULTIPLY);
-    imagen.setAlpha(herido && !blanco && Math.floor(desde / 130) % 2 ? 0.5 : 1);
+    const aturdido = tocado(jefe, estado.paso);
+    imagen.setAlpha(herido && !aturdido && Math.floor(desde / PARPADEO.ms) % 2 ? PARPADEO.opacidad : 1);
 
     const ahora = estado.paso - 1 + alfa;
+    if (faseDe(jefe) === 2) this.#quemar(ficha, jefe, estado.paso, ahora, x, y, abajo, e);
+    if (aturdido) {
+      // Se sacude y ve las estrellas.
+      imagen.setPosition(x + Math.sin(ahora * 2.3) * 1.5 * e, y);
+      for (let i = 0; i < 3; i++) {
+        const a = ahora * 0.17 + (2 * Math.PI * i) / 3;
+        this.#estrella(x + Math.cos(a) * 17 * e, y - 21 * e + Math.sin(a) * 5 * e, (3.4 + 0.8 * Math.sin(a)) * e);
+      }
+    }
     if (jefe.modo === 'dormido') this.#roncar(ahora, x, y, e);
     else if (jefe.modo === 'entrando') {
       // Arranca: da un par de tirones cada vez más fuertes.
       const t = Math.max(0, 1 - (jefe.despiertaEn - ahora) / 40);
       imagen.setPosition(x + Math.sin(ahora * 1.9) * 1.6 * t * e, y).setScale(imagen.scale * (1 + 0.16 * t * Math.abs(Math.sin(ahora * 0.3))));
-    } else if (!muerto(estado) && !estado.fin && !abajo) this.#cargar(jefe, ahora, x, y, ficha.giro, e);
+    } else if (!aturdido && !muerto(estado) && !estado.fin && !abajo) this.#cargar(jefe, ahora, x, y, ficha.giro, e);
+  }
+
+  #estrella(x: number, y: number, r: number): void {
+    const puntas = Array.from({ length: 10 }, (_, i) => {
+      const [a, d] = [(Math.PI * i) / 5 - Math.PI / 2, i % 2 ? r * 0.45 : r];
+      return new Phaser.Math.Vector2(x + Math.cos(a) * d, y + Math.sin(a) * d);
+    });
+    this.#vuelo.fillStyle(0xffe23a).fillPoints(puntas, true).lineStyle(Math.max(1, r * 0.22), 0x3a2600).strokePoints(puntas, true);
+  }
+
+  /** En las últimas: deja humo por donde pasa y le arde algo por detrás. No daña, así que es pequeño y no toca el suelo. */
+  #quemar(ficha: Ficha, jefe: SoloLectura<Jefe>, paso: number, ahora: number, x: number, y: number, abajo: boolean, e: number): void {
+    const capa = (abajo ? this.#capas.bajoPuente : this.#capas.jefe) + 0.05;
+    const [atrasX, atrasY] = [-Math.sin(ficha.giro), Math.cos(ficha.giro)];
+    const [ladoX, ladoY] = [Math.cos(ficha.giro), Math.sin(ficha.giro)];
+    const foco = (atras: number, lado: number): [number, number] => [x / e + atrasX * atras + ladoX * lado, y / e + atrasY * atras + ladoY * lado];
+    const ultimo = ficha.humo.at(-1)?.paso ?? -Infinity;
+    if (paso - ultimo >= QUEMADO.cada) {
+      const [hx, hy] = foco(12, 5 * (ruido(paso, jefe.casa) - 0.5));
+      ficha.humo.push({ x: hx, y: hy, paso });
+    }
+    ficha.humo = ficha.humo.filter((h) => paso - h.paso < QUEMADO.dura);
+    for (const h of ficha.humo) {
+      const t = Math.min(1, Math.max(0, (ahora - h.paso) / QUEMADO.dura));
+      this.#sellos.poner(capa, h.paso % 2 ? 'humo0' : 'humo1', (h.x + Math.sin(t * 4 + h.paso) * 3) * e, (h.y - 20 * t) * e, (3.5 + 8 * t) * e, { color: 0x1d1917, alfa: 0.78 * (1 - t) ** 1.2 * Math.min(1, 8 * t), giro: h.paso + t });
+    }
+    for (const [i, atras, lado] of [[0, 13, -3.5], [1, 9, 4]] as const) {
+      const [fx, fy] = foco(atras, lado);
+      const viva = 0.55 + 0.45 * Math.sin(ahora * 0.33 + i * 2.4) * Math.sin(ahora * 0.21 + i);
+      for (const [color, tam, sube] of [[0xe2480f, 1, 0], [0xffb02e, 0.62, 1.2], [0xfff3b8, 0.3, 1.8]] as const) {
+        this.#sellos.poner(capa, LLAMAS[i]!, fx * e, (fy - (1.5 + sube) * viva) * e, 4.6 * tam * (0.7 + 0.5 * viva) * e, { color, alfa: 0.92, giro: ahora * 0.05 * (i ? 1 : -1), achatado: 1.35 });
+      }
+    }
+    // De vez en cuando, una chispa.
+    const [vuelta, edad] = [Math.floor(ahora / 26), (ahora / 26) % 1];
+    const a = 2 * Math.PI * ruido(vuelta, 3);
+    const [cx, cy] = foco(10, 0);
+    this.#sellos.poner(capa, 'suave', (cx + Math.cos(a) * 16 * edad) * e, (cy + Math.sin(a) * 12 * edad - 12 * edad + 14 * edad ** 2) * e, 2 * (1 - edad) * e, { color: 0xffe27a, alfa: 1 });
   }
 
   /** Tres zetas que suben y se desvanecen. */

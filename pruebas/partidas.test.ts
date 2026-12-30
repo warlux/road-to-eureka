@@ -8,7 +8,7 @@ import { ITEMS, SELECTOR, type ItemId } from '../src/nucleo/items.ts';
 import { limites, resumenMapa, ventanaMapa, type Limites } from '../src/nucleo/mapa.ts';
 import type { Nivel, PistaNivel } from '../src/nucleo/nivel.ts';
 import { LADOS, OPUESTO, solidosFijos, VECINO, type Lado } from '../src/nucleo/pistas.ts';
-import { ATURDIDO_MS, MUERTE_MS, MUERTE_SALTABLE_MS, pasos as enPasos, REBOTE_PX } from '../src/nucleo/constantes.ts';
+import { MUERTE_MS, MUERTE_SALTABLE_MS, pasos as enPasos, REBOTE_PX } from '../src/nucleo/constantes.ts';
 import { aturdido, rebotando } from '../src/nucleo/sim/choque.ts';
 import { sierraActiva } from '../src/nucleo/sim/recoger.ts';
 import { muerto, pasosMuerto } from '../src/nucleo/sim/danio.ts';
@@ -114,9 +114,15 @@ function vigilarChoque(c: Conductor, nuevos: readonly Evento[], fallo: (motivo: 
   const choca = (tipo: 'golpe' | 'escudoGastado'): boolean => nuevos.some((e) => e.tipo === tipo && !DE_PROYECTIL.has(e.origen));
   if (choca('golpe') && !muerto(estado) && !aturdido({ ...estado, paso: paso + 1 })) fallo('Golpe sin aturdimiento');
   if (choca('escudoGastado') && !choca('golpe') && aturdidoHasta > paso) fallo('Aturdido con el escudo');
-  if (aturdidoHasta === paso + enPasos(ATURDIDO_MS) + 1) {
-    CHOQUES.set(c, { x: carro.x, y: carro.y, actual, hasta: aturdidoHasta });
-    if (antes && paso < antes.hasta) fallo('Dos choques seguidos');
+  if (aturdidoHasta > paso && aturdidoHasta !== antes?.hasta) {
+    const de = nuevos.flatMap((e) => (e.tipo === 'golpe' ? e.origen : e.tipo === 'itemRecogido' ? 'item' : []));
+    const dura = aturdidoHasta - paso - 1;
+    const esperado = de.includes('jefe') ? 12 : de.some((o) => o !== 'tnt' && DE_PROYECTIL.has(o as Origen)) ? 6 : 21;
+    if (dura !== esperado && dura !== 21) fallo(`Aturdido ${dura} pasos en lugar de ${esperado}`);
+    // Un disparo puede alargar un poco un aturdimiento que se estaba acabando; un segundo choque, no.
+    const seguido = antes !== undefined && paso < antes.hasta;
+    if (seguido && dura !== 6) fallo('Dos choques seguidos');
+    CHOQUES.set(c, seguido ? { ...antes, hasta: aturdidoHasta } : { x: carro.x, y: carro.y, actual, hasta: aturdidoHasta });
     return;
   }
   if (!aturdido(estado) || !antes) return void CHOQUES.delete(c);
@@ -130,6 +136,7 @@ function vigilarChoque(c: Conductor, nuevos: readonly Evento[], fallo: (motivo: 
   if (actual !== antes.actual || !contiene({ x: x0, y: y0, w: x1 - x0, h: y1 - y0 }, carro)) fallo('El rebote lo saca de su pista');
   const [dx, dy] = [carro.x - antes.x, carro.y - antes.y];
   if (Math.abs(dx) + Math.abs(dy) > REBOTE_PX + 1e-6) fallo('Rebote demasiado largo');
+  if (!dx && !dy) return; // un disparo no hace rebotar
   const [vx, vy] = VECINO[rebote!];
   if (dx * vx < 0 || dy * vy < 0 || (vx ? dy : dx) !== 0) fallo('Rebote hacia otro lado');
 }
@@ -154,7 +161,7 @@ const MUERTES = new WeakMap<Conductor, number>();
 /** Dañan sin aturdir. */
 const DE_PROYECTIL: ReadonlySet<Origen> = new Set<Origen>(['tnt', 'mortero', 'laser', 'bolaFuego']);
 /** Lo que sigue ocurriendo con el jugador muerto. */
-const DEL_COMBATE: ReadonlySet<Evento['tipo']> = new Set<Evento['tipo']>(['explosion', 'jefeHerido', 'jefeDerrotado', 'jefeFase', 'jefeDespierta', 'jefeDuerme']);
+const DEL_COMBATE: ReadonlySet<Evento['tipo']> = new Set<Evento['tipo']>(['explosion', 'jefeHerido', 'jefeDerrotado', 'jefeFase', 'jefeDespierta', 'jefeDuerme', 'compuertaCerrada', 'compuertasAbiertas']);
 
 /** Ninguno vive más de lo suyo ni daña dos veces. Lo que ha dañado cada uno se apunta aparte de su `haDaniado`. */
 function vigilarProyectiles(c: Conductor, nuevos: readonly Evento[], fallo: (motivo: string) => never): void {
@@ -222,12 +229,48 @@ function vigilarSierra(c: Conductor, nuevos: readonly Evento[], fallo: (motivo: 
 }
 const SIERRAS = new WeakMap<Conductor, number>();
 
+/** Tras un golpe de jefe, con escudo o sin él, no llega otro en 1500 ms más lo que dure el aturdimiento. */
+function vigilarInvencible(c: Conductor, nuevos: readonly Evento[], fallo: (motivo: string) => never): void {
+  const { paso } = c.estado;
+  for (const e of nuevos) {
+    if ((e.tipo !== 'golpe' && e.tipo !== 'escudoGastado') || !DE_JEFE.has(e.origen)) continue;
+    if (paso < (INVENCIBLE.get(c) ?? 0)) fallo(`${e.origen} golpea a un invencible`);
+    INVENCIBLE.set(c, paso + 90 + (e.origen === 'jefe' ? 12 : 6) + 1);
+  }
+  if (nuevos.some((e) => e.tipo === 'muerte')) INVENCIBLE.delete(c);
+}
+const DE_JEFE: ReadonlySet<Origen> = new Set<Origen>(['jefe', 'laser', 'bolaFuego', 'mortero']);
+const INVENCIBLE = new WeakMap<Conductor, number>();
+
+/** Cerradas solo en modo jefe y solo las de su arena; nunca con el carro encima, ni un paso más tarde de lo que toca. */
+function vigilarCompuertas(c: Conductor, fallo: (motivo: string) => never): void {
+  const { nivel, estado } = c;
+  if (muerto(estado) || estado.fin) return;
+  const enModo = estado.jefes.some((j) => j.modo !== 'dormido');
+  const GRUESO = 6;
+  const cajas = nivel.pistas.flatMap((p, pista) =>
+    (p.compuertas ?? []).map((lado) => {
+      const [x, y] = [p.x * 100, p.y * 100];
+      const caja = { N: { x: x + 30, y, w: 40, h: GRUESO }, S: { x: x + 30, y: y + 100 - GRUESO, w: 40, h: GRUESO }, E: { x: x + 100 - GRUESO, y: y + 30, w: GRUESO, h: 40 }, O: { x, y: y + 30, w: GRUESO, h: 40 } }[lado];
+      return { caja, suya: p.bloque === estado.bloqueActivo, cerrada: estado.compuertas.some((k) => k.pista === pista && k.lado === lado) };
+    }),
+  );
+  for (const { caja, suya, cerrada } of cajas) {
+    const encima = intersecta(caja, estado.carro);
+    if (cerrada && encima) fallo('Carro atrapado en una compuerta');
+    if (cerrada && !(enModo && suya)) fallo('Compuerta cerrada sin modo jefe');
+    if (!cerrada && enModo && suya && !encima && !estado.vuelo) fallo('Compuerta sin cerrar');
+  }
+}
+
 interface JefeVisto {
   readonly x: number;
   readonly y: number;
   readonly vida: number;
   /** Paso de su última herida y de su último choque. */
   readonly herido: number;
+  /** Pasos hasta su próximo láser y su próximo mortero. */
+  readonly falta: readonly [number, number];
 }
 const JEFES = new WeakMap<Conductor, Map<number, JefeVisto>>();
 const CONTACTOS = new WeakMap<Conductor, number[]>();
@@ -240,7 +283,7 @@ function vigilarJefes(c: Conductor, nuevos: readonly Evento[], fallo: (motivo: s
   /** En el paso en que muere, los jefes ya se habían movido. */
   const yaMuerto = muerto(estado) && !nuevos.some((e) => e.tipo === 'muerte');
   const ahora = new Map<number, JefeVisto>();
-  for (const { casa, x, y, vida, modo } of estado.jefes) {
+  for (const { casa, x, y, vida, modo, laserEn, morteroEn } of estado.jefes) {
     const [px, py] = [Math.floor((x + 20) / 100), Math.floor((y + 20) / 100)];
     const p = nivel.pistas[laberinto.en(px, py) ?? -1];
     if (!p || p.tipo === 'abismo' || p.tipo === 'agua') return fallo('Jefe fuera de las pistas');
@@ -260,6 +303,9 @@ function vigilarJefes(c: Conductor, nuevos: readonly Evento[], fallo: (motivo: s
       const seFue = nuevos.some((e) => e.tipo === 'jefeDuerme' && e.casa === casa);
       if (seFue) herido = -Infinity;
       if (!reaparece && !seFue && salto > (yaMuerto || modo !== 'despierto' ? 0 : 94 / 60 + 1e-6)) fallo('Jefe a otra velocidad');
+      // La sierra corta antes de que se muevan, y la TNT después: hay 30 pasos quietos en los dos casos.
+      const pausado = estado.paso > herido && estado.paso <= herido + 30 && !reaparece && !seFue;
+      if (pausado && (salto > 0 || (!muerto(estado) && laserEn - estado.paso !== previo.falta[0]) || (!muerto(estado) && morteroEn - estado.paso !== previo.falta[1]))) fallo('Jefe aturdido que actúa');
       if (modo !== 'despierto' && vida !== previo.vida) fallo('Herido sin estar despierto');
       const casilla = nivel.pistas[casa]!;
       const vuelve = reaparece || nuevos.some((e) => e.tipo === 'jefeDuerme' && e.casa === casa);
@@ -270,7 +316,7 @@ function vigilarJefes(c: Conductor, nuevos: readonly Evento[], fallo: (motivo: s
       }
       if ((vida !== previo.vida) !== nuevos.some((e) => e.tipo === 'jefeHerido' && e.casa === casa)) fallo('Herida sin su evento');
     }
-    ahora.set(casa, { x, y, vida, herido });
+    ahora.set(casa, { x, y, vida, herido, falta: [laserEn - estado.paso, morteroEn - estado.paso] });
   }
   for (const [casa, previo] of antes ?? []) {
     if (ahora.has(casa)) continue;
@@ -328,6 +374,8 @@ function vigilar(c: Conductor, entrada: Partial<Entrada>, nuevos: readonly Event
   vigilarJefes(c, nuevos, fallo);
   vigilarEleccion(c, fallo);
   vigilarArmas(c, nuevos, fallo);
+  vigilarInvencible(c, nuevos, fallo);
+  vigilarCompuertas(c, fallo);
   vigilarSierra(c, nuevos, fallo);
   if (![carro.x, carro.y].every(Number.isFinite)) fallo('Posición no válida');
   const { jugador, ganado, escudoActivo } = estado;
@@ -370,7 +418,8 @@ function vigilar(c: Conductor, entrada: Partial<Entrada>, nuevos: readonly Event
   // La puerta que se ve es la única sólida que no viene de la forma de la pista.
   for (const i of new Set([...vistas, ...(puerta ? [puerta.pista] : [])])) {
     const p = nivel.pistas[i]!;
-    const solidas = murosMoviles(c, i).filter((m) => !m.solo);
+    // Las compuertas las mira `vigilarCompuertas`.
+    const solidas = murosMoviles(c, i).filter((m) => !m.solo && Math.min(m.w, m.h) !== 6);
     const visibles = puerta?.pista === i ? [FRANJA[puerta.lado]] : [];
     if (solidas.length !== visibles.length) fallo('La puerta visible no coincide con la sólida');
     visibles.forEach((v, n) => {
@@ -510,7 +559,12 @@ function conDosJefes(serie: Azar): Nivel {
   const pistas = brazos.map((lados, i): PistaNivel => {
     const item = i === uno || i === dos ? 'jefe1' : i !== inicio && entero(3) === 0 ? [...REPARTIBLES, ...ARMAS][entero(REPARTIBLES.length + ARMAS.length)] : undefined;
     const hueco = i === abismo && ![inicio, uno, dos].includes(i);
-    const extra = { bloque: String(Math.floor((i % ancho) / 2)), flechas: LADOS.filter((l) => flechas[i]!.has(l)), ...(item && !hueco && { item }) };
+    /** La mitad de las salidas de su bloque llevan compuerta. */
+    const compuertas = LADOS.filter((l) => {
+      const j = lados.has(l) ? vecino(i, l) : null;
+      return j !== null && Math.floor((j % ancho) / 2) !== Math.floor((i % ancho) / 2) && entero(2) === 0;
+    });
+    const extra = { ...(compuertas.length && { compuertas }), bloque: String(Math.floor((i % ancho) / 2)), flechas: LADOS.filter((l) => flechas[i]!.has(l)), ...(item && !hueco && { item }) };
     return pista(i % ancho, Math.floor(i / ancho), [...lados].join(''), hueco ? { ...extra, tipo: 'abismo', flechas: [] } : extra);
   });
   return nivel(pistas, { id: 'dosJefes', ancho, alto, inicio: { x: inicio, y: 0 } });
@@ -550,7 +604,7 @@ describe('peleas al azar', () => {
     expect(Object.keys(cuenta)).toEqual(
       expect.arrayContaining([
         'disparo', 'morteroAviso', 'explosion', 'jefeHerido:tnt', 'jefeHerido:sierra', 'jefeDerrotado:tnt', 'sierraChispas',
-        'jefeDespierta', 'jefeDuerme', 'jefeFase', 'rearme', 'armaAparece', 'muerte', 'reaparicion', 'itemRecogido',
+        'jefeDespierta', 'jefeDuerme', 'jefeFase', 'rearme', 'armaAparece', 'compuertaCerrada', 'compuertasAbiertas', 'muerte', 'reaparicion', 'itemRecogido',
         ...['tnt', 'mortero', 'laser', 'bolaFuego', 'jefe'].map((o) => `golpe:${o}`), 'escudoGastado:jefe',
       ]),
     );

@@ -3,7 +3,7 @@ import { CARRO, PISTA } from './constantes.ts';
 import { interiorDe, type Casilla, type PistaNivel } from './nivel.ts';
 import { OPUESTO, VECINO, type Lado, type TipoPista } from './pistas.ts';
 import type { EstadoSim, Puerta, SoloLectura } from './sim/estado.ts';
-import type { Laberinto } from './sim/laberinto.ts';
+import { compuertaCerrada, type Laberinto } from './sim/laberinto.ts';
 
 /** Lado del minimapa, en px. */
 export const MAPA_PX = 180;
@@ -37,12 +37,14 @@ export interface ResumenMapa {
   /** Brazos transitables que llevan a un bloque sin descubrir. */
   readonly salidas: readonly (Casilla & { readonly lado: Lado })[];
   readonly bocas: readonly BocaMapa[];
+  /** Las de los bloques conocidos. */
+  readonly compuertas: readonly (Casilla & { readonly lado: Lado; readonly cerrada: boolean })[];
   readonly puerta: (Casilla & { readonly lado: Lado }) | null;
   /** Casilla de inicio. */
   readonly inicio: Casilla | null;
 }
 
-type Vista = Pick<SoloLectura<EstadoSim>, 'descubiertos' | 'bloqueActivo' | 'fase' | 'tunelesAbiertos'> & {
+type Vista = Pick<SoloLectura<EstadoSim>, 'descubiertos' | 'bloqueActivo' | 'fase' | 'tunelesAbiertos' | 'compuertas'> & {
   readonly puerta: Readonly<Puerta> | null;
 };
 
@@ -51,6 +53,7 @@ export function resumenMapa({ pistas, en, tuneles, inicio }: Pick<Laberinto, 'pi
   const conocida = (p: PistaNivel): boolean => estado.descubiertos.includes(p.bloque);
   const casillas: CasillaMapa[] = [];
   const salidas: (Casilla & { lado: Lado })[] = [];
+  const compuertas: (Casilla & { lado: Lado; cerrada: boolean })[] = [];
   const bocas: BocaMapa[] = [];
   pistas.forEach((p, i) => {
     if (!conocida(p)) return;
@@ -62,6 +65,7 @@ export function resumenMapa({ pistas, en, tuneles, inicio }: Pick<Laberinto, 'pi
       const transitable = q && !p.flechas.includes(lado) && q.brazos.includes(OPUESTO[lado]) && q.rampa !== OPUESTO[lado];
       if (transitable && !conocida(q)) salidas.push({ x, y, lado });
     }
+    for (const lado of p.compuertas ?? []) compuertas.push({ x, y, lado, cerrada: compuertaCerrada(estado, i, lado) });
     const tunel = tuneles[i];
     if (tunel !== undefined) {
       bocas.push({ x, y, interior: interiorDe(p), meta: pistas[tunel]!.item === 'tunelMeta', abierto: estado.tunelesAbiertos.includes(tunel) });
@@ -71,7 +75,7 @@ export function resumenMapa({ pistas, en, tuneles, inicio }: Pick<Laberinto, 'pi
   // Mientras cruza una flecha, la puerta es de un bloque que aún no se ha descubierto.
   const puerta = conPuerta && conocida(conPuerta) ? { x: conPuerta.x, y: conPuerta.y, lado: estado.puerta!.lado } : null;
   const { x, y } = pistas[inicio]!;
-  return { casillas, salidas, bocas, puerta, inicio: conocida(pistas[inicio]!) ? { x, y } : null };
+  return { casillas, salidas, bocas, compuertas, puerta, inicio: conocida(pistas[inicio]!) ? { x, y } : null };
 }
 
 export interface Limites extends Casilla {

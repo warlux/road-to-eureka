@@ -71,14 +71,15 @@ describe('valores del plan', () => {
     ]);
     expect([c.PRESENTACION_MS, c.DESPERTAR_MS, c.REARME_MS, c.ESPERA_MINIMA]).toEqual([1200, 500, 5000, 0.25]);
     expect(c.FASES_JEFE.map((f) => [f.hasta, f.laserMs, f.bolaFuegoMs, f.morteroMs, f.morteros])).toEqual([
-      [1, 2800, 8000, 4500, 3],
-      [0.5, 2000, 5500, 3200, 4],
-      [0.25, 1400, 4000, 2100, 6],
+      [1, 2400, 7000, 3800, 4],
+      [0.5, 1700, 4600, 2700, 5],
+      [0.25, 1100, 3200, 1700, 7],
     ]);
     for (const f of c.FASES_JEFE) for (const ms of [f.laserMs, f.bolaFuegoMs, f.morteroMs]) expect((ms * 60) / 1000 % 1).toBe(0);
     expect(c.LASER_CAJA).toEqual({ w: 70, h: 12 });
     expect(c.BOLA_FUEGO_CAJA).toEqual({ w: 30, h: 30 });
     expect([c.JEFE_VIDA, c.JEFE_CAJA, c.JEFE_INVULNERABLE_MS]).toEqual([4, { w: 40, h: 40 }, 3100]);
+    expect([c.JEFE_ATURDIDO_MS, c.ATURDIDO_JEFE_MS, c.ATURDIDO_DISPARO_MS, c.INVENCIBLE_MS]).toEqual([500, 200, 100, 1500]);
     expect([c.CONTACTO_JEFE_DANIO, c.CONTACTO_JEFE_ESPERA_MS]).toEqual([1, 2000]);
     expect(c.ITEM_SUELTO_CAJA).toEqual({ w: 40, h: 40 });
   });

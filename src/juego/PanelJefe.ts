@@ -89,6 +89,7 @@ export class PanelJefe {
       ficha.barra.classList.toggle('protegido', invulnerable(jefe, estado.paso));
       const p = vista.jefes.get(jefe.casa)!;
       const lejos = activo && !estado.fin && !muerto(estado) && fueraDeVista(vista.area, p, vista.medio);
+      ficha.guia.dataset.fase = String(faseDe(jefe));
       ficha.guia.hidden = !lejos;
       if (!lejos) continue;
       const { x, y, angulo } = colocarGuia(vista.area, p, GUIA_JEFE.radio + GUIA_JEFE.flecha, rects);
