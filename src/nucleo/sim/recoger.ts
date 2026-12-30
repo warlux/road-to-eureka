@@ -2,6 +2,7 @@
 import { PISTA, pasos, SIERRA_CAJA, SIERRA_DESPLAZAMIENTO, SIERRA_MS, ZONA_CENTRAL } from '../constantes.ts';
 import { contiene, intersecta, type Caja } from '../geometria.ts';
 import { ITEMS, SELECTOR, type ItemContable, type ItemId } from '../items.ts';
+import type { Casilla } from '../nivel.ts';
 import { esHueco, VECINO } from '../pistas.ts';
 import { caerEnHueco, morir, recibirDanio } from './danio.ts';
 import { terminar, type EstadoSim, type Ganable, type Mundo, type SoloLectura } from './estado.ts';
@@ -61,17 +62,28 @@ export function cajaSierra({ carro }: SoloLectura<EstadoSim>): Caja {
   return { x: carro.x + dx * SIERRA_DESPLAZAMIENTO, y: carro.y + dy * SIERRA_DESPLAZAMIENTO, ...SIERRA_CAJA };
 }
 
-/** Único punto donde la sierra actúa (4.4). De momento solo rompe puentes: los obstáculos llegan en T4.2. */
+/** Único punto donde la sierra actúa (4.4). Rompe un puente o un obstáculo, y se apaga. */
 export function golpearFrente(mundo: Mundo): void {
   const { laberinto, estado, eventos } = mundo;
-  const { actual } = estado;
-  if (!sierraActiva(estado) || !enTablero(mundo) || estado.puentesRotos.includes(actual)) return;
-  if (!contiene(enMundo(laberinto.pistas[actual]!, ZONA_CENTRAL), cajaSierra(estado))) return;
-  estado.puentesRotos.push(actual);
-  estado.sierraHasta = 0;
-  eventos.push({ tipo: 'puenteRoto', pista: actual });
-  caerDelTablero(mundo);
+  const { actual, itemsGastados } = estado;
+  if (!sierraActiva(estado)) return;
+  const p = laberinto.pistas[actual]!;
+  const centro = enMundo(p, ZONA_CENTRAL);
+  const sierra = cajaSierra(estado);
+  if (enTablero(mundo) && !estado.puentesRotos.includes(actual) && contiene(centro, sierra)) {
+    estado.puentesRotos.push(actual);
+    estado.sierraHasta = 0;
+    eventos.push({ tipo: 'puenteRoto', pista: actual });
+    caerDelTablero(mundo);
+  } else if (p.item && !itemsGastados[actual] && ITEMS[p.item].sierraLoDestruye && intersecta(centro, sierra)) {
+    itemsGastados[actual] = 'destruido';
+    estado.sierraHasta = 0;
+    eventos.push({ tipo: 'itemDestruido', item: p.item, ...centroDe(p) });
+  }
 }
+
+/** Centro de una pista, en px de mundo. */
+const centroDe = (p: Casilla): { x: number; y: number } => ({ x: (p.x + 0.5) * PISTA, y: (p.y + 0.5) * PISTA });
 
 /** El abismo, el agua y los items actúan al tocar el centro de su pista. */
 export function tocarCentro(mundo: Mundo): void {
@@ -83,7 +95,7 @@ export function tocarCentro(mundo: Mundo): void {
   else if (p.item === 'pasarNivel') terminar(mundo, 'nivelCompleto');
   else if (p.item && !itemsGastados[actual] && seRecoge(p.item)) {
     itemsGastados[actual] = 'usado';
-    recoger(mundo, p.item, (p.x + 0.5) * PISTA, (p.y + 0.5) * PISTA);
+    recoger(mundo, p.item, centroDe(p));
   }
 }
 
@@ -91,7 +103,7 @@ export function tocarCentro(mundo: Mundo): void {
 const seRecoge = (item: ItemId): boolean => !['tunel', 'aparicionJefe'].includes(ITEMS[item].efecto.tipo);
 
 /** Aplica el efecto de un item (6.2), esté donde esté. */
-function recoger(mundo: Mundo, item: ItemId, x: number, y: number): void {
+function recoger(mundo: Mundo, item: ItemId, { x, y }: { x: number; y: number }): void {
   const { estado, eventos } = mundo;
   const { jugador } = estado;
   const { bolsa } = jugador;

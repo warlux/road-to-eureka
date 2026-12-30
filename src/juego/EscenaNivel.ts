@@ -22,6 +22,7 @@ import {
   GIRO_CARRO,
   ladoCasilla,
   MARGEN_CESPED,
+  SIERRA,
   VUELO_ESCALA,
   VUELO_REFERENCIA_PASOS,
   VUELO_SOMBRA,
@@ -146,8 +147,11 @@ export class EscenaNivel extends Phaser.Scene {
   }
 
   #animar(e: Evento): void {
-    if (e.tipo !== 'itemRecogido' || ITEMS[e.item].permanente || !(e.item in IMAGENES_ITEMS)) return;
-    const efecto = ITEMS[e.item].efecto.tipo === 'danio' ? 'roto' : 'recogido';
+    // Lo permanente se queda en su sitio al usarlo, pero no si lo corta la sierra.
+    const roto = e.tipo === 'itemDestruido';
+    if (!roto && (e.tipo !== 'itemRecogido' || ITEMS[e.item].permanente)) return;
+    if (!(e.item in IMAGENES_ITEMS)) return;
+    const efecto = roto || ITEMS[e.item].efecto.tipo === 'danio' ? 'roto' : 'recogido';
     this.#items[efecto](e.item as DibujoItem, e.x / PISTA, e.y / PISTA);
   }
 
@@ -281,8 +285,12 @@ export class EscenaNivel extends Phaser.Scene {
     this.#sierra.setVisible(cortando);
     if (cortando) {
       const caja = cajaSierra(estado);
+      // Vibra hacia delante y atrás, y parpadea cuando está a punto de apagarse.
+      const vaiven = 1 + SIERRA.vaiven * Math.sin((estado.paso + alfa) * SIERRA.ritmo);
+      const queda = estado.sierraHasta - estado.paso;
       this.#sierra
-        .setPosition(x + (caja.x - carro.x) * escala, y + (caja.y - carro.y) * escala)
+        .setPosition(x + (caja.x - carro.x) * vaiven * escala, y + (caja.y - carro.y) * vaiven * escala)
+        .setAlpha(queda < SIERRA.avisoPasos && queda % 8 < 4 ? 0.35 : 1)
         .setRotation(GIRO[carro.mira])
         .setScale(escala)
         .setDepth(vuelo ? CAPA.carroVuelo : CAPA.carro);

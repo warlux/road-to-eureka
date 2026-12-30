@@ -212,7 +212,7 @@ describe('partidas al azar', () => {
   // ningún puente; n1, un único puente entre 203 pistas, que se rompe en puentes-tuneles.test.ts.
   const EN_TODOS = [
     'despegue', 'aterrizaje', 'tunelAbierto', 'nivelCompleto',
-    'itemRecogido', 'golpe', 'escudo', 'escudoGastado', 'muerte', 'reaparicion', 'gameOver',
+    'itemRecogido', 'itemDestruido', 'golpe', 'escudo', 'escudoGastado', 'muerte', 'reaparicion', 'gameOver',
   ];
   const CON_BLOQUES = [...EN_TODOS, 'puertaCerrada', 'bloqueDescubierto'];
   for (const [id, sucesos] of [['n0', EN_TODOS], ['n1', CON_BLOQUES], ['prueba', [...CON_BLOQUES, 'puenteRoto', 'caidaPuente']]] as const) {

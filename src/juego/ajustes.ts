@@ -19,6 +19,8 @@ export const CONTORNO_ITEM = { color: '#1a1208', grosor: 1.5 } as const;
 /** Items de un bloque que no es el activo: más oscuros, pero sin perderse en el amarillo. */
 export const ITEM_APAGADO = { opacidad: 0.8, tinte: 0xa8a8a8 } as const;
 export const ESCUDO = { color: 0x3fe0ff, borde: 0x06303a, radio: 17 } as const;
+/** Vaivén de la sierra activa: fracción de su distancia al carro y rad por paso. */
+export const SIERRA = { vaiven: 0.12, ritmo: 1.9, avisoPasos: 30 } as const;
 export const DESCUBRIR_MS = 200;
 export const CAIDA_MS = 450;
 

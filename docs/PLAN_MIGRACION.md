@@ -382,7 +382,7 @@ Zona de contacto: el centro de la pista (30–70). «Permanente» = se rearma al
 Uso de items (orden del selector: salto, escudo, sierra, tnt, llaveN, llaveFantasma):
 
 - `escudo`: enciende o apaga. Encendido, absorbe un golpe completo, se gasta uno y se apaga.
-- `sierra`: gasta una y dura 1500 ms. No se puede encadenar mientras esté activa.
+- `sierra`: gasta una y dura 1500 ms. No se puede encadenar mientras esté activa. Al romper un obstáculo o un puente se apaga, como en v1.
 - `tnt`: deja una carga. Daña al jefe (1 por explosión) y también al jugador.
 - `llaveN`: abre túneles y se gasta (5.5). **Diferencia con v1**, donde no se gastaba.
 - `llaveFantasma`: se recoge y se muestra, pero aún no abre nada. Su uso llega en la etapa 2.
@@ -495,7 +495,7 @@ Las pruebas de las reglas no leen `src/datos/niveles`, que el autor irá editand
 
 - [x] **T4.1 Recoger y daño.** *(O, medium)* Tabla 6.2, energía, vidas, escudo, muerte y reaparición. Todo el daño pasa por `recibirDanio` (4.4). Incluye **dibujar los items** en las pistas descubiertas, con los PNG de `referencia/objects`, y su desaparición al recogerlos. Al caer en un abismo o agua sin descubrir, esa pista se dibuja: si no, parece que el carro muere en el césped.
   Aceptación: una prueba por fila de la tabla, incluidas las correcciones L1 y L2, el rearme de permanentes y el peaje con 0, con 3.000 y con 20.000 de dinero.
-- [ ] **T4.2 Sierra.** *(O, medium)* Duración, destrucción y rotura de puente (usa T2.3).
+- [x] **T4.2 Sierra.** *(O, medium)* Duración, destrucción y rotura de puente (usa T2.3).
   Aceptación: destruye un muro sin perder energía; no destruye monedas.
 - [ ] **T4.3 HUD.** *(O, medium)* Vidas, energía, dinero, contadores e item seleccionado, a la vez que el juego. Reutilizar los PNG de `referencia/`. Sustituye a los paneles de `ScoreBoard` e `ItemBoard`.
   Aceptación: captura del navegador; todos los contadores se actualizan al recoger y usar.

@@ -123,6 +123,8 @@ export type Evento =
   | { readonly tipo: 'tunelAbierto'; readonly pista: number }
   /** `x`, `y`: su centro, en px de mundo. También al pisar un obstáculo, un peaje o unos clavos. */
   | { readonly tipo: 'itemRecogido'; readonly item: ItemId; readonly x: number; readonly y: number }
+  /** La sierra lo ha roto antes de que actuara. */
+  | { readonly tipo: 'itemDestruido'; readonly item: ItemId; readonly x: number; readonly y: number }
   | { readonly tipo: 'escudo'; readonly encendido: boolean }
   | { readonly tipo: 'escudoGastado'; readonly origen: ItemId }
   | { readonly tipo: 'golpe'; readonly origen: ItemId; readonly unidades: number }

@@ -343,3 +343,87 @@ test('cada contador se corresponde con su item', () => {
 
   expect(c.estado.ganado).toEqual({ dinero: 10_000, salto: 1, escudo: 1, sierra: 1, tnt: 1, llanta: 1, llaveN: 1, llaveFantasma: 1 });
 });
+
+describe('sierra contra obstáculos (T4.2)', () => {
+  const ROMPIBLES: readonly ItemId[] = ['bomba', 'muro', 'muroGrande', 'clavos', 'peaje'];
+  /** Enciende la sierra justo antes de entrar en (1,0), la pista del item, y la cruza. */
+  const cortar = (item: ItemId, velocidad = 188): Conductor => {
+    const c = conductor(recta(item), {
+      dinero: 20_000,
+      bolsa: { sierra: 2 },
+      vehiculo: { ...jugadorInicial().vehiculo, velocidad },
+    });
+    c.usarItem('sierra', 'E');
+    return cruzar(c);
+  };
+
+  test.each(ROMPIBLES)('destruye %s sin que llegue a actuar, y se apaga', (item) => {
+    for (const velocidad of [60, 188, 600, 1500]) {
+      const c = cortar(item, velocidad);
+
+      expect(c.estado.jugador).toMatchObject({ energia: 3, dinero: 20_000, bolsa: { llanta: 4, sierra: 1 } });
+      expect(c.eventos).toEqual([
+        { tipo: 'itemUsado', item: 'sierra' },
+        { tipo: 'itemDestruido', item, x: 150, y: 50 },
+      ]);
+      expect(c.estado.itemsGastados).toEqual({ 1: 'destruido' });
+      expect(sierraActiva(c.estado)).toBe(false);
+    }
+  });
+
+  test.each(['moneda', 'diamante', 'salto', 'llaveN', 'robaObjetos', 'escudo'] as const)('%s se recoge, no se destruye', (item) => {
+    const c = cortar(item);
+
+    expect(c.tipos()).toEqual(['itemUsado', 'itemRecogido']);
+    expect(sierraActiva(c.estado)).toBe(true);
+  });
+
+  test('una sierra rompe un solo obstáculo; el siguiente golpea', () => {
+    const c = conductor(recta('muro', 'muro'), { bolsa: { sierra: 1 } });
+    c.usarItem('sierra', 'E');
+    cruzar(c);
+
+    expect(c.estado.jugador.energia).toBe(2);
+  });
+
+  test('con la sierra ya apagada, el muro golpea', () => {
+    const c = conductor(recta('muro'), { bolsa: { sierra: 1 } });
+    c.usarItem('sierra', 'E');
+    for (let n = 0; n < 90; n++) c.paso();
+    cruzar(c);
+
+    expect(c.estado.jugador.energia).toBe(2);
+  });
+
+  test('corta mirando en cualquier dirección, también en diagonal', () => {
+    for (const [lados, x, y] of [['N', 1, 0], ['S', 1, 2], ['E', 2, 1], ['O', 0, 1]] as const) {
+      for (const de of ['', lados === 'N' || lados === 'S' ? 'E' : 'S']) {
+        const pistas = [pista(1, 1, lados), pista(x, y, 'NSEO', { item: 'muroGrande' })];
+        const c = conductor(pistas, { bolsa: { sierra: 1 } }, { inicio: { x: 1, y: 1 } });
+        c.usarItem('sierra', lados);
+        c.mover(lados + de, 60);
+
+        expect(c.estado.itemsGastados, lados + de).toEqual({ 1: 'destruido' });
+        expect(c.estado.jugador.energia).toBe(3);
+      }
+    }
+  });
+
+  test('lo permanente que destruyó vuelve al activarse otra vez su bloque', () => {
+    const c = conductor([
+      pista(0, 0, 'E'),
+      pista(1, 0, 'EO', { bloque: '2', item: 'clavos' }),
+      pista(2, 0, 'EO', { bloque: '3', item: 'muroGrande' }),
+      pista(3, 0, 'EO', { bloque: '3', item: 'muro' }),
+    ], { bolsa: { sierra: 1 } });
+    c.usarItem('sierra', 'E');
+    c.hastaPista('E', 2, 0);
+    expect(c.estado.itemsGastados).toEqual({ 1: 'destruido' });
+    c.hasta('E', () => muerto(c.estado)).mover('', 60);
+    c.hastaPista('E', 1, 0);
+    expect(c.estado.itemsGastados[1]).toBeUndefined();
+    c.hastaPista('E', 2, 0);
+
+    expect(c.estado.jugador.bolsa.llanta).toBe(3);
+  });
+});
