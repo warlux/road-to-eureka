@@ -11,11 +11,17 @@ declare module 'node:fs' {
   export function rmSync(ruta: string, opciones: { recursive: true }): void;
   export function existsSync(ruta: string): boolean;
   export function lstatSync(ruta: string): Datos;
-  export function openSync(ruta: string, modo: 'wx'): number;
+  export function openSync(ruta: string, modo: 'r' | 'wx'): number;
   export function fsyncSync(archivo: number): void;
   export function closeSync(archivo: number): void;
   export function renameSync(de: string, a: string): void;
   export function unlinkSync(ruta: string): void;
+}
+declare module 'node:worker_threads' {
+  export class Worker {
+    constructor(codigo: string, opciones: { eval: true; workerData: unknown });
+    terminate(): Promise<number>;
+  }
 }
 declare module 'node:os' {
   export function tmpdir(): string;

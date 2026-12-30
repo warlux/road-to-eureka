@@ -1,6 +1,7 @@
 // Lo que escribe en el disco al guardar desde el editor (plan, T7.6). Todo en una carpeta temporal.
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { Worker } from 'node:worker_threads';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import { guardarNivel, leerTodos } from '../herramientas/archivos-niveles.ts';
 import { pluginNiveles, porQueNoSeAtiende } from '../herramientas/plugin-niveles.ts';
@@ -45,6 +46,27 @@ describe('guardarNivel', () => {
     expect(guardarNivel(carpeta, { id: 'x1', texto: c, base: a })).toMatchObject({ estado: 'cambiado' }); // ya no es el que vio
     expect(guardarNivel(carpeta, { id: 'x1', texto: c, base: b })).toMatchObject({ estado: 'guardado' });
     expect(enDisco('x1')).toBe(c);
+  });
+
+  test('si otro programa lo está leyendo, espera a que acabe', async () => {
+    writeFileSync(`${carpeta}/x1.json`, texto('x1'));
+    const turno = new Int32Array(new SharedArrayBuffer(8));
+    const lector = new Worker(
+      `const { workerData: { ruta, turno } } = require('node:worker_threads');
+      const { openSync, closeSync } = require('node:fs');
+      const archivo = openSync(ruta, 'r');
+      Atomics.store(turno, 0, 1);
+      Atomics.notify(turno, 0);
+      Atomics.wait(turno, 1, 0, 200);
+      closeSync(archivo);`,
+      { eval: true, workerData: { ruta: `${carpeta}/x1.json`, turno } },
+    );
+    while (!Atomics.load(turno, 0)) await new Promise((r) => setTimeout(r, 5));
+    const nuevo = texto('x1', { ancho: 9 });
+    expect(guardarNivel(carpeta, { id: 'x1', texto: nuevo, base: texto('x1') })).toMatchObject({ estado: 'guardado' });
+    expect(enDisco('x1')).toBe(nuevo);
+    expect(readdirSync(carpeta)).toEqual(['x1.json']);
+    await lector.terminate();
   });
 
   test('si lo han borrado, lo dice; y los finales de línea de Git no cuentan como cambio', () => {

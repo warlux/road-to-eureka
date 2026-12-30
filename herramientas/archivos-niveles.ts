@@ -53,6 +53,18 @@ export function guardarNivel(carpeta: string, peticion: unknown): Guardado {
   return { estado: 'guardado', texto: limpio };
 }
 
+/** Windows no deja sustituir un archivo mientras otro programa lo lee, como un antivirus o el IDE. Dura un instante: se repite hasta un segundo. */
+function sustituir(aparte: string, ruta: string): void {
+  for (let quedan = 40; ; quedan--) {
+    try {
+      return renameSync(aparte, ruta);
+    } catch (error) {
+      if (!quedan || !['EPERM', 'EACCES', 'EBUSY'].includes((error as { code?: string }).code ?? '')) throw error;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 25);
+    }
+  }
+}
+
 /** Escribe aparte y cambia el nombre al final: con un corte a medias queda el archivo de antes, entero. */
 function escribirEntero(ruta: string, texto: string): void {
   const aparte = `${ruta}.${Date.now()}-${serie++}.tmp`;
@@ -64,7 +76,7 @@ function escribirEntero(ruta: string, texto: string): void {
     } finally {
       closeSync(archivo);
     }
-    renameSync(aparte, ruta);
+    sustituir(aparte, ruta);
   } finally {
     if (existsSync(aparte)) unlinkSync(aparte);
   }
