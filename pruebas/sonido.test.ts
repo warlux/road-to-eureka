@@ -4,7 +4,7 @@ import { ITEMS } from '../src/nucleo/items.ts';
 import type { Evento } from '../src/nucleo/sim/estado.ts';
 import { CATALOGO, duracion } from '../src/sonido/catalogo.ts';
 import { Cambios, MUDO, SONIDO_DE_EVENTO, SONIDO_DE_ITEM, sonidosDe } from '../src/sonido/eventos.ts';
-import { CLAVE_SONIDO, conVolumen, guardarOpciones, leerOpciones, SONIDO_DE_FABRICA } from '../src/sonido/opciones.ts';
+import { CLAVE_SONIDO, conFraccion, conVolumen, guardarOpciones, leerOpciones, SONIDO_DE_FABRICA } from '../src/sonido/opciones.ts';
 import { jugadorInicial } from '../src/nucleo/sim/estado.ts';
 import { Conductor } from './conductor.ts';
 import { nivel, pista } from './niveles.ts';
@@ -109,6 +109,11 @@ describe('volumen y silencio', () => {
     };
     expect(leerOpciones(prohibido)).toEqual(SONIDO_DE_FABRICA);
     expect(() => guardarOpciones(prohibido, SONIDO_DE_FABRICA)).not.toThrow();
+  });
+
+  test('arrastrar la barra se ajusta al paso más cercano, sin salirse', () => {
+    expect([-1, 0, 0.04, 0.06, 0.5, 0.97, 2].map((f) => conFraccion(f).volumen)).toEqual([0, 0, 0, 10, 50, 100, 100]);
+    expect(conFraccion(0.3).silencio).toBe(false);
   });
 
   test('mover el volumen no sale de 0 a 100 y quita el silencio', () => {

@@ -62,7 +62,7 @@ export interface Fotograma {
   readonly delta: number;
 }
 
-const CAPA = { cesped: 0, niebla: 0.5, pista: 1, senal: 1.5, puerta: 2, tablero: 3, item: 4, tope: 4.9, carro: 5, efecto: 6, tableroEncima: 7, techo: 8, sombraVuelo: 9, carroVuelo: 10, velo: 11, carroMuerto: 12, efectoMuerte: 13, iris: 14 };
+const CAPA = { cesped: 0, niebla: 0.5, pista: 1, senal: 1.5, nieblaEncima: 1.6, puerta: 2, tablero: 3, item: 4, tope: 4.9, carro: 5, efecto: 6, tableroEncima: 7, techo: 8, sombraVuelo: 9, carroVuelo: 10, velo: 11, carroMuerto: 12, efectoMuerte: 13, iris: 14 };
 
 type Imagen = Phaser.GameObjects.Image;
 
@@ -135,7 +135,7 @@ export class EscenaNivel extends Phaser.Scene {
     this.#items = new CapaItems(this, pistas, this.#textura.bind(this), CAPA.item);
     this.#efectos = new Efectos(this, { lado: () => this.#lado, imagen: (dibujo) => this.#items.imagen(dibujo), capa: () => (muerto(this.sim.estado) ? CAPA.efectoMuerte : CAPA.efecto), capaObstaculo: CAPA.item + 0.1 });
     this.#senales = new CapaSenales(this, this.nivel, this.#laberinto, { suelo: CAPA.senal, topes: CAPA.tope });
-    this.#niebla = new CapaNiebla(this, this.#laberinto, CAPA.niebla);
+    this.#niebla = new CapaNiebla(this, this.#laberinto, { bajo: CAPA.niebla, sobre: CAPA.nieblaEncima });
     this.#muerte = new CapaMuerte(this, { velo: CAPA.velo, iris: CAPA.iris });
     this.#puerta = this.add
       .rectangle(0, 0, 1, 1, Phaser.Display.Color.HexStringToColor(ESTILO_V1.puerta).color)

@@ -43,6 +43,8 @@ export class Interfaz {
   readonly #velo = elemento('div', 'velo');
   #mapa: Mapa | null = null;
   #pantalla: Pantalla = 'juego';
+  /** En la pausa, se ven las opciones en vez de su menú. */
+  #enOpciones = false;
   #escena: EscenaNivel | null = null;
 
   constructor(contenedor: HTMLElement, teclas: Teclas, sonido: Reproductor) {
@@ -166,6 +168,7 @@ export class Interfaz {
       this.#menu.refrescar();
       return;
     }
+    if (aviso === 'pausa' && this.#enOpciones) return this.#verOpciones(false);
     if (this.#escena) this.#ir(siguientePantalla(this.#pantalla, aviso));
   }
 
@@ -177,11 +180,42 @@ export class Interfaz {
       this.#sonido.callarJuego();
       this.#sonido.sonar('abrir', { deMenu: true });
     } else if (pantalla === 'juego' && (anterior === 'pausa' || anterior === 'mapa')) this.#sonido.sonar('cerrar', { deMenu: true });
+    this.#enOpciones = false;
     this.#velo.hidden = pantalla !== 'mapa';
     this.#capa.classList.toggle('con-mapa', pantalla === 'mapa');
     if (pantalla === 'juego' || pantalla === 'mapa') this.#menu.cerrar();
     else this.#menu.abrir(this.#datosMenu(pantalla));
     if (pantalla === 'juego') this.#teclas.leer(); // lo pulsado en el menú no llega al juego; lo que siga pulsado, sí
+  }
+
+  #verOpciones(ver: boolean): void {
+    this.#enOpciones = ver;
+    this.#menu.abrir(ver ? this.#datosOpciones() : { ...this.#datosMenu('pausa'), elegida: 'Opciones' });
+  }
+
+  /** Aquí irán también el estilo visual y la sacudida (T6.2). */
+  #datosOpciones(): DatosMenu {
+    const sonido = this.#sonido;
+    const conAviso = (hacer: () => void): void => {
+      hacer();
+      this.#mostrarSilencio();
+    };
+    return {
+      titulo: 'Opciones',
+      clase: 'opciones',
+      opciones: [
+        {
+          texto: 'Volumen',
+          barra: {
+            texto: () => (sonido.opciones.silencio ? 'silencio' : `${sonido.opciones.volumen} %`),
+            fraccion: () => (sonido.opciones.silencio ? 0 : sonido.opciones.volumen / 100),
+            mover: (pasos) => conAviso(() => sonido.moverVolumen(pasos)),
+            poner: (fraccion) => conAviso(() => sonido.ponerVolumen(fraccion)),
+          },
+        },
+        { texto: 'Volver', nota: 'Esc', accion: () => this.#verOpciones(false) },
+      ],
+    };
   }
 
   #reiniciar = (): void => {
@@ -201,16 +235,7 @@ export class Interfaz {
           opciones: [
             { texto: 'Continuar', nota: 'Esc', accion: () => this.#ir('juego') },
             { texto: 'Reiniciar nivel', accion: this.#reiniciar },
-            {
-              texto: 'Volumen',
-              valor: {
-                texto: () => (this.#sonido.opciones.silencio ? 'silencio' : `${this.#sonido.opciones.volumen} %`),
-                cambiar: (pasos) => {
-                  this.#sonido.moverVolumen(pasos);
-                  this.#mostrarSilencio();
-                },
-              },
-            },
+            { texto: 'Opciones', accion: () => this.#verOpciones(true) },
             SALIR_AL_MAPA,
           ],
         };

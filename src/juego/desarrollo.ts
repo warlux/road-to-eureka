@@ -100,6 +100,7 @@ function panelAjustes(ajustes: Ajustes, alCambiar: () => void): HTMLElement {
     mando('Velocidad (px/s)', 'velocidad', 80, 400, 4), mando('Zoom (casillas a la vista)', 'casillas', 2, 9, 0.25),
     mando('Degradado del borde (px)', 'degradado', 0, 30, 1),
     mando('Fuerza del humo', 'humo', 0, 1, 0.05),
+    mando('Humo: 0 anterior, 1 propuesta', 'humoNuevo', 0, 1, 1),
     mando('Tamaño del tope (px)', 'topeTamano', 4, 40, 1),
     mando('Fuerza del tope', 'topeFuerza', 0, 1, 0.05),
   ];

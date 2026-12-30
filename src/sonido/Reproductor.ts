@@ -2,7 +2,7 @@
 //
 // El navegador no deja sonar nada hasta la primera tecla o clic: hasta entonces no se crea el audio y todo se calla.
 import { CATALOGO, duracion, type Sonido } from './catalogo.ts';
-import { conVolumen, guardarOpciones, leerOpciones, type OpcionesSonido } from './opciones.ts';
+import { conFraccion, conVolumen, guardarOpciones, leerOpciones, type OpcionesSonido } from './opciones.ts';
 import { crearLimitador, tocar } from './sintetizador.ts';
 
 /** Sonidos a la vez. Con más, se corta el más antiguo. */
@@ -47,6 +47,11 @@ export class Reproductor {
 
   moverVolumen(pasos: number): void {
     this.#cambiar(conVolumen(this.#opciones, pasos));
+  }
+
+  /** `fraccion`: de 0 a 1. */
+  ponerVolumen(fraccion: number): void {
+    this.#cambiar(conFraccion(fraccion));
   }
 
   sonar(sonido: Sonido, { retraso = 0, deMenu = false } = {}): void {

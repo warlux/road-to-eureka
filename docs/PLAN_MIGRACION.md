@@ -378,6 +378,10 @@ Pedidas por el autor tras jugar la fase 4. Dos ideas las ordenan: que el jugador
 - **El humo no enseña nada.** Al atravesar el borde ya no se dibuja el camino que sigue: dejaba ver parte de lo que hay detrás sin haber cruzado. Solo hay humo tenue bajo el carro, siempre por debajo de las pistas, y la que se descubre sale entera.
 - **Sonidos.** Descubrir un bloque es un soplo discreto, sin notas. Caer al abismo, unos 4 dB más bajo. Mientras el carro está en una rampa suenan sus galones, cada vez más agudos (`galones`).
 
+**Quinta ronda.**
+
+- **Humo, dos versiones.** La propuesta es un banco bajo y ancho a caballo del borde: tapa la costura entre lo conocido y lo desconocido, un poco más visible y la mitad de alto que el anterior. Va por encima de las pistas pero por debajo de items y carro, y al descubrirse el bloque pasa debajo. Las dos conviven, con un mando en `F4` (`EN_PRUEBA.humoNuevo`), hasta que el autor elija; después se borra la otra.
+
 ### 5.10 Vista fija
 
 Todos los jugadores ven el mismo trozo de nivel, tengan la pantalla que tengan: **5,5 × 5 casillas**, la medida de la ventana del autor cuando lo dio por bueno. Enseñar más sería una ventaja y cambiaría el juego.
@@ -413,7 +417,7 @@ Pedido por el autor; se adelanta desde la fase 9. Efectos cortos con carácter d
 | Menús | moverse, aceptar, abrir y cerrar el mapa y la pausa |
 
 - **Que no canse.** Los más frecuentes son los más suaves; los repetidos varían un poco; hay un límite de voces y nada satura aunque coincidan varios.
-- **Volumen y silencio**, en la pausa y con la tecla `N`. Se recuerdan al volver. En pausa o sin foco no suena nada, salvo los menús.
+- **Volumen y silencio**, en Pausa → Opciones, con una barra que se arrastra o se mueve con izquierda y derecha, y con la tecla `N`. Un ajuste no debe parecer un botón: no se resalta entero al pasar el ratón. Se recuerdan al volver. En pausa o sin foco no suena nada, salvo los menús.
 - El navegador no permite sonar hasta la primera tecla o clic: hasta entonces se calla sin dar errores.
 - **Página de prueba**, solo en desarrollo, con un botón por sonido, para que el autor los escuche y diga cuáles cambiar.
 - **Detalles de la primera versión.** Está en `/sonidos.html`. Las recetas van en `src/sonido/catalogo.ts` y qué suena con cada evento, en `src/sonido/eventos.ts`. El núcleo tiene un evento más, `usoVacio`, que no cambia ninguna regla. Suenan 10 voces como mucho; con más, se corta la más antigua. El volumen empieza al 80 %, y moverlo quita el silencio. Si un secreto coincide con un item, su sonido entra 0,42 s después para que se oigan los dos; su aviso, no. La pausa corta lo que esté sonando.
@@ -619,7 +623,7 @@ Las pruebas de las reglas no leen `src/datos/niveles`, que el autor irá editand
 
 - [ ] **T6.1 Overworld.** *(S, medium)* `overworld.json` como grafo (6.4) y movimiento por tramos entre nodos, no por coincidencia de rectángulos. Los nodos de paso avanzan solos.
   Aceptación: se recorre como en v1; completar n1 abre el norte; `n2` muestra «próximamente» en lugar de no reaccionar.
-- [ ] **T6.2 Menú e intro.** *(S, medium)* Logo «Road to Eureka», con las letras del rótulo del túnel de meta como punto de partida; menú con Jugar, Continuar, Opciones, Editor y Controles. Con teclado y con ratón. **Opciones**, también desde la pausa: estilo visual (solo «Clásico» hasta la fase 8), sacudida de la cámara y volumen (5.12).
+- [ ] **T6.2 Menú e intro.** *(S, medium)* Logo «Road to Eureka», con las letras del rótulo del túnel de meta como punto de partida; menú con Jugar, Continuar, Opciones, Editor y Controles. Con teclado y con ratón. **Opciones**, también desde la pausa (el submenú ya existe, con el volumen): estilo visual (solo «Clásico» hasta la fase 8), sacudida de la cámara y volumen (5.12).
   Aceptación: se llega a cada opción y se vuelve al menú solo con teclado y solo con ratón; «Continuar» aparece desactivado si no hay partida.
 - [ ] **T6.3 Guardado.** *(S, medium)* Progreso en `localStorage` con versión: niveles completados, secretos encontrados en cada uno, bolsa, vidas y posición. Las opciones se guardan aparte, para que borrar la partida no las pierda. Datos corruptos o de otra versión no rompen el arranque.
   Aceptación: pruebas de guardar y leer, de JSON corrupto y de versión desconocida; recargar la página conserva el progreso.

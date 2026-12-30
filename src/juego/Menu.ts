@@ -1,14 +1,22 @@
 // Ventana con botones encima del juego. Se maneja con el ratón o con el teclado (plan, T4.4).
 import { elemento } from './dom.ts';
 
+export interface Barra {
+  readonly texto: () => string;
+  /** Cuánto está llena, de 0 a 1. */
+  readonly fraccion: () => number;
+  readonly mover: (pasos: -1 | 1) => void;
+  readonly poner: (fraccion: number) => void;
+}
+
 export interface Opcion {
   readonly texto: string;
   /** Sin ella, el botón se ve desactivado. */
   readonly accion?: () => void;
   /** Aclaración junto al texto. */
   readonly nota?: string;
-  /** Un valor que se cambia con izquierda y derecha, o con sus botones «−» y «+». Con aceptar, sube. */
-  readonly valor?: { readonly texto: () => string; readonly cambiar: (pasos: -1 | 1) => void };
+  /** Barra que se arrastra, o se mueve con izquierda y derecha. No es un botón: aceptar no hace nada en ella. */
+  readonly barra?: Barra;
 }
 
 export interface DatosMenu {
@@ -16,6 +24,8 @@ export interface DatosMenu {
   readonly clase: string;
   readonly lineas?: readonly string[];
   readonly opciones: readonly Opcion[];
+  /** Texto de la opción que sale elegida. Sin él, la primera. */
+  readonly elegida?: string;
 }
 
 /** Al abrirse no atiende la tecla de aceptar: quien estaba usando un item no elige una opción sin querer. */
@@ -23,8 +33,9 @@ const ESPERA_MS = 400;
 
 export class Menu {
   readonly #velo = elemento('div', 'velo');
-  #botones: HTMLButtonElement[] = [];
-  readonly #valores = new Map<HTMLButtonElement, { readonly mover: (pasos: -1 | 1) => void; readonly mostrar: () => void }>();
+  /** Lo que se puede elegir: botones y barras. */
+  #botones: HTMLElement[] = [];
+  readonly #valores = new Map<HTMLElement, { readonly mover: (pasos: -1 | 1) => void; readonly mostrar: () => void }>();
   #abierto = 0;
   readonly #alSonar: (que: 'menuMover' | 'menuAceptar') => void;
 
@@ -36,17 +47,17 @@ export class Menu {
     window.addEventListener('keydown', (e) => this.#tecla(e));
   }
 
-  abrir({ titulo, clase, lineas = [], opciones }: DatosMenu): void {
+  abrir({ titulo, clase, lineas = [], opciones, elegida }: DatosMenu): void {
     const ventana = elemento('div', `menu ${clase}`);
     ventana.setAttribute('role', 'dialog');
     ventana.setAttribute('aria-label', titulo);
     this.#valores.clear();
-    const botones = opciones.map(({ texto, accion, nota, valor }) => {
+    const botones = opciones.map(({ texto, accion, nota, barra }) => {
+      if (barra) return this.#crearBarra(texto, barra);
       const boton = elemento('button', '', texto);
       boton.type = 'button';
       if (nota) boton.append(elemento('small', '', nota));
-      if (valor) this.#conValor(boton, valor);
-      else if (accion) {
+      if (accion) {
         boton.addEventListener('click', () => {
           this.#alSonar('menuAceptar');
           accion();
@@ -62,8 +73,8 @@ export class Menu {
     ventana.append(elemento('h1', '', titulo), ...lineas.map((l) => elemento('p', '', l)), ...botones);
     this.#velo.replaceChildren(ventana);
     this.#velo.hidden = false;
-    this.#botones = botones.filter((b) => !b.disabled);
-    this.#botones[0]?.focus();
+    this.#botones = botones.filter((b) => !(b instanceof HTMLButtonElement && b.disabled));
+    this.#botones[Math.max(0, opciones.filter((o) => o.accion ?? o.barra).findIndex((o) => o.texto === elegida))]?.focus();
     this.#abierto = performance.now();
   }
 
@@ -73,28 +84,43 @@ export class Menu {
     this.#botones = [];
   }
 
-  #conValor(boton: HTMLButtonElement, { texto, cambiar }: NonNullable<Opcion['valor']>): void {
-    const grupo = elemento('span', 'valor-menu');
-    const actual = elemento('span');
-    const mostrar = (): void => void (actual.textContent = texto());
+  #crearBarra(texto: string, { texto: valor, fraccion, mover, poner }: Barra): HTMLElement {
+    const fila = elemento('div', 'barra-menu');
+    const actual = elemento('span', 'cifra');
+    const carril = elemento('div', 'carril');
+    const lleno = elemento('div', 'lleno');
+    carril.append(lleno);
+    fila.append(elemento('span', '', texto), actual, carril);
+    fila.tabIndex = 0;
+    fila.setAttribute('role', 'slider');
+    fila.setAttribute('aria-label', texto);
+    const mostrar = (): void => {
+      actual.textContent = valor();
+      lleno.style.width = `${fraccion() * 100}%`;
+      fila.setAttribute('aria-valuenow', String(Math.round(fraccion() * 100)));
+      fila.setAttribute('aria-valuetext', valor());
+    };
     mostrar();
-    const mover = (pasos: -1 | 1): void => {
-      cambiar(pasos);
+    /** Suena solo si ha cambiado: arrastrar no debe ser una ráfaga. */
+    const cambiar = (hacer: () => void): void => {
+      const antes = valor();
+      hacer();
       mostrar();
-      this.#alSonar('menuMover');
+      if (valor() !== antes) this.#alSonar('menuMover');
     };
-    const signo = (cual: string, pasos: -1 | 1): HTMLElement => {
-      const s = elemento('span', 'signo', cual);
-      s.addEventListener('click', (e) => {
-        e.stopPropagation();
-        mover(pasos);
-      });
-      return s;
+    const segun = (e: PointerEvent): void => {
+      const { left, width } = carril.getBoundingClientRect();
+      cambiar(() => poner(Math.min(1, Math.max(0, (e.clientX - left) / width))));
     };
-    grupo.append(signo('−', -1), actual, signo('+', 1));
-    boton.append(grupo);
-    boton.addEventListener('click', () => mover(1));
-    this.#valores.set(boton, { mover, mostrar });
+    carril.addEventListener('pointerdown', (e) => {
+      carril.setPointerCapture(e.pointerId);
+      segun(e);
+    });
+    carril.addEventListener('pointermove', (e) => {
+      if (carril.hasPointerCapture(e.pointerId)) segun(e);
+    });
+    this.#valores.set(fila, { mover: (pasos) => cambiar(() => mover(pasos)), mostrar });
+    return fila;
   }
 
   /** Lo que enseñan sus opciones ha cambiado desde fuera. */
@@ -104,7 +130,7 @@ export class Menu {
 
   #tecla(e: KeyboardEvent): void {
     if (!this.#botones.length || e.altKey || e.ctrlKey || e.metaKey) return;
-    const elegido = this.#botones.indexOf(document.activeElement as HTMLButtonElement);
+    const elegido = this.#botones.indexOf(document.activeElement as HTMLElement);
     const mover = (n: number): void => {
       this.#botones.at((elegido + n) % this.#botones.length)!.focus();
       this.#alSonar('menuMover');

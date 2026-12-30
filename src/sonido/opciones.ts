@@ -33,6 +33,12 @@ export function guardarOpciones(almacen: () => Almacen, opciones: OpcionesSonido
   }
 }
 
+/** Volumen a partir de una fracción de 0 a 1, ajustado al paso más cercano. También quita el silencio. */
+export const conFraccion = (fraccion: number): OpcionesSonido => ({
+  volumen: Math.min(100, Math.max(0, Math.round((fraccion * 100) / PASO_VOLUMEN) * PASO_VOLUMEN)),
+  silencio: false,
+});
+
 /** Mover el volumen quita el silencio: quien lo sube quiere oír algo. */
 export const conVolumen = ({ volumen }: OpcionesSonido, pasos: number): OpcionesSonido => ({
   volumen: Math.min(100, Math.max(0, volumen + pasos * PASO_VOLUMEN)),

@@ -471,20 +471,61 @@ kbd {
   font-size: 13px;
   font-weight: 400;
 }
-.valor-menu {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 118px;
-  justify-content: space-between;
+/* Una barra no se pulsa: no lleva fondo ni marco de botón, y al elegirla solo se resalta el carril. */
+.barra-menu {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 10px 12px;
+  padding: 8px 4px 12px;
+  font: 600 18px system-ui, sans-serif;
+  text-align: left;
+}
+.barra-menu:focus {
+  outline: none;
+}
+.barra-menu .cifra {
+  color: #aab5ad;
   font-variant-numeric: tabular-nums;
 }
-.signo {
-  width: 26px;
-  border-radius: 6px;
-  background: #0004;
-  line-height: 26px;
-  text-align: center;
+.barra-menu:focus .cifra {
+  color: #ffd21f;
+}
+.carril {
+  position: relative;
+  grid-column: 1 / -1;
+  height: 10px;
+  border-radius: 5px;
+  background: #0007;
+  box-shadow: 0 0 0 1px #ffffff40;
+  cursor: pointer;
+  touch-action: none;
+}
+/* Más alto que el dibujo, para acertar con el ratón. */
+.carril::before {
+  content: '';
+  position: absolute;
+  inset: -9px -6px;
+}
+.lleno {
+  position: relative;
+  height: 100%;
+  border-radius: 5px;
+  background: #8fa397;
+}
+.lleno::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: -9px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 4px #000a;
+  transform: translateY(-50%);
+}
+.barra-menu:focus .lleno {
+  background: #ffd21f;
 }
 .menu button:focus {
   border-color: #ffd21f;

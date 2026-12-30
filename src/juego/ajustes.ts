@@ -41,6 +41,8 @@ export const EN_PRUEBA = {
   degradado: 10,
   /** Opacidad del humo al atravesar ese borde, de 0 a 1. */
   humo: 0.3,
+  /** 1: el humo propuesto, a caballo del borde. 0: el anterior, que queda más allá. */
+  humoNuevo: 1,
   /** Ancho del tope. Su grosor va en proporción. */
   topeTamano: 16,
   /** Opacidad del tope al empujar de frente, de 0 a 1. */
