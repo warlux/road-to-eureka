@@ -325,6 +325,7 @@ Maqueta con recorridos reales de n1 y n0: [`minimapa-n1.svg`](minimapa-n1.svg). 
 - **Qué muestra:** pasillos según sus brazos, con los colores de bloque activo y descubierto; carro; puerta cerrada en rojo; túneles cerrados o abiertos, con EUREKA distinguible; abismo y agua; y un punto en cada **salida por explorar** (brazo transitable que lleva a un bloque sin descubrir).
 - **Qué no muestra:** items ni enemigos. Encontrarlos es parte del juego.
 - **Duración:** se conserva al perder una vida y se borra al reiniciar o volver a entrar al nivel, igual que los bloques descubiertos.
+- **Carro fuera del nivel:** si una rampa lo lanza más allá del borde, la ventana lo acompaña lo justo para que no se pierda de vista.
 - **Rendimiento:** dibujar el nivel una vez en una textura y mover la ventana sobre ella. La textura se rehace solo cuando cambia lo descubierto, el bloque activo, la puerta o un túnel.
 
 ---
@@ -501,7 +502,7 @@ Las pruebas de las reglas no leen `src/datos/niveles`, que el autor irá editand
   Aceptación: captura del navegador; todos los contadores se actualizan al recoger y usar.
 - [x] **T4.4 Pausa y fin.** *(O, medium)* Pausa con continuar, reiniciar nivel y salir al mapa. GAME OVER con reintentar y menú. Pantalla de nivel completo.
   Aceptación: reiniciar deja el nivel como nuevo; no hay estado del que no se pueda salir.
-- [ ] **T4.5 Minimapa.** *(O, medium)* Según 5.8: `mapa.ts` en el núcleo, con sus pruebas, y su dibujo en la escena de nivel.
+- [x] **T4.5 Minimapa.** *(O, medium)* Según 5.8: `mapa.ts` en el núcleo, con sus pruebas, y su dibujo en la escena de nivel.
   Aceptación: siguiendo en n1 la ruta sin rampas del prototipo, las casillas visibles pasan por 4, 6, 10, 18, 24, 34, 40, 47 y 51; en 60.000 pasos aleatorios por nivel el carro nunca sale de la ventana ni aparece una casilla de un bloque sin descubrir; pruebas del encuadre con niveles de 1×1, 7×8, 15×15, 16×4 y 60×60, incluidas las cuatro esquinas; capturas comparables a `minimapa-n1.svg`; `M` abre, pausa y cierra; se lee bien sobre césped y sobre fondo oscuro.
 
 ### Fase 5 — Combate

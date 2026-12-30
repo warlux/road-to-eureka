@@ -1,9 +1,10 @@
-// Une el HUD, los menús y las teclas de pausa con la escena del nivel (plan, T4.3 y T4.4).
+// Une el HUD, los menús, el mapa y sus teclas con la escena del nivel (plan, T4.3 a T4.5).
 import type { Fin } from '../nucleo/sim/estado.ts';
 import { elemento } from './dom.ts';
 import type { EscenaNivel } from './EscenaNivel.ts';
 import { Hud } from './Hud.ts';
 import './interfaz.css';
+import { Mapa } from './Mapa.ts';
 import { Menu, type DatosMenu, type Opcion } from './Menu.ts';
 import { pantallaSegun, siguientePantalla, type Aviso, type Pantalla } from './pantallas.ts';
 import { textoDinero } from './resumenHud.ts';
@@ -17,15 +18,22 @@ export class Interfaz {
   readonly #teclas: Teclas;
   readonly #hud: Hud;
   readonly #menu: Menu;
+  readonly #capa = elemento('div', 'interfaz');
+  /** Donde se ve el mapa abierto. */
+  readonly #velo = elemento('div', 'velo');
+  #mapa: Mapa | null = null;
   #pantalla: Pantalla = 'juego';
   #escena: EscenaNivel | null = null;
 
   constructor(contenedor: HTMLElement, teclas: Teclas) {
     this.#teclas = teclas;
-    const capa = elemento('div', 'interfaz');
-    contenedor.append(capa);
-    this.#hud = new Hud(capa);
-    this.#menu = new Menu(capa);
+    contenedor.append(this.#capa);
+    this.#hud = new Hud(this.#capa);
+    const accesos = elemento('div', 'accesos');
+    accesos.append(this.#boton('Mapa · M', 'mapa'), this.#boton('Pausa · Esc', 'pausa'));
+    this.#velo.hidden = true;
+    this.#capa.append(accesos, this.#velo);
+    this.#menu = new Menu(this.#capa);
     const sinFoco = (): void => this.#avisar('sinFoco');
     window.addEventListener('blur', sinFoco);
     document.addEventListener('visibilitychange', () => {
@@ -45,6 +53,33 @@ export class Interfaz {
     this.#ir(pantallaSegun(this.#pantalla, estado.fin));
     for (const orden of this.#teclas.leerOrdenes()) this.#avisar(orden);
     this.#hud.mostrar(estado);
+    this.#mapa ??= this.#crearMapa(escena);
+    this.#mapa.mostrar(estado, escena.centroCarro);
+    if (this.#pantalla === 'mapa') {
+      this.#mapa.mostrarAbierto(estado, escena.centroCarro, this.#capa.clientWidth, this.#capa.clientHeight);
+    }
+  }
+
+  #crearMapa(escena: EscenaNivel): Mapa {
+    const mapa = new Mapa(escena.nivel);
+    mapa.minimapa.addEventListener('click', () => this.#avisar('mapa'));
+    this.#velo.before(mapa.minimapa);
+    const cerrar = this.#boton('Cerrar · M', 'mapa');
+    cerrar.className = 'cerrar';
+    mapa.abierto.append(cerrar);
+    this.#velo.replaceChildren(mapa.abierto);
+    return mapa;
+  }
+
+  /** Botón que hace lo mismo que una tecla. No coge el foco: Espacio seguiría pulsándolo durante el juego. */
+  #boton(texto: string, aviso: Aviso): HTMLButtonElement {
+    const boton = elemento('button', '', texto);
+    boton.type = 'button';
+    boton.tabIndex = -1;
+    boton.addEventListener('pointerdown', (e) => e.preventDefault());
+    boton.addEventListener('mousedown', (e) => e.preventDefault());
+    boton.addEventListener('click', () => this.#avisar(aviso));
+    return boton;
   }
 
   #avisar(aviso: Aviso): void {
@@ -54,12 +89,11 @@ export class Interfaz {
   #ir(pantalla: Pantalla): void {
     if (pantalla === this.#pantalla) return;
     this.#pantalla = pantalla;
-    if (pantalla !== 'juego') {
-      this.#menu.abrir(this.#datosMenu(pantalla));
-      return;
-    }
-    this.#menu.cerrar();
-    this.#teclas.leer(); // lo pulsado en el menú no llega al juego; lo que siga pulsado, sí
+    this.#velo.hidden = pantalla !== 'mapa';
+    this.#capa.classList.toggle('con-mapa', pantalla === 'mapa');
+    if (pantalla === 'juego' || pantalla === 'mapa') this.#menu.cerrar();
+    else this.#menu.abrir(this.#datosMenu(pantalla));
+    if (pantalla === 'juego') this.#teclas.leer(); // lo pulsado en el menú no llega al juego; lo que siga pulsado, sí
   }
 
   #reiniciar = (): void => {

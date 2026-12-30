@@ -5,6 +5,7 @@ import { analizar, type PasoRuta } from '../src/nucleo/analisis.ts';
 import { siguienteAzar } from '../src/nucleo/azar.ts';
 import { intersecta, type Caja } from '../src/nucleo/geometria.ts';
 import { ITEMS, type ItemId } from '../src/nucleo/items.ts';
+import { limites, resumenMapa, ventanaMapa, type Limites } from '../src/nucleo/mapa.ts';
 import type { Nivel } from '../src/nucleo/nivel.ts';
 import { solidosFijos } from '../src/nucleo/pistas.ts';
 import { muerto } from '../src/nucleo/sim/danio.ts';
@@ -65,6 +66,23 @@ const BRAZOS = {
   O: { x: 0, y: 30, w: 30, h: 40 },
 };
 
+/** El carro, siempre dentro de la ventana del minimapa; y en el resumen, nada de un bloque sin descubrir. */
+function vigilarMapa({ nivel, laberinto, estado }: Conductor, fallo: (motivo: string) => never): void {
+  let lim = LIMITES.get(nivel.pistas);
+  if (!lim) LIMITES.set(nivel.pistas, (lim = limites(nivel.pistas)));
+  const [x, y] = [estado.carro.x / 100, estado.carro.y / 100];
+  const v = ventanaMapa(lim, x + 0.1, y + 0.1);
+  const holgura = 1e-9;
+  if (x < v.x - holgura || y < v.y - holgura || x + 0.2 > v.x + v.lado + holgura || y + 0.2 > v.y + v.lado + holgura) {
+    fallo('Carro fuera del minimapa');
+  }
+  const { casillas, salidas, bocas, puerta } = resumenMapa(laberinto, estado);
+  for (const p of [...casillas, ...salidas, ...bocas, ...(puerta ? [puerta] : [])]) {
+    if (!estado.descubiertos.includes(nivel.pistas[laberinto.en(p.x, p.y)!]!.bloque)) fallo('El minimapa delata un bloque');
+  }
+}
+const LIMITES = new WeakMap<Nivel['pistas'], Limites>();
+
 /** Lanza un error si el estado incumple algo que debe cumplirse siempre. */
 function vigilar(c: Conductor): void {
   const { nivel, estado } = c;
@@ -72,6 +90,7 @@ function vigilar(c: Conductor): void {
   const fallo = (motivo: string): never => {
     throw new Error(`${motivo} en el paso ${estado.paso} de ${nivel.id}: ${JSON.stringify(estado)}`);
   };
+  vigilarMapa(c, fallo);
   if (![carro.x, carro.y].every(Number.isFinite)) fallo('Posición no válida');
   const { jugador, ganado, escudoActivo } = estado;
   const contadores = [...Object.values(jugador.bolsa), ...Object.values(ganado), jugador.dinero, jugador.vidas, jugador.energia];

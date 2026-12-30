@@ -260,3 +260,94 @@ kbd {
   color: #7f8b84;
   cursor: default;
 }
+
+/* ---------- Mapa ---------- */
+
+/* El mapa abierto ocupa casi toda la ventana: lo demás estorbaría detrás. */
+.con-mapa > :not(.velo) {
+  visibility: hidden;
+}
+
+.minimapa {
+  top: 12px;
+  right: 12px;
+  box-sizing: content-box;
+  overflow: hidden;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.accesos {
+  position: absolute;
+  top: 204px;
+  right: 12px;
+  display: flex;
+  gap: 6px;
+  width: 184px;
+}
+.accesos button {
+  flex: 1;
+  padding: 4px 0;
+  border: 0;
+  border-radius: 7px;
+  background: rgb(14 20 18 / 0.82);
+  color: #fff;
+  font: 13px system-ui, sans-serif;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.accesos button:hover {
+  background: #34443b;
+}
+.mapa {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.mapa canvas {
+  border: 2px solid #5a6b61;
+  border-radius: 10px;
+  background: #141a17;
+}
+.leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 16px;
+  max-width: 92vw;
+  padding: 5px 14px;
+  border-radius: 8px;
+  background: #141a17;
+  font-size: 14px;
+}
+.leyenda span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.leyenda i {
+  width: 14px;
+  height: 10px;
+  border-radius: 2px;
+}
+.leyenda .punto {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+.leyenda .linea {
+  width: 4px;
+  height: 14px;
+}
+.cerrar {
+  padding: 6px 16px;
+  border: 2px solid #ffffff33;
+  border-radius: 9px;
+  background: #26332c;
+  color: #fff;
+  font: 600 15px system-ui, sans-serif;
+  cursor: pointer;
+}
+.cerrar:hover {
+  border-color: #ffd21f;
+}

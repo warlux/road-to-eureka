@@ -1,0 +1,96 @@
+// Dibuja el mapa de lo descubierto en un canvas 2D (plan, 5.8). No depende de Phaser.
+import type { Caja } from '../nucleo/geometria.ts';
+import type { ResumenMapa } from '../nucleo/mapa.ts';
+import { VECINO, type Lado } from '../nucleo/pistas.ts';
+
+export const ESTILO_MAPA = {
+  activo: '#35e05a',
+  descubierto: '#a89a3a',
+  salida: '#ffffff',
+  puerta: '#ff3b30',
+  carro: { color: '#ff3b30', borde: '#ffffff' },
+  tunel: '#b9774f',
+  /** Túnel EUREKA. */
+  meta: '#ffd21f',
+  reja: '#ffffff',
+  hueco: '#0b0f0d',
+  abismo: '#b9774f',
+  agua: '#2f7bff',
+} as const;
+
+// Medidas en casillas.
+const PASILLO = 0.48;
+const M = (1 - PASILLO) / 2;
+const RADIO_SALIDA = 0.2;
+
+/**
+ * Dibuja `mapa` con la casilla `(origen.x, origen.y)` en la esquina del canvas y casillas de `lado` px.
+ * El carro va aparte, con `pintarCarroMapa`, porque se mueve en cada fotograma.
+ */
+export function pintarMapa(ctx: CanvasRenderingContext2D, mapa: ResumenMapa, origen: { x: number; y: number }, lado: number): void {
+  const px = (v: number, inicio: number): number => Math.round((v - inicio) * lado);
+  /** En casillas, con los bordes ajustados a px enteros para que no haya líneas entre pistas. */
+  const caja = ({ x, y, w, h }: Caja, color: string): void => {
+    const [x0, y0] = [px(x, origen.x), px(y, origen.y)];
+    ctx.fillStyle = color;
+    ctx.fillRect(x0, y0, Math.max(1, px(x + w, origen.x) - x0), Math.max(1, px(y + h, origen.y) - y0));
+  };
+  const circulo = (x: number, y: number, radio: number, color: string): void => {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc((x - origen.x) * lado, (y - origen.y) * lado, radio * lado, 0, 2 * Math.PI);
+    ctx.fill();
+  };
+
+  for (const { x, y, tipo, brazos, activo } of mapa.casillas) {
+    const color = activo ? ESTILO_MAPA.activo : ESTILO_MAPA.descubierto;
+    if (tipo === 'agua') caja({ x, y, w: 1, h: 1 }, ESTILO_MAPA.agua);
+    else if (tipo === 'abismo') {
+      circulo(x + 0.5, y + 0.5, 0.48, ESTILO_MAPA.abismo);
+      circulo(x + 0.5, y + 0.5, 0.3, ESTILO_MAPA.hueco);
+    } else {
+      caja({ x: x + M, y: y + M, w: PASILLO, h: PASILLO }, color);
+      for (const l of brazos) caja(brazo(x, y, l), color);
+    }
+  }
+
+  // Cada boca dibuja su mitad del techo. Cerrado es macizo y con reja; abierto deja ver el paso.
+  for (const { x, y, interior, meta, abierto } of mapa.bocas) {
+    const color = meta ? ESTILO_MAPA.meta : ESTILO_MAPA.tunel;
+    const [desde, hasta] = interior === 'E' ? [x + 0.7, x + 1.5] : [x - 0.5, x + 0.3];
+    caja({ x: desde, y: y + 0.12, w: hasta - desde, h: 0.76 }, color);
+    if (abierto) caja({ x: desde, y: y + 0.32, w: hasta - desde, h: 0.36 }, ESTILO_MAPA.hueco);
+    else caja({ x: interior === 'E' ? desde : hasta - 0.16, y: y + 0.12, w: 0.16, h: 0.76 }, ESTILO_MAPA.reja);
+  }
+
+  if (mapa.puerta) {
+    const { x, y, lado: l } = mapa.puerta;
+    const [dx, dy] = VECINO[l];
+    const [cx, cy] = [x + 0.5 + dx * 0.42, y + 0.5 + dy * 0.42];
+    const [w, h] = dx ? [0.2, 0.9] : [0.9, 0.2];
+    caja({ x: cx - w / 2, y: cy - h / 2, w, h }, ESTILO_MAPA.puerta);
+  }
+  for (const { x, y, lado: l } of mapa.salidas) {
+    circulo(x + 0.5 + VECINO[l][0] * 0.8, y + 0.5 + VECINO[l][1] * 0.8, RADIO_SALIDA, ESTILO_MAPA.salida);
+  }
+}
+
+const brazo = (x: number, y: number, lado: Lado): Caja =>
+  ({
+    N: { x: x + M, y, w: PASILLO, h: M },
+    S: { x: x + M, y: y + 1 - M, w: PASILLO, h: M },
+    E: { x: x + 1 - M, y: y + M, w: M, h: PASILLO },
+    O: { x, y: y + M, w: M, h: PASILLO },
+  })[lado];
+
+/** Marca del carro, con el centro en `x`, `y`. Todo en px. */
+export function pintarCarroMapa(ctx: CanvasRenderingContext2D, x: number, y: number, radio: number): void {
+  const { color, borde } = ESTILO_MAPA.carro;
+  ctx.beginPath();
+  ctx.arc(x, y, radio, 0, 2 * Math.PI);
+  ctx.fillStyle = color;
+  ctx.fill();
+  ctx.lineWidth = radio / 3;
+  ctx.strokeStyle = borde;
+  ctx.stroke();
+}

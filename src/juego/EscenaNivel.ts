@@ -53,6 +53,7 @@ type Imagen = Phaser.GameObjects.Image;
 
 export class EscenaNivel extends Phaser.Scene {
   sim!: Simulacion;
+  readonly nivel: Nivel;
   readonly #opciones: OpcionesNivel;
   readonly #en: Buscar;
   #bucle = new Bucle();
@@ -73,12 +74,15 @@ export class EscenaNivel extends Phaser.Scene {
   #sierra!: Imagen;
   #carro!: Imagen;
   #escudo!: Phaser.GameObjects.Graphics;
+  /** Centro del carro tal como se dibuja, en casillas. */
+  centroCarro = { x: 0, y: 0 };
   /** De 0 a 1: hundimiento del carro al morir. */
   #caida = 0;
 
   constructor(opciones: OpcionesNivel) {
     super('nivel');
     this.#opciones = opciones;
+    this.nivel = opciones.nivel;
     this.#en = indexar(opciones.nivel.pistas);
   }
 
@@ -255,8 +259,10 @@ export class EscenaNivel extends Phaser.Scene {
     const escala = this.#lado / PISTA;
     const alfa = fin ? 1 : this.#bucle.alfa;
     const centro = (previa: number, ahora: number): number => (previa + (ahora - previa) * alfa + CARRO / 2) * escala;
-    const camaraX = Math.round(centro(carro.previa.x, carro.x) - width / 2);
-    const camaraY = Math.round(centro(carro.previa.y, carro.y) - height / 2);
+    const [centroX, centroY] = [centro(carro.previa.x, carro.x), centro(carro.previa.y, carro.y)];
+    this.centroCarro = { x: centroX / this.#lado, y: centroY / this.#lado };
+    const camaraX = Math.round(centroX - width / 2);
+    const camaraY = Math.round(centroY - height / 2);
     this.cameras.main.setScroll(camaraX, camaraY);
     const [x, y] = [camaraX + width / 2, camaraY + height / 2];
 

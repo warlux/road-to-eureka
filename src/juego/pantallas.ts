@@ -3,15 +3,16 @@
 import type { Fin } from '../nucleo/sim/estado.ts';
 import type { Orden } from './teclas.ts';
 
-export type Pantalla = 'juego' | 'pausa' | Fin;
+export type Pantalla = 'juego' | 'pausa' | 'mapa' | Fin;
 
 /** `sinFoco`: la ventana ha dejado de recibir las teclas. */
 export type Aviso = Orden | 'sinFoco';
 
 /** De `gameOver` y `nivelCompleto` solo se sale con sus botones. */
 const CAMBIOS: Readonly<Record<Pantalla, Partial<Record<Aviso, Pantalla>>>> = {
-  juego: { pausa: 'pausa', sinFoco: 'pausa' },
+  juego: { pausa: 'pausa', sinFoco: 'pausa', mapa: 'mapa' },
   pausa: { pausa: 'juego' },
+  mapa: { mapa: 'juego', pausa: 'juego' },
   gameOver: {},
   nivelCompleto: {},
 };

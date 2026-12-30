@@ -136,6 +136,14 @@ describe('pantallas', () => {
     expect(siguientePantalla('pausa', 'sinFoco')).toBe('pausa');
   });
 
+  test('M abre el mapa y lo cierra, igual que Escape', () => {
+    expect(siguientePantalla('juego', 'mapa')).toBe('mapa');
+    expect(siguientePantalla('mapa', 'mapa')).toBe('juego');
+    expect(siguientePantalla('mapa', 'pausa')).toBe('juego');
+    expect(siguientePantalla('mapa', 'sinFoco')).toBe('mapa'); // ya está en pausa
+    expect(siguientePantalla('pausa', 'mapa')).toBe('pausa');
+  });
+
   test('de un final solo se sale empezando otra partida', () => {
     for (const fin of ['gameOver', 'nivelCompleto'] as const) {
       expect(pantallaSegun('juego', fin)).toBe(fin);
@@ -145,7 +153,7 @@ describe('pantallas', () => {
   });
 
   test('mientras se juega, la pantalla abierta se conserva', () => {
-    for (const p of ['juego', 'pausa'] satisfies Pantalla[]) expect(pantallaSegun(p, null)).toBe(p);
+    for (const p of ['juego', 'pausa', 'mapa'] satisfies Pantalla[]) expect(pantallaSegun(p, null)).toBe(p);
   });
 });
 
