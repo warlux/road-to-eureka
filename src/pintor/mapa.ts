@@ -58,10 +58,11 @@ export function pintarMapa(ctx: CanvasRenderingContext2D, mapa: ResumenMapa, ori
   }
 
   // Cada boca dibuja su mitad del techo. Cerrado es macizo y con reja; abierto deja ver el paso.
-  for (const { x, y, interior, meta, abierto } of mapa.bocas) {
+  for (const { x, y, interior, meta, abierto, ciega } of mapa.bocas) {
     const color = meta ? ESTILO_MAPA.meta : ESTILO_MAPA.tunel;
     const [desde, hasta] = interior === 'E' ? [x + 0.7, x + 1.5] : [x - 0.5, x + 0.3];
     caja({ x: desde, y: y + 0.12, w: hasta - desde, h: 0.76 }, color);
+    if (ciega) continue;
     if (abierto) caja({ x: desde, y: y + 0.32, w: hasta - desde, h: 0.36 }, ESTILO_MAPA.hueco);
     else caja({ x: interior === 'E' ? desde : hasta - 0.16, y: y + 0.12, w: 0.16, h: 0.76 }, ESTILO_MAPA.reja);
   }

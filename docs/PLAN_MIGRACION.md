@@ -536,6 +536,15 @@ Hoy los marcadores y los menús cambian de sitio, pero no de tamaño: en una ven
 - **Detalles de la primera versión (T6.6).** La hoja de estilo mide en `rem`, y `principal.ts` ajusta su tamaño al ancho del área de juego: de 0,62 a 1,15 veces el de 980 × 890, y las letras, nunca por debajo de 11 px. Un área de menos de 607 px de ancho ya no puede encoger más y pasa a compacta (`.compacto`): sin el nombre del item elegido, sin los números de las casillas, los accesos con solo su tecla, y en el mapa del mundo, la ficha abajo y sin bolsa. Medido a 400 × 360, los marcadores tapan como mucho el 27 % del área, en la pelea con el jefe.
 - **Rótulos del mapa del mundo.** Cada nombre va a su lado preferido; si ahí lo taparía un marcador, otro nodo o el borde, a otro; y si no cabe en ninguno, no se ve (`rotulos.ts`).
 
+### 5.20 Viaje por el túnel de meta
+
+Pedido por el autor. Al entrar en EUREKA, el nivel se levanta en 3D: la vista se inclina y gira hasta quedar detrás del carro, y se entra por la boca en primera persona. Dentro se pasan lámparas cada vez más deprisa, las letras se encienden una a una con su nota y una luz blanca lo llena todo; de ella sale el final del nivel (5.18).
+
+- **El nivel termina en cuanto el carro entra entero por la boca abierta**, por cualquiera de las dos. **Diferencia con v1**, donde había que llegar al centro.
+- **Lo que hay solo detrás de la meta no se enseña** (`trasLaMeta`), y el túnel acaba ahí en un muro. Si el nivel sigue al otro lado y se llega por otro camino, conserva sus dos bocas.
+- Dura unos 5 s y se salta con Espacio, Enter, Escape o un clic. Con movimiento reducido, o sin WebGL 2, se pasa directamente al final.
+- El guion está en `viaje.ts`, que se prueba sin gráficos; el 3D, en `Viaje3D.ts`, sin librerías; y lo lleva `ViajeMeta.ts`.
+
 ---
 
 ## 6. Datos de referencia (normativo)

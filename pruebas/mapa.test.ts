@@ -30,7 +30,7 @@ describe('resumen', () => {
     };
     seguirRuta(c, ruta);
 
-    expect(visibles).toEqual([4, 6, 10, 18, 24, 34, 40, 47, 51]);
+    expect(visibles).toEqual([4, 6, 10, 18, 24, 34, 40, 47, 49]); // en el prototipo eran 51: las dos de detrás de la meta ya no se enseñan
   });
 
   test('enseña el inicio desde el principio, y también al alejarse', () => {
@@ -81,8 +81,9 @@ describe('resumen', () => {
       { x: 0, y: 0, interior: 'E', meta: false, abierto: true },
       { x: 2, y: 0, interior: 'O', meta: false, abierto: true },
       { x: 3, y: 0, interior: 'E', meta: true, abierto: false },
-      { x: 5, y: 0, interior: 'O', meta: true, abierto: false },
+      { x: 5, y: 0, interior: 'O', meta: true, abierto: false, ciega: true },
     ]);
+    expect(resumen(c).casillas.map((p) => p.x)).toEqual([0, 1, 2, 3, 4, 9]);
   });
 
   test('el abismo en el que se cae sin descubrir su bloque no sale en el mapa', () => {

@@ -55,8 +55,8 @@ export class Reproductor {
     this.#cambiar(conFraccion(fraccion));
   }
 
-  /** `volumen`: de 0 a 1, respecto al suyo. */
-  sonar(sonido: Sonido, { retraso = 0, deMenu = false, volumen = 1 } = {}): void {
+  /** `volumen`: de 0 a 1, respecto al suyo. `semitonos`: cuánto más agudo. */
+  sonar(sonido: Sonido, { retraso = 0, deMenu = false, volumen = 1, semitonos = 0 } = {}): void {
     const ctx = this.#ctx;
     if (!ctx || ctx.state !== 'running' || this.#opciones.silencio) return;
     const { varia = 0, cadena, cadaMs = 0 } = CATALOGO[sonido];
@@ -71,7 +71,7 @@ export class Reproductor {
     const ganancia = ctx.createGain();
     ganancia.gain.value = volumen;
     ganancia.connect(this.#entrada!);
-    const tono = 2 ** (seguidos / 12) * (1 + varia * (Math.random() * 2 - 1));
+    const tono = 2 ** ((seguidos + semitonos) / 12) * (1 + varia * (Math.random() * 2 - 1));
     const cuando = ahora + retraso / 1000;
     const fuentes = tocar(ctx, ganancia, CATALOGO[sonido], cuando, tono);
     this.#voces.push({ sonido, deMenu, ganancia, volumen, fuentes, fin: cuando + duracion(CATALOGO[sonido]) / 1000 });

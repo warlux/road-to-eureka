@@ -134,7 +134,7 @@ export function seguirRuta(c: Conductor, ruta: readonly PasoRuta[]): number {
     }
     /** Hay que caer dos casillas más allá: gastar un salto en la rampa. */
     const largo = Math.abs(b.x - a.x) + Math.abs(b.y - a.y) === 2;
-    for (let n = 0; c.casilla[0] !== b.x || c.casilla[1] !== b.y; n++) {
+    for (let n = 0; !c.estado.fin && (c.casilla[0] !== b.x || c.casilla[1] !== b.y); n++) {
       if (n > 400) throw new Error(`Atascado en ${donde(a)}`);
       const local = c.local(a.x, a.y);
       const { x, y } = local;
@@ -145,7 +145,7 @@ export function seguirRuta(c: Conductor, ruta: readonly PasoRuta[]): number {
       else c.paso(teclas);
     }
   }
-  // La última casilla es la meta: basta con tocar su centro.
+  // La última casilla es la meta: basta con entrar en su túnel, y ya habrá terminado.
   const [a, b] = ruta.slice(-2) as [PasoRuta, PasoRuta];
   c.hasta(ladoEntre(a, b), () => c.estado.fin !== null);
   return c.estado.paso;

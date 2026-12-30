@@ -30,6 +30,8 @@ export interface BocaMapa extends Casilla {
   readonly interior: Lado;
   readonly meta: boolean;
   readonly abierto: boolean;
+  /** Está solo detrás de la meta: es un muro, no una boca. */
+  readonly ciega?: true;
 }
 
 export interface ResumenMapa {
@@ -49,7 +51,7 @@ type Vista = Pick<SoloLectura<EstadoSim>, 'descubiertos' | 'bloqueActivo' | 'fas
 };
 
 /** Lo que el jugador conoce del nivel: nada de lo que devuelve es de un bloque sin descubrir. */
-export function resumenMapa({ pistas, en, tuneles, inicio }: Pick<Laberinto, 'pistas' | 'en' | 'tuneles' | 'inicio'>, estado: Vista): ResumenMapa {
+export function resumenMapa({ pistas, en, tuneles, inicio, trasMeta }: Pick<Laberinto, 'pistas' | 'en' | 'tuneles' | 'inicio' | 'trasMeta'>, estado: Vista): ResumenMapa {
   const conocida = (p: PistaNivel): boolean => estado.descubiertos.includes(p.bloque);
   const casillas: CasillaMapa[] = [];
   const salidas: (Casilla & { lado: Lado })[] = [];
@@ -58,6 +60,12 @@ export function resumenMapa({ pistas, en, tuneles, inicio }: Pick<Laberinto, 'pi
   pistas.forEach((p, i) => {
     if (!conocida(p)) return;
     const { x, y, tipo, brazos } = p;
+    const tunel = tuneles[i];
+    const ciega = trasMeta.has(i);
+    if (tunel !== undefined) {
+      bocas.push({ x, y, interior: interiorDe(p), meta: pistas[tunel]!.item === 'tunelMeta', abierto: estado.tunelesAbiertos.includes(tunel), ...(ciega && { ciega }) });
+    }
+    if (ciega) return;
     casillas.push({ x, y, tipo, brazos, activo: estado.fase === 'activo' && p.bloque === estado.bloqueActivo });
     for (const lado of brazos) {
       const q = pistas[en(x + VECINO[lado][0], y + VECINO[lado][1]) ?? -1];
@@ -66,10 +74,6 @@ export function resumenMapa({ pistas, en, tuneles, inicio }: Pick<Laberinto, 'pi
       if (transitable && !conocida(q)) salidas.push({ x, y, lado });
     }
     for (const lado of p.compuertas ?? []) compuertas.push({ x, y, lado, cerrada: compuertaCerrada(estado, i, lado) });
-    const tunel = tuneles[i];
-    if (tunel !== undefined) {
-      bocas.push({ x, y, interior: interiorDe(p), meta: pistas[tunel]!.item === 'tunelMeta', abierto: estado.tunelesAbiertos.includes(tunel) });
-    }
   });
   const conPuerta = estado.puerta && pistas[estado.puerta.pista]!;
   // Mientras cruza una flecha, la puerta es de un bloque que aún no se ha descubierto.

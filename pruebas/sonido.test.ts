@@ -103,7 +103,8 @@ describe('qué suena', () => {
 
 describe('recetas', () => {
   test('son cortas, y las que más se repiten, las más breves', () => {
-    for (const [nombre, receta] of Object.entries(CATALOGO)) expect(duracion(receta), nombre).toBeLessThanOrEqual(1900);
+    // El del viaje por la meta dura lo que el viaje.
+    for (const [nombre, receta] of Object.entries(CATALOGO)) expect(duracion(receta), nombre).toBeLessThanOrEqual(nombre === 'tunelViaje' ? 4500 : 1900);
     for (const nombre of ['tope', 'cambiar', 'menuMover', 'puerta'] as const) expect(duracion(CATALOGO[nombre]), nombre).toBeLessThanOrEqual(100);
   });
 

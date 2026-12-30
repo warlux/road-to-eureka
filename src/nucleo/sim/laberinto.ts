@@ -1,7 +1,7 @@
 // Bloques, puerta, flechas, puentes y túneles (plan, 5.1 a 5.5).
 import { CARRO, INICIO_CARRO, MARGEN_ENTRADA, PISTA, ZONA_CENTRAL } from '../constantes.ts';
 import { contiene, intersecta, type Caja, type Muro } from '../geometria.ts';
-import { indexar, interiorDe, tunelDe, type Buscar, type Casilla, type Nivel, type PistaNivel } from '../nivel.ts';
+import { indexar, interiorDe, trasLaMeta, tunelDe, type Buscar, type Casilla, type Nivel, type PistaNivel } from '../nivel.ts';
 import { BORDE_CENTRO, BRAZO, COMPUERTA, OPUESTO, PUERTA, solidosFijos, type Lado, type Tablero } from '../pistas.ts';
 import { ITEMS, type ItemId } from '../items.ts';
 import type { EstadoSim, Mundo, SoloLectura } from './estado.ts';
@@ -18,6 +18,8 @@ export interface Laberinto {
   /** Por pista: entrada del túnel, si es una de sus dos bocas. */
   readonly tuneles: readonly (number | undefined)[];
   readonly compuertas: readonly { readonly pista: number; readonly lado: Lado }[];
+  /** Pistas que hay solo detrás de la meta: no se enseñan. */
+  readonly trasMeta: ReadonlySet<number>;
   /** La rejilla entera. Un disparo que sale de ella desaparece. */
   readonly zona: Caja;
 }
@@ -36,6 +38,7 @@ export function crearLaberinto({ id, ancho, alto, inicio: casillaInicio, pistas 
     ]),
     tuneles: pistas.map((p) => tunelDe(pistas, en, p)),
     compuertas: pistas.flatMap((p, pista) => (p.compuertas ?? []).map((lado) => ({ pista, lado }))),
+    trasMeta: trasLaMeta(pistas, en, inicio),
     zona: { x: 0, y: 0, w: ancho * PISTA, h: alto * PISTA },
   };
 }

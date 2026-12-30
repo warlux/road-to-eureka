@@ -261,6 +261,8 @@ export interface AspectoTunel {
   /** Lleva el rótulo EUREKA. */
   readonly meta: boolean;
   readonly abierto: boolean;
+  /** Por ese lado no hay nada: acaba en un muro, sin boca. */
+  readonly ciego?: 'E' | 'O' | null;
 }
 
 /** Casillas que ocupa el techo de un túnel. */
@@ -280,7 +282,7 @@ export const GLIFOS: Readonly<Record<string, readonly string[]>> = {
 const LETRAS = [...'EUREKA'].map((l) => GLIFOS[l]!);
 
 /** Techo de las tres pistas de un túnel, desde el centro de la primera al de la tercera. `d` es la primera. */
-export function pintarTunel(ctx: Ctx, { meta, abierto }: AspectoTunel, d: Destino, estilo: Estilo = ESTILO_V1): void {
+export function pintarTunel(ctx: Ctx, { meta, abierto, ciego = null }: AspectoTunel, d: Destino, estilo: Estilo = ESTILO_V1): void {
   const p = new Pincel(ctx, d);
   const { techo, luz, borde, boca, reja, rotulo } = estilo.tunel;
   const [x0, x1] = [F, (LARGO_TUNEL - 1) * PISTA + M];
@@ -291,7 +293,7 @@ export function pintarTunel(ctx: Ctx, { meta, abierto }: AspectoTunel, d: Destin
   p.caja({ x: x0 + 2, y: y0 + 2, w: largo - 4, h: 7 }, luz);
   // Las bocas quedan en la línea que frena al carro cuando el túnel está cerrado (5.5).
   const BOCA = 10;
-  for (const x of [x0, x1 - BOCA]) {
+  for (const x of [...(ciego === 'O' ? [] : [x0]), ...(ciego === 'E' ? [] : [x1 - BOCA])]) {
     p.caja({ x, y: M - 3, w: BOCA, h: F - M + 6 }, borde);
     p.caja({ x, y: M, w: BOCA, h: F - M }, boca);
     if (abierto) continue;

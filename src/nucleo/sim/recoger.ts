@@ -2,7 +2,7 @@
 import { PISTA, pasos, SIERRA_CAJA, SIERRA_DESPLAZAMIENTO, SIERRA_MS, ZONA_CENTRAL } from '../constantes.ts';
 import { contiene, intersecta, type Caja } from '../geometria.ts';
 import { ITEMS, seGana, SELECTOR, type ItemContable, type ItemId } from '../items.ts';
-import type { Casilla } from '../nivel.ts';
+import { interiorDe, type Casilla } from '../nivel.ts';
 import { esHueco, VECINO } from '../pistas.ts';
 import { aturdido, aturdir } from './choque.ts';
 import { caerEnHueco, morir, muerto, recibirDanio } from './danio.ts';
@@ -123,8 +123,21 @@ export function golpearFrente(mundo: Mundo): void {
 /** Centro de una pista, en px de mundo. */
 const centroDe = (p: Casilla): { x: number; y: number } => ({ x: (p.x + 0.5) * PISTA, y: (p.y + 0.5) * PISTA });
 
+/** El carro ha entrado entero por una boca abierta del túnel de meta. Ya no tiene por dónde fallar: el nivel termina ahí (5.5). */
+function enLaMeta({ laberinto, estado }: Mundo): boolean {
+  const { actual, carro } = estado;
+  if (laberinto.tuneles[actual] === undefined || tunelCerrado(laberinto, estado, actual)) return false;
+  const { pistas, en } = laberinto;
+  const p = pistas[actual]!;
+  if (pistas[en(p.x + VECINO[interiorDe(p)][0], p.y) ?? -1]?.item !== 'pasarNivel') return false;
+  const centro = enMundo(p, ZONA_CENTRAL);
+  return interiorDe(p) === 'E' ? carro.x >= centro.x + centro.w - HOLGURA : carro.x + carro.w <= centro.x + HOLGURA;
+}
+const HOLGURA = 1e-6;
+
 /** El abismo, el agua y los items actúan al tocar el centro de su pista. Aturdido, solo se cae. */
 export function tocarCentro(mundo: Mundo): void {
+  if (enLaMeta(mundo)) return terminar(mundo, 'nivelCompleto');
   const { laberinto, estado } = mundo;
   const { actual, itemsGastados } = estado;
   const p = laberinto.pistas[actual]!;

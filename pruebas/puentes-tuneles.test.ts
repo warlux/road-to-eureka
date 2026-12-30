@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import type { Nivel, PistaNivel } from '../src/nucleo/nivel.ts';
+import { indexar, trasLaMeta, type Nivel, type PistaNivel } from '../src/nucleo/nivel.ts';
 import { jugadorInicial, type Jugador } from '../src/nucleo/sim/estado.ts';
 import { cajaSierra, sierraActiva } from '../src/nucleo/sim/recoger.ts';
 import { Conductor, murosMoviles } from './conductor.ts';
@@ -366,6 +366,31 @@ describe('túneles', () => {
     c.hasta('E', () => c.estado.fin !== null);
 
     expect(c.tipos()).toEqual(['tunelAbierto', 'itemUsado', 'nivelCompleto']);
+    // Termina en cuanto está entero dentro de la boca, sin llegar al centro del túnel.
+    expect(c.casilla).toEqual([1, 0]);
+    expect(c.local(1, 0).x).toBeGreaterThanOrEqual(70);
+    expect(c.local(1, 0).x).toBeLessThan(70 + 188 / 60);
+  });
+
+  test('EUREKA por su otra boca, si el nivel sigue por ahí', () => {
+    const c = conductor([...eureka(1, 0), pista(4, 0, 'O')], { llaveN: 1 }, { inicio: { x: 4, y: 0 } }).mover('O', 60);
+    c.usarItem('llaveN');
+    c.hasta('O', () => c.estado.fin !== null);
+
+    expect(c.casilla).toEqual([3, 0]);
+    expect(c.local(3, 0).x).toBeLessThanOrEqual(10);
+  });
+
+  test('lo que hay solo detrás de la meta no se enseña; si se llega por otro camino, sí', () => {
+    const detras = (pistas: PistaNivel[], inicio = 0): string[] => [...trasLaMeta(pistas, indexar(pistas), inicio)].map((i) => `${pistas[i]!.x},${pistas[i]!.y}`).sort();
+    const alFinal = [pista(0, 0, 'E'), ...eureka(1, 0), pista(4, 0, 'EO'), pista(5, 0, 'O')];
+    expect(detras(alFinal)).toEqual(['3,0', '4,0', '5,0']);
+    expect(detras(alFinal, 5)).toEqual(['0,0', '1,0']);
+    const rodeo = [pista(0, 0, 'SE'), ...eureka(1, 0), pista(4, 0, 'SO'), ...[4, 3, 2, 1, 0].map((x) => pista(x, 1, x === 4 ? 'NO' : x ? 'EO' : 'NE'))];
+    expect(detras(rodeo)).toEqual([]);
+    // Volando desde una rampa también se llega.
+    expect(detras([pista(0, 0, 'E'), ...eureka(1, 0), pista(4, 0, 'NO'), pista(4, 1, 'N', { tipo: 'rampa', rampa: 'N' }), pista(4, 2, 'N')])).toEqual(['3,0', '4,0', '4,1']);
+    expect(detras([pista(0, 0, 'ES', { tipo: 'rampa', rampa: 'S' }), ...eureka(1, 0), pista(0, 2, 'E'), pista(1, 2, 'EO'), pista(2, 2, 'EO'), pista(3, 2, 'NO'), pista(3, 1, 'S')])).toEqual(['3,0']);
   });
 
   test('cruzar un túnel corriente no completa el nivel', () => {

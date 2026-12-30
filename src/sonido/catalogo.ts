@@ -333,6 +333,31 @@ const RECETAS = {
     capas: [estruendo(0.4, 200, 3000), estruendo(0.34, 160, 2400, 130), estruendo(0.3, 180, 1900, 260), { onda: 'square', tono: [240, 45], vol: 0.18, desde: 60, dura: 460 }],
   },
   reaparecer: { que: 'Reaparecer en el inicio', capas: notas([60, 67, 72], 85, 130, { onda: 'triangle', vol: 0.24 }, { ultima: 300 }) },
+  tunelViaje: {
+    que: 'Recorrer el túnel de meta: el nivel se levanta y el motor va subiendo',
+    capas: [
+      { onda: 'ruido', tono: [0.35, 0.8], vol: 0.13, dura: 1500, ataque: 700, aguanta: 0.6, filtro: { tipo: 'bandpass', hz: [260, 900], q: 0.8 } },
+      { onda: 'sawtooth', tono: [48, 92], vol: 0.07, desde: 1000, dura: 1300, ataque: 300, aguanta: 0.8, filtro: { tipo: 'lowpass', hz: [260, 700] } },
+      { onda: 'sawtooth', tono: [92, 230], vol: 0.08, desde: 2200, dura: 2300, ataque: 120, aguanta: 0.85, filtro: { tipo: 'lowpass', hz: [600, 2400] } },
+      { onda: 'ruido', tono: [0.5, 1], vol: 0.12, desde: 2300, dura: 2200, ataque: 1200, aguanta: 0.9, filtro: { tipo: 'bandpass', hz: [500, 3200], q: 0.7 } },
+    ],
+  },
+  letra: {
+    que: 'Se enciende una letra de EUREKA: cada una más aguda',
+    capas: [
+      { onda: 'square', tono: 392, vol: 0.09, dura: 260, aguanta: 0.2 },
+      { onda: 'triangle', tono: 784, vol: 0.17, dura: 420, aguanta: 0.1 },
+      { onda: 'ruido', tono: 1, vol: 0.05, dura: 60, filtro: { tipo: 'highpass', hz: 5000 } },
+    ],
+  },
+  tunelLuz: {
+    que: 'La luz del final del túnel lo llena todo',
+    capas: [
+      { onda: 'sine', tono: [420, 1680], vol: 0.12, dura: 620, ataque: 380 },
+      { onda: 'triangle', tono: [630, 2520], vol: 0.07, dura: 620, ataque: 400 },
+      { onda: 'ruido', tono: 1, vol: 0.12, dura: 620, ataque: 420, filtro: { tipo: 'highpass', hz: [2500, 7000] } },
+    ],
+  },
   nivelCompleto: {
     que: 'Nivel completo',
     capas: [

@@ -14,6 +14,7 @@ import { CapaMensajes } from './CapaMensajes.ts';
 import type { EscenaNivel, Fotograma } from './EscenaNivel.ts';
 import type { DatosFinal } from './final.ts';
 import { FinalNivel } from './FinalNivel.ts';
+import { ViajeMeta } from './ViajeMeta.ts';
 import { Hud } from './Hud.ts';
 import { Mapa } from './Mapa.ts';
 import { PanelJefe } from './PanelJefe.ts';
@@ -44,6 +45,9 @@ export class Interfaz {
   readonly #menu: Menu;
   readonly #avisos: CapaAvisos;
   readonly #mensajes = new CapaMensajes();
+  readonly #viaje: ViajeMeta;
+  /** El nivel se ha completado, y la fanfarria espera a que se vea el final. */
+  #celebra = false;
   readonly #final: FinalNivel;
   readonly #hallazgo = new CapaHallazgo();
   readonly #jefe = new PanelJefe();
@@ -89,7 +93,8 @@ export class Interfaz {
     this.#saltar.append(elemento('kbd', '', 'Espacio'), ' seguir');
     this.#final = new FinalNivel((que) => this.#sonido.sonar(que, { deMenu: true }));
     this.#capa.append(accesos, this.#avisos.raiz, this.#mensajes.raiz, this.#saltar, this.#velo);
-    this.#capa.prepend(this.#jefe.raiz, this.#hallazgo.raiz); // su resplandor no tiñe los marcadores
+    this.#viaje = new ViajeMeta(sonido, () => opciones.sacude);
+    this.#capa.prepend(this.#viaje.raiz, this.#jefe.raiz, this.#hallazgo.raiz); // su resplandor no tiñe los marcadores
     this.#menu = new Menu(this.#capa, (que) => this.#sonido.sonar(que, { deMenu: true }));
     const sinFoco = (): void => this.#avisar('sinFoco');
     window.addEventListener('blur', sinFoco);
@@ -122,7 +127,17 @@ export class Interfaz {
     this.#escena = escena;
     this.#capa.hidden = false;
     const { estado } = escena.sim;
-    this.#ir(pantallaSegun(this.#pantalla, estado.fin));
+    if (eventos.some((e) => e.tipo === 'nivelCompleto')) {
+      this.#celebra = true;
+      this.#viaje.empezar(escena);
+    }
+    this.#viaje.avanzar(delta);
+    this.#capa.classList.toggle('en-viaje', this.#viaje.enMarcha);
+    if (this.#celebra && !this.#viaje.enMarcha) {
+      this.#celebra = false;
+      this.#sonido.sonar('nivelCompleto');
+    }
+    this.#ir(pantallaSegun(this.#pantalla, this.#viaje.enMarcha ? null : estado.fin));
     for (const orden of this.#teclas.leerOrdenes()) this.#avisar(orden);
     this.#sonar(escena, eventos, this.#sim !== escena.sim);
     if (this.#sim !== escena.sim || estado.fin) {
@@ -173,6 +188,9 @@ export class Interfaz {
     this.#pantalla = 'juego';
     this.#menu.cerrar();
     this.#final.cerrar();
+    this.#viaje.cerrar();
+    this.#celebra = false;
+    this.#capa.classList.remove('en-viaje');
     this.#velo.hidden = true;
     this.#velo.replaceChildren();
     this.#capa.classList.remove('con-mapa');
@@ -230,6 +248,7 @@ export class Interfaz {
       this.#menu.refrescar();
       return;
     }
+    if (this.#viaje.enMarcha) return;
     if (aviso === 'pausa' && this.#atras) {
       this.#sonido.sonar('menuVolver', { deMenu: true });
       return this.#atras();

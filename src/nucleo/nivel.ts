@@ -2,7 +2,7 @@
 // La lectura solo rechaza lo que no se puede interpretar. Las inconsistencias de diseño
 // (sin inicio, sin meta, brazos sin pareja, túneles a medias) las avisa el analizador.
 import { ITEMS, type ItemId } from './items.ts';
-import { LADOS, type FormaPista, type Lado, type Tablero, type TipoPista } from './pistas.ts';
+import { LADOS, OPUESTO, VECINO, type FormaPista, type Lado, type Tablero, type TipoPista } from './pistas.ts';
 
 export interface Casilla {
   readonly x: number;
@@ -49,6 +49,40 @@ export function tunelDe(pistas: readonly PistaNivel[], en: Buscar, p: PistaNivel
 
 /** Lado por el que una boca lleva al interior de su túnel. */
 export const interiorDe = (boca: PistaNivel): Lado => (boca.item === 'tunelSalida' ? 'O' : 'E');
+
+/** Hasta dónde se llega volando desde una rampa, en casillas. */
+const VUELO_MAX = 2;
+
+/**
+ * Pistas a las que solo se llegaría atravesando un túnel de meta: el nivel termina al entrar en él, así que nadie las pisará (5.5).
+ * Suelen ser su otra boca y algún resto detrás. Si el nivel sigue al otro lado y se llega por otro camino, no hay ninguna.
+ */
+export function trasLaMeta(pistas: readonly PistaNivel[], en: Buscar, inicio: number): ReadonlySet<number> {
+  const enlaces = pistas.map(() => new Set<number>());
+  pistas.forEach((p, i) => {
+    for (const lado of p.brazos) {
+      const [dx, dy] = VECINO[lado];
+      for (let n = 1; n <= (p.rampa === lado ? VUELO_MAX : 1); n++) {
+        const j = en(p.x + n * dx, p.y + n * dy);
+        if (j === undefined || (p.rampa !== lado && !pistas[j]!.brazos.includes(OPUESTO[lado]))) continue;
+        enlaces[i]!.add(j);
+        enlaces[j]!.add(i);
+      }
+    }
+  });
+  const esMeta = (i: number): boolean => pistas[i]!.item === 'pasarNivel';
+  const vistas = new Set([inicio]);
+  for (const i of vistas) if (!esMeta(i)) for (const j of enlaces[i]!) vistas.add(j);
+  const detras = new Set<number>();
+  const agregar = (j: number | undefined): void => {
+    if (j !== undefined && !vistas.has(j) && !esMeta(j)) detras.add(j);
+  };
+  pistas.forEach((p, i) => {
+    if (esMeta(i) && vistas.has(i)) for (const dx of [-1, 1]) agregar(en(p.x + dx, p.y));
+  });
+  for (const i of detras) for (const j of enlaces[i]!) agregar(j);
+  return detras;
+}
 
 export const VERSION_NIVEL = 2;
 

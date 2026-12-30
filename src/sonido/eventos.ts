@@ -85,7 +85,7 @@ export const SONIDO_DE_EVENTO: TablaEventos = {
   muerte: (_, { cae }) => (cae ? 'caer' : 'estallar'),
   reaparicion: 'reaparecer',
   gameOver: 'gameOver',
-  nivelCompleto: 'nivelCompleto',
+  nivelCompleto: MUDO, // antes está el viaje por el túnel: lo celebra la interfaz al llegar a la luz
 };
 
 export interface Peticion {
