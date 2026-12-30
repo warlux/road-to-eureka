@@ -32,6 +32,8 @@ export interface Encima {
   readonly trazo: { readonly camino: readonly Casilla[]; readonly cortes: readonly Corte[] } | null;
   /** Brazo que se tocaría con un clic. */
   readonly brazo: { readonly casilla: Casilla; readonly lado: Lado; readonly quita: boolean } | null;
+  /** Casillas que se señalan con un velo claro. */
+  readonly senaladas: readonly Casilla[];
 }
 
 /** Teclas pulsadas la última vez que se movió el ratón. */
@@ -87,6 +89,7 @@ export class Lienzo {
   #gesto: { readonly gesto: Gesto; readonly puntero: number; punto: Casilla } | null = null;
   #arrastreVista: { readonly puntero: number; px: number; py: number } | null = null;
   #espacio = false;
+  #colores = true;
   #latido = 0;
 
   constructor(nivel: Nivel, imagenes: Imagenes, oyentes: Oyentes) {
@@ -120,6 +123,12 @@ export class Lienzo {
 
   get vista(): Vista {
     return this.#vista;
+  }
+
+  /** Un color por bloque, o como en el juego. */
+  set colores(ver: boolean) {
+    this.#colores = ver;
+    this.repintar();
   }
 
   /** Hay un botón del ratón pulsado haciendo algo. */
@@ -368,7 +377,7 @@ export class Lienzo {
     const e = this.#encuadre();
     if (this.#pendiente.fondo) {
       const ctx = this.#preparar(this.#fondo, e.escala);
-      pintarNivel(ctx, this.#plano, this.#imagenes, e, { ancho: ctx.canvas.width, alto: ctx.canvas.height });
+      pintarNivel(ctx, this.#plano, this.#imagenes, e, { ancho: ctx.canvas.width, alto: ctx.canvas.height }, this.#colores);
       this.#colocarBordes();
     }
     this.#pendiente = { fondo: false, frente: false };
@@ -376,7 +385,7 @@ export class Lienzo {
   }
 
   #pintarFrente(ctx: Ctx, e: Encuadre): void {
-    const { cursor, sello, seleccion, destino: aDonde, resaltada, borrando, trazo, brazo } = this.#oyentes.encima();
+    const { cursor, sello, seleccion, destino: aDonde, resaltada, borrando, trazo, brazo, senaladas } = this.#oyentes.encima();
     ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
     const marco = (z: Zona, color: string, { relleno = 0, grosor = 2, rayas = false, fuera = 0 } = {}): void => {
       const d = destino(e, z);
@@ -400,6 +409,7 @@ export class Lienzo {
     };
     const una = (c: Casilla): Zona => ({ x: c.x, y: c.y, ancho: 1, alto: 1 });
 
+    if (senaladas.length) this.#pintarSenaladas(ctx, e, senaladas);
     if (seleccion) marco(seleccion, COLOR.seleccion, { relleno: 0.16, rayas: aDonde !== null });
     if (sello) {
       ctx.save();
@@ -425,6 +435,31 @@ export class Lienzo {
       marco(una(resaltada), COLOR.aqui, { grosor: 4, fuera: 3 * e.escala });
     }
     this.#pintarReglas(ctx, e, cursor);
+  }
+
+  /** Un velo sobre todas y una raya por fuera del conjunto. */
+  #pintarSenaladas(ctx: Ctx, e: Encuadre, casillas: readonly Casilla[]): void {
+    const hay = new Set(casillas.map((c) => `${c.x},${c.y}`));
+    ctx.save();
+    ctx.fillStyle = COLOR.cursor;
+    ctx.lineWidth = 2 * e.escala;
+    ctx.strokeStyle = COLOR.cursor;
+    ctx.beginPath();
+    for (const c of casillas) {
+      const { x, y, lado } = destino(e, c);
+      ctx.globalAlpha = 0.28;
+      ctx.fillRect(x, y, lado, lado);
+      for (const l of LADOS) {
+        const [dx, dy] = VECINO[l];
+        if (hay.has(`${c.x + dx},${c.y + dy}`)) continue;
+        const [mx, my, m] = [x + lado / 2, y + lado / 2, lado / 2];
+        ctx.moveTo(mx + (dx - dy) * m, my + (dy - dx) * m);
+        ctx.lineTo(mx + (dx + dy) * m, my + (dy + dx) * m);
+      }
+    }
+    ctx.globalAlpha = 1;
+    ctx.stroke();
+    ctx.restore();
   }
 
   /** La parte del pasillo que ocupa, o que ocuparía, el brazo. */

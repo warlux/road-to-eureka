@@ -39,6 +39,9 @@ En http://localhost:5173/editor.html, o con `?nivel=n0` para abrir uno directame
 | Clic derecho | Borrar el objeto y, si no hay, la pista. También arrastrando |
 | T y arrastrar | Trazar un camino. Se une a las pistas por las que pasa; volver atrás lo corrige |
 | Con T: clic, Ctrl + clic, Mayús + clic en un brazo | Poner o quitar su flecha, su compuerta, o el propio brazo. Un clic donde no hay brazo lo pone |
+| B | Pincel de bloques: clic o arrastrar pone el elegido. Mayús + clic rellena un trozo y Ctrl + clic coge el de esa pista |
+| N, C | Siguiente bloque libre, y quitar o poner los colores |
+| Q | La pista seleccionada es, o deja de ser, un secreto |
 | S, E, I | Seleccionar, borrar, inicio |
 | Arrastrar con Seleccionar | Elegir una zona; desde dentro de ella, moverla |
 | Ctrl + C, X, V, A y Supr | Copiar, cortar, pegar, seleccionar todo y borrar lo seleccionado |

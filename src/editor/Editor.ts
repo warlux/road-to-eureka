@@ -1,8 +1,10 @@
 // Ventana del editor: une el documento, la rejilla, la paleta y los mandos (plan, 9.1).
 import { elemento } from '../juego/dom.ts';
 import { describirPista, textoCasilla } from '../nucleo/descripcion.ts';
+import { seGana } from '../nucleo/items.ts';
 import { indexar, type Casilla, type Nivel, type PistaNivel } from '../nucleo/nivel.ts';
 import type { Lado } from '../nucleo/pistas.ts';
+import { bloqueVecino, coloresDe, siguienteLibre, trozo } from './bloques.ts';
 import { nombreItem } from './catalogo.ts';
 import { dentro } from './comandos.ts';
 import { Imagenes } from './dibujo.ts';
@@ -18,17 +20,20 @@ import { casillaDe, enZona, leerCasilla, zonaEntre, type Vista, type Zona } from
 interface Abierto {
   readonly doc: Documento;
   vista: Vista | null;
+  /** El de las pistas nuevas y el que pone el pincel. */
+  bloque: string;
 }
 
-type Herramienta = { readonly clase: 'seleccionar' | 'borrar' | 'trazar' } | { readonly clase: 'poner'; readonly sello: Sello };
+type Herramienta = { readonly clase: 'seleccionar' | 'borrar' | 'trazar' | 'bloque' } | { readonly clase: 'poner'; readonly sello: Sello };
 
 const SELECCIONAR: Herramienta = { clase: 'seleccionar' };
 const BORRAR: Herramienta = { clase: 'borrar' };
 const TRAZAR: Herramienta = { clase: 'trazar' };
+const BLOQUE: Herramienta = { clase: 'bloque' };
 const INICIO: Sello = { clase: 'inicio' };
 
-/** Bloque de las pistas nuevas, como en v1. Lo cambiará el pincel de T7.4. */
-const BLOQUE_NUEVO = '0';
+/** El que tiene elegido un nivel recién abierto, como en v1. */
+const BLOQUE_INICIAL = '0';
 const TAMANO_NUEVO = 10;
 /** Solo para que un número mal escrito no pida una rejilla enorme. */
 const TAMANO_MAX = 200;
@@ -39,6 +44,7 @@ const LADO_CON_BRAZOS = 24;
 const AYUDA = {
   seleccionar: 'Arrastra para seleccionar. Arrastra lo seleccionado para moverlo. Clic derecho borra.',
   trazar: 'Arrastra para trazar. Para unir con una pista, pasa por encima. Clic en un brazo: su flecha. Clic derecho borra.',
+  bloque: 'Clic o arrastrar pone el bloque.',
   borrar: 'Clic o arrastrar borra: primero el objeto y luego la pista. Esc para terminar.',
   pieza: 'Clic para poner. Clic derecho borra. Esc para terminar.',
   recorte: 'Clic para pegar. Esc para terminar.',
@@ -55,6 +61,9 @@ export class Editor {
   #recorte: Recorte | null = null;
   #cursor: Casilla | null = null;
   #resaltada: Casilla | null = null;
+  /** Casilla en la que se hizo clic para seleccionar. Con un túnel, la selección es mayor. */
+  #tocada: Casilla | null = null;
+  #conColores = true;
   /** Pieza que se trae desde la paleta sin soltar. */
   #enElAire: Sello | null = null;
   /** Dónde está el cursor dentro de su casilla, y con qué teclas. */
@@ -76,19 +85,26 @@ export class Editor {
   readonly #alto = this.#campoTamano('Alto', 'S');
   readonly #deshacer = this.#boton('Deshacer', () => this.#historia('deshacer'), 'Ctrl+Z');
   readonly #rehacer = this.#boton('Rehacer', () => this.#historia('rehacer'), 'Ctrl+Y');
-  readonly #mandos: Readonly<Record<'seleccionar' | 'trazar' | 'borrar' | 'inicio', HTMLButtonElement>> = {
+  readonly #mandos: Readonly<Record<'seleccionar' | 'trazar' | 'bloque' | 'borrar' | 'inicio', HTMLButtonElement>> = {
     seleccionar: this.#boton('Seleccionar', () => this.#usar(SELECCIONAR), 'S'),
     trazar: this.#boton('Trazar', () => this.#usar(TRAZAR), 'T', 'Trazar caminos'),
     borrar: this.#boton('Borrar', () => this.#usar(BORRAR), 'E'),
+    bloque: this.#boton('Bloque', () => this.#usar(BLOQUE), 'B', 'Pincel de bloques'),
     inicio: this.#boton('Inicio', () => this.#usar({ clase: 'poner', sello: INICIO }), 'I'),
   };
+  /** Número del bloque elegido, y una muestra de su color. */
+  readonly #numero = elemento('input');
+  readonly #muestra = elemento('i', 'muestra');
+  readonly #aSeleccion = this.#boton('A la selección', () => this.#bloqueASeleccion(), '', 'Poner este bloque a todo lo seleccionado');
+  readonly #colores = this.#boton('Colores', () => this.#alternarColores(), 'C', 'Un color por bloque, o como en el juego');
+  readonly #secreto = this.#boton('Secreto', () => this.#alternarSecreto(), 'Q', 'La pista elegida cuenta como secreto');
   readonly #casilla = elemento('output', 'casilla');
   readonly #mensaje = elemento('output', 'mensaje');
   readonly #irA = elemento('input');
   readonly #zoom = this.#boton('100 %', () => this.#lienzo.verEntero(), '0', 'Ver el nivel entero');
 
   constructor(donde: HTMLElement) {
-    this.#actual = { doc: new Documento(nivelNuevo('nuevo')), vista: null };
+    this.#actual = { doc: new Documento(nivelNuevo('nuevo')), vista: null, bloque: BLOQUE_INICIAL };
     const imagenes = new Imagenes(() => {
       this.#lienzo.repintar();
       this.#paleta.repintar();
@@ -165,7 +181,7 @@ export class Editor {
       try {
         const leer = ABRIBLES.get(nombre);
         if (!leer) throw new Error('no está en la lista');
-        abierto = { doc: new Documento(await leer()), vista: null };
+        abierto = { doc: new Documento(await leer()), vista: null, bloque: BLOQUE_INICIAL };
       } catch (error) {
         this.#avisar(`No se puede abrir ${nombre}: ${(error as Error).message}`);
         this.#ponerLista();
@@ -180,7 +196,7 @@ export class Editor {
     this.#peticion++;
     let nombre = 'nuevo';
     for (let n = 2; this.#abiertos.has(nombre) || ABRIBLES.has(nombre); n++) nombre = `nuevo-${n}`;
-    this.#pasarA(nombre, { doc: new Documento(nivelNuevo(nombre)), vista: null });
+    this.#pasarA(nombre, { doc: new Documento(nivelNuevo(nombre)), vista: null, bloque: BLOQUE_INICIAL });
     this.#usar(TRAZAR);
   }
 
@@ -192,6 +208,7 @@ export class Editor {
     this.#actual = abierto;
     this.#nombre = nombre;
     this.#seleccion = null;
+    this.#tocada = null;
     this.#resaltada = null;
     this.#lienzo.abrir(this.#doc.nivel, abierto.vista);
     this.#ponerLista();
@@ -219,10 +236,12 @@ export class Editor {
       const esquina = { x: this.#seleccion.x + corrido.x, y: this.#seleccion.y + corrido.y };
       this.#seleccion = zonaEntre(esquina, { x: esquina.x + ancho - 1, y: esquina.y + alto - 1 }, nivel);
     }
-    if (this.#resaltada) {
-      const movida = { x: this.#resaltada.x + corrido.x, y: this.#resaltada.y + corrido.y };
-      this.#resaltada = dentro(nivel, movida) ? movida : null;
-    }
+    const correr = (c: Casilla | null): Casilla | null => {
+      const movida = c && { x: c.x + corrido.x, y: c.y + corrido.y };
+      return movida && dentro(nivel, movida) ? movida : null;
+    };
+    this.#resaltada = correr(this.#resaltada);
+    this.#tocada = correr(this.#tocada);
     this.#lienzo.mostrar(nivel, corrido);
     this.#ponerEstado();
   }
@@ -236,7 +255,77 @@ export class Editor {
     const opcion = [...this.#lista.options].find((o) => o.value === this.#nombre);
     if (opcion) opcion.textContent = rotuloNivel(this.#nombre, conCambios);
     document.title = `${rotuloNivel(this.#nombre, conCambios)} · Editor de Road to Eureka`;
+    this.#ponerBloque();
     this.#describir();
+  }
+
+  // ---------- Bloques y secretos ----------
+
+  #ponerBloque(): void {
+    const { doc, bloque } = this.#actual;
+    if (document.activeElement !== this.#numero) this.#numero.value = bloque;
+    // El color que tiene o, si aún no lo lleva ninguna pista, el que tendría.
+    const { pistas } = doc.nivel;
+    const color = coloresDe(pistas).get(bloque) ?? coloresDe([{ x: 0, y: 0, bloque, tipo: 'pista', brazos: [], flechas: [] }]).get(bloque)!;
+    this.#muestra.style.background = color;
+  }
+
+  /** Cambia el bloque elegido y pasa al pincel, salvo que se esté poniendo otra cosa que también lo usa. */
+  #elegirBloque(bloque: string): void {
+    this.#actual.bloque = bloque;
+    this.#ponerBloque();
+    if (this.#herramienta.clase === 'seleccionar' || this.#herramienta.clase === 'borrar') {
+      if (!this.#seleccion) this.#usar(BLOQUE);
+    }
+    this.#describir();
+    this.#lienzo.refrescar();
+  }
+
+  #bloqueASeleccion(): void {
+    const { doc, bloque } = this.#actual;
+    const zona = this.#seleccion;
+    if (!zona) return;
+    const casillas = doc.nivel.pistas.filter((p) => enZona(zona, p));
+    doc.aplicar({ tipo: 'cambiar', casillas, cambios: { bloque } });
+    this.#avisar(`${cuantas(casillas.length)} en el bloque ${bloque}.`);
+  }
+
+  #gestoBloque(primera: Casilla): Gesto {
+    const { doc, bloque } = this.#actual;
+    const gesto = Symbol('bloque');
+    const poner = (casillas: readonly Casilla[]): void => void doc.aplicar({ tipo: 'cambiar', casillas, cambios: { bloque } }, gesto);
+    if (this.#teclas.control) {
+      const p = doc.en(primera);
+      if (p) this.#elegirBloque(p.bloque);
+    } else poner(this.#teclas.mayusculas ? trozo(this.#en, primera) : [primera]);
+    const soloClic = this.#teclas.control || this.#teclas.mayusculas;
+    return {
+      seguir: (casillas) => {
+        if (!soloClic) poner(casillas);
+      },
+      terminar: () => {},
+      cancelar: () => doc.cancelar(gesto),
+    };
+  }
+
+  #alternarColores(): void {
+    this.#conColores = !this.#conColores;
+    this.#colores.setAttribute('aria-pressed', String(this.#conColores));
+    this.#lienzo.colores = this.#conColores;
+  }
+
+  /** La pista elegida con Seleccionar, si es una sola. */
+  #elegida(): PistaNivel | undefined {
+    const z = this.#seleccion;
+    if (!z) return undefined;
+    return this.#tocada && enZona(z, this.#tocada) ? this.#en(this.#tocada) : z.ancho * z.alto === 1 ? this.#en(z) : undefined;
+  }
+
+  #alternarSecreto(): void {
+    const p = this.#elegida();
+    if (!p) return this.#avisar('Elige una pista con Seleccionar y vuelve a pulsar Secreto.');
+    this.#doc.aplicar({ tipo: 'cambiar', casillas: [p], cambios: { secreto: !p.secreto } });
+    this.#avisar(`${textoCasilla(p)} ${p.secreto ? 'ya no es' : 'es'} un secreto${p.secreto ? '' : p.item && seGana(p.item) ? `: se encuentra al recoger ${nombreItem(p.item)}` : ': se encuentra al entrar en la pista'}.`);
   }
 
   #historia(que: 'deshacer' | 'rehacer'): void {
@@ -258,7 +347,7 @@ export class Editor {
     const perdidas = antes - this.#doc.nivel.pistas.length;
     const sinInicio = nivel.inicio && !this.#doc.nivel.inicio;
     if (perdidas || sinInicio) {
-      const que = [...(perdidas ? [perdidas === 1 ? '1 pista' : `${perdidas} pistas`] : []), ...(sinInicio ? ['el inicio'] : [])].join(' y ');
+      const que = [...(perdidas ? [cuantas(perdidas)] : []), ...(sinInicio ? ['el inicio'] : [])].join(' y ');
       this.#avisar(`Al recortar se ha quitado ${que}. Ctrl+Z lo devuelve.`);
     }
   }
@@ -269,7 +358,7 @@ export class Editor {
     if (!donde) return;
     const motivo = porQueNo(sello, this.#en, donde);
     if (motivo) this.#avisar(motivo);
-    else doc.aplicar(estampar(sello, donde, BLOQUE_NUEVO, this.#en), gesto);
+    else doc.aplicar(estampar(sello, donde, this.#actual.bloque, this.#en), gesto);
   }
 
   // ---------- Gestos del ratón ----------
@@ -278,6 +367,7 @@ export class Editor {
     this.#resaltada = null;
     if (boton === 'derecho' || this.#herramienta.clase === 'borrar') return this.#gestoBorrar(casilla, boton === 'derecho');
     if (this.#herramienta.clase === 'trazar') return this.#gestoTrazar(casilla);
+    if (this.#herramienta.clase === 'bloque') return this.#gestoBloque(casilla);
     if (this.#herramienta.clase === 'poner') return this.#gestoPoner(this.#herramienta.sello, casilla);
     if (this.#seleccion && enZona(this.#seleccion, casilla)) return this.#gestoMover(this.#seleccion, casilla);
     return this.#gestoSeleccionar(casilla);
@@ -309,7 +399,7 @@ export class Editor {
 
   /** Arrastrando, un camino, que se ve en el propio nivel según se hace. Sin salir de la casilla, el clic toca un brazo. */
   #gestoTrazar(primera: Casilla): Gesto {
-    const { doc } = this.#actual;
+    const { doc, bloque } = this.#actual;
     const { nivel } = doc;
     const i = indexar(nivel.pistas);
     const antes = (c: Casilla): PistaNivel | undefined => nivel.pistas[i(c.x, c.y) ?? -1];
@@ -326,7 +416,7 @@ export class Editor {
         if (!casillas.length) return;
         arrastrado = true;
         camino = seguirCamino(camino, casillas);
-        const hecho = trazar(antes, nivel, camino, BLOQUE_NUEVO);
+        const hecho = trazar(antes, nivel, camino, bloque);
         this.#trazo = { camino, hecho };
         doc.sustituir(hecho.comandos, gesto);
         this.#describir();
@@ -373,18 +463,24 @@ export class Editor {
   }
 
   #gestoSeleccionar(primera: Casilla): Gesto {
-    const antes = this.#seleccion;
+    const [antes, tocadaAntes] = [this.#seleccion, this.#tocada];
     const hasta = (c: Casilla): void => {
       const zona = zonaEntre(primera, c, this.#doc.nivel);
       this.#seleccion = zona && sinPartirTuneles(this.#en, zona);
       this.#describir();
     };
+    this.#tocada = primera;
     hasta(primera);
     return {
-      seguir: (_, punto) => hasta(casillaDe(punto)),
+      seguir: (casillas, punto) => {
+        if (!casillas.length) return;
+        this.#tocada = null;
+        hasta(casillaDe(punto));
+      },
       terminar: () => {},
       cancelar: () => {
         this.#seleccion = antes;
+        this.#tocada = tocadaAntes;
         this.#describir();
       },
     };
@@ -415,7 +511,11 @@ export class Editor {
         if (destino && (destino.x !== zona.x || destino.y !== zona.y)) {
           doc.aplicar(mover(doc.nivel, zona, destino, this.#en));
           this.#seleccion = destino;
-        } else if (!movido) this.#seleccion = sinPartirTuneles(this.#en, unaZona(primera)); // un clic dentro elige solo esa casilla
+          this.#tocada &&= { x: this.#tocada.x + destino.x - zona.x, y: this.#tocada.y + destino.y - zona.y };
+        } else if (!movido) {
+          this.#tocada = primera;
+          this.#seleccion = sinPartirTuneles(this.#en, unaZona(primera)); // un clic dentro elige solo esa casilla
+        }
         this.#describir();
       },
       cancelar: () => void fin(),
@@ -431,6 +531,7 @@ export class Editor {
     const toque = brazo && this.#toque();
     return {
       trazo: this.#trazo && { camino: this.#trazo.camino, cortes: this.#trazo.hecho.cortes },
+      senaladas: this.#senaladas(),
       brazo: toque && { casilla: brazo.p, lado: brazo.lado, quita: toque.quita },
       cursor: this.#cursor,
       sello: sello && donde ? { sello, donde: { x: donde.x, y: donde.y }, vale: !porQueNo(sello, this.#en, donde) } : null,
@@ -441,15 +542,28 @@ export class Editor {
     };
   }
 
+  /** Con el pincel de bloques: el bloque bajo el cursor o, con Mayúsculas, el trozo que se rellenaría. */
+  #senaladas(): readonly Casilla[] {
+    const p = this.#herramienta.clase === 'bloque' && !this.#lienzo.ocupado && this.#cursor ? this.#en(this.#cursor) : undefined;
+    if (!p) return [];
+    return this.#teclas.mayusculas ? trozo(this.#en, p) : this.#doc.nivel.pistas.filter((q) => q.bloque === p.bloque);
+  }
+
+  #ayudaBloque(): string {
+    const { bloque } = this.#actual;
+    const p = this.#cursor && this.#en(this.#cursor);
+    if (!p) return `Clic o arrastrar pone el bloque ${bloque}. Mayús+clic rellena un trozo.`;
+    return `Clic, poner bloque ${bloque} · Mayús+clic, rellenar ${cuantas(trozo(this.#en, p).length)} · Ctrl+clic, coger el ${p.bloque}`;
+  }
+
   // ---------- Selección y portapapeles ----------
 
   #copiar(cortar = false): void {
     const recorte = this.#seleccion && copiar(this.#doc.nivel, this.#seleccion);
     if (!recorte) return this.#avisar(this.#seleccion ? 'En la selección no hay ninguna pista.' : 'Primero selecciona algo.');
     this.#recorte = recorte;
-    const cuantas = recorte.pistas.length === 1 ? '1 pista' : `${recorte.pistas.length} pistas`;
     if (cortar) this.#vaciar();
-    this.#avisar(`${cortar ? 'Cortado' : 'Copiado'}: ${cuantas}. Ctrl+V para pegar, también en otro nivel.`);
+    this.#avisar(`${cortar ? 'Cortado' : 'Copiado'}: ${cuantas(recorte.pistas.length)}. Ctrl+V para pegar, también en otro nivel.`);
   }
 
   #pegar(): void {
@@ -467,6 +581,7 @@ export class Editor {
     this.#usar(SELECCIONAR);
     const { ancho, alto } = this.#doc.nivel;
     this.#seleccion = { x: 0, y: 0, ancho, alto };
+    this.#tocada = null;
     this.#describir();
     this.#lienzo.refrescar();
   }
@@ -518,13 +633,18 @@ export class Editor {
   /** Pone al día la barra inferior. */
   #describir(): void {
     this.#casilla.textContent = this.#cursor ? this.#textoDe(this.#cursor) : '';
-    if (performance.now() < this.#avisoHasta) return;
+    const elegida = this.#elegida();
+    this.#secreto.disabled = !elegida;
+    this.#secreto.setAttribute('aria-pressed', String(elegida?.secreto ?? false));
+    this.#aSeleccion.disabled = !this.#seleccion;
     const { clase } = this.#herramienta;
     const brazo = this.#trazo ? null : this.#brazo();
     const ayuda =
+      (this.#herramienta.clase === 'bloque' && this.#ayudaBloque()) ||
       (brazo && ayudaBrazo(brazo.p, brazo.lado)) ||
       (this.#trazo && textoTrazo(this.#trazo.hecho)) ||
       (this.#herramienta.clase === 'poner' ? AYUDA[this.#herramienta.sello.clase === 'recorte' ? 'recorte' : 'pieza'] : AYUDA[clase as Exclude<typeof clase, 'poner'>]);
+    if (performance.now() < this.#avisoHasta) return;
     const z = this.#seleccion;
     const ultima = z && { x: z.x + z.ancho - 1, y: z.y + z.alto - 1 };
     this.#mensaje.className = 'mensaje';
@@ -586,7 +706,10 @@ export class Editor {
       t: () => this.#usar(TRAZAR),
       e: () => this.#usar(BORRAR),
       i: () => this.#usar({ clase: 'poner', sello: INICIO }),
-      b: () => this.#avisar('El pincel de bloques aún no está. Las pistas nuevas van al bloque 0.'),
+      b: () => this.#usar(BLOQUE),
+      c: () => this.#alternarColores(),
+      n: () => this.#elegirBloque(siguienteLibre(this.#doc.nivel.pistas)),
+      q: () => this.#alternarSecreto(),
       g: () => this.#irA.select(),
       delete: () => this.#vaciar(),
       backspace: () => this.#vaciar(),
@@ -681,8 +804,24 @@ export class Editor {
   #crearMandos(): HTMLElement {
     const mandos = elemento('nav', 'mandos');
     mandos.setAttribute('aria-label', 'Herramientas');
-    const { seleccionar, trazar: camino, borrar: quitar, inicio } = this.#mandos;
-    mandos.append(camino, seleccionar, quitar, this.#boton(`Bloque ${BLOQUE_NUEVO}`, undefined, '', 'Pincel de bloques'), inicio);
+    const { seleccionar, trazar: camino, bloque, borrar: quitar, inicio } = this.#mandos;
+    bloque.prepend(this.#muestra);
+    this.#numero.setAttribute('aria-label', 'Bloque elegido');
+    this.#numero.title = 'Bloque elegido: el de las pistas nuevas y el del pincel';
+    this.#numero.addEventListener('input', () => {
+      const escrito = this.#numero.value.trim();
+      if (escrito) this.#elegirBloque(escrito);
+    });
+    this.#numero.addEventListener('blur', () => this.#ponerBloque());
+    this.#numero.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === 'Escape') this.#numero.blur();
+    });
+    const paso = (n: 1 | -1): HTMLButtonElement => this.#boton(n > 0 ? '+' : '−', () => this.#elegirBloque(bloqueVecino(this.#actual.bloque, n)), '', n > 0 ? 'Bloque siguiente' : 'Bloque anterior');
+    const numero = elemento('div', 'numero');
+    numero.append(paso(-1), this.#numero, paso(1));
+    const libre = this.#boton('Siguiente libre', () => this.#elegirBloque(siguienteLibre(this.#doc.nivel.pistas)), 'N', 'Siguiente bloque libre');
+    this.#colores.setAttribute('aria-pressed', 'true');
+    mandos.append(camino, seleccionar, quitar, inicio, elemento('hr'), bloque, numero, libre, this.#aSeleccion, this.#colores, elemento('hr'), this.#secreto);
     return mandos;
   }
 
@@ -716,6 +855,8 @@ export class Editor {
     return pie;
   }
 }
+
+const cuantas = (n: number): string => (n === 1 ? '1 pista' : `${n} pistas`);
 
 const textoTrazo = ({ nuevas, cortes }: Trazo): string =>
   `${nuevas === 1 ? '1 pista nueva' : `${nuevas} pistas nuevas`}${cortes.length ? ' · no se une donde está la barra roja' : ''}. Vuelve atrás para corregir; Esc lo deja como estaba.`;

@@ -9,6 +9,8 @@ import type { ItemId } from '../nucleo/items.ts';
 import { indexar, trasLaMeta, tunelDe, type Casilla, type Nivel, type PistaNivel } from '../nucleo/nivel.ts';
 import { COMPUERTA, type FormaPista, type Lado } from '../nucleo/pistas.ts';
 import { LARGO_TUNEL, pintarPista, pintarTablero, pintarTunel, uniforme, type Destino } from '../pintor/pintor.ts';
+import { ESTILO_V1, type Estilo } from '../pintor/estilo.ts';
+import { coloresDe } from './bloques.ts';
 import { esDeTunel } from './comandos.ts';
 import type { Sello } from './sellos.ts';
 import type { Medidas } from './vista.ts';
@@ -21,6 +23,8 @@ export const COLORES = {
   linea: '#6f8a69',
   borde: '#ffd21f',
   bloque: '#22301f',
+  /** El del aviso de secreto del juego. */
+  secreto: '#8b35e0',
 } as const;
 
 const TIPO_LETRA = 'system-ui, sans-serif';
@@ -62,6 +66,8 @@ interface Techo {
 /** Lo que se deduce de un nivel para pintarlo. Se calcula una vez por cambio, no en cada fotograma. */
 export interface Plano {
   readonly nivel: Nivel;
+  /** Color de cada bloque. */
+  readonly colores: ReadonlyMap<string, string>;
   readonly cerrados: ReadonlyMap<PistaNivel, readonly Lado[]>;
   readonly techos: readonly Techo[];
   /** Piezas de túnel que no están bajo un techo: se rotulan, porque no se distinguirían de una recta. */
@@ -81,6 +87,7 @@ export function trazarPlano(nivel: Nivel): Plano {
   const bajoTecho = (p: PistaNivel): boolean => techos.some(({ pista: t }) => p.y === t.y && p.x >= t.x && p.x < t.x + LARGO_TUNEL);
   return {
     nivel,
+    colores: coloresDe(pistas),
     cerrados: new Map(pistas.map((p) => [p, brazosSinSalida(pistas, en, p)])),
     techos,
     sueltas: pistas.filter((p) => (p.tipo === 'tunel' || esDeTunel(p.item)) && !bajoTecho(p)),
@@ -139,8 +146,15 @@ function visibles({ x, y, lado }: Encuadre, { ancho, alto }: Medidas): (c: Casil
   return (c) => c.x > x0 && c.y > y0 && c.x < x1 && c.y < y1;
 }
 
-/** Dibuja el nivel entero en un canvas de `lienzo` px. */
-export function pintarNivel(ctx: Ctx, plano: Plano, imagenes: Imagenes, e: Encuadre, lienzo: Medidas): void {
+const estilos = new Map<string, Estilo>();
+/** El del juego con otro color de pasillo. */
+function estiloDe(color: string): Estilo {
+  if (!estilos.has(color)) estilos.set(color, { ...ESTILO_V1, pasillo: { activo: color, descubierto: color } });
+  return estilos.get(color)!;
+}
+
+/** Dibuja el nivel entero en un canvas de `lienzo` px. `conColores`: uno por bloque; si no, como en el juego. */
+export function pintarNivel(ctx: Ctx, plano: Plano, imagenes: Imagenes, e: Encuadre, lienzo: Medidas, conColores: boolean): void {
   const { nivel, cerrados } = plano;
   ctx.fillStyle = COLORES.fuera;
   ctx.fillRect(0, 0, lienzo.ancho, lienzo.alto);
@@ -158,7 +172,7 @@ export function pintarNivel(ctx: Ctx, plano: Plano, imagenes: Imagenes, e: Encua
 
   const seVe = visibles(e, lienzo);
   const pistas = nivel.pistas.filter(seVe);
-  for (const p of pistas) pintarForma(ctx, p, destino(e, p), cerrados.get(p));
+  for (const p of pistas) pintarForma(ctx, p, destino(e, p), cerrados.get(p), conColores ? estiloDe(plano.colores.get(p.bloque)!) : undefined);
   for (const p of pistas) for (const l of p.compuertas ?? []) pintarCompuerta(ctx, l, destino(e, p));
   // Como en v1, el inicio se ve en su casilla aunque aún no tenga pista. Va debajo de los objetos.
   if (nivel.inicio) imagenes.pintar(ctx, 'inicio', destino(e, nivel.inicio));
@@ -172,10 +186,30 @@ export function pintarNivel(ctx: Ctx, plano: Plano, imagenes: Imagenes, e: Encua
   for (const { pista: t } of plano.techos) for (const p of pistas) if (p.y === t.y && p.x === t.x + 1 && p.item) imagenes.pintar(ctx, p.item, destino(e, p));
   ctx.globalAlpha = 1;
   if (e.lado / e.escala >= LADO_CON_BLOQUE) for (const p of pistas) pintarBloque(ctx, p, destino(e, p), e.escala);
+  for (const p of pistas) if (p.secreto) pintarSecreto(ctx, destino(e, p), e.escala);
 }
 
-function pintarForma(ctx: Ctx, forma: FormaPista, d: Destino, cerrados: readonly Lado[] = []): void {
-  pintarPista(ctx, forma, uniforme('descubierto'), d, undefined, { cerrados });
+/** Una interrogación en la esquina de abajo a la derecha. Solo existe en el editor. */
+function pintarSecreto(ctx: Ctx, { x, y, lado }: Destino, escala: number): void {
+  const radio = Math.min(10 * escala, Math.max(4 * escala, lado * 0.15));
+  const [cx, cy] = [x + lado - radio - escala, y + lado - radio - escala];
+  ctx.fillStyle = COLORES.secreto;
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 1.5 * escala;
+  ctx.beginPath();
+  ctx.arc(cx, cy, radio, 0, 2 * Math.PI);
+  ctx.fill();
+  ctx.stroke();
+  if (radio < 5 * escala) return;
+  ctx.font = `800 ${radio * 1.5}px ${TIPO_LETRA}`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#ffffff';
+  ctx.fillText('?', cx, cy + radio * 0.1);
+}
+
+function pintarForma(ctx: Ctx, forma: FormaPista, d: Destino, cerrados: readonly Lado[] = [], estilo: Estilo = ESTILO_V1): void {
+  pintarPista(ctx, forma, uniforme('descubierto'), d, estilo, { cerrados });
   if (forma.tablero) pintarTablero(ctx, forma.tablero, false, d);
 }
 
