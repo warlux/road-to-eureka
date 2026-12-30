@@ -1,0 +1,259 @@
+// Dibuja un nivel y hace avanzar su simulación (plan, T3.2). Solo lee `sim.estado`.
+//
+// Todo se coloca en px de pantalla, con la casilla de tamaño entero y la cámara en px enteros:
+// las texturas se ven 1:1 y no aparecen líneas entre pistas vecinas.
+import * as Phaser from 'phaser';
+import { CARRO, PISTA } from '../nucleo/constantes.ts';
+import { intersecta } from '../nucleo/geometria.ts';
+import { esEntrada, indexar, type Buscar, type Nivel } from '../nucleo/nivel.ts';
+import { LADOS, PUERTA } from '../nucleo/pistas.ts';
+import type { Entrada, Evento, Jugador } from '../nucleo/sim/estado.ts';
+import { cajaSierra, sierraActiva } from '../nucleo/sim/recoger.ts';
+import { Simulacion } from '../nucleo/sim/Simulacion.ts';
+import { ESTILO_V1 } from '../pintor/estilo.ts';
+import { GIRO, LARGO_TUNEL, pintarPista, pintarTablero, pintarTunel, type Destino } from '../pintor/pintor.ts';
+import {
+  CAIDA_MS,
+  DESCUBRIR_MS,
+  GIRO_CARRO,
+  ladoCasilla,
+  MARGEN_CESPED,
+  VUELO_ESCALA,
+  VUELO_REFERENCIA_PASOS,
+  VUELO_SOMBRA,
+} from './ajustes.ts';
+import { Bucle } from './bucle.ts';
+import imagenCarro from './imagenes/carro.png';
+import imagenCesped from './imagenes/cesped.png';
+import imagenSierra from './imagenes/sierra.png';
+import { estadoBloque, estadoPista } from './vision.ts';
+
+export interface OpcionesNivel {
+  readonly nivel: Nivel;
+  /** Como está al entrar al nivel. No se modifica. */
+  readonly jugador: Jugador;
+  /** Se llama una vez por paso. */
+  readonly leerEntrada: () => Entrada;
+  /** Tras cada fotograma. */
+  readonly alDibujar?: (escena: EscenaNivel) => void;
+}
+
+const CAPA = { cesped: 0, pista: 1, puerta: 2, tablero: 3, carro: 5, tableroEncima: 7, techo: 8, sombraVuelo: 9, carroVuelo: 10 };
+
+type Imagen = Phaser.GameObjects.Image;
+
+export class EscenaNivel extends Phaser.Scene {
+  sim!: Simulacion;
+  readonly #opciones: OpcionesNivel;
+  readonly #en: Buscar;
+  #bucle = new Bucle();
+
+  /** Tamaño de una casilla en px de pantalla. */
+  #lado = 0;
+  /** Lo último que se dibujó de los bloques, puentes y túneles. */
+  #firma = '';
+  #cesped!: Phaser.GameObjects.TileSprite;
+  #pistas: Imagen[] = [];
+  /** Por índice de pista. */
+  #tableros = new Map<number, Imagen>();
+  #techos = new Map<number, Imagen>();
+  #puerta!: Phaser.GameObjects.Rectangle;
+  #sombra!: Imagen;
+  #sierra!: Imagen;
+  #carro!: Imagen;
+  /** De 0 a 1: hundimiento del carro al morir. */
+  #caida = 0;
+
+  constructor(opciones: OpcionesNivel) {
+    super('nivel');
+    this.#opciones = opciones;
+    this.#en = indexar(opciones.nivel.pistas);
+  }
+
+  preload(): void {
+    this.load.image('carro', imagenCarro);
+    this.load.image('sierra', imagenSierra);
+    this.load.image('cesped', imagenCesped);
+  }
+
+  create(): void {
+    const { pistas } = this.#opciones.nivel;
+    for (const clave of ['carro', 'sierra']) this.textures.get(clave).setFilter(Phaser.Textures.FilterMode.NEAREST);
+    this.#cesped = this.add.tileSprite(0, 0, 1, 1, 'cesped').setOrigin(0).setDepth(CAPA.cesped);
+    const imagen = (capa: number): Imagen => this.add.image(0, 0, '__DEFAULT').setOrigin(0).setDepth(capa).setVisible(false);
+    this.#pistas = pistas.map(() => imagen(CAPA.pista));
+    pistas.forEach((p, i) => {
+      if (p.tablero) this.#tableros.set(i, imagen(CAPA.tablero));
+      if (esEntrada(p.item)) this.#techos.set(i, imagen(CAPA.techo));
+    });
+    this.#puerta = this.add
+      .rectangle(0, 0, 1, 1, Phaser.Display.Color.HexStringToColor(ESTILO_V1.puerta).color)
+      .setOrigin(0)
+      .setDepth(CAPA.puerta);
+    this.#sombra = this.add.image(0, 0, 'carro').setTint(0).setTintMode(Phaser.TintModes.FILL).setAlpha(0.35);
+    this.#sombra.setDepth(CAPA.sombraVuelo);
+    this.#sierra = this.add.image(0, 0, 'sierra').setDepth(CAPA.carro);
+    // El dibujo ocupa las filas 2 a 16 de 20: así gira sobre su centro.
+    this.#carro = this.add.image(0, 0, 'carro').setOrigin(0.5, 0.475);
+    this.#sombra.setOrigin(0.5, 0.475);
+
+    this.scale.on(Phaser.Scale.Events.RESIZE, this.#encuadrar, this);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.scale.off(Phaser.Scale.Events.RESIZE, this.#encuadrar, this));
+    this.empezar();
+    this.#encuadrar();
+  }
+
+  /** Empieza el nivel desde cero. */
+  empezar(): void {
+    const { nivel, jugador } = this.#opciones;
+    this.sim = new Simulacion(nivel, jugador, Date.now());
+    this.#bucle = new Bucle();
+    this.#caida = 0;
+    this.#carro.setRotation(GIRO[this.sim.estado.carro.mira]);
+    this.#pintarLaberinto(false);
+  }
+
+  override update(): void {
+    // El delta de `update` viene suavizado; la simulación debe seguir el tiempo real.
+    const delta = this.game.loop.rawDelta;
+    const eventos: Evento[] = [];
+    for (let n = this.#bucle.avanzar(delta); n > 0; n--) eventos.push(...this.sim.paso(this.#opciones.leerEntrada()));
+    this.#pintarLaberinto(eventos.some((e) => e.tipo === 'bloqueDescubierto'));
+    this.#colocarCarro(delta);
+    this.#opciones.alDibujar?.(this);
+  }
+
+  /** Ajusta el tamaño de las casillas a la ventana. */
+  #encuadrar(): void {
+    const lado = ladoCasilla(this.scale.width, this.scale.height);
+    if (lado === this.#lado) return;
+    const anterior = this.#lado;
+    this.#lado = lado;
+    const { ancho, alto } = this.#opciones.nivel;
+    this.#cesped
+      .setPosition(-MARGEN_CESPED * lado, -MARGEN_CESPED * lado)
+      .setSize((ancho + 2 * MARGEN_CESPED) * lado, (alto + 2 * MARGEN_CESPED) * lado)
+      .setTileScale(lado / this.textures.get('cesped').getSourceImage().width);
+    this.#pintarLaberinto(false);
+    for (const clave of this.textures.getTextureKeys()) if (clave.startsWith(`${anterior}:`)) this.textures.remove(clave);
+  }
+
+  /** Textura de una combinación, dibujada una sola vez para cada tamaño. */
+  #textura(clave: string, casillas: number, pintar: (ctx: CanvasRenderingContext2D, d: Destino) => void): string {
+    const lado = this.#lado;
+    const completa = `${lado}:${clave}`;
+    if (!this.textures.exists(completa)) {
+      const textura = this.textures.createCanvas(completa, casillas * lado, lado)!;
+      pintar(textura.getContext(), { x: 0, y: 0, lado });
+      textura.refresh();
+      textura.setFilter(Phaser.Textures.FilterMode.NEAREST);
+    }
+    return completa;
+  }
+
+  /** Rehace las pistas, tableros, techos y puerta si algo ha cambiado. */
+  #pintarLaberinto(aparecer: boolean): void {
+    const { estado } = this.sim;
+    const { bloqueActivo, fase, descubiertos, actual, ejePuente, puentesRotos, tunelesAbiertos, puerta } = estado;
+    const firma = JSON.stringify([
+      this.#lado, bloqueActivo, fase, descubiertos.length, ejePuente && [actual, ejePuente], puentesRotos, tunelesAbiertos, puerta,
+    ]);
+    if (firma === this.#firma || !this.#lado) return;
+    this.#firma = firma;
+
+    const lado = this.#lado;
+    const { pistas } = this.#opciones.nivel;
+    this.#pistas.forEach((imagen, i) => {
+      const p = pistas[i]!;
+      const e = estadoPista(pistas, this.#en, estado, i);
+      const visible = [e.centro, ...p.brazos.map((l) => e.brazos[l])].some((b) => b !== 'oculto');
+      if (visible) {
+        const clave = [p.tipo, p.brazos.join(''), p.flechas.join(''), p.rampa ?? '', e.centro, ...LADOS.map((l) => e.brazos[l])];
+        imagen.setTexture(this.#textura(clave.join(':'), 1, (ctx, d) => pintarPista(ctx, p, e, d)));
+        imagen.setPosition(p.x * lado, p.y * lado);
+        if (aparecer && !imagen.visible) this.tweens.add({ targets: imagen.setAlpha(0), alpha: 1, duration: DESCUBRIR_MS });
+        else if (!imagen.visible) imagen.setAlpha(1);
+      }
+      imagen.setVisible(visible);
+
+      const { tablero } = p;
+      if (tablero) {
+        const roto = puentesRotos.includes(i);
+        const debajo = i === actual && ejePuente !== null && ejePuente !== tablero;
+        this.#tableros
+          .get(i)!
+          .setTexture(this.#textura(`tablero:${tablero}:${roto}`, 1, (ctx, d) => pintarTablero(ctx, tablero, roto, d)))
+          .setPosition(p.x * lado, p.y * lado)
+          .setDepth(debajo ? CAPA.tableroEncima : CAPA.tablero)
+          .setVisible(e.centro !== 'oculto');
+      }
+    });
+    for (const [i, techo] of this.#techos) {
+      const p = pistas[i]!;
+      const salida = pistas[this.#en(p.x + LARGO_TUNEL - 1, p.y) ?? -1];
+      const aspecto = { meta: p.item === 'tunelMeta', abierto: tunelesAbiertos.includes(i) };
+      const clave = `tunel:${aspecto.meta}:${aspecto.abierto}`;
+      techo
+        .setTexture(this.#textura(clave, LARGO_TUNEL, (ctx, d) => pintarTunel(ctx, aspecto, d)))
+        .setPosition(p.x * lado, p.y * lado)
+        .setVisible([p, salida].some((boca) => boca && estadoBloque(estado, boca.bloque) !== 'oculto'));
+    }
+
+    this.#puerta.setVisible(puerta !== null);
+    if (puerta) {
+      const p = pistas[puerta.pista]!;
+      const c = PUERTA[puerta.lado];
+      const px = (v: number): number => Math.round((v * lado) / PISTA);
+      const [x, y] = [px(c.x), px(c.y)];
+      this.#puerta.setPosition(p.x * lado + x, p.y * lado + y).setSize(px(c.x + c.w) - x, px(c.y + c.h) - y);
+    }
+  }
+
+  /** Carro, sombra, sierra y cámara, entre la posición previa y la actual. */
+  #colocarCarro(delta: number): void {
+    const { estado } = this.sim;
+    const { carro, vuelo, fin } = estado;
+    const { width, height } = this.scale;
+    const escala = this.#lado / PISTA;
+    const alfa = fin ? 1 : this.#bucle.alfa;
+    const centro = (previa: number, ahora: number): number => (previa + (ahora - previa) * alfa + CARRO / 2) * escala;
+    const camaraX = Math.round(centro(carro.previa.x, carro.x) - width / 2);
+    const camaraY = Math.round(centro(carro.previa.y, carro.y) - height / 2);
+    this.cameras.main.setScroll(camaraX, camaraY);
+    const [x, y] = [camaraX + width / 2, camaraY + height / 2];
+
+    if (fin === 'muerte') this.#caida = Math.min(1, this.#caida + delta / CAIDA_MS);
+    const altura = vuelo ? Math.sin(Math.PI * Math.min(1, (estado.paso - 1 + alfa - vuelo.inicio) / vuelo.duracion)) : 0;
+    const alza = vuelo ? Math.max(0, altura) * Math.min(1, vuelo.duracion / VUELO_REFERENCIA_PASOS) : 0;
+    const giro = Phaser.Math.Angle.RotateTo(this.#carro.rotation, GIRO[vuelo?.lado ?? carro.mira], (GIRO_CARRO * delta) / 1000);
+    this.#carro
+      .setPosition(x, y)
+      .setRotation(giro)
+      .setScale(escala * (1 + VUELO_ESCALA * alza) * (1 - this.#caida))
+      .setDepth(vuelo ? CAPA.carroVuelo : CAPA.carro);
+    this.#sombra
+      .setVisible(vuelo !== null)
+      .setPosition(x + VUELO_SOMBRA * alza * escala, y + VUELO_SOMBRA * alza * escala)
+      .setRotation(giro)
+      .setScale(escala);
+
+    const cortando = sierraActiva(estado) && !fin;
+    this.#sierra.setVisible(cortando);
+    if (cortando) {
+      const caja = cajaSierra(estado);
+      this.#sierra
+        .setPosition(x + (caja.x - carro.x) * escala, y + (caja.y - carro.y) * escala)
+        .setRotation(GIRO[carro.mira])
+        .setScale(escala)
+        .setDepth(vuelo ? CAPA.carroVuelo : CAPA.carro);
+    }
+    // El techo del túnel deja ver al carro que pasa por dentro.
+    for (const [i, techo] of this.#techos) {
+      const p = this.#opciones.nivel.pistas[i]!;
+// Asomar menos de 1 px no cuenta: es lo que ocurre al apoyarse en una boca cerrada.
+      const interior = { x: (p.x + 0.7) * PISTA + 1, y: p.y * PISTA, w: (LARGO_TUNEL - 1.4) * PISTA - 2, h: PISTA };
+      const dentro = !vuelo && intersecta(interior, carro);
+      techo.setAlpha(dentro ? 0.6 : 1);
+    }
+  }
+}

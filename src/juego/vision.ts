@@ -1,0 +1,31 @@
+// Qué se ve de cada pista según el estado de la partida (plan, 5.3 y 5.4). Sin Phaser.
+import type { Buscar, PistaNivel } from '../nucleo/nivel.ts';
+import { LADOS, OPUESTO, VECINO, type Lado } from '../nucleo/pistas.ts';
+import type { EstadoSim, SoloLectura } from '../nucleo/sim/estado.ts';
+import type { EstadoBloque, EstadoPista } from '../pintor/pintor.ts';
+
+type Vista = Pick<SoloLectura<EstadoSim>, 'bloqueActivo' | 'fase' | 'descubiertos' | 'actual' | 'ejePuente'>;
+
+/** Mientras se cruza una flecha (`entrando`) no hay ningún bloque encendido. */
+export function estadoBloque(v: Vista, bloque: string): EstadoBloque {
+  if (!v.descubiertos.includes(bloque)) return 'oculto';
+  return v.fase === 'activo' && v.bloqueActivo === bloque ? 'activo' : 'descubierto';
+}
+
+export function estadoPista(pistas: readonly PistaNivel[], en: Buscar, v: Vista, i: number): EstadoPista {
+  const p = pistas[i]!;
+  const propio = estadoBloque(v, p.bloque);
+  const brazo = (l: Lado): EstadoBloque => {
+    if (p.flechas.includes(l)) {
+      const vecina = pistas[en(p.x + VECINO[l][0], p.y + VECINO[l][1]) ?? -1];
+      // Sin brazo de vuelta no es de ese bloque: no hay por dónde llegar desde él.
+      if (vecina?.brazos.includes(OPUESTO[l])) return estadoBloque(v, vecina.bloque);
+    }
+    // En un puente solo se enciende el eje por el que se circula, como en v1.
+    const eje = l === 'E' || l === 'O' ? 'H' : 'V';
+    return propio === 'activo' && i === v.actual && v.ejePuente && v.ejePuente !== eje ? 'descubierto' : propio;
+  };
+  const brazos = Object.fromEntries(LADOS.map((l) => [l, brazo(l)])) as Record<Lado, EstadoBloque>;
+  // Bajo el tablero se ve el eje inferior.
+  return { centro: p.tablero ? brazos[p.tablero === 'H' ? 'N' : 'E'] : propio, brazos };
+}
