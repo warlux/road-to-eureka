@@ -1,7 +1,8 @@
 // Une el HUD, los menús, el mapa y sus teclas con la escena del nivel (plan, T4.3 a T4.5).
 import type { Fin } from '../nucleo/sim/estado.ts';
-import { elemento } from './dom.ts';
 import { PISTA } from '../nucleo/constantes.ts';
+import { MARCO_PARA_MARCADORES } from './ajustes.ts';
+import { elemento } from './dom.ts';
 import { CapaAvisos } from './CapaAvisos.ts';
 import type { EscenaNivel, Fotograma } from './EscenaNivel.ts';
 import { Hud } from './Hud.ts';
@@ -24,6 +25,8 @@ export class Interfaz {
   /** Partida a la que pertenecen los avisos. */
   #sim: EscenaNivel['sim'] | null = null;
   readonly #capa = elemento('div', 'interfaz');
+  /** Esquina del canvas del juego, en px de la página respecto al contenedor. */
+  #esquina = { x: 0, y: 0 };
   /** Donde se ve el mapa abierto. */
   readonly #velo = elemento('div', 'velo');
   #mapa: Mapa | null = null;
@@ -47,6 +50,22 @@ export class Interfaz {
     });
   }
 
+  /**
+   * Dónde está el área de juego dentro del contenedor, en px de la página. Si el marco de los lados es ancho, los
+   * marcadores van en él (5.10). La hoja de estilo coloca todo a partir de estos datos.
+   */
+  encuadrar({ x, y, ancho, alto }: { x: number; y: number; ancho: number; alto: number }): void {
+    this.#esquina = { x, y };
+    for (const [nombre, v] of Object.entries({ x, y, ancho, alto })) this.#capa.parentElement!.style.setProperty(`--area-${nombre}`, `${v}px`);
+    this.#capa.classList.toggle('con-marco', x >= MARCO_PARA_MARCADORES);
+  }
+
+  /** Punto del nivel, en casillas, a px de la página respecto al contenedor. */
+  #enPagina(escena: EscenaNivel, { x, y }: { readonly x: number; readonly y: number }): { x: number; y: number } {
+    const p = escena.enPagina(x, y);
+    return { x: p.x + this.#esquina.x, y: p.y + this.#esquina.y };
+  }
+
   /** La simulación no avanza. */
   get enPausa(): boolean {
     return this.#pantalla !== 'juego';
@@ -62,13 +81,12 @@ export class Interfaz {
     if (this.#sim !== escena.sim) this.#hud.olvidar();
     this.#sim = escena.sim;
     this.#hud.mostrar(estado);
-    for (const e of eventos) if (e.tipo === 'itemRecogido') this.#avisos.recogido(e.item, escena.enPagina(e.x / PISTA, e.y / PISTA));
-    const { x, y } = escena.centroCarro;
-    this.#avisos.pintar(delta, escena.enPagina(x, y), escena.ladoEnPagina);
+    for (const e of eventos) if (e.tipo === 'itemRecogido') this.#avisos.recogido(e.item, this.#enPagina(escena, { x: e.x / PISTA, y: e.y / PISTA }));
+    this.#avisos.pintar(delta, this.#enPagina(escena, escena.centroCarro), escena.ladoEnPagina);
     this.#mapa ??= this.#crearMapa(escena);
-    this.#mapa.mostrar(estado, escena.centroCarro);
+    this.#mapa.mostrar(estado, escena.centroCarro, escena.ultimaMuerte);
     if (this.#pantalla === 'mapa') {
-      this.#mapa.mostrarAbierto(estado, escena.centroCarro, this.#capa.clientWidth, this.#capa.clientHeight);
+      this.#mapa.mostrarAbierto(estado, escena.centroCarro, escena.ultimaMuerte, this.#capa.clientWidth, this.#capa.clientHeight);
     }
   }
 

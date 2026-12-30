@@ -2,6 +2,7 @@ import * as Phaser from 'phaser';
 import n1 from '../datos/niveles/n1.json';
 import { leerNivel } from '../nucleo/nivel.ts';
 import { jugadorInicial } from '../nucleo/sim/estado.ts';
+import { areaDeJuego } from './ajustes.ts';
 import { EscenaNivel, type OpcionesNivel } from './EscenaNivel.ts';
 import { Interfaz } from './Interfaz.ts';
 import { escucharTeclado } from './teclado.ts';
@@ -21,14 +22,15 @@ if (import.meta.env.DEV) {
   opciones = conAyudas(opciones);
 }
 
-/** Medida del canvas en px reales de la pantalla, para que se vea nítido con cualquier escala de Windows. */
+/**
+ * Medida del canvas en px reales de la pantalla, para que se vea nítido con cualquier escala de Windows. Coloca también
+ * los marcadores alrededor de él.
+ */
 const medida = () => {
   const zoom = 1 / window.devicePixelRatio;
-  return {
-    zoom,
-    width: Math.max(1, Math.round(contenedor.clientWidth / zoom)),
-    height: Math.max(1, Math.round(contenedor.clientHeight / zoom)),
-  };
+  const { ancho, alto, x, y } = areaDeJuego(Math.round(contenedor.clientWidth / zoom), Math.round(contenedor.clientHeight / zoom));
+  interfaz.encuadrar({ x: x * zoom, y: y * zoom, ancho: ancho * zoom, alto: alto * zoom });
+  return { zoom, width: ancho, height: alto };
 };
 
 const juego = new Phaser.Game({

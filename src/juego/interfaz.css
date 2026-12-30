@@ -1,12 +1,21 @@
 /* HUD, menús y mapa: van en HTML, encima del canvas del juego. */
 
+/* `Interfaz.encuadrar` escribe aquí --area-x, --area-y, --area-ancho y --area-alto: dónde está el área de juego. */
 #juego {
   position: relative;
   overflow: hidden;
+  background: #101614;
+}
+#juego > canvas {
+  position: absolute;
+  top: var(--area-y);
+  left: var(--area-x);
+  box-shadow: 0 0 0 1px #2a3530, 0 0 26px #000a;
 }
 
 .interfaz {
   position: absolute;
+  z-index: 1; /* el canvas del juego se añade después */
   inset: 0;
   color: #fff;
   font: 16px/1.2 system-ui, sans-serif;
@@ -29,6 +38,11 @@
   height: 44px;
   background: center / 100px no-repeat;
   filter: drop-shadow(0 0 1px #0008) drop-shadow(0 1px 1px #000a);
+}
+
+/* Sin sitio a los lados, los marcadores van en las esquinas de la ventana y este elemento no pinta nada. */
+.marcadores {
+  display: contents;
 }
 
 /* ---------- Vidas, energía, dinero y llantas ---------- */
@@ -149,29 +163,29 @@ kbd {
 .casilla.sin .cantidad {
   color: #aab5ad;
 }
-/* Las dos llaves, una a cada lado de la diagonal, con su cantidad al lado. */
+/* Las dos llaves, una encima de otra, cada una con su cantidad a la derecha. */
 .casilla.partida {
-  width: 76px;
-  background: linear-gradient(to bottom right, #9fb09c calc(50% - 1px), #000 calc(50% - 1px) calc(50% + 1px), #cfd8f5 calc(50% + 1px));
+  background: linear-gradient(#9fb09c calc(50% - 1px), #000 calc(50% - 1px) calc(50% + 1px), #cfd8f5 calc(50% + 1px)) border-box;
 }
 .casilla.partida .icono {
   inset: 0 auto auto 0;
-  width: 36px;
-  height: 27px;
+  width: 32px;
+  height: 24px;
   margin: 0;
-  background-size: 76px;
+  background-size: 68px;
 }
 .casilla.partida .icono.segunda {
-  inset: auto 0 0 auto;
+  inset: auto auto 0 0;
 }
 .casilla.partida .icono.vacia {
   opacity: 0.35;
 }
 .casilla.partida .cantidad {
-  inset: 1px auto auto 37px;
+  inset: 3px 1px auto auto;
+  min-width: 9px;
 }
 .casilla.partida .cantidad.segunda {
-  inset: auto 37px 1px auto;
+  inset: auto 1px 3px auto;
 }
 /* El mismo celeste que el aro del carro. */
 .casilla.encendido {
@@ -345,6 +359,58 @@ kbd {
 
 /* ---------- Mapa ---------- */
 
+/* ---------- Pantalla ancha: los marcadores, en el marco ---------- */
+
+.con-marco .marcadores,
+.con-marco .minimapa,
+.con-marco .accesos {
+  --separacion: 12px;
+}
+.con-marco .marcadores {
+  position: absolute;
+  top: var(--area-y);
+  right: calc(100% - var(--area-x) + var(--separacion));
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 196px;
+  margin-top: 12px;
+}
+.con-marco .estado,
+.con-marco .items {
+  position: static;
+  box-sizing: border-box;
+  transform: none;
+}
+.con-marco .items {
+  padding: 8px 6px 10px; /* caben tres casillas por fila */
+}
+.con-marco .barra {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+/* Siempre tres líneas: el nombre y sus dos teclas. Así las casillas no se mueven al cambiar de item. */
+.con-marco .elegido {
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 5px;
+  height: 76px;
+}
+.con-marco .minimapa {
+  top: calc(var(--area-y) + 12px);
+  right: auto;
+  left: calc(var(--area-x) + var(--area-ancho) + var(--separacion));
+}
+.con-marco .accesos {
+  top: calc(var(--area-y) + 204px);
+  right: auto;
+  left: calc(var(--area-x) + var(--area-ancho) + var(--separacion));
+}
+.con-marco .accesos button:not(:hover) {
+  background: #26332c;
+}
+
 /* El mapa abierto ocupa casi toda la ventana: lo demás estorbaría detrás. */
 .con-mapa > :not(.velo) {
   visibility: hidden;
@@ -386,7 +452,7 @@ kbd {
   align-items: center;
   gap: 8px;
 }
-.mapa canvas {
+.mapa > canvas {
   border: 2px solid #5a6b61;
   border-radius: 10px;
   background: #141a17;
@@ -406,6 +472,13 @@ kbd {
   display: flex;
   align-items: center;
   gap: 6px;
+}
+.leyenda span[hidden] {
+  display: none;
+}
+.leyenda canvas {
+  width: 14px;
+  height: 14px;
 }
 .leyenda i {
   width: 14px;

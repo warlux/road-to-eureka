@@ -7,7 +7,7 @@ import { leerNivel, type Nivel } from '../nucleo/nivel.ts';
 import { jugadorInicial, type EstadoSim } from '../nucleo/sim/estado.ts';
 import type { Simulacion } from '../nucleo/sim/Simulacion.ts';
 import { VEHICULO_V1 } from '../nucleo/vehiculos.ts';
-import { CASILLAS_VISIBLES } from './ajustes.ts';
+import { VISTA } from './ajustes.ts';
 import type { EscenaNivel, OpcionesNivel } from './EscenaNivel.ts';
 
 declare global {
@@ -43,7 +43,7 @@ function escribir(div: HTMLElement, texto: string): void {
 }
 
 const CLAVE_AJUSTES = 'desarrollo:ajustes';
-const DE_FABRICA = { velocidad: VEHICULO_V1.velocidad, casillas: CASILLAS_VISIBLES };
+const DE_FABRICA = { velocidad: VEHICULO_V1.velocidad, casillas: VISTA.alto as number };
 type Ajustes = typeof DE_FABRICA;
 
 function leerAjustes(): Ajustes {

@@ -16,6 +16,7 @@ import {
   pasos,
 } from '../constantes.ts';
 import { contiene, intersecta, moverEje, type Caja } from '../geometria.ts';
+import type { Casilla } from '../nivel.ts';
 import { BRAZO, esHueco, VECINO, type Lado } from '../pistas.ts';
 import { caerEnHueco, morir } from './danio.ts';
 import type { Mundo, Vuelo } from './estado.ts';
@@ -52,13 +53,15 @@ export function lanzarDesdeRampa(mundo: Mundo): void {
   despegar(mundo, 'rampa', p.rampa, RAMPA_DISTANCIA, RAMPA_MS);
 }
 
+/** Parte de la rampa en la que usar un salto lanza lejos. */
+export const zonaSaltoLargo = (p: Casilla, rampa: Lado): Caja => enMundo(p, franja(rampa, MARGEN_PASILLO, MARGEN_PASILLO + RAMPA_SALTO_ZONA));
+
 /** Usa un salto. Devuelve `false` si no hay sitio para saltar, y entonces no se gasta. */
 export function saltar(mundo: Mundo): boolean {
   const { laberinto, estado } = mundo;
   const { carro } = estado;
   const p = laberinto.pistas[estado.actual]!;
-  const enRampa = p.rampa && enMundo(p, franja(p.rampa, MARGEN_PASILLO, MARGEN_PASILLO + RAMPA_SALTO_ZONA));
-  if (p.rampa && enRampa && contiene(enRampa, carro)) {
+  if (p.rampa && contiene(zonaSaltoLargo(p, p.rampa), carro)) {
     despegar(mundo, 'rampaConSalto', p.rampa, RAMPA_SALTO_DISTANCIA, RAMPA_SALTO_MS);
     return true;
   }

@@ -8,7 +8,8 @@ export interface Estilo {
   readonly borde: { readonly color: string; readonly grosor: number };
   /** Brazo por el que solo se entra. La barrera es la línea a rayas que lo separa del centro. */
   readonly flecha: { readonly color: string; readonly barrera: string; readonly rayas: number };
-  readonly rampa: { readonly color: string; readonly grosor: number };
+  /** `brillo`: halo de los galones donde un salto lanza lejos. */
+  readonly rampa: { readonly color: string; readonly grosor: number; readonly brillo: string };
   readonly tablero: { readonly color: string; readonly borde: string; readonly rotura: string };
   readonly tunel: {
     readonly techo: string;
@@ -30,7 +31,7 @@ export const ESTILO_V1: Estilo = {
   pasillo: { activo: '#11fe00', descubierto: '#fef200' },
   borde: { color: '#000000', grosor: 3 },
   flecha: { color: '#8a2f00', barrera: '#8a2f00', rayas: 8 },
-  rampa: { color: '#e01010', grosor: 3 },
+  rampa: { color: '#e01010', grosor: 3, brillo: '#fffbd0' },
   tablero: { color: '#3f48cc', borde: '#000000', rotura: '#e01010' },
   tunel: { techo: '#b97a57', luz: '#d29a78', borde: '#000000', boca: '#14100d', reja: '#d5dbe3', rotulo: '#ffdf6b' },
   abismo: ['#b97a57', '#95603f', '#6d452c', '#482c1b', '#28180e', '#000000'],

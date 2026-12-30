@@ -5,10 +5,11 @@ import type { PistaNivel } from '../nucleo/nivel.ts';
 import type { EstadoSim, SoloLectura } from '../nucleo/sim/estado.ts';
 import { CONTORNO_ITEM, DESCUBRIR_MS, ITEM_APAGADO } from './ajustes.ts';
 import { IMAGENES_ITEMS, type DibujoItem } from './imagenesItems.ts';
+import type { Destino } from '../pintor/pintor.ts';
 import { estadoBloque } from './vision.ts';
 
 /** Da la clave de una textura de una casilla, creándola con `pintar` si no existe. */
-export type Texturas = (clave: string, casillas: number, pintar: (ctx: CanvasRenderingContext2D) => void) => string;
+export type Texturas = (clave: string, casillas: number, pintar: (ctx: CanvasRenderingContext2D, d: Destino) => void) => string;
 
 const claveImagen = (dibujo: DibujoItem): string => `item-${dibujo}`;
 

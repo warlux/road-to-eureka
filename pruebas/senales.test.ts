@@ -1,12 +1,13 @@
 // Señales del camino (plan, 5.9): topes, brazos con flecha que se cruzan y llave fantasma.
 import { describe, expect, test } from 'vitest';
-import { brazosCruzados } from '../src/juego/vision.ts';
+import { brazosCruzados, casillaDeMuerte, queFrena, rampaPisada, salidasConNiebla } from '../src/juego/vision.ts';
+import { resumenMapa } from '../src/nucleo/mapa.ts';
 import { indexar } from '../src/nucleo/nivel.ts';
 import type { PistaNivel } from '../src/nucleo/nivel.ts';
 import { muerto } from '../src/nucleo/sim/danio.ts';
 import { jugadorInicial } from '../src/nucleo/sim/estado.ts';
 import { Conductor, hacia } from './conductor.ts';
-import { nivel, pista, tunel } from './niveles.ts';
+import { nivel, original, pista, tunel } from './niveles.ts';
 
 const conductor = (pistas: PistaNivel[], bolsa = {}): Conductor => new Conductor(nivel(pistas), jugadorInicial(bolsa));
 
@@ -125,5 +126,107 @@ describe('la llave fantasma es un secreto', () => {
 
     expect(c.eventos).toEqual([]);
     expect(c.estado.jugador.bolsa.llaveFantasma).toBe(1);
+  });
+});
+
+describe('qué frena al carro', () => {
+  const freno = (c: Conductor, lado: 'N' | 'S' | 'E' | 'O') => {
+    c.hasta(lado, () => c.estado.topes.includes(lado));
+    return queFrena(c.laberinto, c.estado, lado);
+  };
+
+  test('una pared, por los cuatro lados', () => {
+    const c = conductor([pista(0, 0, '')]);
+    for (const lado of ['N', 'S', 'E', 'O'] as const) expect(freno(c, lado)).toBe('pared');
+  });
+
+  test('una puerta; la pared del otro lado sigue siendo pared', () => {
+    const c = conductor([pista(0, 0, 'E'), pista(1, 0, 'O', { bloque: '2' })]).hastaPista('E', 1, 0);
+
+    expect(freno(c, 'O')).toBe('puerta');
+    expect(freno(c, 'E')).toBe('pared');
+  });
+
+  test('la espalda de una flecha', () => {
+    const c = conductor([pista(0, 0, 'E'), pista(1, 0, 'EO', { flechas: ['O'] })]).hastaPista('E', 1, 0);
+    c.hasta('E', () => c.local(1, 0).x > 31);
+
+    expect(freno(c, 'O')).toBe('flecha');
+    expect(freno(c, 'N')).toBe('pared');
+  });
+
+  test('un túnel cerrado cuenta como pared', () => {
+    expect(freno(conductor([tunel(0, 0, 'tunel'), tunel(1, 0), tunel(2, 0, 'tunelSalida')]), 'E')).toBe('pared');
+  });
+});
+
+describe('niebla', () => {
+  const lugares = (c: Conductor) => salidasConNiebla(c.laberinto, c.estado).map(({ x, y, lado }) => ({ x, y, lado }));
+
+  test('está en las salidas del minimapa y en ninguna más', () => {
+    const c = new Conductor(original('n1'));
+    expect(lugares(c)).toHaveLength(2);
+    for (const lados of ['N', 'O', 'N', 'E', 'N', 'O', 'N', 'E', 'S']) {
+      c.mover(lados, 60);
+      expect(lugares(c)).toEqual(resumenMapa(c.laberinto, c.estado).salidas);
+    }
+  });
+
+  test('no delata lo que hay tras la rampa (6,19) de n1', () => {
+    const n1 = original('n1');
+    const c = new Conductor({ ...n1, inicio: { x: 6, y: 19 } });
+
+    expect(lugares(c)).not.toContainEqual({ x: 6, y: 19, lado: 'N' });
+  });
+
+  test('sigue mientras se cruza la flecha y se va al descubrir', () => {
+    const c = conductor([pista(0, 0, 'E'), pista(1, 0, 'EO', { bloque: '2', flechas: ['O'] })]);
+    c.hasta('E', () => c.estado.fase === 'entrando');
+    expect(lugares(c)).toEqual([{ x: 0, y: 0, lado: 'E' }]);
+    c.hasta('E', () => c.estado.fase === 'activo');
+
+    expect(lugares(c)).toEqual([]);
+  });
+
+  test('no tapa un abismo en el que ya ha caído', () => {
+    const c = conductor([pista(0, 0, 'E'), pista(1, 0, 'NSEO', { bloque: '2', tipo: 'abismo' })]);
+    expect(lugares(c)).toHaveLength(1);
+    const abismo = 1;
+    (c.estado.huecosVistos as number[]).push(abismo);
+
+    expect(lugares(c)).toEqual([]);
+  });
+});
+
+test('rampa pisada: brilla solo donde un salto lanza lejos', () => {
+  const pistas = [pista(0, 0, 'E'), pista(1, 0, 'EO', { tipo: 'rampa', rampa: 'E' }), pista(2, 0, 'EO')];
+  const c = conductor(pistas, { salto: 1 });
+  expect(rampaPisada(c.laberinto, c.estado)).toBeNull();
+  c.hasta('E', () => c.local(1, 0).x > 5);
+  expect(rampaPisada(c.laberinto, c.estado)).toEqual({ pista: 1, saltoLargo: false });
+  c.hasta('E', () => rampaPisada(c.laberinto, c.estado)!.saltoLargo);
+  c.usarItem('salto', 'E');
+
+  expect(c.estado.vuelo?.tipo).toBe('rampaConSalto');
+  expect(rampaPisada(c.laberinto, c.estado)).toBeNull();
+});
+
+describe('marca de la última muerte', () => {
+  test('en una casilla descubierta, en un abismo y fuera de las pistas', () => {
+    const morirEn = (pistas: PistaNivel[]) => {
+      const c = conductor(pistas).hasta('E', (yo) => muerto(yo.estado));
+      return casillaDeMuerte(c.laberinto, c.estado);
+    };
+    const golpe = [1, 2].map((x) => pista(x, 0, 'EO', { item: 'muroGrande' }));
+    expect(morirEn([pista(0, 0, 'E'), ...golpe])).toEqual({ x: 2, y: 0 });
+    expect(morirEn([pista(0, 0, 'E'), pista(1, 0, 'NSEO', { bloque: '2', tipo: 'abismo' })])).toEqual({ x: 1, y: 0 });
+    expect(morirEn([pista(0, 0, 'E'), pista(1, 0, 'EO', { tipo: 'rampa', rampa: 'E' })])).toEqual({ x: 2, y: 0 });
+  });
+
+  test('no en una casilla que aún no se ha descubierto', () => {
+    const c = conductor([pista(0, 0, 'E'), pista(1, 0, 'EO', { bloque: '2', flechas: ['O'] })]);
+    c.hasta('E', () => c.estado.fase === 'entrando');
+
+    expect(casillaDeMuerte(c.laberinto, c.estado)).toBeNull();
   });
 });

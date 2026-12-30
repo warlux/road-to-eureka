@@ -34,7 +34,10 @@ export class Hud {
     );
     const abajo = elemento('div', 'panel items');
     abajo.append(this.#elegido, this.#barra);
-    donde.append(this.#panel, abajo);
+    // En una pantalla ancha, los dos forman una columna en el marco.
+    const marcadores = elemento('div', 'marcadores');
+    marcadores.append(this.#panel, abajo);
+    donde.append(marcadores);
   }
 
   /** Donde se ve cuánto se tiene de `item`. */

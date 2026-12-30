@@ -357,6 +357,7 @@ Pedidas por el autor tras jugar la fase 4. Dos ideas las ordenan: que el jugador
 - **Rampas vivas (T4.8).** Con el carro en una rampa, sus galones avanzan hacia delante, y brillan más en la zona donde usar un salto lanza lejos (5.6). Quieta, la rampa se ve como hasta ahora.
 - **Casilla de llaves (T4.8).** Cuadrada y del mismo tamaño que las demás, también con las dos llaves. Si la diagonal no queda bien a ese tamaño, se parte de otra forma: importa que se lean las dos cantidades.
 - **Última muerte en el mapa (T4.8).** Una marca pequeña donde se perdió la última vida, en el minimapa y en el mapa abierto. Solo si esa casilla se ha descubierto o se ha caído en ella. Se conserva al reintentar el nivel.
+- **Detalles de la segunda ronda (T4.8).** La boca de un túnel cerrado y las barandas de un puente cuentan como pared: tope negro. La niebla va por debajo de las pistas, así que no tapa nada conocido, y no se pone sobre un abismo en el que ya se ha caído. La casilla de llaves se parte en horizontal, la normal arriba. La última muerte es un aspa; si se muere en una casilla sin descubrir, desaparece la anterior y no se pone otra.
 - **Morir, con más drama (T4.9).** Dura unos 2,2 s (`MUERTE_MS`). La causa se entiende: caer en un abismo es girar y encoger hasta desaparecer; quedarse sin energía, estallar. La escena se oscurece y se cierra en círculo sobre el carro, se ve perder la vida en el marcador, y vuelve a abrirse en el inicio. Pasado el primer segundo se puede saltar con la tecla de usar item, porque quien muere mucho no quiere esperar siempre lo mismo.
 
 ### 5.10 Vista fija
@@ -367,6 +368,7 @@ Todos los jugadores ven el mismo trozo de nivel, tengan la pantalla que tengan: 
 - **En pantallas anchas, los marcadores van en ese marco**, a los lados: vidas, energía y dinero a la izquierda, y mapa a la derecha. La barra de items puede ir debajo o a un lado. Así dejan de tapar el camino.
 - Si no hay sitio a los lados, se quedan encima del juego, como ahora.
 - El panel de `F4` conserva el zoom, solo para pruebas.
+- **Detalles de la primera versión (T4.8).** La casilla mide además un número par de px, para que las 5,5 casillas de ancho sean px enteros. Los marcadores pasan al marco si a cada lado hay 220 px o más; si no, van en las esquinas de la ventana, no del área, y así ocupan el marco que haya.
 
 ### 5.11 Secretos
 
@@ -556,7 +558,7 @@ Las pruebas de las reglas no leen `src/datos/niveles`, que el autor irá editand
   Aceptación: `estado.topes` probado contra pared, puerta, flecha y túnel cerrado, y vacío al avanzar o en vuelo; una captura por señal; antes de coger la llave fantasma de n1, en (9,24), una búsqueda de «fantasma» en la página no encuentra nada; después, la casilla partida muestra las dos cantidades.
 - [x] **T4.7 Choques y recogidas.** *(O, medium)* Segunda mitad de 5.9.
   Aceptación: el aturdimiento dura exactamente sus pasos, no atraviesa muros ni saca al carro de su pista, no encadena un segundo golpe con el mismo obstáculo y no ocurre con el escudo; secuencia de capturas de un choque con cada obstáculo y de una recogida que coincide con descubrir un bloque, como la llave (11,19) de n1; las partidas al azar siguen cumpliendo todo.
-- [ ] **T4.8 Vista fija y segunda ronda de señales.** *(O, medium)* 5.10 y lo que 5.9 marca como T4.8.
+- [x] **T4.8 Vista fija y segunda ronda de señales.** *(O, medium)* 5.10 y lo que 5.9 marca como T4.8.
   Aceptación: a 1280×720, 1920×1080, 2560×1080, 850×890 y 980×890 se ven exactamente 5,5 × 5 casillas; a 1920×1080 ningún marcador tapa el área de juego; una captura de cada señal nueva, incluida la niebla con el carro asomado; la niebla solo aparece en las salidas de `resumenMapa`; la casilla de llaves mide lo mismo que las demás en los dos casos.
 - [ ] **T4.9 Muerte y secretos.** *(O, medium)* 5.11 y lo que 5.9 marca como T4.9. Incluye el campo `secreto` en `nivel.ts` y en el conversor, con los dos de n1.
   Aceptación: secuencia de capturas de las dos muertes; saltarla no se puede antes de un segundo y sí después; n1 completado con 0, 1 y 2 secretos muestra la cifra correcta, y n0 no muestra la línea; antes de completar, la página no contiene la palabra «secreto» salvo durante su aviso.

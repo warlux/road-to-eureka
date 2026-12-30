@@ -2,7 +2,7 @@
 import { describe, expect, test } from 'vitest';
 import { describirPista } from '../src/nucleo/descripcion.ts';
 import { indexar } from '../src/nucleo/nivel.ts';
-import { CASILLAS_VISIBLES, ladoCasilla } from '../src/juego/ajustes.ts';
+import { areaDeJuego } from '../src/juego/ajustes.ts';
 import { Bucle } from '../src/juego/bucle.ts';
 import { estadoPista } from '../src/juego/vision.ts';
 import { pantallaSegun, siguientePantalla, type Aviso, type Pantalla } from '../src/juego/pantallas.ts';
@@ -28,14 +28,33 @@ describe('bucle de paso fijo', () => {
   });
 });
 
-test('la casilla mide px enteros y depende del lado corto', () => {
-  expect(ladoCasilla(1280, 720)).toBe(144);
-  expect(ladoCasilla(720, 1280)).toBe(144);
-  expect(ladoCasilla(1280, 720, 6)).toBe(120);
-  for (let h = 300; h < 1500; h += 7) {
-    expect(Number.isInteger(ladoCasilla(2000, h))).toBe(true);
-    expect(ladoCasilla(2000, h) * CASILLAS_VISIBLES).toBeLessThanOrEqual(h);
-  }
+describe('vista fija', () => {
+  test.each([
+    [1280, 720, 144],
+    [1920, 1080, 216],
+    [2560, 1080, 216],
+    [850, 890, 154],
+    [980, 890, 178], // la ventana del autor
+    [400, 1200, 72],
+  ])('en una ventana de %i × %i, la casilla mide %i px y el área está centrada', (ancho, alto, lado) => {
+    const area = areaDeJuego(ancho, alto);
+
+    expect(area).toMatchObject({ lado, ancho: 5.5 * lado, alto: 5 * lado });
+    expect(Math.abs(ancho - area.ancho - 2 * area.x)).toBeLessThanOrEqual(1);
+    expect(Math.abs(alto - area.alto - 2 * area.y)).toBeLessThanOrEqual(1);
+  });
+
+  test('siempre son 5,5 × 5 casillas de px enteros, tan grandes como quepan', () => {
+    for (let ancho = 200; ancho < 2600; ancho += 37) {
+      for (let alto = 200; alto < 1500; alto += 41) {
+        const area = areaDeJuego(ancho, alto);
+        expect(Object.values(area).every(Number.isInteger)).toBe(true);
+        expect([area.ancho / area.lado, area.alto / area.lado]).toEqual([5.5, 5]);
+        expect(area.x + area.ancho <= ancho && area.y + area.alto <= alto).toBe(true);
+        expect(5.5 * (area.lado + 2) > ancho || 5 * (area.lado + 2) > alto).toBe(true);
+      }
+    }
+  });
 });
 
 test('texto de una casilla', () => {

@@ -1,9 +1,9 @@
 // Valores de la vista que no afectan a las reglas.
 
-/** Casillas que caben en el lado corto de la ventana. Lo eligió el autor jugando (T3.4); v1 enseñaba 3×3. */
-export const CASILLAS_VISIBLES = 5;
-/** Una pista nunca se dibuja más pequeña, en px de pantalla. */
-export const LADO_MINIMO = 40;
+/** Trozo de nivel que ven todos los jugadores, en casillas (5.10). Es la ventana con la que el autor lo dio por bueno. */
+export const VISTA = { ancho: 5.5, alto: 5 } as const;
+/** Ancho del marco, en px de la página, a partir del cual los marcadores van en él. Es lo que ocupan sus columnas en `interfaz.css`. */
+export const MARCO_PARA_MARCADORES = 220;
 /** Césped alrededor del nivel, en casillas. */
 export const MARGEN_CESPED = 12;
 
@@ -25,16 +25,29 @@ export const DESCUBRIR_MS = 200;
 export const CAIDA_MS = 450;
 
 // Señales del camino (5.9).
-/** «Start» en el suelo. Tamaño en casillas. */
-export const INICIO = { tamano: 1, opacidad: 0.75 } as const;
+/** «Start» en el suelo. `tamano`: el del aro, en casillas; el pasillo mide 0,4. `desgaste`: parte de la pintura que falta. */
+export const INICIO = { tamano: 0.35, opacidad: 0.5, desgaste: 0.2 } as const;
 /**
- * Línea roja en la cara del carro que no puede avanzar. Opacidades de 0 a 1: empujando de frente y deslizándose
- * por la pared. Medidas en px de mundo; el carro mide 20. Lo más rojo está en la pared: se desvanece `fuera` px hacia
- * ella y `dentro` px hacia el carro.
+ * Límite que frena al carro, realzado con su propio color en el trozo que toca. Opacidades de 0 a 1: empujando de
+ * frente y deslizándose por él. Medidas en px de mundo; el carro mide 20. Se desvanece `fuera` px hacia el otro lado
+ * del límite y `dentro` px hacia el carro.
  */
-export const TOPE = { color: '#ff1a1a', opacidad: 0.85, deslizando: 0.35, entradaMs: 80, salidaMs: 150, ancho: 20, fuera: 3, dentro: 6 } as const;
+export const TOPE = { opacidad: 0.6, deslizando: 0.1, entradaMs: 80, salidaMs: 150, ancho: 30, fuera: 4, dentro: 11 } as const;
 /** Flechas del brazo que se está cruzando. `atenuacion`: cuánto se funden con el pasillo, de 0 a 1. */
 export const FLECHA_CRUZADA = { atenuacion: 0.5, cambioMs: 120 } as const;
+/**
+ * Salida hacia un bloque sin descubrir. Medidas en px de mundo desde el borde de la pista conocida: el camino se ve
+ * entero hasta `entero` y desaparece en `largo`; tras una flecha, cuyo brazo ya se ve, `tramoFlecha` px más allá.
+ * `fondo`: color de las nubes de atrás. `vaiven`: lo que se mueve cada nube, en un ciclo de `cicloMs`. `abre`: cuánto se
+ * aparta con el carro encima; empieza a hacerlo a `cerca` px.
+ */
+export const NIEBLA = {
+  entero: 12, largo: 48, tramoFlecha: 24,
+  color: 0xdfe9ee, fondo: 0x14222b, opacidad: 0.62,
+  vaiven: 5, cicloMs: 5200, cerca: 90, abre: 13, disiparMs: 650,
+} as const;
+/** Con el carro en una rampa, sus galones avanzan un puesto cada `cicloMs`; `brilloMs`: lo que tardan en encenderse. */
+export const RAMPA_VIVA = { cicloMs: 320, brilloMs: 120 } as const;
 
 // Choques (5.9). El aturdimiento y el rebote son reglas: están en `constantes.ts` del núcleo.
 /** El obstáculo se ve entero durante `verMs` y después se deshace. */
@@ -56,7 +69,23 @@ export const AVISO_DE = {
 /** Lo que se detiene el juego con una llave, un diamante o la primera llave fantasma. */
 export const MOMENTO_MS = 350;
 
-/** Tamaño en px de pantalla de una casilla. Es entero para que las pistas encajen sin líneas entre ellas. */
-export function ladoCasilla(ancho: number, alto: number, casillas = CASILLAS_VISIBLES): number {
-  return Math.max(LADO_MINIMO, Math.floor(Math.min(ancho, alto) / casillas));
+/** Área de juego dentro de la ventana. Todo en px reales de la pantalla. */
+export interface AreaJuego {
+  /** Tamaño de una casilla. */
+  readonly lado: number;
+  readonly ancho: number;
+  readonly alto: number;
+  /** Esquina superior izquierda. */
+  readonly x: number;
+  readonly y: number;
+}
+
+/**
+ * La mayor área de `VISTA` casillas que cabe en una ventana de `ancho` × `alto`, centrada. La casilla mide px enteros,
+ * para que las pistas encajen sin líneas entre ellas, y pares, para que media casilla también los mida.
+ */
+export function areaDeJuego(ancho: number, alto: number): AreaJuego {
+  const lado = 2 * Math.max(1, Math.floor(Math.min(ancho / VISTA.ancho, alto / VISTA.alto) / 2));
+  const [w, h] = [VISTA.ancho * lado, VISTA.alto * lado];
+  return { lado, ancho: w, alto: h, x: Math.max(0, Math.floor((ancho - w) / 2)), y: Math.max(0, Math.floor((alto - h) / 2)) };
 }

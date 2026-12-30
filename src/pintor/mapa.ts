@@ -10,6 +10,7 @@ export const ESTILO_MAPA = {
   puerta: '#ff3b30',
   carro: { color: '#ff3b30', borde: '#ffffff' },
   inicio: { color: '#c04dff', borde: '#1a0826' },
+  muerte: { color: '#141a17', borde: '#ffffff' },
   tunel: '#b9774f',
   /** Túnel EUREKA. */
   meta: '#ffd21f',
@@ -96,6 +97,23 @@ function pintarInicio(ctx: CanvasRenderingContext2D, x: number, y: number, radio
   ctx.lineWidth = radio / 3;
   ctx.strokeStyle = borde;
   ctx.stroke();
+}
+
+/** Aspa donde se perdió la última vida: ninguna otra marca del mapa tiene esa forma. Todo en px. */
+export function pintarMuerte(ctx: CanvasRenderingContext2D, x: number, y: number, radio: number): void {
+  const { color, borde } = ESTILO_MAPA.muerte;
+  ctx.lineCap = 'round';
+  for (const [estilo, grosor] of [[borde, 1.25], [color, 0.6]] as const) {
+    ctx.beginPath();
+    for (const s of [1, -1]) {
+      ctx.moveTo(x - radio, y - s * radio);
+      ctx.lineTo(x + radio, y + s * radio);
+    }
+    ctx.strokeStyle = estilo;
+    ctx.lineWidth = grosor * radio;
+    ctx.stroke();
+  }
+  ctx.lineCap = 'butt';
 }
 
 /** Marca del carro, con el centro en `x`, `y`. Todo en px. */

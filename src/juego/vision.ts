@@ -1,9 +1,12 @@
 // Qué se ve de cada pista según el estado de la partida (plan, 5.3 y 5.4). Sin Phaser.
-import type { Buscar, PistaNivel } from '../nucleo/nivel.ts';
-import { intersecta } from '../nucleo/geometria.ts';
-import { BRAZO, LADOS, OPUESTO, VECINO, type Lado } from '../nucleo/pistas.ts';
+import { CARRO, PISTA } from '../nucleo/constantes.ts';
+import { resumenMapa } from '../nucleo/mapa.ts';
+import type { Buscar, Casilla, PistaNivel } from '../nucleo/nivel.ts';
+import { contiene, intersecta, type Caja } from '../nucleo/geometria.ts';
+import { BRAZO, esHueco, LADOS, OPUESTO, PUERTA, VECINO, type Lado } from '../nucleo/pistas.ts';
 import type { EstadoSim, SoloLectura } from '../nucleo/sim/estado.ts';
-import { casillasEn, enMundo } from '../nucleo/sim/laberinto.ts';
+import { casillasEn, enMundo, murosCerca, pistaBajo, type Laberinto } from '../nucleo/sim/laberinto.ts';
+import { zonaSaltoLargo } from '../nucleo/sim/vuelo.ts';
 import type { EstadoBloque, EstadoPista } from '../pintor/pintor.ts';
 
 type Vista = Pick<SoloLectura<EstadoSim>, 'bloqueActivo' | 'fase' | 'descubiertos' | 'actual' | 'ejePuente' | 'huecosVistos'>;
@@ -51,4 +54,46 @@ export function brazosCruzados(
     const p = pistas[i]!;
     return p.flechas.filter((l) => intersecta(enMundo(p, BRAZO[l]), carro)).map((lado) => ({ pista: i, lado }));
   });
+}
+
+/** Salidas con niebla: las que marca el minimapa, salvo las que dan a un abismo en el que ya ha caído. `destino`: pista oculta. */
+export function salidasConNiebla(laberinto: Laberinto, estado: SoloLectura<EstadoSim>): (Casilla & { readonly lado: Lado; readonly destino: number })[] {
+  return resumenMapa(laberinto, estado)
+    .salidas.map((s) => ({ ...s, destino: laberinto.en(s.x + VECINO[s.lado][0], s.y + VECINO[s.lado][1])! }))
+    .filter(({ destino }) => !estado.huecosVistos.includes(destino));
+}
+
+export type Freno = 'pared' | 'puerta' | 'flecha';
+
+/** Qué le impide al carro avanzar hacia `lado`. Las barandas de un puente y la boca de un túnel cerrado son paredes. */
+export function queFrena(laberinto: Laberinto, estado: SoloLectura<EstadoSim>, lado: Lado): Freno {
+  const { carro, puerta } = estado;
+  const [dx, dy] = VECINO[lado];
+  const toca = (m: Caja): boolean => {
+    const holgura = 0.01;
+    const [separacion, solape] = dx
+      ? [dx > 0 ? m.x - (carro.x + CARRO) : carro.x - (m.x + m.w), Math.min(m.y + m.h, carro.y + CARRO) - Math.max(m.y, carro.y)]
+      : [dy > 0 ? m.y - (carro.y + CARRO) : carro.y - (m.y + m.h), Math.min(m.x + m.w, carro.x + CARRO) - Math.max(m.x, carro.x)];
+    return Math.abs(separacion) < holgura && solape > holgura;
+  };
+  if (puerta && toca(enMundo(laberinto.pistas[puerta.pista]!, PUERTA[puerta.lado]))) return 'puerta';
+  const zona = { x: carro.x - 1, y: carro.y - 1, w: CARRO + 2, h: CARRO + 2 };
+  const direccional = murosCerca(laberinto, estado, zona).some((m) => m.solo === lado && toca(m));
+  const bajo = laberinto.pistas[pistaBajo(laberinto, carro) ?? -1];
+  return direccional && bajo?.flechas.includes(lado) ? 'flecha' : 'pared';
+}
+
+/** Rampa sobre la que rueda el carro, y si está donde un salto lanza lejos (5.6). */
+export function rampaPisada(laberinto: Laberinto, { carro, vuelo }: Pick<SoloLectura<EstadoSim>, 'carro' | 'vuelo'>): { pista: number; saltoLargo: boolean } | null {
+  const i = pistaBajo(laberinto, carro);
+  const p = laberinto.pistas[i ?? -1];
+  if (vuelo || i === undefined || !p?.rampa) return null;
+  return { pista: i, saltoLargo: contiene(zonaSaltoLargo(p, p.rampa), carro) };
+}
+
+/** Casilla en la que acaba de morir, si el jugador la conoce: descubierta, o vista al caer en ella (5.9). */
+export function casillaDeMuerte(laberinto: Laberinto, { carro, descubiertos }: Pick<SoloLectura<EstadoSim>, 'carro' | 'descubiertos'>): Casilla | null {
+  const p = laberinto.pistas[pistaBajo(laberinto, carro) ?? -1];
+  if (p && !esHueco(p) && !descubiertos.includes(p.bloque)) return null;
+  return { x: Math.floor((carro.x + CARRO / 2) / PISTA), y: Math.floor((carro.y + CARRO / 2) / PISTA) };
 }

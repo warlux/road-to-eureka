@@ -94,8 +94,17 @@ function trazo(ctx: Ctx, puntos: readonly Punto[], color: string, grosor: number
 const zigzag = (x0: number, x1: number, y: number, alto: number, dientes: number): Punto[] =>
   Array.from({ length: 2 * dientes + 1 }, (_, i) => [x0 + ((x1 - x0) * i) / (2 * dientes), y + (i % 2) * alto]);
 
+/** Galones de una rampa. */
+export interface AspectoRampa {
+  /** De 0 a 1: cuánto han avanzado hacia el puesto siguiente. En 1 se ven igual que en 0. */
+  readonly fase: number;
+  /** De 0 a 1. */
+  readonly brillo: number;
+}
+const RAMPA_QUIETA: AspectoRampa = { fase: 0, brillo: 0 };
+
 /** Pista a ras de suelo. El tablero de un puente y el techo de un túnel van aparte, porque tapan al carro. */
-export function pintarPista(ctx: Ctx, forma: FormaPista, estado: EstadoPista, d: Destino, estilo: Estilo = ESTILO_V1): void {
+export function pintarPista(ctx: Ctx, forma: FormaPista, estado: EstadoPista, d: Destino, estilo: Estilo = ESTILO_V1, rampa = RAMPA_QUIETA): void {
   const p = new Pincel(ctx, d);
   if (forma.tipo === 'abismo' || forma.tipo === 'agua') {
     if (estado.centro !== 'oculto') pintarHueco(p, forma.tipo, estado.centro, estilo);
@@ -117,7 +126,7 @@ export function pintarPista(ctx: Ctx, forma: FormaPista, estado: EstadoPista, d:
   for (const l of visibles) p.caja(BRAZO[l], color(estado.brazos[l]));
 
   for (const l of forma.flechas) if (visibles.includes(l)) p.hacia(l, (c) => pintarFlechas(c, estilo));
-  if (forma.rampa && estado.centro !== 'oculto') p.hacia(forma.rampa, (c) => pintarRampa(c, estilo));
+  if (forma.rampa && estado.centro !== 'oculto') p.hacia(forma.rampa, (c) => pintarRampa(c, estilo, rampa));
 }
 
 /** Brazo norte: tres flechas hacia el centro y la barrera que impide volver. */
@@ -133,11 +142,24 @@ function pintarFlechas(ctx: Ctx, { flecha }: Estilo): void {
   }
 }
 
+/** Puestos de los galones y su opacidad. En el primero y en el último no se ven: por ahí entran y salen al avanzar. */
+const GALONES = [[62, 0], [46, 1], [32, 1], [21, 1], [12, 1], [5, 0]] as const;
+
 /** Rampa que lanza al norte: galones cada vez más juntos y el borde dentado. */
-function pintarRampa(ctx: Ctx, { rampa }: Estilo): void {
-  for (const y of [46, 32, 21, 12]) {
-    for (const x of [C - 10, C + 10]) trazo(ctx, [[x - 6, y + 6], [x, y], [x + 6, y + 6]], rampa.color, rampa.grosor);
-  }
+function pintarRampa(ctx: Ctx, { rampa }: Estilo, { fase, brillo }: AspectoRampa): void {
+  GALONES.slice(1).forEach(([hasta, alfaHasta], i) => {
+    const [desde, alfaDesde] = GALONES[i]!;
+    const y = desde + (hasta - desde) * fase;
+    const alfa = alfaDesde + (alfaHasta - alfaDesde) * fase;
+    for (const x of [C - 10, C + 10]) {
+      const galon: Punto[] = [[x - 6, y + 6], [x, y], [x + 6, y + 6]];
+      ctx.globalAlpha = alfa * brillo;
+      trazo(ctx, galon, rampa.brillo, rampa.grosor * 2.6);
+      ctx.globalAlpha = alfa;
+      trazo(ctx, galon, rampa.color, rampa.grosor);
+    }
+  });
+  ctx.globalAlpha = 1;
   trazo(ctx, zigzag(M, F, 1, 3, 8), rampa.color, 2);
 }
 

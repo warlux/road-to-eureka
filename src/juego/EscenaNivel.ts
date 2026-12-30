@@ -5,40 +5,41 @@
 import * as Phaser from 'phaser';
 import { CARRO, PISTA } from '../nucleo/constantes.ts';
 import { intersecta } from '../nucleo/geometria.ts';
-import { esEntrada, indexar, type Buscar, type Nivel } from '../nucleo/nivel.ts';
+import { esEntrada, type Buscar, type Casilla, type Nivel } from '../nucleo/nivel.ts';
 import { ITEMS } from '../nucleo/items.ts';
 import { esHueco, LADOS, OPUESTO, PUERTA } from '../nucleo/pistas.ts';
 import { muerto } from '../nucleo/sim/danio.ts';
 import type { Entrada, Evento, Jugador } from '../nucleo/sim/estado.ts';
 import { aturdido } from '../nucleo/sim/choque.ts';
 import { cajaSierra, sierraActiva } from '../nucleo/sim/recoger.ts';
+import { crearLaberinto, type Laberinto } from '../nucleo/sim/laberinto.ts';
 import { Simulacion } from '../nucleo/sim/Simulacion.ts';
 import { ESTILO_V1 } from '../pintor/estilo.ts';
 import { GIRO, LARGO_TUNEL, pintarPista, pintarTablero, pintarTunel, type Destino } from '../pintor/pintor.ts';
 import {
   CAIDA_MS,
-  CASILLAS_VISIBLES,
   DESCUBRIR_MS,
   ESCUDO,
   GIRO_CARRO,
-  ladoCasilla,
   MARGEN_CESPED,
   MOMENTO_MS,
   SIERRA,
   VUELO_ESCALA,
   VUELO_REFERENCIA_PASOS,
+  VISTA,
   VUELO_SOMBRA,
 } from './ajustes.ts';
 import { Bucle, DELTA_MAX_MS } from './bucle.ts';
 import { esMomento } from './avisos.ts';
 import { CapaItems } from './CapaItems.ts';
+import { CapaNiebla } from './CapaNiebla.ts';
 import { CapaSenales } from './CapaSenales.ts';
 import { Efectos } from './Efectos.ts';
 import { IMAGENES_ITEMS, type DibujoItem } from './imagenesItems.ts';
 import imagenCarro from './imagenes/carro.png';
 import imagenCesped from './imagenes/cesped.png';
 import imagenSierra from './imagenes/sierra.png';
-import { estadoBloque, estadoPista } from './vision.ts';
+import { casillaDeMuerte, estadoBloque, estadoPista } from './vision.ts';
 
 export interface OpcionesNivel {
   readonly nivel: Nivel;
@@ -59,7 +60,7 @@ export interface Fotograma {
   readonly delta: number;
 }
 
-const CAPA = { cesped: 0, pista: 1, senal: 1.5, puerta: 2, tablero: 3, item: 4, tope: 4.9, carro: 5, efecto: 6, tableroEncima: 7, techo: 8, sombraVuelo: 9, carroVuelo: 10 };
+const CAPA = { cesped: 0, niebla: 0.5, pista: 1, senal: 1.5, puerta: 2, tablero: 3, item: 4, nieblaQueSeVa: 4.8, tope: 4.9, carro: 5, efecto: 6, tableroEncima: 7, techo: 8, sombraVuelo: 9, carroVuelo: 10 };
 
 type Imagen = Phaser.GameObjects.Image;
 
@@ -67,10 +68,12 @@ export class EscenaNivel extends Phaser.Scene {
   sim!: Simulacion;
   readonly nivel: Nivel;
   readonly #opciones: OpcionesNivel;
+  readonly #laberinto: Laberinto;
   readonly #en: Buscar;
   #bucle = new Bucle();
 
-  #casillas = CASILLAS_VISIBLES;
+  /** Casillas que caben a lo alto. */
+  #casillas: number = VISTA.alto;
   /** Tamaño de una casilla en px de pantalla. */
   #lado = 0;
   /** Lo último que se dibujó de los bloques, puentes y túneles. */
@@ -82,6 +85,7 @@ export class EscenaNivel extends Phaser.Scene {
   #techos = new Map<number, Imagen>();
   #items!: CapaItems;
   #senales!: CapaSenales;
+  #niebla!: CapaNiebla;
   #efectos!: Efectos;
   /** Ms que quedan de un momento especial: la simulación espera y lo demás sigue. */
   #momento = 0;
@@ -92,6 +96,8 @@ export class EscenaNivel extends Phaser.Scene {
   #escudo!: Phaser.GameObjects.Graphics;
   /** Centro del carro tal como se dibuja, en casillas. */
   centroCarro = { x: 0, y: 0 };
+  /** Donde perdió la última vida. Se conserva al empezar de nuevo. */
+  ultimaMuerte: Casilla | null = null;
   /** De 0 a 1: hundimiento del carro al morir. */
   #caida = 0;
   /** Hacia dónde apunta el carro, en radianes. Sigue a la mira poco a poco. */
@@ -101,7 +107,8 @@ export class EscenaNivel extends Phaser.Scene {
     super('nivel');
     this.#opciones = opciones;
     this.nivel = opciones.nivel;
-    this.#en = indexar(opciones.nivel.pistas);
+    this.#laberinto = crearLaberinto(opciones.nivel);
+    this.#en = this.#laberinto.en;
   }
 
   preload(): void {
@@ -124,7 +131,8 @@ export class EscenaNivel extends Phaser.Scene {
     });
     this.#items = new CapaItems(this, pistas, this.#textura.bind(this), CAPA.item);
     this.#efectos = new Efectos(this, { lado: () => this.#lado, imagen: (dibujo) => this.#items.imagen(dibujo), capa: CAPA.efecto, capaObstaculo: CAPA.item + 0.1 });
-    this.#senales = new CapaSenales(this, this.nivel, this.#en, { suelo: CAPA.senal, topes: CAPA.tope });
+    this.#senales = new CapaSenales(this, this.nivel, this.#laberinto, { suelo: CAPA.senal, topes: CAPA.tope });
+    this.#niebla = new CapaNiebla(this, this.#laberinto, this.#textura.bind(this), { bajo: CAPA.niebla, sobre: CAPA.nieblaQueSeVa });
     this.#puerta = this.add
       .rectangle(0, 0, 1, 1, Phaser.Display.Color.HexStringToColor(ESTILO_V1.puerta).color)
       .setOrigin(0)
@@ -154,12 +162,14 @@ export class EscenaNivel extends Phaser.Scene {
     this.#caida = 0;
     this.#momento = 0;
     this.#senales.limpiar();
+    this.#niebla.limpiar();
     this.#efectos.limpiar();
     this.#giro = GIRO[this.sim.estado.carro.mira];
+    this.#firma = '';
     this.#pintarLaberinto(false);
   }
 
-  /** Cuántas casillas caben en el lado corto de la ventana. */
+  /** Enseña más o menos casillas en la misma área. Solo para pruebas: en el juego todos ven lo mismo (5.10). */
   ajustarZoom(casillas: number): void {
     this.#casillas = casillas;
     this.#encuadrar();
@@ -210,6 +220,7 @@ export class EscenaNivel extends Phaser.Scene {
   }
 
   #animar(e: Evento): void {
+    if (e.tipo === 'muerte') this.ultimaMuerte = casillaDeMuerte(this.#laberinto, this.sim.estado);
     if (e.tipo === 'golpe') this.#efectos.golpe(e.unidades);
     else if (e.tipo === 'escudoGastado') this.#efectos.escudoRoto(this.centroCarro.x, this.centroCarro.y);
     if (e.tipo !== 'itemRecogido' && e.tipo !== 'itemDestruido') return;
@@ -234,9 +245,9 @@ export class EscenaNivel extends Phaser.Scene {
     // Lo que se gana lo enseña `CapaAvisos`; el peaje se queda en su sitio.
   }
 
-  /** Ajusta el tamaño de las casillas a la ventana. */
+  /** Ajusta el tamaño de las casillas al del canvas, que ya tiene la proporción de `VISTA` (`areaDeJuego`). */
   #encuadrar(): void {
-    const lado = ladoCasilla(this.scale.width, this.scale.height, this.#casillas);
+    const lado = Math.max(1, Math.floor(this.scale.height / this.#casillas));
     if (lado === this.#lado) return;
     this.#efectos.limpiar(); // sus texturas y posiciones son del tamaño anterior
     const anterior = this.#lado;
@@ -302,6 +313,7 @@ export class EscenaNivel extends Phaser.Scene {
       }
     });
     this.#items.pintar(estado, lado, aparecer);
+    this.#niebla.actualizar(estado, lado);
     for (const [i, techo] of this.#techos) {
       const p = pistas[i]!;
       const salida = pistas[this.#en(p.x + LARGO_TUNEL - 1, p.y) ?? -1];
@@ -367,6 +379,7 @@ export class EscenaNivel extends Phaser.Scene {
       .setScale(escala);
 
     this.#senales.pintar(estado, this.#lado, x, y, delta);
+    this.#niebla.pintar(this.centroCarro, this.#lado, delta);
 
     const cortando = sierraActiva(estado) && !fin;
     this.#sierra.setVisible(cortando);
