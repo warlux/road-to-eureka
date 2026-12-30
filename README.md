@@ -23,6 +23,7 @@ Requiere Node 26 (sirven también 24 y 22.12+).
 | Flechas o WASD | Mover |
 | Espacio | Usar el item elegido |
 | Q o Control | Cambiar de item. Con WASD, mejor Q: Control+W cierra la pestaña del navegador |
+| Escape | Pausa. En los menús, flechas y Enter, o el ratón |
 
 ## Para probar, solo con `npm run dev`
 

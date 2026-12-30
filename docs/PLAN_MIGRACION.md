@@ -499,7 +499,7 @@ Las pruebas de las reglas no leen `src/datos/niveles`, que el autor irá editand
   Aceptación: destruye un muro sin perder energía; no destruye monedas.
 - [x] **T4.3 HUD.** *(O, medium)* Vidas, energía, dinero, contadores e item seleccionado, a la vez que el juego. Reutilizar los PNG de `referencia/`. Sustituye a los paneles de `ScoreBoard` e `ItemBoard`.
   Aceptación: captura del navegador; todos los contadores se actualizan al recoger y usar.
-- [ ] **T4.4 Pausa y fin.** *(O, medium)* Pausa con continuar, reiniciar nivel y salir al mapa. GAME OVER con reintentar y menú. Pantalla de nivel completo.
+- [x] **T4.4 Pausa y fin.** *(O, medium)* Pausa con continuar, reiniciar nivel y salir al mapa. GAME OVER con reintentar y menú. Pantalla de nivel completo.
   Aceptación: reiniciar deja el nivel como nuevo; no hay estado del que no se pueda salir.
 - [ ] **T4.5 Minimapa.** *(O, medium)* Según 5.8: `mapa.ts` en el núcleo, con sus pruebas, y su dibujo en la escena de nivel.
   Aceptación: siguiendo en n1 la ruta sin rampas del prototipo, las casillas visibles pasan por 4, 6, 10, 18, 24, 34, 40, 47 y 51; en 60.000 pasos aleatorios por nivel el carro nunca sale de la ventana ni aparece una casilla de un bloque sin descubrir; pruebas del encuadre con niveles de 1×1, 7×8, 15×15, 16×4 y 60×60, incluidas las cuatro esquinas; capturas comparables a `minimapa-n1.svg`; `M` abre, pausa y cierra; se lee bien sobre césped y sobre fondo oscuro.

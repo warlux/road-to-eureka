@@ -41,7 +41,9 @@ export interface OpcionesNivel {
   readonly jugador: Jugador;
   /** Se llama una vez por paso. */
   readonly leerEntrada: () => Entrada;
-  /** Tras cada fotograma. */
+  /** Mientras devuelva `true`, la escena se queda quieta. */
+  readonly enPausa: () => boolean;
+  /** Tras cada fotograma, también en pausa. */
   readonly alDibujar?: (escena: EscenaNivel) => void;
 }
 
@@ -137,7 +139,9 @@ export class EscenaNivel extends Phaser.Scene {
 
   override update(): void {
     // El delta de `update` viene suavizado; la simulación debe seguir el tiempo real.
-    const delta = this.game.loop.rawDelta;
+    const enPausa = this.#opciones.enPausa();
+    const delta = enPausa ? 0 : this.game.loop.rawDelta;
+    this.tweens.timeScale = enPausa ? 0 : 1;
     const eventos: Evento[] = [];
     for (let n = this.#bucle.avanzar(delta); n > 0; n--) eventos.push(...this.sim.paso(this.#opciones.leerEntrada()));
     this.#pintarLaberinto(eventos.some((e) => e.tipo === 'bloqueDescubierto'));

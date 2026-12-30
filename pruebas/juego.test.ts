@@ -5,6 +5,7 @@ import { indexar } from '../src/nucleo/nivel.ts';
 import { CASILLAS_VISIBLES, ladoCasilla } from '../src/juego/ajustes.ts';
 import { Bucle } from '../src/juego/bucle.ts';
 import { estadoPista } from '../src/juego/vision.ts';
+import { pantallaSegun, siguientePantalla, type Aviso, type Pantalla } from '../src/juego/pantallas.ts';
 import { resumenHud, textoDinero } from '../src/juego/resumenHud.ts';
 import { jugadorInicial } from '../src/nucleo/sim/estado.ts';
 import { Conductor } from './conductor.ts';
@@ -125,4 +126,42 @@ describe('HUD', () => {
   test('el dinero lleva puntos de millar', () => {
     expect([0, 500, 5000, 110_000, 1_000_000].map(textoDinero)).toEqual(['0', '500', '5.000', '110.000', '1.000.000']);
   });
+});
+
+describe('pantallas', () => {
+  test('Escape abre y cierra la pausa; perder el foco solo la abre', () => {
+    expect(siguientePantalla('juego', 'pausa')).toBe('pausa');
+    expect(siguientePantalla('pausa', 'pausa')).toBe('juego');
+    expect(siguientePantalla('juego', 'sinFoco')).toBe('pausa');
+    expect(siguientePantalla('pausa', 'sinFoco')).toBe('pausa');
+  });
+
+  test('de un final solo se sale empezando otra partida', () => {
+    for (const fin of ['gameOver', 'nivelCompleto'] as const) {
+      expect(pantallaSegun('juego', fin)).toBe(fin);
+      for (const aviso of ['pausa', 'mapa', 'sinFoco'] satisfies Aviso[]) expect(siguientePantalla(fin, aviso)).toBe(fin);
+      expect(pantallaSegun(fin, null)).toBe('juego');
+    }
+  });
+
+  test('mientras se juega, la pantalla abierta se conserva', () => {
+    for (const p of ['juego', 'pausa'] satisfies Pantalla[]) expect(pantallaSegun(p, null)).toBe(p);
+  });
+});
+
+test('reiniciar deja el nivel como nuevo y la bolsa como al entrar', () => {
+  const n1 = original('n1');
+  const jugador = { ...jugadorInicial({ salto: 1, sierra: 1, escudo: 1 }), dinero: 700 };
+  const nuevo = JSON.stringify(new Conductor(n1, jugador).estado);
+  const c = new Conductor(n1, jugador);
+  for (const lados of ['N', 'O', 'N', 'E', 'N', 'O', 'S']) {
+    c.usarItem('escudo');
+    c.usarItem('sierra');
+    c.usarItem('salto');
+    c.mover(lados, 90);
+  }
+  expect(JSON.stringify(c.estado)).not.toBe(nuevo);
+
+  // Es lo que hace `EscenaNivel.empezar`: otra simulación con el mismo jugador.
+  expect(JSON.stringify(new Conductor(n1, jugador).estado)).toBe(nuevo);
 });

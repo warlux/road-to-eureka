@@ -120,7 +120,6 @@ export function conAyudas(base: OpcionesNivel): OpcionesNivel {
   }
 
   const lugar = cartel({ top: '8px', left: '50%', transform: 'translateX(-50%)' });
-  const fin = cartel({ top: '30%', left: '50%', transform: 'translateX(-50%)', padding: '16px 24px', font: '22px system-ui, sans-serif', textAlign: 'center' });
   let verLugar = false;
   let escena: EscenaNivel | undefined;
 
@@ -162,8 +161,6 @@ export function conAyudas(base: OpcionesNivel): OpcionesNivel {
       if (window.__juego?.sim !== sim) window.__juego = { sim };
       const { estado } = sim;
       escribir(lugar, verLugar ? describirPista(nivel.pistas[estado.actual]!) : '');
-      const titulo = estado.fin === 'gameOver' ? 'GAME OVER' : '¡Nivel completo!';
-      escribir(fin, estado.fin ? `${titulo}\nPulsa R para empezar de nuevo` : '');
     },
   };
 }
