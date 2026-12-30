@@ -331,7 +331,7 @@ test('el selector recorre los items en orden y vuelve a empezar', () => {
     return seleccionado;
   });
 
-  expect(vistos).toEqual(['salto', 'escudo', 'sierra', 'tnt', 'llaveN', 'llaveFantasma', 'salto']);
+  expect(vistos).toEqual(['salto', 'escudo', 'sierra', 'tnt', 'llaveN', 'salto', 'escudo']);
 });
 
 // ---------------------------------------------------------------------------

@@ -37,7 +37,7 @@ function alternarEscudo({ estado, eventos }: Mundo): boolean {
   return false;
 }
 
-/** Solo abre con el carro entero en el centro de una boca cerrada. */
+/** Solo abre con el carro entero en el centro de una boca cerrada. Todas piden la llave normal; las de la fantasma son de la etapa 2 (4.4). */
 function abrirTunel({ laberinto, estado, eventos }: Mundo): boolean {
   const { actual } = estado;
   const tunel = laberinto.tuneles[actual];
@@ -115,6 +115,7 @@ function recoger(mundo: Mundo, item: ItemId, { x, y }: { x: number; y: number })
       break;
     case 'sumarItem':
       ganar(estado, efecto.item, 1);
+      if (efecto.item === 'llaveFantasma') estado.conoceFantasma = true;
       break;
     case 'danio':
       recibirDanio(mundo, efecto.unidades, item);

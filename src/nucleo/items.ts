@@ -85,8 +85,8 @@ export const ITEMS: Readonly<Record<ItemId, DatosItem>> = {
   jefe1: item({ tipo: 'aparicionJefe' }),
 };
 
-/** Orden en que se recorren los items que se pueden usar. */
-export const SELECTOR: readonly ItemContable[] = ['salto', 'escudo', 'sierra', 'tnt', 'llaveN', 'llaveFantasma'];
+/** Orden en que se recorren los items que se pueden usar. `llaveN` vale por todas las llaves: la fantasma no se anuncia (5.9). */
+export const SELECTOR: readonly ItemContable[] = ['salto', 'escudo', 'sierra', 'tnt', 'llaveN'];
 
 // Nombre en `niveles.json` de v1 → item. `null`: el nombre no deja item en la pista.
 const DESDE_V1: ReadonlyMap<string, ItemId | null> = new Map<string, ItemId | null>([

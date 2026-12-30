@@ -82,10 +82,10 @@ describe('tabla de items', () => {
 
 describe('selector', () => {
   test('sigue el orden de 6.2', () => {
-    expect(SELECTOR).toEqual(['salto', 'escudo', 'sierra', 'tnt', 'llaveN', 'llaveFantasma']);
+    expect(SELECTOR).toEqual(['salto', 'escudo', 'sierra', 'tnt', 'llaveN']);
   });
 
-  // La llanta se acumula pero no se usa; llaveFantasma se muestra aunque aún no abra nada.
+  // La llanta se acumula pero no se usa; la llave fantasma comparte casilla con la normal.
   test('solo contiene items que se usan desde la bolsa', () => {
     for (const id of SELECTOR) expect(ITEMS[id].efecto).toEqual({ tipo: 'sumarItem', item: id });
     expect(SELECTOR).not.toContain('llanta');

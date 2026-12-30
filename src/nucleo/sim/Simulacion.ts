@@ -3,13 +3,16 @@ import { CARRO, PASOS_POR_SEGUNDO, TRAMO_MAX } from '../constantes.ts';
 import { moverEje, type Caja } from '../geometria.ts';
 import { SELECTOR } from '../items.ts';
 import type { Nivel } from '../nivel.ts';
-import { avanzarMuerte } from './danio.ts';
+import { avanzarMuerte, muerto } from './danio.ts';
 import type { Entrada, EstadoSim, Evento, Jugador, Mundo, SoloLectura } from './estado.ts';
 import { actualizarPista, caerDelTablero, crearLaberinto, murosCerca, posicionInicial, type Laberinto } from './laberinto.ts';
 import { golpearFrente, siguienteItem, tocarCentro, usarItem } from './recoger.ts';
 import { avanzarVuelo, lanzarDesdeRampa } from './vuelo.ts';
 
 export type { Entrada, EstadoSim, Evento, Jugador } from './estado.ts';
+
+/** Un avance menor, en px, es solo error de redondeo. */
+const SIN_AVANCE = 1e-3;
 
 /** Único punto que decide la velocidad del carro, en px/s (4.4). */
 export function velocidadCarro(estado: SoloLectura<EstadoSim>): number {
@@ -35,6 +38,7 @@ export class Simulacion {
     const { estado } = mundo;
     mundo.eventos = [];
     if (estado.fin) return mundo.eventos;
+    estado.topes = [];
 
     const { carro } = estado;
     estado.paso++;
@@ -54,6 +58,7 @@ export class Simulacion {
     if (estado.vuelo) return;
     golpearFrente(mundo);
     tocarCentro(mundo);
+    if (estado.fin || muerto(estado)) estado.topes = [];
   }
 }
 
@@ -67,6 +72,7 @@ function estadoInicial(laberinto: Laberinto, jugador: Jugador, semilla: number):
     jugador: { ...jugador, vehiculo: { ...jugador.vehiculo }, bolsa: { ...jugador.bolsa } },
     seleccionado: SELECTOR[0]!,
     carro: { x, y, w: CARRO, h: CARRO, previa: { x, y }, mira: 'N' },
+    topes: [],
     vuelo: null,
     actual: laberinto.inicio,
     bloqueActivo: bloque,
@@ -79,6 +85,7 @@ function estadoInicial(laberinto: Laberinto, jugador: Jugador, semilla: number):
     sierraHasta: 0,
     escudoActivo: false,
     itemsGastados: {},
+    conoceFantasma: jugador.bolsa.llaveFantasma > 0,
     ganado: { dinero: 0, salto: 0, escudo: 0, sierra: 0, tnt: 0, llanta: 0, llaveN: 0, llaveFantasma: 0 },
     reapareceEn: null,
     huecosVistos: [],
@@ -93,13 +100,17 @@ function conducir(mundo: Mundo, { dx, dy }: Entrada): void {
   // A mucha velocidad, un solo avance se saltaría el cruce o el centro de una pista.
   const tramos = Math.max(1, Math.ceil(avance / TRAMO_MAX));
   const d = avance / tramos;
+  const avanzado = { x: 0, y: 0 };
   for (let i = 0; i < tramos; i++) {
     const zona: Caja = { x: carro.x - d, y: carro.y - d, w: CARRO + 2 * d, h: CARRO + 2 * d };
     const muros = murosCerca(laberinto, estado, zona);
-    moverEje(carro, 'x', dx * d, muros);
-    moverEje(carro, 'y', dy * d, muros);
+    avanzado.x += Math.abs(moverEje(carro, 'x', dx * d, muros));
+    avanzado.y += Math.abs(moverEje(carro, 'y', dy * d, muros));
     actualizarPista(mundo);
     lanzarDesdeRampa(mundo);
     if (estado.vuelo || caerDelTablero(mundo)) return;
   }
+  // Llegar a la pared aún es avanzar: el tope empieza cuando ya no se mueve nada.
+  if (dx && avanzado.x < SIN_AVANCE) estado.topes.push(dx > 0 ? 'E' : 'O');
+  if (dy && avanzado.y < SIN_AVANCE) estado.topes.push(dy > 0 ? 'S' : 'N');
 }

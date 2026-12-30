@@ -38,6 +38,8 @@ export interface ResumenMapa {
   readonly salidas: readonly (Casilla & { readonly lado: Lado })[];
   readonly bocas: readonly BocaMapa[];
   readonly puerta: (Casilla & { readonly lado: Lado }) | null;
+  /** Casilla de inicio. */
+  readonly inicio: Casilla | null;
 }
 
 type Vista = Pick<SoloLectura<EstadoSim>, 'descubiertos' | 'bloqueActivo' | 'fase' | 'tunelesAbiertos'> & {
@@ -45,7 +47,7 @@ type Vista = Pick<SoloLectura<EstadoSim>, 'descubiertos' | 'bloqueActivo' | 'fas
 };
 
 /** Lo que el jugador conoce del nivel: nada de lo que devuelve es de un bloque sin descubrir. */
-export function resumenMapa({ pistas, en, tuneles }: Pick<Laberinto, 'pistas' | 'en' | 'tuneles'>, estado: Vista): ResumenMapa {
+export function resumenMapa({ pistas, en, tuneles, inicio }: Pick<Laberinto, 'pistas' | 'en' | 'tuneles' | 'inicio'>, estado: Vista): ResumenMapa {
   const conocida = (p: PistaNivel): boolean => estado.descubiertos.includes(p.bloque);
   const casillas: CasillaMapa[] = [];
   const salidas: (Casilla & { lado: Lado })[] = [];
@@ -68,7 +70,8 @@ export function resumenMapa({ pistas, en, tuneles }: Pick<Laberinto, 'pistas' | 
   const conPuerta = estado.puerta && pistas[estado.puerta.pista]!;
   // Mientras cruza una flecha, la puerta es de un bloque que aún no se ha descubierto.
   const puerta = conPuerta && conocida(conPuerta) ? { x: conPuerta.x, y: conPuerta.y, lado: estado.puerta!.lado } : null;
-  return { casillas, salidas, bocas, puerta };
+  const { x, y } = pistas[inicio]!;
+  return { casillas, salidas, bocas, puerta, inicio: conocida(pistas[inicio]!) ? { x, y } : null };
 }
 
 export interface Limites extends Casilla {

@@ -24,6 +24,18 @@ export const SIERRA = { vaiven: 0.12, ritmo: 1.9, avisoPasos: 30 } as const;
 export const DESCUBRIR_MS = 200;
 export const CAIDA_MS = 450;
 
+// Señales del camino (5.9).
+/** «Start» en el suelo. Tamaño en casillas. */
+export const INICIO = { tamano: 1, opacidad: 0.75 } as const;
+/**
+ * Línea roja en la cara del carro que no puede avanzar. Opacidades de 0 a 1: empujando de frente y deslizándose
+ * por la pared. Medidas en px de mundo; el carro mide 20. Lo más rojo está en la pared: se desvanece `fuera` px hacia
+ * ella y `dentro` px hacia el carro.
+ */
+export const TOPE = { color: '#ff1a1a', opacidad: 0.85, deslizando: 0.35, entradaMs: 80, salidaMs: 150, ancho: 20, fuera: 3, dentro: 6 } as const;
+/** Flechas del brazo que se está cruzando. `atenuacion`: cuánto se funden con el pasillo, de 0 a 1. */
+export const FLECHA_CRUZADA = { atenuacion: 0.5, cambioMs: 120 } as const;
+
 /** Tamaño en px de pantalla de una casilla. Es entero para que las pistas encajen sin líneas entre ellas. */
 export function ladoCasilla(ancho: number, alto: number, casillas = CASILLAS_VISIBLES): number {
   return Math.max(LADO_MINIMO, Math.floor(Math.min(ancho, alto) / casillas));

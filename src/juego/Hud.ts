@@ -62,12 +62,17 @@ export class Hud {
         casilla.classList.toggle('sin', cantidad === 0);
         casilla.classList.toggle('encendido', encendido);
         casilla.title = NOMBRES[item];
+        if (item === 'llaveN' && r.fantasmas !== null) {
+          partirCasilla(casilla, cantidad, r.fantasmas);
+          return casilla;
+        }
         casilla.append(icono(encendido ? imagenEscudoEncendido : IMAGENES_ITEMS[item]), elemento('span', 'cantidad', String(cantidad)));
         return casilla;
       }),
     );
     const { cantidad } = r.items.find((i) => i.item === r.elegido)!;
-    this.#elegido.replaceChildren(elemento('strong', '', `${NOMBRES[r.elegido]} × ${cantidad}`), ...ayudas(r, cantidad));
+    const nombre = r.elegido === 'llaveN' && r.fantasmas !== null ? 'Llaves' : `${NOMBRES[r.elegido]} × ${cantidad}`;
+    this.#elegido.replaceChildren(elemento('strong', '', nombre), ...ayudas(r, cantidad));
 
     if (this.#anterior) this.#avisar(this.#anterior, r);
     this.#anterior = r;
@@ -79,8 +84,22 @@ export class Hud {
     if (r.dinero !== antes.dinero) destello(this.#dinero, r.dinero > antes.dinero ? 'sube' : 'baja');
     if (r.llantas !== antes.llantas) destello(this.#llantas, r.llantas > antes.llantas ? 'sube' : 'baja');
     r.items.forEach(({ cantidad }, i) => {
-      if (cantidad > antes.items[i]!.cantidad) destello(this.#barra.children[i] as HTMLElement, 'sube');
+      const primera = r.items[i]!.item === 'llaveN' && (r.fantasmas ?? 0) > (antes.fantasmas ?? 0);
+      if (cantidad > antes.items[i]!.cantidad || primera) destello(this.#barra.children[i] as HTMLElement, 'sube');
     });
+  }
+}
+
+/** La casilla de llaves cuando ya se conocen las dos: la normal arriba y la fantasma abajo. */
+function partirCasilla(casilla: HTMLElement, normales: number, fantasmas: number): void {
+  casilla.classList.add('partida');
+  casilla.classList.remove('sin');
+  casilla.title = `${NOMBRES.llaveN} × ${normales} · ${NOMBRES.llaveFantasma} × ${fantasmas}`;
+  for (const [item, cantidad, clase] of [['llaveN', normales, ''], ['llaveFantasma', fantasmas, ' segunda']] as const) {
+    casilla.append(
+      icono(IMAGENES_ITEMS[item], `${cantidad ? '' : 'vacia'}${clase}`.trim()),
+      elemento('span', `cantidad${clase}`, String(cantidad)),
+    );
   }
 }
 

@@ -39,6 +39,7 @@ export class Mapa {
     this.minimapa.title = 'Mapa (M)';
     const leyenda = elemento('div', 'leyenda');
     for (const [clase, color, texto] of [
+      ['rombo', ESTILO_MAPA.inicio.color, 'Inicio'],
       ['', ESTILO_MAPA.activo, 'Bloque activo'],
       ['', ESTILO_MAPA.descubierto, 'Descubierto'],
       ['punto', ESTILO_MAPA.salida, 'Por explorar'],

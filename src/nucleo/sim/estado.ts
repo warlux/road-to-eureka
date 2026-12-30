@@ -78,6 +78,8 @@ export interface EstadoSim {
   /** Item que se usa al pulsar la tecla. */
   seleccionado: ItemContable;
   carro: Carro;
+  /** Lados hacia los que se ha empujado en este paso sin avanzar nada (5.9). Vacío en vuelo y sin partida en marcha. */
+  topes: Lado[];
   vuelo: Vuelo | null;
   /** Última pista en la que el carro ha entrado por completo. */
   actual: number;
@@ -102,6 +104,8 @@ export interface EstadoSim {
    * entonces, los usados se siguen viendo y los que destruyó la sierra, no.
    */
   itemsGastados: Record<number, 'usado' | 'destruido'>;
+  /** Ha tenido alguna vez la llave fantasma. Hasta entonces, nada de lo que ve el jugador la menciona (5.9). */
+  conoceFantasma: boolean;
   /** Lo recogido en este nivel desde el último robo. */
   ganado: Record<Ganable, number>;
   /** Muerto: paso en el que termina la pausa. `null` si está vivo. */

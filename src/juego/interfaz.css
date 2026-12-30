@@ -149,6 +149,30 @@ kbd {
 .casilla.sin .cantidad {
   color: #aab5ad;
 }
+/* Las dos llaves, una a cada lado de la diagonal, con su cantidad al lado. */
+.casilla.partida {
+  width: 76px;
+  background: linear-gradient(to bottom right, #9fb09c calc(50% - 1px), #000 calc(50% - 1px) calc(50% + 1px), #cfd8f5 calc(50% + 1px));
+}
+.casilla.partida .icono {
+  inset: 0 auto auto 0;
+  width: 36px;
+  height: 27px;
+  margin: 0;
+  background-size: 76px;
+}
+.casilla.partida .icono.segunda {
+  inset: auto 0 0 auto;
+}
+.casilla.partida .icono.vacia {
+  opacity: 0.35;
+}
+.casilla.partida .cantidad {
+  inset: 1px auto auto 37px;
+}
+.casilla.partida .cantidad.segunda {
+  inset: auto 37px 1px auto;
+}
 /* El mismo celeste que el aro del carro. */
 .casilla.encendido {
   background: #0c5566;
@@ -334,6 +358,11 @@ kbd {
   width: 9px;
   height: 9px;
   border-radius: 50%;
+}
+.leyenda .rombo {
+  width: 9px;
+  height: 9px;
+  rotate: 45deg;
 }
 .leyenda .linea {
   width: 4px;

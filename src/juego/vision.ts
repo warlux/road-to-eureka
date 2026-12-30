@@ -1,7 +1,9 @@
 // Qué se ve de cada pista según el estado de la partida (plan, 5.3 y 5.4). Sin Phaser.
 import type { Buscar, PistaNivel } from '../nucleo/nivel.ts';
-import { LADOS, OPUESTO, VECINO, type Lado } from '../nucleo/pistas.ts';
+import { intersecta } from '../nucleo/geometria.ts';
+import { BRAZO, LADOS, OPUESTO, VECINO, type Lado } from '../nucleo/pistas.ts';
 import type { EstadoSim, SoloLectura } from '../nucleo/sim/estado.ts';
+import { casillasEn, enMundo } from '../nucleo/sim/laberinto.ts';
 import type { EstadoBloque, EstadoPista } from '../pintor/pintor.ts';
 
 type Vista = Pick<SoloLectura<EstadoSim>, 'bloqueActivo' | 'fase' | 'descubiertos' | 'actual' | 'ejePuente' | 'huecosVistos'>;
@@ -34,4 +36,19 @@ export function estadoPista(pistas: readonly PistaNivel[], en: Buscar, v: Vista,
   const brazos = Object.fromEntries(LADOS.map((l) => [l, brazo(l)])) as Record<Lado, EstadoBloque>;
   // Bajo el tablero se ve el eje inferior.
   return { centro: p.tablero ? brazos[p.tablero === 'H' ? 'N' : 'E'] : propio, brazos };
+}
+
+/** Brazos con flecha que el carro está cruzando ahora mismo, rodando. */
+export function brazosCruzados(
+  pistas: readonly PistaNivel[],
+  en: Buscar,
+  { carro, vuelo }: Pick<SoloLectura<EstadoSim>, 'carro' | 'vuelo'>,
+): { pista: number; lado: Lado }[] {
+  if (vuelo) return [];
+  return casillasEn(carro).flatMap(({ x, y }) => {
+    const i = en(x, y);
+    if (i === undefined) return [];
+    const p = pistas[i]!;
+    return p.flechas.filter((l) => intersecta(enMundo(p, BRAZO[l]), carro)).map((lado) => ({ pista: i, lado }));
+  });
 }

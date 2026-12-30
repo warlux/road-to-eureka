@@ -338,6 +338,7 @@ Pedidas por el autor tras jugar la fase 4. Dos ideas las ordenan: que el jugador
 - **Tope.** Al empujar hacia un lado por el que no se puede avanzar, aparece en esa cara del carro una línea roja en degradado, del ancho del carro. Es discreta: entra en unos 80 ms, sale en unos 150 y no llega a ser opaca. Vale igual para una pared, una puerta cerrada, la espalda de una flecha y un túnel cerrado. El núcleo dice qué lados están topados (`estado.topes`), y la vista solo los dibuja. Deslizarse en diagonal por una pared es un movimiento normal: ahí, más tenue.
 - **Flecha.** Mientras el carro está en un brazo con flecha, sus flechas y su barrera se atenúan ligeramente, y vuelven a su color cuando sale. Así se nota que está cruzando algo de un solo sentido.
 - **Llave fantasma: es un secreto.** Deja de tener casilla propia y no sale en el selector. Hay una sola casilla de llaves. Al conseguir la primera, esa casilla se parte en diagonal y enseña las dos, cada una con su cantidad. Hasta entonces nada en la interfaz da a entender que exista: ni textos, ni huecos, ni ayudas. Usar la casilla de llaves emplea la que pida la boca del túnel.
+- **Detalles de la primera versión.** El tope empieza en el primer paso sin avance, no al llegar a la pared. La casilla de llaves sigue partida aunque el ladrón quite la llave fantasma (`estado.conoceFantasma`); al reiniciar el nivel vuelve a ser un secreto. En el mapa, el inicio es un rombo morado.
 
 **Choques y recogidas (T4.7)**
 
@@ -522,7 +523,7 @@ Las pruebas de las reglas no leen `src/datos/niveles`, que el autor irá editand
   Aceptación: reiniciar deja el nivel como nuevo; no hay estado del que no se pueda salir.
 - [x] **T4.5 Minimapa.** *(O, medium)* Según 5.8: `mapa.ts` en el núcleo, con sus pruebas, y su dibujo en la escena de nivel.
   Aceptación: siguiendo en n1 la ruta sin rampas del prototipo, las casillas visibles pasan por 4, 6, 10, 18, 24, 34, 40, 47 y 51; en 60.000 pasos aleatorios por nivel el carro nunca sale de la ventana ni aparece una casilla de un bloque sin descubrir; pruebas del encuadre con niveles de 1×1, 7×8, 15×15, 16×4 y 60×60, incluidas las cuatro esquinas; capturas comparables a `minimapa-n1.svg`; `M` abre, pausa y cierra; se lee bien sobre césped y sobre fondo oscuro.
-- [ ] **T4.6 Señales del camino.** *(O, medium)* Primera mitad de 5.9: inicio, tope, flecha y llave fantasma.
+- [x] **T4.6 Señales del camino.** *(O, medium)* Primera mitad de 5.9: inicio, tope, flecha y llave fantasma.
   Aceptación: `estado.topes` probado contra pared, puerta, flecha y túnel cerrado, y vacío al avanzar o en vuelo; una captura por señal; antes de coger la llave fantasma de n1, en (9,24), una búsqueda de «fantasma» en la página no encuentra nada; después, la casilla partida muestra las dos cantidades.
 - [ ] **T4.7 Choques y recogidas.** *(O, medium)* Segunda mitad de 5.9.
   Aceptación: el aturdimiento dura exactamente sus pasos, no atraviesa muros ni saca al carro de su pista, no encadena un segundo golpe con el mismo obstáculo y no ocurre con el escudo; secuencia de capturas de un choque con cada obstáculo y de una recogida que coincide con descubrir un bloque, como la llave (11,19) de n1; las partidas al azar siguen cumpliendo todo.

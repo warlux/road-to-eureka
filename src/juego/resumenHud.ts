@@ -10,11 +10,13 @@ export interface ResumenHud {
   readonly llantas: number;
   readonly escudoActivo: boolean;
   readonly elegido: ItemContable;
+  /** `null` hasta que consigue la primera: es un secreto (5.9). */
+  readonly fantasmas: number | null;
   /** En el orden del selector. */
   readonly items: readonly { readonly item: ItemContable; readonly cantidad: number }[];
 }
 
-export function resumenHud({ jugador, seleccionado, escudoActivo }: SoloLectura<EstadoSim>): ResumenHud {
+export function resumenHud({ jugador, seleccionado, escudoActivo, conoceFantasma }: SoloLectura<EstadoSim>): ResumenHud {
   const { vidas, energia, vehiculo, dinero, bolsa } = jugador;
   return {
     vidas,
@@ -24,6 +26,7 @@ export function resumenHud({ jugador, seleccionado, escudoActivo }: SoloLectura<
     llantas: bolsa.llanta,
     escudoActivo,
     elegido: seleccionado,
+    fantasmas: conoceFantasma ? bolsa.llaveFantasma : null,
     items: SELECTOR.map((item) => ({ item, cantidad: bolsa[item] })),
   };
 }

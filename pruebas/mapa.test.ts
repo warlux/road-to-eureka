@@ -33,6 +33,14 @@ describe('resumen', () => {
     expect(visibles).toEqual([4, 6, 10, 18, 24, 34, 40, 47, 51]);
   });
 
+  test('enseña el inicio desde el principio, y también al alejarse', () => {
+    const c = new Conductor(nivel([pista(0, 0, 'E'), pista(1, 0, 'O', { bloque: '2' })]));
+    expect(resumen(c).inicio).toEqual({ x: 0, y: 0 });
+    c.hastaPista('E', 1, 0);
+
+    expect(resumen(c).inicio).toEqual({ x: 0, y: 0 });
+  });
+
   test('el extremo de salida de una rampa no es una salida por explorar', () => {
     // En n1, bajo el inicio está la rampa suelta (5,38), que apunta hacia él.
     const { salidas } = resumen(new Conductor(original('n1')));

@@ -9,7 +9,7 @@ import { limites, resumenMapa, ventanaMapa, type Limites } from '../src/nucleo/m
 import type { Nivel } from '../src/nucleo/nivel.ts';
 import { solidosFijos } from '../src/nucleo/pistas.ts';
 import { muerto } from '../src/nucleo/sim/danio.ts';
-import type { Entrada } from '../src/nucleo/sim/estado.ts';
+import type { Entrada, Evento } from '../src/nucleo/sim/estado.ts';
 import { aVelocidad, Conductor, murosMoviles, seguirRuta } from './conductor.ts';
 import { original } from './niveles.ts';
 
@@ -81,16 +81,38 @@ function vigilarMapa({ nivel, laberinto, estado }: Conductor, fallo: (motivo: st
     if (!estado.descubiertos.includes(nivel.pistas[laberinto.en(p.x, p.y)!]!.bloque)) fallo('El minimapa delata un bloque');
   }
 }
+/** Hay tope justo en los lados hacia los que se empuja sin moverse. */
+function vigilarTopes(
+  { estado }: Conductor,
+  { dx = 0, dy = 0 }: Partial<Entrada>,
+  nuevos: readonly Evento[],
+  fallo: (motivo: string) => never,
+): void {
+  const { carro, topes, vuelo, fin } = estado;
+  if (vuelo || muerto(estado) || fin) {
+    if (topes.length) fallo('Tope sin estar conduciendo');
+    return;
+  }
+  // Ahí no lo mueve la entrada.
+  if (nuevos.some((e) => ['aterrizaje', 'reaparicion', 'caidaPuente'].includes(e.tipo))) return;
+  const quieto = (a: number, b: number): boolean => Math.abs(a - b) < 1e-3;
+  const esperados = [
+    ...(dx && quieto(carro.x, carro.previa.x) ? [dx > 0 ? 'E' : 'O'] : []),
+    ...(dy && quieto(carro.y, carro.previa.y) ? [dy > 0 ? 'S' : 'N'] : []),
+  ];
+  if (JSON.stringify(topes) !== JSON.stringify(esperados)) fallo(`Topes ${topes} en lugar de ${esperados}`);
+}
 const LIMITES = new WeakMap<Nivel['pistas'], Limites>();
 
 /** Lanza un error si el estado incumple algo que debe cumplirse siempre. */
-function vigilar(c: Conductor): void {
+function vigilar(c: Conductor, entrada: Partial<Entrada>, nuevos: readonly Evento[]): void {
   const { nivel, estado } = c;
   const { carro, puerta, vuelo } = estado;
   const fallo = (motivo: string): never => {
     throw new Error(`${motivo} en el paso ${estado.paso} de ${nivel.id}: ${JSON.stringify(estado)}`);
   };
   vigilarMapa(c, fallo);
+  vigilarTopes(c, entrada, nuevos, fallo);
   if (![carro.x, carro.y].every(Number.isFinite)) fallo('Posición no válida');
   const { jugador, ganado, escudoActivo } = estado;
   const contadores = [...Object.values(jugador.bolsa), ...Object.values(ganado), jugador.dinero, jugador.vidas, jugador.energia];
@@ -212,9 +234,10 @@ function jugarAlAzar(id: string, pasos: number, velocidad: number, semilla: numb
     if (peligrosa) Object.assign(jugador, { vidas: finales.length % 3, energia: 1 });
     const c = new Conductor(peligrosa ? conMasItems(nivel, serie) : nivel, jugador, semilla);
     for (let n = 0; n < 500 && dados < pasos && !c.estado.fin; n++, dados++) {
-      c.paso(teclas.next().value);
+      const entrada = teclas.next().value;
+      const nuevos = c.paso(entrada);
       visitadas.add(c.estado.actual);
-      revisar(c);
+      revisar(c, entrada, nuevos);
     }
     sinRepetir(c);
     for (const e of c.eventos) cuenta[e.tipo] = (cuenta[e.tipo] ?? 0) + 1;

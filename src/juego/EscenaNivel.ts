@@ -29,6 +29,7 @@ import {
 } from './ajustes.ts';
 import { Bucle } from './bucle.ts';
 import { CapaItems } from './CapaItems.ts';
+import { CapaSenales } from './CapaSenales.ts';
 import { IMAGENES_ITEMS, type DibujoItem } from './imagenesItems.ts';
 import imagenCarro from './imagenes/carro.png';
 import imagenCesped from './imagenes/cesped.png';
@@ -47,7 +48,7 @@ export interface OpcionesNivel {
   readonly alDibujar?: (escena: EscenaNivel) => void;
 }
 
-const CAPA = { cesped: 0, pista: 1, puerta: 2, tablero: 3, item: 4, carro: 5, tableroEncima: 7, techo: 8, sombraVuelo: 9, carroVuelo: 10 };
+const CAPA = { cesped: 0, pista: 1, senal: 1.5, puerta: 2, tablero: 3, item: 4, tope: 4.9, carro: 5, tableroEncima: 7, techo: 8, sombraVuelo: 9, carroVuelo: 10 };
 
 type Imagen = Phaser.GameObjects.Image;
 
@@ -69,6 +70,7 @@ export class EscenaNivel extends Phaser.Scene {
   #tableros = new Map<number, Imagen>();
   #techos = new Map<number, Imagen>();
   #items!: CapaItems;
+  #senales!: CapaSenales;
   #puerta!: Phaser.GameObjects.Rectangle;
   #sombra!: Imagen;
   #sierra!: Imagen;
@@ -91,6 +93,7 @@ export class EscenaNivel extends Phaser.Scene {
     this.load.image('sierra', imagenSierra);
     this.load.image('cesped', imagenCesped);
     CapaItems.cargar(this);
+    CapaSenales.cargar(this);
   }
 
   create(): void {
@@ -104,6 +107,7 @@ export class EscenaNivel extends Phaser.Scene {
       if (esEntrada(p.item)) this.#techos.set(i, imagen(CAPA.techo));
     });
     this.#items = new CapaItems(this, pistas, this.#textura.bind(this), CAPA.item);
+    this.#senales = new CapaSenales(this, this.nivel, this.#en, { suelo: CAPA.senal, topes: CAPA.tope });
     this.#puerta = this.add
       .rectangle(0, 0, 1, 1, Phaser.Display.Color.HexStringToColor(ESTILO_V1.puerta).color)
       .setOrigin(0)
@@ -131,6 +135,7 @@ export class EscenaNivel extends Phaser.Scene {
     this.sim = new Simulacion(nivel, jugador, Date.now());
     this.#bucle = new Bucle();
     this.#caida = 0;
+    this.#senales.limpiar();
     this.#carro.setRotation(GIRO[this.sim.estado.carro.mira]);
     this.#pintarLaberinto(false);
   }
@@ -290,6 +295,8 @@ export class EscenaNivel extends Phaser.Scene {
       .setPosition(x + VUELO_SOMBRA * alza * escala, y + VUELO_SOMBRA * alza * escala)
       .setRotation(giro)
       .setScale(escala);
+
+    this.#senales.pintar(estado, this.#lado, x, y, delta);
 
     const cortando = sierraActiva(estado) && !fin;
     this.#sierra.setVisible(cortando);

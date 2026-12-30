@@ -9,6 +9,7 @@ export const ESTILO_MAPA = {
   salida: '#ffffff',
   puerta: '#ff3b30',
   carro: { color: '#ff3b30', borde: '#ffffff' },
+  inicio: { color: '#c04dff', borde: '#1a0826' },
   tunel: '#b9774f',
   /** Túnel EUREKA. */
   meta: '#ffd21f',
@@ -63,6 +64,7 @@ export function pintarMapa(ctx: CanvasRenderingContext2D, mapa: ResumenMapa, ori
     else caja({ x: interior === 'E' ? desde : hasta - 0.16, y: y + 0.12, w: 0.16, h: 0.76 }, ESTILO_MAPA.reja);
   }
 
+  if (mapa.inicio) pintarInicio(ctx, (mapa.inicio.x + 0.5 - origen.x) * lado, (mapa.inicio.y + 0.5 - origen.y) * lado, 0.4 * lado);
   if (mapa.puerta) {
     const { x, y, lado: l } = mapa.puerta;
     const [dx, dy] = VECINO[l];
@@ -82,6 +84,19 @@ const brazo = (x: number, y: number, lado: Lado): Caja =>
     E: { x: x + 1 - M, y: y + M, w: M, h: PASILLO },
     O: { x, y: y + M, w: M, h: PASILLO },
   })[lado];
+
+/** Rombo que marca la casilla de inicio: ni su forma ni su color son los del carro. */
+function pintarInicio(ctx: CanvasRenderingContext2D, x: number, y: number, radio: number): void {
+  const { color, borde } = ESTILO_MAPA.inicio;
+  ctx.beginPath();
+  for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0]] as const) ctx.lineTo(x + dx * radio, y + dy * radio);
+  ctx.closePath();
+  ctx.fillStyle = color;
+  ctx.fill();
+  ctx.lineWidth = radio / 3;
+  ctx.strokeStyle = borde;
+  ctx.stroke();
+}
 
 /** Marca del carro, con el centro en `x`, `y`. Todo en px. */
 export function pintarCarroMapa(ctx: CanvasRenderingContext2D, x: number, y: number, radio: number): void {
