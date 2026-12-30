@@ -1,0 +1,260 @@
+// Formato de nivel v2 (plan, 6.5): tipos, lectura con validación y escritura canónica.
+// La lectura solo rechaza lo que no se puede interpretar. Las inconsistencias de diseño
+// (sin inicio, sin meta, brazos sin pareja, túneles a medias) las avisa el analizador.
+import { ITEMS, type ItemId } from './items.ts';
+import { LADOS, type FormaPista, type Lado, type Tablero, type TipoPista } from './pistas.ts';
+
+export interface Casilla {
+  readonly x: number;
+  readonly y: number;
+}
+
+/** Pista colocada en un nivel. `x` e `y` son columna y fila. */
+export interface PistaNivel extends FormaPista, Casilla {
+  readonly bloque: string;
+  readonly item?: ItemId;
+}
+
+export interface Nivel {
+  readonly id: string;
+  readonly ancho: number;
+  readonly alto: number;
+  /** No está pensado para completarse ni se publica. */
+  readonly desarrollo?: boolean;
+  readonly inicio?: Casilla;
+  readonly pistas: readonly PistaNivel[];
+}
+
+export const VERSION_NIVEL = 2;
+
+export class ErrorNivel extends Error {
+  /** Un mensaje por fallo, con la casilla y el campo. */
+  readonly errores: readonly string[];
+
+  constructor(errores: readonly string[]) {
+    super(`Nivel no válido:\n${errores.join('\n')}`);
+    this.name = 'ErrorNivel';
+    this.errores = errores;
+  }
+}
+
+const TIPOS: readonly TipoPista[] = ['pista', 'rampa', 'puente', 'tunel', 'abismo', 'agua'];
+const TABLEROS: readonly Tablero[] = ['H', 'V'];
+const ID_VALIDO = /^[a-z0-9_-]+$/;
+
+type Objeto = Record<string, unknown>;
+type Anotar = (campo: string, problema: string) => void;
+
+const esObjeto = (v: unknown): v is Objeto => typeof v === 'object' && v !== null && !Array.isArray(v);
+const texto = (v: unknown): string => (v === undefined ? 'nada' : JSON.stringify(v));
+const esLado = (v: unknown): v is Lado => LADOS.includes(v as Lado);
+
+/** Columna y fila dentro de la rejilla. Sin medidas válidas (`0`) solo se exige que no sean negativas. */
+function leerCasilla(o: Objeto, ancho: number, alto: number, anotar: Anotar): Casilla | undefined {
+  const coordenada = (campo: 'x' | 'y', medida: number): number | undefined => {
+    const v = o[campo];
+    if (typeof v !== 'number' || !Number.isInteger(v)) {
+      anotar(campo, `se esperaba un número entero y hay ${texto(v)}`);
+    } else if (v < 0 || (medida && v >= medida)) {
+      anotar(campo, `${v} está fuera de la rejilla${medida ? ` (de 0 a ${medida - 1})` : ''}`);
+    } else {
+      return v;
+    }
+    return undefined;
+  };
+  const x = coordenada('x', ancho);
+  const y = coordenada('y', alto);
+  return x === undefined || y === undefined ? undefined : { x, y };
+}
+
+/** Cadena de lados en cualquier orden; los devuelve en orden `NSEO`. */
+function leerLados(v: unknown, campo: string, anotar: Anotar): Lado[] | undefined {
+  if (typeof v !== 'string') {
+    anotar(campo, `se esperaba una cadena de lados (NSEO) y hay ${texto(v)}`);
+    return undefined;
+  }
+  const letras = [...v];
+  const desconocidos = new Set(letras.filter((l) => !esLado(l)));
+  const repetidos = new Set(letras.filter((l, i) => esLado(l) && letras.indexOf(l) !== i));
+  for (const l of desconocidos) anotar(campo, `lado desconocido "${l}" en "${v}"`);
+  for (const l of repetidos) anotar(campo, `lado "${l}" repetido en "${v}"`);
+  return desconocidos.size || repetidos.size ? undefined : LADOS.filter((l) => letras.includes(l));
+}
+
+/** Devuelve `undefined` si algo falla; los motivos quedan en `errores`. */
+function leerPista(
+  v: unknown,
+  indice: number,
+  ancho: number,
+  alto: number,
+  errores: string[],
+): PistaNivel | undefined {
+  if (!esObjeto(v)) {
+    errores.push(`pistas[${indice}]: se esperaba un objeto y hay ${texto(v)}`);
+    return undefined;
+  }
+  const donde = `pistas[${indice}], casilla (${texto(v.x)}, ${texto(v.y)})`;
+  const antes = errores.length;
+  const anotar: Anotar = (campo, problema) => errores.push(`${donde}, ${campo}: ${problema}`);
+
+  const casilla = leerCasilla(v, ancho, alto, anotar);
+
+  const { bloque, item } = v;
+  if (typeof bloque !== 'string') anotar('bloque', `se esperaba una cadena y hay ${texto(bloque)}`);
+
+  const tipo = v.tipo === undefined ? 'pista' : TIPOS.find((t) => t === v.tipo);
+  if (!tipo) anotar('tipo', `tipo desconocido ${texto(v.tipo)}`);
+
+  const brazos = leerLados(v.brazos, 'brazos', anotar);
+  const flechas = v.flechas === undefined ? [] : leerLados(v.flechas, 'flechas', anotar);
+  if (brazos && flechas) {
+    for (const l of flechas) if (!brazos.includes(l)) anotar('flechas', `el lado "${l}" no tiene brazo`);
+  }
+
+  const rampa = esLado(v.rampa) ? v.rampa : undefined;
+  if (v.rampa !== undefined && !rampa) anotar('rampa', `lado desconocido ${texto(v.rampa)}`);
+  const tablero = TABLEROS.find((t) => t === v.tablero);
+  if (v.tablero !== undefined && !tablero) anotar('tablero', `se esperaba "H" o "V" y hay ${texto(v.tablero)}`);
+  if (tipo) {
+    const sobraOFalta = (campo: 'rampa' | 'tablero', propio: TipoPista): void => {
+      if (tipo === propio && v[campo] === undefined) anotar(campo, `falta en una pista de tipo "${propio}"`);
+      if (tipo !== propio && v[campo] !== undefined) anotar(campo, `solo va en pistas de tipo "${propio}"`);
+    };
+    sobraOFalta('rampa', 'rampa');
+    sobraOFalta('tablero', 'puente');
+  }
+
+  if (item === 'abismo') {
+    anotar('item', '"abismo" no es un item de nivel: ese efecto lo da el tipo de pista');
+  } else if (item !== undefined && !(typeof item === 'string' && Object.hasOwn(ITEMS, item))) {
+    anotar('item', `item desconocido ${texto(item)}`);
+  }
+
+  if (errores.length > antes || !casilla || !tipo || !brazos || !flechas || typeof bloque !== 'string') return undefined;
+  return {
+    ...casilla,
+    bloque,
+    tipo,
+    brazos,
+    flechas,
+    ...(rampa && { rampa }),
+    ...(tablero && { tablero }),
+    ...(item !== undefined && { item: item as ItemId }),
+  };
+}
+
+/**
+ * Lee un nivel v2 a partir del texto del archivo o del objeto ya analizado.
+ * Lanza `ErrorNivel` con todos los fallos encontrados.
+ */
+export function leerNivel(json: unknown): Nivel {
+  let datos = json;
+  if (typeof json === 'string') {
+    try {
+      datos = JSON.parse(json);
+    } catch (error) {
+      throw new ErrorNivel([`el archivo no es JSON válido: ${(error as Error).message}`]);
+    }
+  }
+  if (!esObjeto(datos)) throw new ErrorNivel([`el nivel: se esperaba un objeto y hay ${texto(datos)}`]);
+
+  const errores: string[] = [];
+  const { version, id, desarrollo, inicio, pistas } = datos;
+
+  if (version !== VERSION_NIVEL) errores.push(`version: se esperaba ${VERSION_NIVEL} y hay ${texto(version)}`);
+  if (typeof id !== 'string' || !ID_VALIDO.test(id)) {
+    errores.push(`id: solo admite a-z, 0-9, "_" y "-", y hay ${texto(id)}`);
+  }
+  const medida = (campo: 'ancho' | 'alto'): number => {
+    const v = datos[campo];
+    if (typeof v === 'number' && Number.isInteger(v) && v > 0) return v;
+    errores.push(`${campo}: se esperaba un entero mayor que 0 y hay ${texto(v)}`);
+    return 0;
+  };
+  const ancho = medida('ancho');
+  const alto = medida('alto');
+  if (desarrollo !== undefined && typeof desarrollo !== 'boolean') {
+    errores.push(`desarrollo: se esperaba true o false y hay ${texto(desarrollo)}`);
+  }
+
+  let casillaInicio: Casilla | undefined;
+  if (inicio !== undefined) {
+    if (esObjeto(inicio)) {
+      casillaInicio = leerCasilla(inicio, ancho, alto, (campo, problema) =>
+        errores.push(`inicio, ${campo}: ${problema}`),
+      );
+    } else {
+      errores.push(`inicio: se esperaba un objeto con x e y, y hay ${texto(inicio)}`);
+    }
+  }
+
+  const leidas: PistaNivel[] = [];
+  if (Array.isArray(pistas)) {
+    const ocupadas = new Map<string, number>();
+    pistas.forEach((v: unknown, i) => {
+      const pista = leerPista(v, i, ancho, alto, errores);
+      if (pista) leidas.push(pista);
+      // La repetición se comprueba aunque la pista tenga otros fallos.
+      if (!esObjeto(v) || !Number.isInteger(v.x) || !Number.isInteger(v.y)) return;
+      const clave = `${v.x},${v.y}`;
+      const primera = ocupadas.get(clave);
+      if (primera === undefined) ocupadas.set(clave, i);
+      else errores.push(`pistas[${i}], casilla (${v.x}, ${v.y}), x e y: casilla repetida, ya la usa pistas[${primera}]`);
+    });
+  } else {
+    errores.push(`pistas: se esperaba una lista y hay ${texto(pistas)}`);
+  }
+
+  if (errores.length) throw new ErrorNivel(errores);
+  return {
+    id: id as string,
+    ancho,
+    alto,
+    ...(desarrollo === true && { desarrollo }),
+    ...(casillaInicio && { inicio: casillaInicio }),
+    pistas: leidas,
+  };
+}
+
+/** `{ "clave": valor, … }` en una línea, sin los campos `undefined`. */
+function enLinea(campos: Readonly<Record<string, string | number | undefined>>): string {
+  const partes = Object.entries(campos)
+    .filter(([, v]) => v !== undefined)
+    .map(([clave, v]) => `"${clave}": ${JSON.stringify(v)}`);
+  return `{ ${partes.join(', ')} }`;
+}
+
+const cadenaLados = (lados: readonly Lado[]): string => LADOS.filter((l) => lados.includes(l)).join('');
+
+function escribirPista(p: PistaNivel): string {
+  return enLinea({
+    x: p.x,
+    y: p.y,
+    bloque: p.bloque,
+    tipo: p.tipo === 'pista' ? undefined : p.tipo,
+    brazos: cadenaLados(p.brazos),
+    flechas: cadenaLados(p.flechas) || undefined,
+    rampa: p.rampa,
+    tablero: p.tablero,
+    item: p.item,
+  });
+}
+
+/**
+ * Texto del archivo de un nivel. Es canónico: el mismo nivel da siempre los mismos bytes,
+ * sea cual sea el orden de sus pistas, lados o propiedades.
+ */
+export function escribirNivel(nivel: Nivel): string {
+  const pistas = [...nivel.pistas].sort((a, b) => a.y - b.y || a.x - b.x).map((p) => `    ${escribirPista(p)}`);
+  const lineas = [
+    '{',
+    `  "version": ${VERSION_NIVEL},`,
+    `  "id": ${JSON.stringify(nivel.id)},`,
+    ...(nivel.desarrollo ? ['  "desarrollo": true,'] : []),
+    `  "ancho": ${nivel.ancho}, "alto": ${nivel.alto},`,
+    ...(nivel.inicio ? [`  "inicio": ${enLinea({ x: nivel.inicio.x, y: nivel.inicio.y })},`] : []),
+    ...(pistas.length ? ['  "pistas": [', pistas.join(',\n'), '  ]'] : ['  "pistas": []']),
+    '}',
+  ];
+  return `${lineas.join('\n')}\n`;
+}
