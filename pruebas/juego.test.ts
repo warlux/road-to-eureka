@@ -6,14 +6,14 @@ import { areaDeJuego } from '../src/juego/ajustes.ts';
 import { Bucle } from '../src/juego/bucle.ts';
 import { claridad, estadoPista, jefeALaVista } from '../src/juego/vision.ts';
 import { resumenMapa } from '../src/nucleo/mapa.ts';
-import { pantallaSegun, siguientePantalla, type Aviso, type Pantalla } from '../src/juego/pantallas.ts';
+import { menuGameOver, pantallaSegun, siguientePantalla, type Aviso, type Pantalla } from '../src/juego/pantallas.ts';
 import { resumenHud, textoDinero } from '../src/juego/resumenHud.ts';
 import { jugadorInicial } from '../src/nucleo/sim/estado.ts';
 import { Conductor } from './conductor.ts';
 import { nivel, original, pista, tunel } from './niveles.ts';
 
 describe('bucle de paso fijo', () => {
-  test('da 60 pasos por segundo con cualquier frecuencia de pantalla', () => {
+  test('C9: da 60 pasos por segundo con cualquier frecuencia de pantalla', () => {
     for (const hz of [30, 60, 75, 144, 240]) {
       const bucle = new Bucle();
       let pasos = 0;
@@ -166,7 +166,7 @@ describe('pantallas', () => {
     expect(siguientePantalla('pausa', 'mapa')).toBe('pausa');
   });
 
-  test('de un final solo se sale empezando otra partida', () => {
+  test('L4: de un final solo se sale empezando otra partida', () => {
     for (const fin of ['gameOver', 'nivelCompleto'] as const) {
       expect(pantallaSegun('juego', fin)).toBe(fin);
       for (const aviso of ['pausa', 'mapa', 'sinFoco'] satisfies Aviso[]) expect(siguientePantalla(fin, aviso)).toBe(fin);
@@ -174,12 +174,21 @@ describe('pantallas', () => {
     }
   });
 
+  test('L4: GAME OVER ofrece reintentar y volver al menú, y las dos se pueden elegir', () => {
+    const elegidas: string[] = [];
+    const { opciones } = menuGameOver(['Aviso'], { reintentar: () => elegidas.push('reintentar'), volverAlMenu: () => elegidas.push('menú') });
+    for (const { accion } of opciones) accion!();
+
+    expect(opciones.map((o) => o.texto)).toEqual(['Reintentar', 'Volver al menú']);
+    expect(elegidas).toEqual(['reintentar', 'menú']);
+  });
+
   test('mientras se juega, la pantalla abierta se conserva', () => {
     for (const p of ['juego', 'pausa', 'mapa'] satisfies Pantalla[]) expect(pantallaSegun(p, null)).toBe(p);
   });
 });
 
-test('reiniciar deja el nivel como nuevo y la bolsa como al entrar', () => {
+test('L5: reiniciar deja el nivel como nuevo y la bolsa como al entrar', () => {
   const n1 = original('n1');
   const jugador = { ...jugadorInicial({ salto: 1, sierra: 1, escudo: 1 }), dinero: 700 };
   const nuevo = JSON.stringify(new Conductor(n1, jugador).estado);

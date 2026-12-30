@@ -298,6 +298,27 @@ describe('salto normal', () => {
 });
 
 describe('aterrizaje', () => {
+  test('C8: se vuelve a conducir ya en el sitio de llegada, nunca desde el de salida', () => {
+    const vuelos: [string, Conductor, Lado][] = [
+      ['salto', conductor([recta(0), recta(1), recta(2)]), 'E'],
+      ['rampaConSalto', conductor([rampa(0, 'E'), abismo(1), recta(2), recta(3)]), 'E'],
+      ['rampa', conductor([rampa(0, 'E'), recta(1), recta(2)]), 'E'],
+    ];
+    for (const [tipo, c, lado] of vuelos) {
+      if (tipo === 'rampa') c.hasta(lado, () => c.estado.vuelo !== null);
+      else c.usar(lado);
+      const { hasta, tipo: cual } = c.estado.vuelo!;
+      expect(cual).toBe(tipo);
+      // Con la tecla contraria pulsada: si obedeciera antes de llegar, no acabaría ahí.
+      while (c.estado.vuelo) c.mover('O', 1);
+
+      expect([tipo, c.estado.carro.x, c.estado.carro.y]).toEqual([tipo, hasta.x, hasta.y]);
+      expect(c.casilla).toEqual([Math.floor((hasta.x + 10) / 100), 0]);
+      c.mover('O', 1);
+      expect(c.estado.carro.x).toBeCloseTo(hasta.x - 188 / 60);
+    }
+  });
+
   test('en otro bloque: lo activa y lo descubre sin puerta, y abre la que hubiera', () => {
     const c = conductor([recta(0), rampa(1, 'E', { bloque: '2' }), recta(2, { bloque: '3' })]);
     c.hasta('E', (c) => c.estado.vuelo !== null);

@@ -318,14 +318,19 @@ describe('herirlo', () => {
   test('C5: una TNT le quita exactamente 1, y mientras lo toca no crece nada', () => {
     const c = emboscada(1);
     let tocando = 0;
+    /** Datos que hay en total en el estado, a cualquier profundidad. */
+    const datos = (v: unknown): number => (typeof v === 'object' && v !== null ? Object.values(v).reduce((n: number, x) => n + 1 + datos(x), 0) : 0);
+    const cuantos = new Set<number>();
     while (c.estado.proyectiles.length) {
       c.paso();
+      if (jefe(c).vida === 3 && c.estado.proyectiles.length) cuantos.add(datos(c.estado));
       expect(c.estado.proyectiles.length).toBeLessThanOrEqual(1);
       expect(c.estado.jefes).toHaveLength(1);
       if (de(c, 'explosion').length && jefe(c).x < 190) tocando++;
     }
 
     expect(tocando).toBeGreaterThan(60);
+    expect(cuantos.size).toBe(1);
     expect(jefe(c).vida).toBe(3);
     expect(de(c, 'jefeHerido')).toMatchObject([{ casa: 4, vida: 3 }]);
   });

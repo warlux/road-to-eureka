@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import type { Nivel, PistaNivel } from '../src/nucleo/nivel.ts';
 import { jugadorInicial } from '../src/nucleo/sim/estado.ts';
+import { actualizarPista, murosCerca } from '../src/nucleo/sim/laberinto.ts';
 import { Simulacion } from '../src/nucleo/sim/Simulacion.ts';
 import { aVelocidad, Conductor, murosMoviles } from './conductor.ts';
 import { nivel, pista } from './niveles.ts';
@@ -231,6 +232,17 @@ describe('flechas', () => {
     expect(c.tipos().filter((t) => t === 'puertaCerrada')).toHaveLength(9);
   });
 
+  test('C1: tampoco se tapia dando vueltas sin salir del bloque', () => {
+    const c = conductor(ANILLO.map((p) => ({ ...p, bloque: '1' })));
+    for (let vuelta = 0; vuelta < 3; vuelta++) {
+      c.hastaPista('EN', 1, 0).hasta('E', () => c.local(1, 0).x >= 40);
+      c.hastaPista('S', 1, 1).hastaPista('OS', 0, 1).hastaPista('NO', 0, 0);
+      c.hasta('N', () => c.local(0, 0).y <= 30);
+    }
+
+    expect(c.eventos).toEqual([]);
+  });
+
   test('dentro del mismo bloque, la flecha frena al que sale y no al que entra', () => {
     const c = conductor([pista(0, 0, 'E'), pista(1, 0, 'NEO', { flechas: ['O'] }), pista(2, 0, 'O')]);
     c.hastaPista('E', 2, 0).mover('O', 200);
@@ -273,10 +285,17 @@ describe('la puerta que se ve es la que frena', () => {
       return JSON.stringify([resto, carro.x, carro.y, c.nivel.pistas.map((_, i) => murosMoviles(c, i))]);
     };
     const antes = foto();
+    // Todo lo que frena, también lo que la pista tiene por su forma. `mundo` comparte el laberinto con la ayuda de pruebas.
+    const muros = () => murosCerca(c.laberinto, c.estado, { x: 0, y: 0, w: 300, h: 200 }).length;
+    const cuantos = muros();
 
-    for (let i = 0; i < 300; i++) expect(c.paso()).toEqual([]);
+    for (let i = 0; i < 300; i++) {
+      expect(c.paso()).toEqual([]);
+      actualizarPista(c.mundo);
+    }
 
     expect(foto()).toBe(antes);
+    expect(muros()).toBe(cuantos);
   });
 });
 

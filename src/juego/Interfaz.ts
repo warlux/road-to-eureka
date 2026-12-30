@@ -21,7 +21,7 @@ import { PanelJefe } from './PanelJefe.ts';
 import type { Rect } from './guia.ts';
 import { Menu, type DatosMenu } from './Menu.ts';
 import type { Opciones } from './Opciones.ts';
-import { pantallaSegun, siguientePantalla, type Aviso, type Pantalla } from './pantallas.ts';
+import { menuGameOver, pantallaSegun, siguientePantalla, type Aviso, type Pantalla } from './pantallas.ts';
 import type { Teclas } from './teclas.ts';
 
 /** Lo que ocupa el rótulo del final a lo ancho del área de juego. Su camino sobresale de la ventana. */
@@ -318,12 +318,7 @@ export class Interfaz {
           ],
         };
       case 'gameOver':
-        return {
-          titulo: 'GAME OVER',
-          clase: 'game-over',
-          lineas: ['No quedan vidas.', ...this.#acciones.avisoGameOver()],
-          opciones: [{ texto: 'Reintentar', accion: this.#reiniciar }, { texto: 'Volver al menú', accion: () => this.#salir(this.#acciones.volverAlMenu) }],
-        };
+        return menuGameOver(this.#acciones.avisoGameOver(), { reintentar: this.#reiniciar, volverAlMenu: () => this.#salir(this.#acciones.volverAlMenu) });
       case 'nivelCompleto':
         return {
           titulo: '¡Nivel completo!',

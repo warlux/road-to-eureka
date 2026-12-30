@@ -1,6 +1,7 @@
 // Qué se ve encima del nivel y cómo se pasa de una cosa a otra (plan, T4.4). Sin DOM ni Phaser.
 // En todas menos en `juego`, la simulación está detenida.
 import type { Fin } from '../nucleo/sim/estado.ts';
+import type { DatosMenu } from './Menu.ts';
 import type { Orden } from './teclas.ts';
 
 export type Pantalla = 'juego' | 'pausa' | 'mapa' | Fin;
@@ -24,3 +25,11 @@ export function pantallaSegun(actual: Pantalla, fin: Fin | null): Pantalla {
   if (fin) return fin;
   return actual === 'gameOver' || actual === 'nivelCompleto' ? 'juego' : actual;
 }
+
+/** Tras la última vida nunca se queda sin salida (corrige L4). */
+export const menuGameOver = (avisos: readonly string[], { reintentar, volverAlMenu }: { readonly reintentar: () => void; readonly volverAlMenu: () => void }): DatosMenu => ({
+  titulo: 'GAME OVER',
+  clase: 'game-over',
+  lineas: ['No quedan vidas.', ...avisos],
+  opciones: [{ texto: 'Reintentar', accion: reintentar }, { texto: 'Volver al menú', accion: volverAlMenu }],
+});
