@@ -252,6 +252,7 @@ export class EscenaNivel extends Phaser.Scene {
       suelos.push({ imagen, x: centro.x - ancho / 2, y: centro.y - alto / 2, ancho, alto });
       this.#posa = suelos.length === 1 ? DE_LEJOS : null;
       if (this.#posa) return;
+      this.#firma = ''; // que vuelva el techo quitado para la foto: detrás del final se ve el nivel
       this.game.events.off(Phaser.Core.Events.POST_RENDER, foto);
       this.cameras.main.setZoom(1);
       const bordillos = bordesDelCamino(this.#laberinto, estado, { x: origen.x + centro.x, y: origen.y + centro.y }, 900).map((b) => ({ ...b, x: b.x - origen.x, y: b.y - origen.y }));
