@@ -380,7 +380,7 @@ Pedidas por el autor tras jugar la fase 4. Dos ideas las ordenan: que el jugador
 
 **Quinta ronda.**
 
-- **Humo, dos versiones.** La propuesta es un banco bajo y ancho a caballo del borde: tapa la costura entre lo conocido y lo desconocido, un poco más visible y la mitad de alto que el anterior. Va por encima de las pistas pero por debajo de items y carro, y al descubrirse el bloque pasa debajo. Las dos conviven, con un mando en `F4` (`EN_PRUEBA.humoNuevo`), hasta que el autor elija; después se borra la otra.
+- **Humo definitivo, elegido por el autor.** Un banco bajo y ancho a caballo del borde: tapa la costura entre lo conocido y lo desconocido, un poco más visible y la mitad de alto que el anterior. Va por encima de las pistas pero por debajo de items y carro, y al descubrirse el bloque pasa debajo.
 
 ### 5.10 Vista fija
 

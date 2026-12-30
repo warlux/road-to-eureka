@@ -1,5 +1,5 @@
-// Lo que se ve al atravesar el borde hacia un bloque sin descubrir (plan, 5.9): un humo tenue bajo el carro, para que no
-// parezca flotar. Sin el carro ahí no hay nada: solo el degradado con el que acaba la pista, que lo pinta la escena.
+// Lo que se ve al atravesar el borde hacia un bloque sin descubrir (plan, 5.9): un banco de humo a caballo del borde, para
+// que el carro no parezca flotar. Sin el carro ahí no hay nada: solo el degradado con el que acaba la pista, que lo pinta la escena.
 //
 // Nunca dibuja nada de lo que hay detrás, y en cuanto se descubre pasa por debajo de las pistas: la nueva sale entera.
 import type * as Phaser from 'phaser';
@@ -20,8 +20,8 @@ interface Nube {
   readonly alfa: number;
 }
 
-/** Banco bajo y ancho a caballo del borde: tapa la costura entre lo conocido y lo que no. */
-const BANCO: readonly Nube[] = [
+/** Un banco bajo y ancho a caballo del borde: tapa la costura entre lo conocido y lo que no. */
+const NUBES: readonly Nube[] = [
   { a: -1, b: 0, ra: 13, rb: 27, alfa: 1 },
   { a: 4, b: -17, ra: 11, rb: 18, alfa: 0.9 },
   { a: 3, b: 17, ra: 11, rb: 18, alfa: 0.9 },
@@ -29,19 +29,6 @@ const BANCO: readonly Nube[] = [
   { a: -6, b: 11, ra: 9, rb: 15, alfa: 0.7 },
   { a: 9, b: 1, ra: 10, rb: 20, alfa: 0.7 },
 ];
-/** El banco se ve algo más que el humo anterior, con la misma fuerza en el panel. */
-const FUERZA_BANCO = 1.45;
-
-/** Humo anterior: queda sobre todo más allá del borde. */
-const NUBES: readonly Nube[] = [
-  { a: 3, b: 0, ra: 24, rb: 24, alfa: 1 },
-  { a: 12, b: -13, ra: 20, rb: 20, alfa: 0.9 },
-  { a: 13, b: 14, ra: 19, rb: 19, alfa: 0.9 },
-  { a: 25, b: 2, ra: 19, rb: 19, alfa: 0.75 },
-  { a: 2, b: -22, ra: 13, rb: 13, alfa: 0.6 },
-  { a: 3, b: 22, ra: 13, rb: 13, alfa: 0.6 },
-];
-
 interface Salida {
   /** Casilla oculta a la que lleva, y lado por el que se sale hacia ella. */
   readonly x: number;
@@ -105,9 +92,6 @@ export class CapaNiebla {
   /** `carro`: su centro, en casillas, o `null` si no rueda. */
   pintar(carro: { readonly x: number; readonly y: number } | null, lado: number, delta: number): void {
     this.#t += this.#quieta.matches ? 0 : delta;
-    const nuevo = EN_PRUEBA.humoNuevo >= 0.5;
-    const forma = nuevo ? BANCO : NUBES;
-    const fuerza = EN_PRUEBA.humo * (nuevo ? FUERZA_BANCO : 1);
     for (const [clave, s] of this.#salidas) {
       const [dx, dy] = VECINO[s.lado];
       /** Centro del borde por el que se sale, en casillas. */
@@ -124,7 +108,7 @@ export class CapaNiebla {
       s.nubes.forEach((nube, i) => {
         nube.setVisible(visible);
         if (!visible) return;
-        const n = forma[i]!;
+        const n = NUBES[i]!;
         // Cada nube va a su aire: ciclos algo distintos para que el conjunto no se repita.
         const fase = (2 * Math.PI * this.#t) / (NIEBLA.cicloMs * (1 + 0.13 * i)) + i * 1.7 + (s.x * 7 + s.y * 3);
         const aparta = s.abierta ? (1 - alfa) * 18 : 0;
@@ -133,8 +117,8 @@ export class CapaNiebla {
         nube
           .setPosition((bx + (a * dx - b * dy) / PISTA) * lado, (by + (a * dy + b * dx) / PISTA) * lado)
           .setDisplaySize((2 * (dx ? n.ra : n.rb) * lado) / PISTA, (2 * (dx ? n.rb : n.ra) * lado) / PISTA)
-          .setDepth(nuevo && !s.abierta ? this.#capas.sobre : this.#capas.bajo)
-          .setAlpha(Math.min(1, fuerza * n.alfa * alfa));
+          .setDepth(s.abierta ? this.#capas.bajo : this.#capas.sobre)
+          .setAlpha(EN_PRUEBA.humo * n.alfa * alfa);
       });
     }
   }
