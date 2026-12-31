@@ -5,8 +5,7 @@ import type { EstadoSim, SoloLectura } from '../nucleo/sim/estado.ts';
 import { pintarResto, VARIANTES, type Resto } from '../pintor/restos.ts';
 import { ITEM_APAGADO } from './ajustes.ts';
 import type { Texturas } from './CapaItems.ts';
-import { esperaDe, Quemaduras, restoDe } from './restos.ts';
-import { claveMancha } from './Sellos.ts';
+import { esperaDe, restoDe } from './restos.ts';
 import { estadoBloque } from './vision.ts';
 
 type Imagen = Phaser.GameObjects.Image;
@@ -22,8 +21,6 @@ export class CapaRestos {
   readonly #imagenes = new Map<number, { readonly imagen: Imagen; opacidad: number }>();
   /** Ms que lleva cada resto recién hecho, negativos mientras espera a verse. */
   readonly #nuevos = new Map<number, number>();
-  readonly #quemaduras = new Quemaduras();
-  readonly #manchas: Imagen[] = [];
 
   constructor(escena: Phaser.Scene, pistas: readonly PistaNivel[], texturas: Texturas, capa: number) {
     this.#escena = escena;
@@ -37,7 +34,6 @@ export class CapaRestos {
     for (const { imagen } of this.#imagenes.values()) imagen.destroy();
     this.#imagenes.clear();
     this.#nuevos.clear();
-    this.#quemaduras.lista = [];
   }
 
   /** Cuando cambia lo que se ve del laberinto. `lado`: tamaño de una casilla. */
@@ -76,33 +72,14 @@ export class CapaRestos {
     this.#imagenes.get(i)?.imagen.setAlpha(0);
   }
 
-  /** Una explosión marca el suelo. En casillas. */
-  quemar(x: number, y: number, de: 'tnt' | 'derrota'): void {
-    this.#quemaduras.agregar(x, y, de);
-  }
-
   /** En cada fotograma. */
-  avanzar(delta: number, lado: number): void {
+  avanzar(delta: number): void {
     for (const [i, lleva] of this.#nuevos) {
       const t = lleva + delta;
       const ficha = this.#imagenes.get(i);
       ficha?.imagen.setAlpha(ficha.opacidad * Math.min(1, Math.max(0, t / ENTRA_MS)));
       if (t >= ENTRA_MS) this.#nuevos.delete(i);
       else this.#nuevos.set(i, t);
-    }
-    this.#quemaduras.avanzar(delta);
-    const { lista } = this.#quemaduras;
-    for (let n = 0; n < Math.max(lista.length, this.#manchas.length); n++) {
-      const q = lista[n];
-      const imagen = (this.#manchas[n] ??= this.#escena.add.image(0, 0, claveMancha('mancha')).setTint(0x2a1c10).setDepth(this.#capa - 0.1));
-      imagen.setVisible(q !== undefined);
-      if (!q) continue;
-      const queda = q.sobra === null ? 1 : 1 - q.sobra / Quemaduras.BORRA_MS;
-      imagen
-        .setPosition(q.x * lado, q.y * lado)
-        .setScale((q.radio * lado) / 64)
-        .setRotation(q.x * 40 + q.y * 17)
-        .setAlpha(0.46 * queda * Math.min(1, Math.max(0, q.t / ENTRA_MS)));
     }
   }
 

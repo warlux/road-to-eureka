@@ -451,10 +451,10 @@ Pedidas por el autor tras jugar la fase 4. Dos ideas las ordenan: que el jugador
 
 **Lo que queda tras el golpe (T5.7).** Es solo dibujo y sonido: ninguna regla cambia.
 
-- **Restos.** Todo lo que daña deja el suyo: las púas, sus agujeros; la bomba, una quemadura con esquirlas; los muros, cascotes, más si era grande; el peaje pagado, su cadena en el suelo entre los postes; el ladrón, su sombra morada y unos jirones. Lo que rompe la sierra deja otro: púas cortadas por el suelo, la bomba abierta con su pólvora, el peaje en trozos. Van planos, sin el contorno oscuro de los objetos vivos y con el centro más despejado.
+- **Restos.** Cada objeto dañino del mapa deja el suyo: las púas, sus agujeros; la bomba, una quemadura con esquirlas; los muros, cascotes, más si era grande; el peaje pagado, su cadena en el suelo entre los postes; el ladrón, su sombra morada y unos jirones. Lo que rompe la sierra deja otro: púas cortadas por el suelo, la bomba abierta con su pólvora, el peaje en trozos. Van planos, sin el contorno oscuro de los objetos vivos y con el centro más despejado.
 - **Salen del estado** (`restoDe`, en `juego/restos.ts`), así que no se pierden al alejarse, pausar, morir o cambiar el tamaño de la ventana, y en una zona sin descubrir no hay ninguno.
 - **Las púas usadas se recogen** tras pinchar. Al rearmarse su zona salen otra vez, primero las cercanas, y se oye. La cadena del peaje cae al pagar y vuelve a subir igual.
-- **La TNT deja una quemadura** que se queda, y también el jefe donde cae. Como mucho hay 5: las más viejas se borran. El mortero no, porque sus ráfagas llenarían la arena: su mancha se sigue borrando en 2,2 s. En un puente no queda, porque no se sabría a qué altura está.
+- **Solo los objetos dañinos del mapa (D36).** Lo que usa el jugador, también su TNT, y los ataques de un jefe no dejan resto: la mancha de una explosión se borra en 2,2 s, como ya hacía (5.14). El peaje y el ladrón sí, porque así se sabe que ya han actuado: el peaje no volverá a cobrar hasta que su zona se active otra vez, y ahí ya no hay nadie esperando.
 - **El ladrón** es su dibujo original separado en manto, ojos y boca. Espera respirando, parpadea y sigue al carro con los ojos. A 1,55 casillas, si su zona es la activa, despierta: se agita, sonríe, le brillan los ojos y asoma las manos. **Al robar** se abalanza sobre el carro y el juego se detiene 640 ms, como con una llave; lo robado sale de los marcadores con su cantidad y acaba en su boca; se ríe y huye por donde ha venido el carro. **Sin nada que robar**, 420 ms: rebusca, mira a los lados, se le cae la sonrisa y se hunde en el suelo. Los tiempos están en `ROBO` y `robo.ts`.
 - **El agua.** El carro cae al centro, salpica, flota medio segundo y se hunde girando entre ondas y burbujas. Dura lo mismo que cualquier muerte y se corta igual. El abismo sigue como estaba.
 - **Con movimiento reducido** el ladrón no ondea, ni parpadea, ni huye: crece un poco, se traga el botín y se desvanece. El carro se hunde sin cabecear, con dos ondas.
@@ -1055,7 +1055,7 @@ Objetivo: conservar lo bueno (rejilla, paleta, arrastrar y soltar, simple) y qui
 
 #### El juego, en la misma ronda
 
-- [x] **T5.7 Lo que queda tras el golpe.** *(O, high)* Todo lo que daña deja su resto: las púas usadas se recogen y quedan sus agujeros; donde estalló una bomba queda la mancha; donde hubo un muro, cascotes. Al volver a activarse la zona, lo permanente sale otra vez, y se ve salir.
+- [x] **T5.7 Lo que queda tras el golpe.** *(O, high)* Los objetos dañinos del mapa dejan su resto, y lo que usa el jugador, no: las púas usadas se recogen y quedan sus agujeros; donde estalló una bomba queda la mancha; donde hubo un muro, cascotes. Al volver a activarse la zona, lo permanente sale otra vez, y se ve salir.
   **El ladrón** tiene que asombrar: hoy es una imagen quieta. Vive mientras espera, reacciona cuando el carro se acerca y se lleva lo robado a la vista de todos.
   **El agua** no mata como el abismo: el carro cae, salpica y se hunde.
   Aceptación: una secuencia de capturas de cada uno; con movimiento reducido se entiende igual; ninguna regla cambia.
@@ -1232,7 +1232,7 @@ Alternativa si el SVG no convence: paquetes CC0 de Kenney (carreras y tanques ce
 | D33 | Las casillas se nombran como en el ajedrez, `G20`: letra de columna y número de fila desde 1 | T7.10 |
 | D34 | De cara al usuario, un `bloque` es una **zona**, confirmado por el autor: «La más clara para cualquiera: al entrar en otra zona se cierra la puerta». La palabra está en un solo sitio, `nucleo/palabras.ts` | T7.10 |
 | D35 | Los avisos del editor están siempre al día. No hay botones para validar ni para ocultarlos | T7.10 |
-| D36 | Lo que daña deja un resto en el suelo, y las púas usadas se ven apagadas | T5.7 |
+| D36 | Los objetos dañinos del mapa dejan un resto en el suelo, también si los rompe la sierra, y las púas usadas se ven apagadas. Lo que usa el jugador y los ataques del jefe no dejan nada | T5.7 |
 | D37 | Habrá túneles verticales, también EUREKA | T5.8 |
 | D38 | Dos tutoriales: uno en el editor y un nivel de autoescuela con carteles | T7.11, T6.7 |
 | D39 | La ayuda del editor es un modo que se enciende con `?`, no textos al dejar el ratón quieto | T7.12 |

@@ -254,7 +254,7 @@ export class EscenaNivel extends Phaser.Scene {
     for (const e of eventos) this.#animar(e);
     this.#efectos.avanzar(delta);
     this.#items.avanzar(delta);
-    this.#restos.avanzar(delta, this.#lado);
+    this.#restos.avanzar(delta);
     this.#colocarCarro(delta);
     if (this.#ladrones.pintar(this.sim.estado, this.centroCarro, this.#lado, delta)) this.sonidos.push('ladronAcecha');
     this.#combate.pintar(this.sim.estado, this.sim.estado.fin ? 1 : this.#bucle.alfa, this.#lado, this.centroCarro, delta);
@@ -390,10 +390,7 @@ export class EscenaNivel extends Phaser.Scene {
       this.#escudo.limpiar();
       this.#efectos.escudoRoto(this.centroCarro.x, this.centroCarro.y);
     }
-    else if (e.tipo === 'explosion') {
-      this.#efectos.estallido(e.arma, e.x / PISTA, e.y / PISTA);
-      if (e.arma === 'tnt') this.#quemar(e.x / PISTA, e.y / PISTA, 'tnt');
-    }
+    else if (e.tipo === 'explosion') this.#efectos.estallido(e.arma, e.x / PISTA, e.y / PISTA);
     else if (e.tipo === 'jefeDespierta') this.#efectos.onda(e.x / PISTA, e.y / PISTA, 0xff5a34, e.primera ? 1.3 : 0.7);
     else if (e.tipo === 'jefeFase') this.#efectos.onda(e.x / PISTA, e.y / PISTA, e.fase > 1 ? 0xff2a18 : 0xff9a2e);
     else if (e.tipo === 'jefeDuerme') this.#esfumar(e.x / PISTA, e.y / PISTA);
@@ -404,10 +401,7 @@ export class EscenaNivel extends Phaser.Scene {
     else if (e.tipo === 'jefeHerido' && e.con === 'tnt') this.#efectos.impacto(e.x / PISTA, e.y / PISTA);
     else if (e.tipo === 'jefeDerrotado') {
       const restos = this.#combate.restos(e.casa);
-      if (restos) {
-        this.#efectos.derrota(restos, e.x / PISTA, e.y / PISTA);
-        this.#quemar(e.x / PISTA, e.y / PISTA, 'derrota');
-      }
+      if (restos) this.#efectos.derrota(restos, e.x / PISTA, e.y / PISTA);
     }
     if ((e.tipo === 'jefeHerido' || e.tipo === 'jefeDerrotado') && e.con === 'sierra') {
       // Donde se tocan: a medio camino entre los dos.
@@ -441,12 +435,6 @@ export class EscenaNivel extends Phaser.Scene {
     this.#ladrones.robar(estado.actual, piezas, estado);
     this.#restos.nacer(estado.actual, estado, restoDelRobo(piezas));
     this.#efectos.sacudir(SACUDIDA.golpe * (piezas ? 1.4 : 0.8));
-  }
-
-  /** La marca que deja una explosión. En un puente no: no se sabría si va por arriba o por abajo. */
-  #quemar(x: number, y: number, de: 'tnt' | 'derrota'): void {
-    const p = this.nivel.pistas[this.#en(Math.floor(x), Math.floor(y)) ?? -1];
-    if (p && !p.tablero && estadoBloque(this.sim.estado, p.bloque) !== 'oculto') this.#restos.quemar(x, y, de);
   }
 
   /** Solo si el sitio se conoce: si no, diría que ahí hay algo. */

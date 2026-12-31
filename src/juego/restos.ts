@@ -1,10 +1,11 @@
-// Qué queda en el suelo de lo que ya ha hecho daño (plan, T5.7). Sale del estado, así que no se pierde al alejarse, pausar, morir
+// Qué queda en el suelo de los objetos dañinos del mapa que ya han actuado (plan, T5.7). Lo que usa el jugador y los ataques de un
+// jefe no dejan ninguno. Sale del estado, así que no se pierde al alejarse, pausar, morir
 // ni cambiar el tamaño de la ventana. Sin Phaser.
 import type { ItemId } from '../nucleo/items.ts';
 import type { PistaNivel } from '../nucleo/nivel.ts';
 import type { EstadoSim, SoloLectura } from '../nucleo/sim/estado.ts';
 import type { Resto } from '../pintor/restos.ts';
-import { DERROTA, ESTALLIDO, OBSTACULO, PUAS } from './ajustes.ts';
+import { OBSTACULO, PUAS } from './ajustes.ts';
 import { estadoBloque } from './vision.ts';
 
 type Fin = 'usado' | 'destruido';
@@ -28,45 +29,12 @@ export function restoDe(pistas: readonly PistaNivel[], estado: SoloLectura<Estad
   return RESTO_DE[item]?.[fin] ?? null;
 }
 
-/** Ms desde que ocurre hasta que el resto aparece: cuando ya ha estallado, caído lo que lo deja. El ladrón va aparte (`robo.ts`). */
+/** Ms desde que ocurre hasta que el resto aparece: cuando ya ha estallado o caído lo que lo deja. El ladrón va aparte (`robo.ts`). */
 export function esperaDe(resto: Resto, destruido: boolean): number {
   if (destruido) return OBSTACULO.romperMs * 0.35;
   if (resto === 'quemadura') return OBSTACULO.verMs;
   if (resto === 'cascotes' || resto === 'escombros') return OBSTACULO.verMs + OBSTACULO.caerMs * 0.55;
   return resto === 'cadena' ? PUAS.sale : 0;
-}
-
-/** Quemadura de una TNT, o la de un jefe al caer. En casillas. */
-export interface Quemadura {
-  readonly x: number;
-  readonly y: number;
-  readonly radio: number;
-  /** Ms desde que se ve, negativos mientras espera, y, si ya sobra, desde que empezó a borrarse. */
-  t: number;
-  sobra: number | null;
-}
-
-/** Las quemaduras que no son de un item. Son pocas a la vez, para no llenar la arena: las más viejas se borran. */
-export class Quemaduras {
-  lista: Quemadura[] = [];
-  static readonly MAX = 5;
-  static readonly BORRA_MS = 1500;
-
-  /** La del jefe espera a que vuele en pedazos. */
-  agregar(x: number, y: number, de: 'tnt' | 'derrota'): void {
-    // Dos en el mismo sitio serían una mancha más negra que las demás.
-    for (const q of this.lista) if (Math.hypot(q.x - x, q.y - y) < 0.25) q.sobra ??= 0;
-    this.lista.push({ x, y, radio: ESTALLIDO[de] * (de === 'tnt' ? 0.85 : 0.62), t: de === 'tnt' ? 0 : -DERROTA.estallaMs, sobra: null });
-    this.lista.filter((q) => q.sobra === null).slice(0, -Quemaduras.MAX).forEach((q) => (q.sobra = 0));
-  }
-
-  avanzar(delta: number): void {
-    for (const q of this.lista) {
-      q.t += delta;
-      if (q.sobra !== null) q.sobra += delta;
-    }
-    this.lista = this.lista.filter((q) => q.sobra === null || q.sobra < Quemaduras.BORRA_MS);
-  }
 }
 
 /** Cuánto asoma algo que se recoge y vuelve a salir: las púas y la cadena del peaje. De 0, guardado, a 1. */

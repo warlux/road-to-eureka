@@ -4,10 +4,10 @@ import { hundirse } from '../src/juego/agua.ts';
 import { ROBO } from '../src/juego/ajustes.ts';
 import { dibujoDe } from '../src/juego/CapaItems.ts';
 import { Mensajes } from '../src/juego/mensajes.ts';
-import { Asomo, Quemaduras, restoDe } from '../src/juego/restos.ts';
+import { Asomo, restoDe } from '../src/juego/restos.ts';
 import { botinDe, llegaEn, momentoDelRobo, poseDelRobo, saleEn, textoDelRobo, type Robado } from '../src/juego/robo.ts';
 import { MUERTE_MS } from '../src/nucleo/constantes.ts';
-import { ITEMS, type ItemId } from '../src/nucleo/items.ts';
+import { ITEMS, seGana, type ItemId } from '../src/nucleo/items.ts';
 import { jugadorInicial } from '../src/nucleo/sim/estado.ts';
 import { Conductor } from './conductor.ts';
 import { nivel, pista } from './niveles.ts';
@@ -44,8 +44,13 @@ describe('restos', () => {
     }
   });
 
-  test('lo que se gana no deja nada, y sin tocar tampoco hay restos', () => {
-    for (const item of ['moneda', 'salto', 'llaveN'] as const) expect(restoDe(anillo(item).pistas, tocar(item).estado, 1)).toBeNull();
+  test('lo que se recoge no deja nada, ni al cogerlo ni al usarlo, y sin tocar tampoco hay restos', () => {
+    for (const item of (Object.keys(ITEMS) as ItemId[]).filter(seGana)) expect(restoDe(anillo(item).pistas, tocar(item).estado, 1), item).toBeNull();
+    const conTnt = tocar('tnt');
+    conTnt.usarItem('tnt');
+    conTnt.mover('', 400);
+    expect(conTnt.tipos()).toContain('explosion');
+    expect(conTnt.nivel.pistas.map((_, i) => restoDe(conTnt.nivel.pistas, conTnt.estado, i)).filter(Boolean)).toEqual([]);
     const c = new Conductor(anillo('clavos'));
     expect(restoDe(c.nivel.pistas, c.estado, 1)).toBeNull();
     expect(dibujoDe(c.nivel.pistas, c.estado, 1)).toBe('clavos');
@@ -75,15 +80,6 @@ describe('restos', () => {
     expect(restoDe(c.nivel.pistas, { ...c.estado, descubiertos: [] }, 1)).toBeNull();
   });
 
-  test('las quemaduras de la TNT son pocas a la vez: las viejas se borran', () => {
-    const q = new Quemaduras();
-    for (let i = 0; i < 9; i++) q.agregar(i, 0, 'tnt');
-    expect(q.lista.filter((m) => m.sobra === null).map((m) => m.x)).toEqual([4, 5, 6, 7, 8]);
-    q.agregar(8.1, 0, 'tnt'); // en el mismo sitio: sustituye a la que había
-    expect(q.lista.filter((m) => m.sobra === null).map((m) => m.x)).toEqual([4, 5, 6, 7, 8.1]);
-    q.avanzar(Quemaduras.BORRA_MS + 1);
-    expect(q.lista).toHaveLength(5);
-  });
 });
 
 describe('púas que se recogen y vuelven a salir', () => {
