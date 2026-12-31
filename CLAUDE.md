@@ -19,7 +19,7 @@ son normativas: si el código Java y el plan difieren, manda el plan.
 - **Cada cambio va en su rama**, que sale de `main` y tiene un nombre corto en español (`arte-nuevo`, `mas-mapa`). Se sube a GitHub con sus commits.
 - **Para llevarla a `main`**: el autor la ha probado y está de acuerdo, y `npm run verificar` pasa. Se fusiona con `git merge --no-ff`, para que se vea qué entró junto, y se borra la rama.
 - Todas las sesiones comparten esta carpeta: **una sola rama en marcha a la vez**, y no se cambia de rama si otra sesión está trabajando.
-- **Si la rama se nota al jugar**, antes de fusionarla sube la versión de `package.json` (`npm version patch|minor --no-git-tag-version`) y cuenta lo nuevo arriba en `CHANGELOG.md`, para quien juega (plan, 5.26). La portada lo enseña, y una prueba vigila que coincidan.
+- **Si la rama se nota al jugar**, antes de fusionarla sube la versión de `package.json` (`npm version patch|minor --no-git-tag-version`) y cuenta lo nuevo arriba en `CHANGELOG.md`, para quien juega (plan, 5.26). La portada enseña la versión, y una prueba vigila que coincidan.
 - Los cambios sin guardar que haya en `src/datos/niveles` son del autor: no se tocan, ni entran en un commit sin que lo pida.
 
 ## Reglas

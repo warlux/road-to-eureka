@@ -696,11 +696,11 @@ Pedido por el autor, para darle más esencia al juego.
 - **El coche del mapa** es el del nivel visto de cerca: rojo, modesto y antiguo, con las cuatro ruedas al aire, faros redondos y una maleta atada detrás (`pintor/carroMundo.ts`). El letrero de la escuela es ese mismo coche, de frente y con birrete, sin cara.
 - **Lo que se mueve** es poco: el humo, la respiración del mecánico, su burbuja, el saludo y el perro. Con movimiento reducido, nada.
 
-### 5.26 Versión, novedades y firma
+### 5.26 Versión, registro de cambios y firma
 
 - **La versión está en un solo sitio,** `package.json`. La portada la lee de ahí, y una prueba vigila que sea la misma que la última de `CHANGELOG.md`.
-- **Las novedades** son ese `CHANGELOG.md`, escrito para quien juega: frases enteras, sin nada de programación. La portada lo lee tal cual (`juego/cambios.ts`). Cada versión lleva `## número · fecha`, un párrafo y partes `###` con sus puntos.
-- **En la portada,** en la esquina de abajo a la izquierda, «Hecho por Warlux» y la versión, que al pulsarla abre las novedades. Con el teclado se llega con el tabulador.
+- **El registro** es ese `CHANGELOG.md`, escrito para quien juega: frases enteras, sin nada de programación. Se lee en el repositorio, no en el juego. Cada versión lleva `## número · fecha`, un párrafo y partes `###` con sus puntos.
+- **En la portada,** en la esquina de abajo a la izquierda, «© Warlux» y la versión, en una línea y sin nada que pulsar (`juego/version.ts`). Hasta la `0.2.1` abría las novedades: el autor las quitó, porque no llevaban a ningún lado.
 - **Cuándo cambia.** Lo que entra en `main` y se nota al jugar sube la versión: el último número si son retoques, y el del medio si hay algo nuevo que hacer. `1.0.0` será cuando se pueda llegar al final (P6).
 
 ### 5.27 Jugar con el dedo
@@ -1361,7 +1361,7 @@ Alternativa si el SVG no convence: paquetes CC0 de Kenney (carreras y tanques ce
 |---|---|---|---|
 | P2 | ¿El túnel queda abierto tras gastar la llave, o se gasta una por cada cruce? | Queda abierto (así se hizo en T2.3) | T2.3 |
 | P5 | ¿Qué busca el juego? El autor aún lo está pensando | Pasar los niveles, hasta uno último con un jefe muy difícil (11.4) | Hacer más niveles del mapa |
-| P6 | ¿Qué número de versión lleva el juego ahora, y se pueden leer los cambios desde la portada? | `0.1.0`, y `1.0.0` cuando se pueda llegar al final. Los cambios, desde la portada | T8.6 |
+| P6 | ¿Qué número de versión lleva el juego ahora, y se pueden leer los cambios desde la portada? | `0.1.0`, y `1.0.0` cuando se pueda llegar al final. Los cambios se leían en la portada hasta la `0.2.1`; ahora, solo en `CHANGELOG.md` | T8.6 |
 
 ### 10.3 Diferencias a propósito con v1
 
