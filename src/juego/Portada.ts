@@ -1,5 +1,6 @@
 // Portada y menú principal (plan, 5.16 y T6.2). HTML sobre un nivel que se juega solo.
 import type { Reproductor } from '../sonido/Reproductor.ts';
+import { AUTOR, CAMBIOS, VERSION } from './cambios.ts';
 import { ayudaTecla, botonSuelto, elemento } from './dom.ts';
 import { Menu } from './Menu.ts';
 import type { Opciones } from './Opciones.ts';
@@ -25,11 +26,14 @@ export interface EstadoPartida {
 
 /** Parte del ancho del área que ocupa el logo. */
 const ANCHO_LOGO = 0.86;
+/** Lo que avanzan las novedades con cada pulsación de las flechas, en px. */
+const PASO_LISTA = 48;
 
 export class Portada {
   readonly raiz = elemento('div', 'portada');
   readonly sonido: HTMLButtonElement;
   readonly #logo = elemento('div', 'logo');
+  readonly #novedades = listaDeCambios();
   readonly #menu: Menu;
   readonly #reproductor: Reproductor;
   readonly #opciones: Opciones;
@@ -52,9 +56,42 @@ export class Portada {
     accesos.append(this.sonido);
     const ayuda = elemento('p', 'ayuda-menu solo-ayuda');
     ayuda.append(ayudaTecla('↑'), ' ', ayudaTecla('↓'), ' elegir   ', ayudaTecla('Enter'), ' aceptar');
-    this.raiz.append(elemento('div', 'sombra'), this.#logo, accesos, ayuda);
+    this.raiz.append(elemento('div', 'sombra'), this.#logo, accesos, ayuda, this.#crearFirma());
     if (dev) this.raiz.append(elemento('p', 'marca-dev', 'Modo dev'));
     this.#menu = new Menu(this.raiz, (que) => reproductor.sonar(que, { deMenu: true }));
+    window.addEventListener('keydown', (e) => {
+      if (!this.#novedades.isConnected) return;
+      if (e.code === 'ArrowDown') this.#novedades.scrollBy({ top: PASO_LISTA });
+      if (e.code === 'ArrowUp') this.#novedades.scrollBy({ top: -PASO_LISTA });
+    });
+  }
+
+  /** Quién hace el juego y qué versión es, en una esquina. Al pulsarla se leen las novedades. */
+  #crearFirma(): HTMLElement {
+    const firma = elemento('p', 'firma');
+    const version = elemento('button', '', `v${VERSION} · Novedades`);
+    version.type = 'button';
+    version.addEventListener('click', () => {
+      this.#reproductor.sonar('menuAceptar', { deMenu: true });
+      this.#abrirNovedades();
+    });
+    // Se llega a ella con el tabulador. Enter la pulsa a ella, y no a la opción elegida del menú.
+    version.addEventListener('keydown', (e) => {
+      if (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space') e.stopPropagation();
+    });
+    firma.append(`Hecho por ${AUTOR}`, version);
+    return firma;
+  }
+
+  #abrirNovedades(): void {
+    this.#atras = () => this.#principal();
+    this.#menu.abrir({
+      titulo: 'Novedades',
+      clase: 'novedades',
+      contenido: this.#novedades,
+      opciones: [{ texto: 'Volver', icono: 'volver', tecla: 'Esc', vuelve: true, accion: () => this.#atras!() }],
+    });
+    this.#novedades.scrollTop = 0;
   }
 
   /** `elegida`: la opción de la que se vuelve. */
@@ -126,4 +163,20 @@ export class Portada {
       ],
     });
   }
+}
+
+/** Las novedades de cada versión, de la última a la primera. */
+function listaDeCambios(): HTMLElement {
+  const lista = elemento('div', 'cambios');
+  for (const { version, fecha, resumen, partes } of CAMBIOS) {
+    const titulo = elemento('h2', '', `Versión ${version}`);
+    titulo.append(elemento('small', '', fecha));
+    lista.append(titulo, elemento('p', '', resumen));
+    for (const { titulo: nombre, puntos } of partes) {
+      const ul = elemento('ul');
+      ul.append(...puntos.map((p) => elemento('li', '', p)));
+      lista.append(elemento('h3', '', nombre), ul);
+    }
+  }
+  return lista;
 }

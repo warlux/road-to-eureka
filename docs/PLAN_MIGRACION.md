@@ -696,6 +696,13 @@ Pedido por el autor, para darle más esencia al juego.
 - **El coche del mapa** es el del nivel visto de cerca: rojo, modesto y antiguo, con las cuatro ruedas al aire, faros redondos y una maleta atada detrás (`pintor/carroMundo.ts`). El letrero de la escuela es ese mismo coche, de frente y con birrete, sin cara.
 - **Lo que se mueve** es poco: el humo, la respiración del mecánico, su burbuja, el saludo y el perro. Con movimiento reducido, nada.
 
+### 5.26 Versión, novedades y firma
+
+- **La versión está en un solo sitio,** `package.json`. La portada la lee de ahí, y una prueba vigila que sea la misma que la última de `CHANGELOG.md`.
+- **Las novedades** son ese `CHANGELOG.md`, escrito para quien juega: frases enteras, sin nada de programación. La portada lo lee tal cual (`juego/cambios.ts`). Cada versión lleva `## número · fecha`, un párrafo y partes `###` con sus puntos.
+- **En la portada,** en la esquina de abajo a la izquierda, «Hecho por Warlux» y la versión, que al pulsarla abre las novedades. Con el teclado se llega con el tabulador.
+- **Cuándo cambia.** Lo que entra en `main` y se nota al jugar sube la versión: el último número si son retoques, y el del medio si hay algo nuevo que hacer. `1.0.0` será cuando se pueda llegar al final (P6).
+
 ---
 
 ## 6. Datos de referencia (normativo)
@@ -1161,6 +1168,7 @@ Dirección en la sección 9.2.
   - **Registro de cambios** en `CHANGELOG.md`, escrito para quien juega y no para quien programa: qué hay nuevo, qué cambia y qué se ha arreglado. Desde entonces, lo que entra en `main` y se nota al jugar lleva su línea.
   - **Autor: Warlux**, su seudónimo, en la portada y en `package.json`. Su nombre real no se pone en ningún sitio.
   Aceptación: la versión de la portada, la de `package.json` y la última del registro son la misma, y una prueba lo vigila.
+  **Hecho, a falta de que lo apruebe.** Está en 5.26. Empieza en `0.1.0`.
 
 ### Fase 9 — Cierre
 
