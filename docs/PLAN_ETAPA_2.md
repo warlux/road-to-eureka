@@ -44,7 +44,7 @@ El dinero ya se recoge, pero no sirve para nada. Con esta etapa sirve para elegi
 | E22 | Cada nivel completado añade uno o varios items al azar a alguna tienda, y un mensaje avisa de que tiene existencias nuevas |
 | E23 | **El GAME OVER es el fin de la partida,** salvo que se pague a la grúa del mecánico: el 20 % del oro que se tenga |
 | E24 | **Las llaves negras no salen de su nivel:** en cada uno se empieza con cero |
-| E25 | Habrá una **puntuación** como la de los juegos clásicos: a la vista pero discreta, y sin que el juego hable de ella. Un GAME OVER la pone a cero, y al terminar el juego es el resultado final. Se explora más adelante (sección 6, «Después») |
+| E25 | Habrá una **puntuación** como la de los juegos clásicos: a la vista pero discreta, y sin que el juego hable de ella. Cada GAME OVER **resta en silencio** lo que valen entre 1 y 2 niveles medianos, sin dejarla en cero de golpe, y al terminar el juego es el resultado final. Se explora más adelante (sección 6, «Después») |
 
 ## 3. Reglas
 
@@ -233,7 +233,7 @@ Todo se ve solo con `?dev` hasta T13.2, con su propia partida (`partida:dev`). S
 - **Trampas de fuego y de hielo.** Que quiten 2, para que resistir no sea siempre ser inmune. Propuesta: una llamarada que se enciende y se apaga, y una placa de hielo en la que se resbala hasta chocar, que además es un acertijo. Primero en un nivel de prueba.
 - **Puntuación (E25).** Del autor: se ganan puntos al recoger objetos en los niveles, pero no al comprarlos, al recoger oro y al descubrir secretos, entre otras cosas. Propuestas para cuando se explore:
   - Cuenta al completar el nivel, como todo (regla 2). Así, reiniciar no sirve para sumar dos veces.
-  - Llamar a la grúa también la pone a cero: quien llegue al final con muchos puntos lo habrá hecho sin perder.
+  - Lo que resta un GAME OVER es una cantidad fija, 1,5 veces lo que da completar un nivel mediano. No baja de cero. La pantalla de la grúa habla del oro, pero no de los puntos.
   - No da puntos por ir rápido (D44).
   - Como nada se repite, hay una puntuación máxima posible. No se dice: que la descubra quien quiera.
   - Solo el número, pequeño, con ceros delante y sin nombre. Hay que ver dónde cabe en un celular de pie.
