@@ -177,7 +177,7 @@ describe('pantallas', () => {
 
   test('L4: GAME OVER ofrece reintentar y volver al menú, y las dos se pueden elegir', () => {
     const elegidas: string[] = [];
-    const { opciones } = menuGameOver(['Aviso'], { reintentar: () => elegidas.push('reintentar'), volverAlMenu: () => elegidas.push('menú') });
+    const { opciones } = menuGameOver({ reintentar: () => elegidas.push('reintentar'), volverAlMenu: () => elegidas.push('menú') });
     for (const { accion } of opciones) accion!();
 
     expect(opciones.map((o) => o.texto)).toEqual(['Reintentar', 'Volver al menú']);

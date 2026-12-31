@@ -27,9 +27,8 @@ export function pantallaSegun(actual: Pantalla, fin: Fin | null): Pantalla {
 }
 
 /** Tras la última vida nunca se queda sin salida (corrige L4). */
-export const menuGameOver = (avisos: readonly string[], { reintentar, volverAlMenu }: { readonly reintentar: () => void; readonly volverAlMenu: () => void }, salida = 'Volver al menú'): DatosMenu => ({
+export const menuGameOver = ({ reintentar, volverAlMenu }: { readonly reintentar: () => void; readonly volverAlMenu: () => void }, salida = 'Volver al menú'): DatosMenu => ({
   titulo: 'GAME OVER',
   clase: 'game-over',
-  lineas: ['No quedan vidas.', ...avisos],
   opciones: [{ texto: 'Reintentar', icono: 'reiniciar', tono: 'principal', accion: reintentar }, { texto: salida, icono: 'volver', accion: volverAlMenu }],
 });

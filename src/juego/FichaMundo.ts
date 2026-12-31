@@ -1,14 +1,18 @@
-// Lo que se lee sobre el mapa del mundo (plan, T6.1): nombre y secretos de cada nivel, ficha del nodo en el que se está y
-// marcadores de la partida. HTML sobre el canvas del juego.
+// Lo que se ve sobre el mapa del mundo (plan, 5.24 y T6.1): una sola barra arriba, con lo que se lleva y el nombre del nivel en el
+// que se está, y el menú. Todo lo demás lo dice el propio mapa. HTML sobre el canvas del juego.
 import { jugadorDe, secretosDe, type Partida } from '../nucleo/partida.ts';
-import { NODO, sePuedeEntrar, type EstadoNodo, type NodoMundo, type Overworld } from '../nucleo/overworld.ts';
+import { LLANTAS_INICIALES } from '../nucleo/constantes.ts';
+import { SELECTOR, type ItemContable } from '../nucleo/items.ts';
+import type { EstadoNodo, NodoMundo } from '../nucleo/overworld.ts';
 import type { Nivel } from '../nucleo/nivel.ts';
-import { botonSuelto, elemento } from './dom.ts';
+import { botonSuelto, elemento, icono } from './dom.ts';
 import type { EscenaMundo } from './EscenaMundo.ts';
-import type { Rect } from './guia.ts';
-import { Hud } from './Hud.ts';
-import { colocarRotulo } from './rotulos.ts';
-import { textoSecretos } from './textos.ts';
+import { iconoMenu } from './iconosMenu.ts';
+import imagenCarro from './imagenes/carro.png';
+import { IMAGENES_ITEMS } from './imagenesItems.ts';
+import { Menu } from './Menu.ts';
+import type { Opciones } from './Opciones.ts';
+import { NOMBRES, textoDinero } from './resumenHud.ts';
 
 export interface AccionesMundo {
   /** Se ha pulsado un nodo con el ratón. */
@@ -18,35 +22,61 @@ export interface AccionesMundo {
   readonly explorar: () => void;
   readonly salir: () => void;
   readonly silenciar: () => void;
+  readonly sonar: (que: 'menuMover' | 'menuAceptar' | 'menuVolver' | 'abrir' | 'cerrar') => void;
 }
-
-const ESTADOS: Readonly<Record<EstadoNodo, string>> = { cerrado: 'Cerrado', proximamente: 'Próximamente', abierto: 'Por completar', completado: 'Completado' };
 
 /** Lo que hay que mover el ratón, en px, para que sea arrastrar y no pulsar. */
 const ARRASTRE = 5;
-/** Del centro de un nodo a su rótulo, en px del mapa. */
-const SEPARACION = 60;
+/** Lo que se lee por qué no se puede. */
+const MOTIVO_MS = 2600;
 
 export class FichaMundo {
   readonly raiz = elemento('div', 'interfaz mundo');
   readonly sonido: HTMLButtonElement;
-  readonly #mundo: Overworld;
   readonly #niveles: ReadonlyMap<string, Nivel>;
-  readonly #hud: Hud;
-  readonly #ficha = elemento('div', 'panel ficha');
-  readonly #entrar: HTMLButtonElement;
-  readonly #lineas = elemento('div', 'lineas');
-  /** Ocupa el sitio de la ficha mientras la vista está separada del carro. */
-  readonly #explorando = elemento('div', 'panel ficha fuera');
-  readonly #marcadores: HTMLElement[];
-  readonly #rotulos: ReadonlyMap<NodoMundo, HTMLElement>;
+  readonly #opciones: Opciones;
+  readonly #acciones: AccionesMundo;
+  readonly #lleva = elemento('div', 'lleva');
+  readonly #donde: HTMLButtonElement;
+  readonly #motivo = elemento('div', 'motivo');
+  readonly #volver: HTMLButtonElement;
+  readonly #teclas = elemento('div', 'accesos teclas solo-ayuda');
+  readonly #menu: Menu;
+  /** Qué hace Escape con el menú abierto. */
+  #atras: () => void = () => {};
   #firma = '';
   #escena: EscenaMundo | null = null;
 
-  constructor(mundo: Overworld, niveles: ReadonlyMap<string, Nivel>, acciones: AccionesMundo) {
-    this.#mundo = mundo;
+  constructor(niveles: ReadonlyMap<string, Nivel>, opciones: Opciones, acciones: AccionesMundo) {
     this.#niveles = niveles;
+    this.#opciones = opciones;
+    this.#acciones = acciones;
     this.raiz.hidden = true;
+    this.#donde = botonSuelto('', acciones.entrar, { clase: 'donde' });
+    const menu = botonSuelto('', () => this.abrirMenu(), { clase: 'cuadrado' });
+    menu.append(iconoMenu('menu'));
+    menu.title = 'Menú';
+    const accesos = elemento('div', 'accesos');
+    accesos.append(menu);
+    // Las teclas, abajo y juntas: en la barra no cabrían con la bolsa llena.
+    this.sonido = botonSuelto('♪', acciones.silenciar, { clase: 'sonido', tecla: 'N' });
+    this.#teclas.append(
+      botonSuelto('Entrar', acciones.entrar, { tecla: 'Enter' }),
+      botonSuelto('Explorar', acciones.explorar, { tecla: 'M' }),
+      this.sonido,
+      botonSuelto('Menú', () => this.abrirMenu(), { tecla: 'Esc' }),
+    );
+    const barra = elemento('div', 'barra-mundo');
+    barra.append(this.#lleva, this.#donde, accesos);
+    this.#motivo.setAttribute('role', 'status');
+    this.#volver = botonSuelto('Volver al coche', acciones.explorar, { clase: 'volver-coche', tecla: 'Esc' });
+    this.#volver.hidden = true;
+    this.raiz.append(this.#crearSuelo(acciones.pulsarNodo), barra, this.#motivo, this.#volver, this.#teclas);
+    this.#menu = new Menu(this.raiz, acciones.sonar);
+  }
+
+  /** Por donde se arrastra el mapa y se pulsan los nodos. */
+  #crearSuelo(pulsarNodo: AccionesMundo['pulsarNodo']): HTMLElement {
     const suelo = elemento('div', 'suelo');
     const nodo = (e: MouseEvent): NodoMundo | null => {
       const { left, top } = suelo.getBoundingClientRect();
@@ -72,26 +102,56 @@ export class FichaMundo {
       const n = agarre && !agarre.arrastra && e.type === 'pointerup' ? nodo(e) : null;
       agarre = null;
       suelo.classList.remove('arrastra');
-      if (n) acciones.pulsarNodo(n);
+      if (n) pulsarNodo(n);
     };
     suelo.addEventListener('pointerup', soltar);
     suelo.addEventListener('pointercancel', soltar);
-    this.#rotulos = new Map(mundo.nodos.filter((n) => n.nivel).map((n) => [n, elemento('div', 'rotulo-nodo')]));
-    const rotulos = elemento('div', 'rotulos');
-    rotulos.append(...this.#rotulos.values());
-    this.raiz.append(suelo, rotulos);
-    this.#hud = new Hud(this.raiz);
-    this.#entrar = botonSuelto('', acciones.entrar, { clase: 'entrar' });
-    this.#ficha.append(this.#lineas, this.#entrar);
-    const accesos = elemento('div', 'accesos');
-    this.sonido = botonSuelto('♪ N', acciones.silenciar, { clase: 'sonido', corto: '♪' });
-    accesos.append(botonSuelto('Menú · Esc', acciones.salir, { corto: 'Esc' }), botonSuelto('Explorar · M', acciones.explorar, { corto: 'M' }), this.sonido);
-    const volver = botonSuelto('Volver al coche', acciones.explorar, { clase: 'entrar' });
-    volver.append(elemento('kbd', '', 'Esc'));
-    this.#explorando.append(elemento('p', '', 'Explorando el mapa'), volver);
-    this.raiz.append(this.#ficha, this.#explorando, accesos);
-    this.#marcadores = [...this.raiz.querySelectorAll<HTMLElement>('.estado, .items, .accesos, .ficha')];
+    return suelo;
   }
+
+  // ---------- Menú ----------
+
+  get enMenu(): boolean {
+    return this.#menu.abierto;
+  }
+
+  abrirMenu(elegida?: string): void {
+    if (!this.#escena) return;
+    if (!this.enMenu) this.#acciones.sonar('abrir');
+    this.#atras = () => {
+      this.#menu.cerrar();
+      this.#acciones.sonar('cerrar');
+    };
+    this.#menu.abrir({
+      titulo: 'Pausa',
+      clase: 'pausa',
+      opciones: [
+        { texto: 'Seguir', icono: 'jugar', tono: 'principal', tecla: 'Esc', accion: () => this.#atras() },
+        { texto: 'Opciones', icono: 'opciones', accion: () => this.#opciones.abrir(this.#menu, (atras) => (this.#atras = atras), () => this.abrirMenu('Opciones')) },
+        {
+          texto: 'Salir al título', icono: 'volver', accion: () => {
+            this.#menu.cerrar();
+            this.#acciones.salir();
+          },
+        },
+      ],
+      ...(elegida && { elegida }),
+    });
+  }
+
+  /** Escape: abre el menú o, dentro de él, vuelve un paso. */
+  atras(): void {
+    if (!this.enMenu) return this.abrirMenu();
+    this.#acciones.sonar('menuVolver');
+    this.#atras();
+  }
+
+  /** El volumen ha cambiado con una tecla. */
+  refrescar(): void {
+    this.#menu.refrescar();
+  }
+
+  // ---------- Barra ----------
 
   mostrar(escena: EscenaMundo, actual: Partida): void {
     this.#escena = escena;
@@ -101,77 +161,67 @@ export class FichaMundo {
     const firma = JSON.stringify([partida, parada?.id]);
     if (firma !== this.#firma) {
       this.#firma = firma;
-      const jugador = jugadorDe(partida);
-      this.#hud.olvidar();
-      this.#hud.mostrar({ jugador, seleccionado: null, escudoActivo: false, conoceFantasma: jugador.bolsa.llaveFantasma > 0, reapareceEn: null });
-      for (const [nodo, rotulo] of this.#rotulos) {
-        const estado = escena.estadoDe(nodo);
-        const nivel = this.#niveles.get(nodo.nivel!);
-        const secretos = nivel ? textoSecretos(secretosDe(partida, nivel)) : '';
-        rotulo.className = `rotulo-nodo ${estado}`;
-        rotulo.replaceChildren(elemento('strong', '', nodo.nombre), elemento('span', '', secretos || ESTADOS[estado]));
-      }
-      this.#mostrarFicha(partida, parada, parada && escena.estadoDe(parada));
+      this.#mostrarLoQueLleva(partida);
+      this.#mostrarDonde(partida, parada, parada && escena.estadoDe(parada));
     }
-    this.#ficha.classList.toggle('fuera', !parada || escena.explorando);
-    this.#explorando.classList.toggle('fuera', !escena.explorando);
-    this.#colocarRotulos(escena);
+    this.#volver.hidden = !escena.explorando;
+    // Mientras se explora, Escape vuelve al coche: lo dice ese botón.
+    this.#teclas.hidden = escena.explorando;
   }
 
-  /** Junto a su nodo, donde no los tape un marcador ni tapen a otro nodo. */
-  #colocarRotulos(escena: EscenaMundo): void {
-    const { left, top, width, height } = this.#rotulos.values().next().value!.parentElement!.getBoundingClientRect();
-    const ocupado: Rect[] = this.#marcadores
-      .filter((m) => m.checkVisibility() && !m.classList.contains('fuera'))
-      .map((m) => m.getBoundingClientRect())
-      .map((r) => ({ x: r.x - left, y: r.y - top, ancho: r.width, alto: r.height }));
-    const centros = new Map([...this.#rotulos.keys()].map((n) => [n, escena.enPagina(n.x + NODO / 2, n.y + NODO / 2)]));
-    const lejos = escena.enPagina(SEPARACION, 0).x - escena.enPagina(0, 0).x;
-    const medio = lejos * 0.75; // el hexágono, sin sus esquinas
-    for (const { x, y } of centros.values()) ocupado.push({ x: x - medio, y: y - medio, ancho: 2 * medio, alto: 2 * medio });
-    for (const [nodo, div] of this.#rotulos) {
-      const caja = colocarRotulo(centros.get(nodo)!, lejos, { ancho: div.offsetWidth, alto: div.offsetHeight }, nodo.rotulo ?? 'S', { x: 0, y: 0, ancho: width, alto: height }, ocupado);
-      div.classList.toggle('fuera', !caja);
-      if (!caja) continue;
-      ocupado.push(caja);
-      div.style.transform = `translate(${caja.x}px, ${caja.y}px)`;
-    }
+  /** Vidas, dinero y, solo si se tiene algo más, eso. La energía no: al entrar en un nivel está llena. */
+  #mostrarLoQueLleva(partida: Partida): void {
+    const { vidas, dinero, bolsa } = jugadorDe(partida);
+    const pieza = (dibujo: HTMLElement, cuanto: string, nombre: string, clase = ''): HTMLElement => {
+      const p = elemento('span', `pieza-mundo ${clase}`.trim());
+      p.title = nombre;
+      p.append(dibujo, elemento('b', '', cuanto));
+      return p;
+    };
+    const items = ([...SELECTOR, 'llaveFantasma'] as readonly ItemContable[]).filter((i) => bolsa[i] > 0);
+    const repuestos = bolsa.llanta - LLANTAS_INICIALES;
+    this.#lleva.replaceChildren(
+      pieza(icono(imagenCarro, 'carro'), String(vidas), 'Vidas'),
+      pieza(icono(IMAGENES_ITEMS.moneda), textoDinero(dinero), 'Dinero'),
+      ...items.map((i) => pieza(icono(IMAGENES_ITEMS[i]), String(bolsa[i]), NOMBRES[i], 'objeto')),
+      ...(repuestos > 0 ? [pieza(icono(IMAGENES_ITEMS.llanta), `+${repuestos}`, 'Llantas de repuesto', 'objeto')] : []),
+    );
+  }
+
+  /** El nombre del nivel. Completado lleva su señal, y sus secretos, sus rombos: llenos los encontrados (5.11). */
+  #mostrarDonde(partida: Partida, nodo: NodoMundo | null, estado: EstadoNodo | null): void {
+    this.#motivo.classList.remove('visto');
+    this.#donde.className = `donde ${estado ?? 'fuera'}`;
+    if (!nodo || !estado) return;
+    const nivel = this.#niveles.get(nodo.nivel!);
+    const { encontrados, total } = nivel ? secretosDe(partida, nivel) : { encontrados: 0, total: 0 };
+    const marcas = elemento('span', 'marcas');
+    marcas.append(...Array.from({ length: total ?? encontrados }, (_, i) => elemento('i', i < encontrados ? 'si' : '')));
+    marcas.title = total === null ? `Secretos encontrados: ${encontrados}` : `Secretos: ${encontrados} de ${total}`;
+    this.#donde.replaceChildren(
+      ...(estado === 'completado' ? [iconoMenu('hecho')] : []),
+      elemento('strong', '', nodo.nombre),
+      ...(marcas.childElementCount ? [marcas] : []),
+      ...(estado === 'proximamente' ? [elemento('small', '', 'Próximamente')] : []),
+    );
   }
 
   cerrar(): void {
+    this.#menu.cerrar();
     this.raiz.hidden = true;
     this.#escena = null;
     this.#firma = '';
-    this.#explorando.classList.add('fuera');
+    this.#volver.hidden = true;
     // Durante un nivel, nada en la página menciona sus secretos (5.11).
-    for (const e of [this.#lineas, ...this.#rotulos.values()]) e.replaceChildren();
+    this.#donde.replaceChildren();
+    this.#motivo.classList.remove('visto');
   }
 
-  /** No se puede: la ficha lo dice y se agita. */
+  /** No se puede: se dice por qué, un momento, bajo la barra. */
   negar(motivo: string): void {
-    let nota = this.#lineas.querySelector('.motivo');
-    if (!nota) this.#lineas.append((nota = elemento('p', 'motivo')));
-    nota.textContent = motivo;
-    this.#ficha.classList.remove('agita');
-    void this.#ficha.offsetWidth; // para que la animación empiece otra vez
-    this.#ficha.classList.add('agita');
-  }
-
-  #mostrarFicha(partida: Partida, nodo: NodoMundo | null, estado: EstadoNodo | null): void {
-    if (!nodo || !estado) return;
-    this.#ficha.classList.remove('agita');
-    const nivel = this.#niveles.get(nodo.nivel!);
-    const secretos = nivel ? textoSecretos(secretosDe(partida, nivel)) : '';
-    const entra = sePuedeEntrar(this.#mundo, nodo, partida.completados);
-    const linea = elemento('p', `estado-nodo ${estado}`, [ESTADOS[estado], secretos].filter(Boolean).join(' · '));
-    this.#lineas.replaceChildren(elemento('h2', '', nodo.nombre), linea);
-    if (nodo.practica && estado === 'abierto') {
-      // A quien empieza se le invita; quien ya sabe tiene el camino abierto.
-      const sigue = elemento('p', 'sigue', '¿Ya sabes? Sigue hacia arriba ');
-      sigue.append(elemento('kbd', '', '↑'));
-      this.#lineas.replaceChildren(elemento('h2', '', nodo.nombre), elemento('p', 'invita', '¿Primera vez al volante? En dos minutos, a la carretera.'), sigue);
-    } else if (estado === 'completado') this.#lineas.append(elemento('p', '', entra ? (nodo.practica ? 'Vuelve cuando quieras: tu partida no cambia' : 'Repetirlo no cambia tu bolsa') : 'No se puede repetir'));
-    this.#entrar.hidden = !entra;
-    this.#entrar.replaceChildren(estado === 'completado' ? 'Repetir' : 'Entrar', elemento('kbd', '', 'Enter'));
+    this.#motivo.textContent = motivo;
+    this.#motivo.getAnimations().forEach((a) => a.cancel());
+    this.#motivo.classList.add('visto');
+    this.#motivo.animate([{ opacity: 1 }, { opacity: 1, offset: 0.85 }, { opacity: 0 }], MOTIVO_MS).onfinish = () => this.#motivo.classList.remove('visto');
   }
 }

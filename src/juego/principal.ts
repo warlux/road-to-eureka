@@ -1,11 +1,11 @@
 import { Reproductor } from '../sonido/Reproductor.ts';
 import { Director } from './Director.ts';
 import './interfaz.css';
-import { PIDE_DEV, recordarModo } from './modo.ts';
+import { PIDE_DEV, recordarJuego } from './modo.ts';
 import { montarJuego } from './montaje.ts';
 import { escucharTeclado } from './teclado.ts';
 
-recordarModo(PIDE_DEV);
+recordarJuego(PIDE_DEV);
 const contenedor = document.querySelector<HTMLElement>('#juego')!;
 const teclas = escucharTeclado();
 const ayudas = import.meta.env.DEV ? (await import('./desarrollo.ts')).crearAyudas() : null;

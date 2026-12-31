@@ -28,6 +28,10 @@
 .interfaz[hidden] {
   display: none;
 }
+/* Las teclas se recuerdan solo si se pide en Opciones, o en un nivel de práctica (`Opciones.ts`). */
+html:not(.con-ayudas) .solo-ayuda {
+  display: none !important;
+}
 
 .panel {
   position: absolute;
@@ -571,12 +575,12 @@ kbd {
 .menu {
   --papel: #fffaf0;
   --crema: #fff1cf;
-  --canto: #d8c48f;
+  --canto: #c9b071;
   --tinta: #33240f;
   --suave: #75623f;
   --bronce: #b98600;
-  --verde: #2aa745;
-  --verde-canto: #14702a;
+  --verde: #1b7f37;
+  --verde-canto: #0d4f1f;
   /* Aire de dentro: la barra de arriba lo salta para llegar a los bordes. */
   --lado: 1.25rem;
   --alto: 1.25rem;
@@ -594,7 +598,7 @@ kbd {
   box-shadow: 0 0.375rem 0 #7a5800, 0 1rem 2.5rem #000b;
   color: var(--tinta);
 }
-/* La barra de arriba, con el bordillo del circuito debajo. */
+/* La barra de arriba, con el bordillo del circuito debajo: su único adorno. */
 .menu:not(.final) h1 {
   position: relative;
   margin: calc(-1 * var(--alto)) calc(-1 * var(--lado)) 1rem;
@@ -606,18 +610,16 @@ kbd {
   font-weight: 800;
   text-align: center;
 }
-.menu:not(.final) h1::after,
-.menu.principal::before {
+
+.menu:not(.final) h1::after {
   content: '';
   position: absolute;
+  top: calc(100% + 2px);
   right: 0;
   left: 0;
   height: 0.5rem;
   border-bottom: 2px solid #33240f40;
   background: repeating-linear-gradient(90deg, #e3342b 0 1.25rem, #fff 1.25rem 2.5rem);
-}
-.menu:not(.final) h1::after {
-  top: calc(100% + 2px);
 }
 .menu p {
   margin: 0;
@@ -683,18 +685,14 @@ kbd {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-/* Cada una, de su color: se encuentran sin leer. */
-.dibujo:is([data-icono='niveles'], [data-icono='editar'], [data-icono='mapa']) { background: #dceeff; color: #0f5fb5; }
-.dibujo:is([data-icono='controles'], [data-icono='jugar'], [data-icono='exportar']) { background: #dcf5d8; color: #1b7a34; }
-.dibujo:is([data-icono='borrar'], [data-icono='editor']) { background: #ffe1dc; color: #b3231b; }
 .menu button:focus {
   border-color: var(--bronce);
   outline: none;
   background: #ffe27a;
   box-shadow: 0 0.25rem 0 var(--bronce);
 }
-.menu button:focus small {
-  color: #5e4708;
+.menu button:focus .dibujo {
+  background: #fff6d6;
 }
 .menu button:active:not(:disabled) {
   box-shadow: 0 0 0 var(--bronce);
@@ -711,20 +709,20 @@ kbd {
   font-weight: 800;
 }
 .menu .principal .dibujo {
-  background: #ffffff30;
+  background: #ffffff26;
   color: #fff;
 }
 .menu .principal small {
-  color: #e2ffe5;
+  color: #fff;
 }
 .menu .principal:focus {
-  border-color: #0e5520;
-  outline: 3px solid #ffd21f;
-  background: #35bd52;
-  box-shadow: 0 0.3125rem 0 #0e5520;
+  border-color: var(--verde-canto);
+  outline: 3px solid #ffc21a;
+  background: #1f8a3d;
+  box-shadow: 0 0.3125rem 0 var(--verde-canto);
 }
-.menu .principal:focus small {
-  color: #fff;
+.menu .principal:focus .dibujo {
+  background: #ffffff26;
 }
 .menu .peligro {
   border-color: #efa39c;
@@ -733,15 +731,23 @@ kbd {
 }
 .menu .peligro:focus {
   border-color: #8f1a13;
-  background: #e3342b;
+  background: #cf2a21;
   box-shadow: 0 0.25rem 0 #8f1a13;
+  color: #fff;
+}
+.menu .peligro .dibujo {
+  background: #ffe6e2;
+  color: #b3231b;
+}
+.menu .peligro:focus .dibujo {
+  background: #ffffff26;
   color: #fff;
 }
 .menu button:disabled {
   border-style: dashed;
   background: none;
   box-shadow: none;
-  color: #a08e68;
+  color: #857347;
   cursor: default;
 }
 .menu button:disabled .dibujo {
@@ -754,63 +760,8 @@ kbd {
 }
 .menu.game-over h1 {
   border-color: #8f1a13;
-  background: linear-gradient(#f0564c, #d92b22);
+  background: linear-gradient(#d8362c, #c1241b);
   color: #fff;
-}
-
-/* La carretera del menú principal. Sigue la regla del juego: verde donde estás, amarillo lo que ya conoces. */
-.con-via {
-  --via: 2.25rem;
-  --lado: 1.125rem;
-
-  padding-left: 5.25rem;
-}
-.via {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 1.125rem;
-  box-sizing: border-box;
-  width: var(--via);
-  border: solid #000;
-  border-width: 0 3px;
-  background: #11fe00;
-}
-.con-via button::before {
-  content: '';
-  position: absolute;
-  top: 50%;
-  right: calc(100% + 2px);
-  box-sizing: border-box;
-  /* Del borde de la carretera al del botón. */
-  width: calc(5.25rem - 1.125rem - var(--via) + 3px);
-  height: 1.875rem;
-  border: solid #000;
-  border-width: 3px 0;
-  background: #fef200;
-  translate: 0 -50%;
-}
-.con-via button:disabled::before {
-  content: none;
-}
-.con-via button:focus::before {
-  background: #11fe00;
-}
-/* El botón se hunde, pero su brazo no se mueve de la carretera. */
-.con-via button:active:not(:disabled)::before {
-  margin-top: -0.25rem;
-}
-.carro-menu {
-  position: absolute;
-  z-index: 1;
-  left: 1.75rem;
-  width: 2.375rem;
-  height: 2.375rem;
-  margin-top: -1.1875rem;
-  background: center / contain no-repeat;
-  image-rendering: pixelated;
-  transform: rotate(90deg);
-  pointer-events: none;
 }
 
 /* Una barra no se pulsa: no lleva marco de botón. Es una pista, y el que la recorre es el carro. */
@@ -927,8 +878,6 @@ kbd {
   translate: 1.3125rem 0;
 }
 
-/* ---------- Mapa ---------- */
-
 /* ---------- Pantalla ancha: los marcadores, en el marco ---------- */
 
 .con-marco .marcadores,
@@ -959,7 +908,7 @@ kbd {
   flex-wrap: wrap;
   justify-content: center;
 }
-/* Siempre tres líneas: el nombre y sus dos teclas. Así las casillas no se mueven al cambiar de item. */
+/* Siempre tres líneas, si se ven las teclas: el nombre y las dos suyas. Así las casillas no se mueven al cambiar de item. */
 .con-marco .elegido {
   flex-direction: column;
   justify-content: flex-start;
@@ -999,13 +948,18 @@ kbd {
   top: calc(var(--area-y) + 12.75rem);
   right: calc(100% - var(--area-x) - var(--area-ancho) + 0.75rem);
   display: flex;
+  justify-content: flex-end;
   gap: 0.375rem;
   min-width: 11.5rem;
   white-space: nowrap;
 }
 .accesos button {
-  flex: 1;
-  padding: 0.25rem 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3125rem;
+  height: 2rem;
+  padding: 0 0.5rem;
   border: 0;
   border-radius: 0.4375rem;
   background: rgb(14 20 18 / 0.82);
@@ -1014,8 +968,18 @@ kbd {
   cursor: pointer;
   pointer-events: auto;
 }
+.accesos .dibujo {
+  width: 1.125rem;
+  height: 1.125rem;
+  background: none;
+  color: inherit;
+}
+.accesos .dibujo svg {
+  width: 100%;
+  height: 100%;
+}
 .accesos .sonido {
-  flex: 0 0 2.125rem;
+  min-width: 2rem;
 }
 .accesos .callado {
   color: #8d9a93;
@@ -1317,8 +1281,7 @@ kbd {
   animation: aparecer 0.25s;
 }
 /* Ocupa el área de juego: por aquí se pulsan los nodos. */
-.mundo .suelo,
-.mundo .rotulos {
+.mundo .suelo {
   position: absolute;
   top: var(--area-y);
   left: var(--area-x);
@@ -1339,120 +1302,150 @@ kbd {
 .mundo .suelo.arrastra {
   cursor: grabbing;
 }
-.rotulo-nodo {
+/* Una sola barra: lo que se lleva, dónde se está y el menú. */
+.barra-mundo {
   position: absolute;
-  top: 0;
-  left: 0;
-  display: flex;
-  flex-direction: column;
+  top: var(--area-y);
+  left: var(--area-x);
+  display: grid;
+  /* A la izquierda, lo que haga falta; el nombre, en medio de lo que quede. */
+  grid-template-columns: auto 1fr auto;
   align-items: center;
-  padding: 0.25rem 0.75rem 0.3125rem;
-  border: 2px solid #1a1208;
-  border-radius: 0.5625rem;
-  background: #fff8e2;
-  box-shadow: 0 2px 0.3125rem #0006;
-  color: #1a1208;
-  font-size: max(11px, 0.875rem);
-  white-space: nowrap;
-}
-.rotulo-nodo {
-  transition: opacity 0.15s;
-}
-.rotulo-nodo.fuera {
-  opacity: 0;
-}
-.rotulo-nodo strong {
-  font-size: max(11px, 1.0625rem);
-}
-.rotulo-nodo.completado {
-  background: #dff3e2;
-}
-.rotulo-nodo.cerrado,
-.rotulo-nodo.proximamente {
-  background: #cfd5d3;
-  color: #434c4a;
-}
-.ficha {
-  top: calc(var(--area-y) + 0.75rem);
-  left: calc(var(--area-x) + var(--area-ancho) / 2);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.5rem;
+  gap: 1rem;
   box-sizing: border-box;
-  width: 18.75rem;
-  padding: 0.625rem 0.875rem 0.75rem;
-  text-align: center;
-  translate: -50% 0;
-  transition: opacity 0.18s, translate 0.18s;
+  width: var(--area-ancho);
+  height: 3.25rem;
+  padding: 0 0.875rem;
+  background: rgb(14 20 18 / 0.88);
 }
-.ficha.fuera {
-  opacity: 0;
-  translate: -50% -0.75rem;
-}
-.ficha h2 {
-  margin: 0;
-  color: #ffd21f;
-  font-size: 1.4375rem;
-}
-.ficha p {
-  margin: 3px 0 0;
-  color: #d5ddd8;
-  font-size: max(11px, 0.9375rem);
-}
-.ficha .invita {
-  color: #fff;
-  font-weight: 650;
-}
-.ficha .sigue {
-  font-size: max(11px, 0.875rem);
-}
-.ficha .completado {
-  color: #8df0a4;
-}
-.ficha .motivo {
-  color: #ffb4a8;
-  font-weight: 600;
-}
-.ficha.agita {
-  animation: agita 0.35s;
-}
-@keyframes agita {
-  20%, 60% { margin-left: -0.375rem; }
-  40%, 80% { margin-left: 0.375rem; }
-}
-.entrar {
+.lleva {
   display: flex;
-  gap: 0.625rem;
+  gap: 0.8125rem;
+}
+.pieza-mundo {
+  display: flex;
   align-items: center;
-  padding: 0.4375rem 1.125rem;
+  gap: 0.25rem;
+  height: 2rem;
+  font-size: max(11px, 1.125rem);
+  font-variant-numeric: tabular-nums;
+}
+.pieza-mundo .icono {
+  width: 1.75rem;
+  height: 1.75rem;
+  background-size: 3.875rem;
+}
+/* Los objetos, sobre el mismo fondo claro que en su casilla dentro del nivel: muchos son oscuros. */
+.pieza-mundo.objeto .icono {
+  border-radius: 0.375rem;
+  background-color: #9fb09c;
+}
+.pieza-mundo .carro {
+  background-size: 1.625rem;
+  image-rendering: pixelated;
+  filter: brightness(1.35) drop-shadow(0 0 1px #fffc);
+}
+.donde {
+  display: flex;
+  align-items: center;
+  justify-self: center;
+  gap: 0.625rem;
+  height: 100%;
+  padding: 0 0.5rem;
   border: 0;
-  border-radius: 0.5625rem;
-  background: #ffd21f;
-  color: #171300;
-  font: 700 max(11px, 1.0625rem) system-ui, sans-serif;
+  background: none;
+  color: #ffd84d;
+  font: 800 1.5rem/1 system-ui, sans-serif;
   cursor: pointer;
   pointer-events: auto;
+  transition: opacity 0.15s;
 }
-.entrar[hidden] {
-  display: none;
-}
-.entrar:hover {
-  background: #ffe27a;
-}
-.entrar kbd {
-  border-color: #0005;
-  background: #0001;
-  font-size: max(11px, 0.8125rem);
-}
-.ficha.fuera .entrar {
+.donde.fuera {
+  opacity: 0;
   pointer-events: none;
 }
-.mundo .accesos button:not(.sonido) {
-  padding-inline: 0.6rem;
+.donde strong {
+  font-weight: 800;
+  white-space: nowrap;
 }
-.mundo .accesos {
-  top: calc(var(--area-y) + 0.75rem);
+.donde small {
+  color: #c8d2cc;
+  font-size: max(11px, 0.875rem);
+  font-weight: 600;
+}
+.donde .dibujo {
+  width: 1.625rem;
+  height: 1.625rem;
+  border-radius: 50%;
+  background: #1f9d3a;
+  color: #fff;
+}
+.donde .dibujo svg {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+.donde .marcas {
+  margin: 0 0 0 0.25rem;
+}
+.donde.proximamente {
+  color: #e3e8e5;
+}
+.barra-mundo .accesos {
+  position: static;
+  min-width: 0;
+}
+.barra-mundo .accesos button {
+  background: #ffffff1f;
+}
+.barra-mundo .accesos button:hover {
+  background: #ffffff3d;
+}
+.mundo .teclas {
+  top: auto;
+  right: calc(100% - var(--area-x) - var(--area-ancho) + 0.75rem);
+  bottom: calc(100% - var(--area-y) - var(--area-alto) + 0.75rem);
+  left: auto;
+}
+.mundo .teclas[hidden] {
+  display: none;
+}
+/* Por qué no se puede, un momento. */
+.motivo {
+  position: absolute;
+  top: calc(var(--area-y) + 4rem);
+  left: calc(var(--area-x) + var(--area-ancho) / 2);
+  padding: 0.4375rem 1rem;
+  border-radius: 0.5625rem;
+  background: #fff6dc;
+  box-shadow: 0 0.1875rem 0 #0006;
+  color: #8f1a13;
+  font-size: max(11px, 1.0625rem);
+  font-weight: 700;
+  white-space: nowrap;
+  translate: -50% 0;
+}
+.motivo:not(.visto) {
+  visibility: hidden;
+}
+.volver-coche {
+  position: absolute;
+  bottom: calc(100% - var(--area-y) - var(--area-alto) + 1rem);
+  left: calc(var(--area-x) + var(--area-ancho) / 2);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1.125rem;
+  border: 0;
+  border-radius: 0.5625rem;
+  background: rgb(14 20 18 / 0.88);
+  color: #fff;
+  font: 700 max(11px, 1rem) system-ui, sans-serif;
+  cursor: pointer;
+  pointer-events: auto;
+  translate: -50% 0;
+}
+.volver-coche[hidden] {
+  display: none;
 }
 
 /* ---------- De un mundo a otro ---------- */
@@ -1483,12 +1476,6 @@ kbd {
   font: 800 2.375rem system-ui, sans-serif;
   opacity: 0;
 }
-@media (prefers-reduced-motion: reduce) {
-  .ficha.agita {
-    animation: none;
-  }
-}
-
 /* ---------- Portada ---------- */
 
 /* Ocupa el área de juego. */
@@ -1564,25 +1551,13 @@ kbd {
   padding: 0 7% 9% 0;
   background: none;
 }
-/* El primero no lleva título: lo dice el logo. En su lugar, solo el bordillo. */
-.menu.principal {
-  padding-top: 1.625rem;
-}
-.menu.principal::before {
-  z-index: 1;
-  top: 0;
-  border-radius: 0.9375rem 0.9375rem 0 0;
-}
+/* El primero no lleva título: lo dice el logo. */
 
 .portada .menu.controles {
   width: 26rem;
 }
 .menu.principal h1 {
   display: none;
-}
-.menu.confirmar p + p {
-  color: #b3231b;
-  font-weight: 700;
 }
 .portada .accesos {
   top: 0.75rem;
@@ -1663,6 +1638,7 @@ kbd {
 }
 
 .menu kbd {
+  flex: none;
   display: inline-block;
   min-width: 1.1em;
   padding: 0.0625rem 0.375rem;
@@ -1750,7 +1726,7 @@ kbd {
 }
 .hallados li {
   display: grid;
-  grid-template-rows: 2.875rem 1.5rem 1rem;
+  grid-template-rows: 2.875rem 1.5rem;
   place-items: center;
   box-sizing: border-box;
   width: var(--celda);
@@ -1762,52 +1738,41 @@ kbd {
 .hallados .icono {
   filter: drop-shadow(0 0 1px #ffe9c8) drop-shadow(0 0 1px #ffe9c8); /* la llave es oscura, como la madera */
 }
-.hallados .nada {
-  display: block;
-  width: 100%;
-  padding: 0.75rem;
-  background: none;
-  box-shadow: none;
-  color: #cdb7a5;
-  font-size: max(11px, 1rem);
-}
 .hallados b {
   color: #ffdf6b;
   font-size: 1.25rem;
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
-.hallados span:last-child {
-  color: #e3d3c4;
-  font-size: max(11px, 0.75rem);
-  line-height: 1;
-  white-space: nowrap;
-}
+/* El dinero y los secretos, en una línea: con sus dibujos basta. */
 .cuentas {
   z-index: 1;
-  margin: 2px 0 0.25rem;
-  border-top: 2px solid #5b3f2b;
-}
-.cuentas > div {
   display: flex;
-  justify-content: space-between;
+  justify-content: center;
   align-items: center;
-  height: 2.375rem;
-  border-bottom: 2px solid #5b3f2b;
-  font-size: max(11px, 1.0625rem);
+  gap: 2.25rem;
+  min-height: 3rem;
 }
-.cuentas dt {
-  color: #e3d3c4;
-}
-.cuentas dd {
+.cuentas > span {
   display: flex;
   align-items: center;
-  gap: 0.5625rem;
-  margin: 0;
+  gap: 0.5rem;
+}
+.cuentas .icono {
+  width: 2.5rem;
+  height: 2.5rem;
+  background-size: 5.75rem;
+}
+.cuentas b {
   color: #ffdf6b;
-  font-size: 1.25rem;
+  font-size: 1.75rem;
   font-weight: 800;
+  line-height: 1;
   font-variant-numeric: tabular-nums;
+}
+.cuentas .marcas i {
+  width: 1rem;
+  height: 1rem;
 }
 .marcas {
   display: flex;
@@ -1844,7 +1809,7 @@ li.visto {
 .menu.final button {
   z-index: 1;
   border-color: #000;
-  background: #b97a57;
+  background: #9a5f3f;
   box-shadow: 0 0.25rem 0 #000;
   color: #fff;
   text-align: center;
@@ -1901,23 +1866,15 @@ li.visto {
 
 .compacto .elegido,
 .compacto .numero,
-.compacto .mundo .items,
 .compacto .ayuda-menu {
   display: none;
-}
-.compacto .accesos button[data-corto] {
-  font-size: 0;
-}
-.compacto .accesos button[data-corto]::after {
-  content: attr(data-corto);
-  font-size: 11px;
 }
 .compacto .vidas-jefe {
   width: calc(var(--area-ancho) * 0.36);
 }
-.compacto .mundo .ficha {
-  top: auto;
-  bottom: calc(100% - var(--area-y) - var(--area-alto) + 0.75rem);
+/* Sin sitio, lo que hay en la bolsa se ve dentro del nivel. */
+.compacto .pieza-mundo.objeto {
+  display: none;
 }
 .compacto .portada .velo {
   padding-bottom: 4%;
@@ -1934,16 +1891,12 @@ li.visto {
 .compacto .hallados {
   --celda: 5.2rem;
 }
-.compacto .hallados li:not(.nada) {
+.compacto .hallados li {
   grid-template: 2.9rem / auto auto;
   place-content: center;
   gap: 2px;
   padding: 1px;
 }
-.compacto .hallados li span:last-child {
-  display: none;
-}
-
 /* ---------- Viaje por el túnel de meta ---------- */
 
 /* Tapa justo el área de juego, por debajo de los marcadores, que se apartan mientras dura. */
@@ -2135,7 +2088,7 @@ li.visto {
   justify-content: center;
   padding: 0.75rem;
   border-style: dashed;
-  background: #2ea043;
+  background: #1b7f37;
   color: #fff;
   text-align: center;
 }
@@ -2217,13 +2170,4 @@ li.visto {
 }
 .compacto .mis-niveles .menu button {
   min-height: 2.75rem;
-}
-/* Con el editor de desarrollo son seis opciones, y no deben tapar el logo. */
-.compacto .menu.principal:has(button:nth-of-type(6)) {
-  gap: 0.5rem;
-  padding-top: 1.25rem;
-  padding-bottom: 1rem;
-}
-.compacto .menu.principal:has(button:nth-of-type(6)) button {
-  min-height: 2.625rem;
 }

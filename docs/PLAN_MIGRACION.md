@@ -572,10 +572,9 @@ Visión del autor: un nivel puede tener un bloque con un jefe. Antes de llegar, 
 
 - **Logo.** Es el túnel de meta: su techo, sus letras y las banderas de cuadros del «EUREKA presenta» de v1. Un camino lo atraviesa; cada 9 s lo cruza el carro y las letras se encienden a su paso. Se dibuja por código (`pintor/logo.ts`).
 - **Fondo.** Un nivel pequeño, `src/datos/portada.json`, que se juega solo con la simulación de verdad: descubre bloques, recoge, salta una rampa, abre el túnel y vuelve a empezar. No suena.
-- **Aspecto de los menús (T8.5).** El mismo lenguaje que el editor, que es el que le gusta al autor: papel crema, barra amarilla con el bordillo del circuito, y botones con canto, icono y color propio. Lo destacado, que es seguir la partida o, sin ella, empezar una, va en verde, como Probar; lo que borra o pierde algo, en rojo. Vale para todos: portada, Opciones, Controles, pausa, avisos, Game over y los de Mis niveles. El final del nivel conserva su túnel.
-- **El cursor es el carro.** En el menú principal, a la izquierda, pasa una carretera con un brazo hacia cada opción, verde el de la elegida y amarillos los demás, como las zonas del juego. El carro va hasta la elegida en 230 ms, por lejos que esté, y gira hacia ella; con movimiento reducido aparece ya allí. En Opciones, el volumen también es una pista que recorre el carro.
-- **Menú.** Jugar, Continuar, Mis niveles, Opciones y Controles; con `?dev`, también Editor, el de los niveles del juego. Sale elegido Continuar si hay partida. Escape vuelve siempre un paso atrás: de un submenú al menú, y del mapa a la portada. En un nivel abre y cierra la pausa. Salir de un nivel a medias pide confirmación.
-- **Opciones.** El mismo submenú en la portada y en la pausa (`Opciones.ts`): volumen, sacudida de la cámara y estilo visual. Un valor no lleva fondo ni marco de botón. La sacudida ocurre solo si está encendida **y** el sistema no pide movimiento reducido; si lo pide, se avisa debajo.
+- **Aspecto de los menús (T8.5).** El mismo lenguaje que el editor, que es el que le gusta al autor: papel crema, barra amarilla con el bordillo del circuito, y botones con canto e icono. **Un solo color destacado, el verde,** para lo normal: seguir la partida o, sin ella, empezar una. Lo que hace perder algo, en rojo. Todo texto tiene un contraste de 4,4 o más: el blanco sobre el primer verde se quedaba en 3,1. Vale para todos los menús. El final del nivel conserva su túnel. Se probó una carretera con el carro de cursor junto a las opciones, y se quitó: recargaba.
+- **Menú.** Continuar, solo si hay partida; Nueva partida; Mis niveles; Editor, el de los niveles del juego, con `?dev` y siempre que el juego corre en casa (`npm run dev`); y Opciones. Nueva partida pregunta solo si se perdería algo (`haAvanzado`). Escape vuelve siempre un paso atrás; en el mapa y en un nivel abre y cierra la pausa. Salir de un nivel a medias pide confirmación, y si no se pierde nada, no.
+- **Opciones.** El mismo submenú en la portada, en el mapa y en la pausa (`Opciones.ts`): volumen, sacudida de la cámara, teclas en pantalla (5.24) y, dentro, **Controles**, con todas las teclas. El estilo visual solo sale cuando haya más de uno. La sacudida ocurre solo si está encendida **y** el sistema no pide movimiento reducido; si lo pide, se avisa debajo.
 - **Desarrollo.** `?nivel=`, o cualquiera de sus ayudas, abre el nivel sin portada. Lo que pase en él no cuenta para la partida. Al salir se va al mapa.
 
 ### 5.17 Mensajes sobre el carro
@@ -667,6 +666,18 @@ Pedidos para la autoescuela (T6.7), pero son un objeto más: cualquiera los pone
 
 ---
 
+### 5.24 Pantallas limpias
+
+Pedido por el autor: «a veces menos es más», con los juegos clásicos como ejemplo. **De fábrica, la pantalla enseña lo justo para jugar, y nada que se sobreentienda.**
+
+- **Las teclas no se recuerdan en pantalla.** Están todas en Opciones → Controles. Se ven si se enciende «Teclas en pantalla», y siempre en un nivel de práctica, que es donde se aprenden. Todo lo que las enseña lleva la clase `solo-ayuda`, y la página, `con-ayudas`.
+- **En el nivel** quedan los marcadores, las casillas de objetos sin rótulo ni ceros, el minimapa, que se abre pulsándolo, y un botón de pausa.
+- **En el mapa del mundo, una sola barra:** vidas, dinero y los objetos que se tengan; el nombre del nivel en el que se está, con su señal de completado y sus secretos en rombos; y el botón del menú. Ni rótulos junto a los nodos, ni fichas: lo demás lo dice el nodo. Por qué no se puede entrar se dice un momento, al intentarlo. Las teclas, si se piden, van juntas abajo a la derecha: en la barra no cabrían con la bolsa llena.
+- **En el final del nivel,** dibujos y números: una moneda en vez de «Dinero», y los secretos con sus rombos. El nombre de cada cosa sale al dejar el ratón encima.
+- **Avisos en una frase,** y ninguno si no se pierde nada.
+
+---
+
 ## 6. Datos de referencia (normativo)
 
 ### 6.1 Constantes
@@ -751,13 +762,14 @@ Coordenadas de v1: esquina superior izquierda de una caja de 100×100 sobre `ove
 
 | Nodo | Posición | Conexiones | Nota |
 |---|---|---|---|
-| `p0` | 669, 1608 | norte → n1 | Inicio. Es la **Autoescuela** (T6.7), un nivel de práctica. El camino a `n1` está abierto desde el principio |
-| `n1` | 669, 1377 | oeste → n0, norte → p1 **tras completar n1**, sur → p0 | No se repite una vez completado, como en v1 |
+| `p0` | 835, 1608 | oeste → `cruce` | Inicio. Es la **Escuela de manejo** (T6.7), un nivel de práctica, a un lado de la carretera: un camino de tierra lleva a su taller (`pintor/escuela.ts`). Su archivo y su id siguen siendo `autoescuela`, para no perder partidas |
+| `cruce` | 669, 1608 | norte → n1, este → p0 | Nodo de paso. El camino a `n1` está abierto desde el principio |
+| `n1` | 669, 1377 | oeste → n0, norte → p1 **tras completar n1**, sur → `cruce` | No se repite una vez completado, como en v1 |
 | `n0` | 269, 1377 | este → n1 | Solo con `?dev`. Rejugable siempre. Cruza el césped: es un nodo de pruebas |
 | `p1` | 669, 1268 | sur → n1, oeste → n2 | Nodo de paso |
 | `n2` | 269, 1268 | este → p1 | Aún sin nivel |
 
-- **Detalles de la primera versión (T6.1).** Está en `src/datos/overworld.json`: cada nodo dice sus salidas por lado, y una salida con `tras` se abre al completar ese nivel. `nivel`, `nombre`, `rotulo` (a qué lado va su nombre), `repetible`, `proximamente` y `practica` (6.6) también son datos. Los nombres que se leen son «Nivel 1», «Arena del jefe» (`n0`) y «Nivel 2».
+- **Detalles de la primera versión (T6.1).** Está en `src/datos/overworld.json`: cada nodo dice sus salidas por lado, y una salida con `tras` se abre al completar ese nivel. `nivel`, `nombre`, `repetible`, `proximamente` y `practica` (6.6) también son datos. Los nombres que se leen son «Nivel 1», «Arena del jefe» (`n0`) y «Nivel 2».
 - Se ve un trozo de 1001 × 910 px del mapa, siempre el mismo: así caben los tres niveles desde `n1` y el carro se dibuja casi a su tamaño original.
 - **Estado de cada nodo.** Oro: se puede jugar. Gris: no. Una marca verde dice que está completado, un candado que aún no se llega, y tres puntos que está por venir. El norte de `n1` lo cierra una valla; al volver de completarlo, la valla se aparta y una luz recorre el camino nuevo.
 - **Secretos en el mapa.** El total solo se dice con el nivel completado, por 5.11. Antes, si se ha encontrado alguno: «Secretos: 1 de ?».
@@ -1122,7 +1134,7 @@ Dirección en la sección 9.2.
 
 - [ ] **T8.5 Menús nuevos.** *(O, high)* Rediseñar todos los menús (5.16): el principal, Opciones, Controles, la pausa y los avisos. **La pantalla de título se queda como está:** lo que no le gusta al autor es el menú, «poco original, muy común, no tiene personalidad», y pone de ejemplo el cambio de aspecto del editor. Las tres portadas nuevas que se le propusieron no eran lo que pedía.
   Aceptación: visto bueno del autor; se manejan igual que antes, con teclado y con ratón; el texto se lee a 1280×720 y en la ventana más pequeña (5.19); con movimiento reducido no hay animaciones.
-  **Hecho, a falta de que lo apruebe.** Está en 5.16.
+  **Hecho, a falta de que lo apruebe.** Está en 5.16 y 5.24. En una segunda ronda el autor pidió pantallas más limpias, también en el mapa del mundo y en el final del nivel.
 - [ ] **T8.6 Versión, cambios y autor.** *(O, medium)* Va con la anterior, porque ocupa sitio en la portada.
   - **Versión** a la vista en la portada. Sale de un solo sitio, el de `package.json`, que hoy dice `0.0.0` (P6).
   - **Registro de cambios** en `CHANGELOG.md`, escrito para quien juega y no para quien programa: qué hay nuevo, qué cambia y qué se ha arreglado. Desde entonces, lo que entra en `main` y se nota al jugar lleva su línea.
@@ -1292,6 +1304,7 @@ Alternativa si el SVG no convence: paquetes CC0 de Kenney (carreras y tanques ce
 | D43 | **La versión de paridad se congela** en la rama `paridad-java`, con lo que había en `main` el 31 de diciembre de 2026 (`ac1d382`): ahí no se añade nada. Desde entonces, todo se hace en ramas que se fusionan con `main` | 0, `CLAUDE.md` |
 | D44 | **No es un juego de velocidad.** Lo principal es resolver los niveles y avanzar por el mapa | 11.4 |
 | D45 | El juego se publica en **GitHub Pages**, con el repositorio público y todos los derechos reservados | T9.3 |
+| D46 | **Menos es más:** las pantallas van limpias y las teclas no se recuerdan salvo que se pida o en un nivel de práctica. La Autoescuela pasa a llamarse **Escuela de manejo** | 5.24, 6.4 |
 
 ### 10.2 Pendientes
 

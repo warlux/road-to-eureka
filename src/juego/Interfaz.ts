@@ -8,7 +8,8 @@ import { Cambios, sonidosDe } from '../sonido/eventos.ts';
 import type { ItemId } from '../nucleo/items.ts';
 import type { Reproductor } from '../sonido/Reproductor.ts';
 import { escalaInterfaz, MUERTE } from './ajustes.ts';
-import { botonSuelto, elemento, marcarSilencio } from './dom.ts';
+import { ayudaTecla, botonSuelto, elemento, marcarSilencio } from './dom.ts';
+import { iconoMenu } from './iconosMenu.ts';
 import { CapaAvisos } from './CapaAvisos.ts';
 import { CapaBotin } from './CapaBotin.ts';
 import { CapaCartel } from './CapaCartel.ts';
@@ -39,10 +40,8 @@ export interface AccionesNivel {
   readonly editar?: (() => void) | undefined;
   readonly salirAlMapa: () => void;
   readonly volverAlMenu: () => void;
-  /** Qué se pierde si se sale sin terminar. */
-  readonly avisoSalida: () => readonly string[];
-  /** Con qué se vuelve a empezar tras un GAME OVER. */
-  readonly avisoGameOver: () => readonly string[];
+  /** Qué se pierde si se sale sin terminar. Vacío si nada: entonces se sale sin preguntar. */
+  readonly avisoSalida: () => string;
   /** Lo que se enseña al completar el nivel. */
   readonly final: () => DatosFinal;
 }
@@ -93,15 +92,18 @@ export class Interfaz {
     contenedor.append(this.#capa);
     this.#hud = new Hud(this.#capa);
     const accesos = elemento('div', 'accesos');
-    accesos.append(this.#boton('Mapa · M', 'mapa', 'M'), this.#boton('Pausa · Esc', 'pausa', 'Esc'));
-    this.#botonSonido = this.#boton('♪ N', 'silencio', '♪');
-    this.#botonSonido.classList.add('sonido');
-    accesos.append(this.#botonSonido);
+    const pausa = this.#boton('', 'pausa', 'cuadrado');
+    pausa.append(iconoMenu('pausa'), ayudaTecla('Esc'));
+    pausa.title = 'Pausa';
+    this.#botonSonido = this.#boton('♪', 'silencio', 'sonido solo-ayuda', 'N');
+    // Con el ratón, el mapa se abre pulsando el pequeño.
+    accesos.append(this.#boton('Mapa', 'mapa', 'solo-ayuda', 'M'), this.#botonSonido, pausa);
     this.mostrarSilencio();
     this.#velo.hidden = true;
     this.#avisos = new CapaAvisos((item) => this.#hud.destino(item), (item) => this.#hud.iluminar(item));
     this.#botin = new CapaBotin((item) => this.#hud.destino(item as ItemId), (item) => this.#hud.perder(item as ItemId));
-    this.#saltar.append(elemento('kbd', '', 'Espacio'), ' seguir');
+    this.#saltar.classList.add('solo-ayuda');
+    this.#saltar.append(ayudaTecla('Espacio'), ' seguir');
     this.#final = new FinalNivel((que) => this.#sonido.sonar(que, { deMenu: true }));
     this.#capa.append(accesos, this.#avisos.raiz, this.#mensajes.raiz, this.#botin.raiz, this.#saltar, this.#velo);
     this.#viaje = new ViajeMeta(sonido, () => opciones.sacude);
@@ -256,15 +258,14 @@ export class Interfaz {
     const mapa = new Mapa(escena.nivel);
     mapa.minimapa.addEventListener('click', () => this.#avisar('mapa'));
     this.#avisos.raiz.before(mapa.minimapa);
-    const cerrar = this.#boton('Cerrar · M', 'mapa');
-    cerrar.className = 'cerrar';
+    const cerrar = this.#boton('Cerrar', 'mapa', 'cerrar', 'M');
     mapa.abierto.append(cerrar);
     this.#velo.replaceChildren(mapa.abierto);
     return mapa;
   }
 
-  #boton(texto: string, aviso: Aviso, corto = ''): HTMLButtonElement {
-    return botonSuelto(texto, () => this.#avisar(aviso), { corto });
+  #boton(texto: string, aviso: Aviso, clase = '', tecla = ''): HTMLButtonElement {
+    return botonSuelto(texto, () => this.#avisar(aviso), { clase, tecla });
   }
 
   #avisar(aviso: Aviso): void {
@@ -307,13 +308,22 @@ export class Interfaz {
     };
   }
 
+  #abrirOpciones(): void {
+    this.#opciones.abrir(this.#menu, (atras) => (this.#atras = atras), () => {
+      this.#atras = null;
+      this.#menu.abrir({ ...this.#datosMenu('pausa'), elegida: 'Opciones' });
+    });
+  }
+
   #confirmarSalida(): void {
+    const aviso = this.#acciones.avisoSalida();
+    if (!aviso) return this.#salir(this.#acciones.salirAlMapa);
     this.#enSuLugar(
       {
         titulo: '¿Salir al mapa?',
         clase: 'confirmar',
-        lineas: this.#acciones.avisoSalida(),
-        opciones: [{ texto: 'Seguir jugando', icono: 'jugar', nota: 'Esc', vuelve: true, accion: () => this.#atras!() }, { texto: 'Salir al mapa', icono: 'mapa', tono: 'peligro', accion: () => this.#salir(this.#acciones.salirAlMapa) }],
+        lineas: [aviso],
+        opciones: [{ texto: 'Seguir jugando', icono: 'jugar', tecla: 'Esc', vuelve: true, accion: () => this.#atras!() }, { texto: 'Salir al mapa', icono: 'mapa', tono: 'peligro', accion: () => this.#salir(this.#acciones.salirAlMapa) }],
       },
       'Salir al mapa',
     );
@@ -337,14 +347,14 @@ export class Interfaz {
           titulo: 'Pausa',
           clase: 'pausa',
           opciones: [
-            { texto: 'Continuar', icono: 'jugar', tono: 'principal', nota: 'Esc', accion: () => this.#ir('juego') },
+            { texto: 'Seguir', icono: 'jugar', tono: 'principal', tecla: 'Esc', accion: () => this.#ir('juego') },
             { texto: 'Reiniciar nivel', icono: 'reiniciar', accion: this.#reiniciar },
-            { texto: 'Opciones', icono: 'opciones', accion: () => this.#enSuLugar(this.#opciones.datos(() => this.#atras!()), 'Opciones') },
+            { texto: 'Opciones', icono: 'opciones', accion: () => this.#abrirOpciones() },
             this.#acciones.salida ? { texto: this.#acciones.salida, icono: 'volver', accion: () => this.#salir(this.#acciones.salirAlMapa) } : { texto: 'Salir al mapa', icono: 'mapa', accion: () => this.#confirmarSalida() },
           ],
         };
       case 'gameOver':
-        return menuGameOver(this.#acciones.avisoGameOver(), { reintentar: this.#reiniciar, volverAlMenu: () => this.#salir(this.#acciones.volverAlMenu) }, this.#acciones.salida);
+        return menuGameOver({ reintentar: this.#reiniciar, volverAlMenu: () => this.#salir(this.#acciones.volverAlMenu) }, this.#acciones.salida);
       case 'nivelCompleto':
         return {
           titulo: '¡Nivel completo!',

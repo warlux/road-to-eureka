@@ -6,6 +6,7 @@ import {
   type Completados, type EstadoNodo, type Llegada, type NodoMundo, type Overworld, type Viaje,
 } from '../nucleo/overworld.ts';
 import { VECINO, type Lado } from '../nucleo/pistas.ts';
+import { ESCUELA, pintarEscuela } from '../pintor/escuela.ts';
 import { GIRO } from '../pintor/pintor.ts';
 import { MUNDO_VISTA } from './ajustes.ts';
 import { DELTA_MAX_MS } from './bucle.ts';
@@ -36,7 +37,7 @@ export type NovedadMundo =
   | { readonly tipo: 'cerrado'; readonly tras: string }
   | { readonly tipo: 'caminoAbierto' };
 
-const CAPA = { mapa: 0, tramo: 1, nodo: 2, marca: 3, flechas: 4, barrera: 5, carro: 6 };
+const CAPA = { mapa: 0, escuela: 0.5, tramo: 1, nodo: 2, marca: 3, flechas: 4, barrera: 5, carro: 6 };
 const COLOR = { oro: 0xffd21f, oscuro: 0x1a1208, rojo: 0xb30d17, blanco: 0xf4f4f4, verde: 0x1f9d3a, gris: 0x39434a };
 const CENTRO = NODO / 2;
 
@@ -47,6 +48,8 @@ export class EscenaMundo extends Phaser.Scene {
   readonly #movimientoReducido = window.matchMedia('(prefers-reduced-motion: reduce)');
   #escala = 0;
   #fondo!: Imagen;
+  /** Junto a la carretera, la escuela de manejo: el nivel de práctica. */
+  #escuela: { readonly imagen: Imagen; readonly x: number; readonly y: number } | null = null;
   #nodos: { readonly nodo: NodoMundo; readonly imagen: Imagen }[] = [];
   #marcas!: Phaser.GameObjects.Graphics;
   #tramos!: Phaser.GameObjects.Graphics;
@@ -85,6 +88,16 @@ export class EscenaMundo extends Phaser.Scene {
   create(): void {
     this.#fondo = this.add.image(0, 0, 'mundo').setOrigin(0).setDepth(CAPA.mapa);
     this.#nodos = this.#opciones.mundo.nodos.filter((n) => n.nivel).map((nodo) => ({ nodo, imagen: this.add.image(0, 0, 'nodo').setDepth(CAPA.nodo) }));
+    const practica = this.#opciones.mundo.nodos.find((n) => n.practica);
+    if (practica) {
+      if (!this.textures.exists('escuela')) {
+        const textura = this.textures.createCanvas('escuela', ESCUELA.ancho, ESCUELA.alto)!;
+        pintarEscuela(textura.getContext());
+        textura.refresh();
+      }
+      const [x, y] = [practica.x + CENTRO - ESCUELA.x, practica.y + CENTRO - ESCUELA.y];
+      this.#escuela = { imagen: this.add.image(0, 0, 'escuela').setOrigin(0).setDepth(CAPA.escuela), x, y };
+    }
     const capa = (depth: number) => this.add.graphics().setDepth(depth);
     this.#tramos = capa(CAPA.tramo);
     this.#marcas = capa(CAPA.marca);
@@ -227,6 +240,7 @@ export class EscenaMundo extends Phaser.Scene {
     const { width, height } = this.scale;
     const e = (this.#escala = height / MUNDO_VISTA.alto);
     this.#fondo.setScale(e);
+    this.#escuela?.imagen.setPosition(this.#escuela.x * e, this.#escuela.y * e).setScale(e);
 
     const carro = posicionViaje(mundo, viaje);
     const dentro = this.#dentro(this.#libre ?? carro);

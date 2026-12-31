@@ -17,7 +17,7 @@ export class Hud {
   readonly #llantas = elemento('span', 'valor');
   readonly #panel: HTMLElement;
   readonly #barra = elemento('div', 'barra');
-  readonly #elegido = elemento('div', 'elegido');
+  readonly #elegido = elemento('div', 'elegido solo-ayuda');
   #anterior: ResumenHud | null = null;
   #firma = '';
 
@@ -97,12 +97,12 @@ export class Hud {
         casilla.classList.toggle('sin', cantidad === 0);
         casilla.classList.toggle('encendido', encendido);
         casilla.title = NOMBRES[item];
-        casilla.append(elemento('span', 'numero', String(i + 1)));
+        casilla.append(elemento('span', 'numero solo-ayuda', String(i + 1)));
         if (item === 'llaveN' && r.fantasmas !== null) {
           partirCasilla(casilla, cantidad, r.fantasmas);
           return casilla;
         }
-        casilla.append(icono(encendido ? imagenEscudoEncendido : IMAGENES_ITEMS[item]), elemento('span', 'cantidad', String(cantidad)));
+        casilla.append(icono(encendido ? imagenEscudoEncendido : IMAGENES_ITEMS[item]), ...(cantidad ? [elemento('span', 'cantidad', String(cantidad))] : []));
         return casilla;
       }),
     );
@@ -135,9 +135,9 @@ function partirCasilla(casilla: HTMLElement, normales: number, fantasmas: number
   }
 }
 
-/** Nombre del item elegido y sus teclas. Con la bolsa vacía no hay nada que decir, y en el mapa del mundo no se elige. */
+/** Nombre del item elegido y sus teclas. Con la bolsa vacía no hay nada que decir. */
 function rotulo(r: ResumenHud): HTMLElement[] {
-  if (!r.elegido) return [elemento('span', 'ayuda', casillasLlenas(r) ? 'Tu bolsa' : 'Sin items')];
+  if (!r.elegido) return [];
   const { cantidad } = r.items.find((i) => i.item === r.elegido)!;
   const nombre = r.elegido === 'llaveN' && r.fantasmas !== null ? 'Llaves' : `${NOMBRES[r.elegido]} × ${cantidad}`;
   return [elemento('strong', '', nombre), ...ayudas(r, cantidad)];

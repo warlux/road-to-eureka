@@ -26,6 +26,10 @@ export function partidaNueva(inicio: string): Partida {
   return { nodo: inicio, vidas, dinero, bolsa, completados: [], secretos: {} };
 }
 
+/** Tiene algo que se perdería al empezar otra. Haberse movido por el mapa no cuenta. */
+export const haAvanzado = ({ vidas, dinero, bolsa, completados, secretos }: Partida): boolean =>
+  completados.length > 0 || dinero > 0 || vidas !== VIDAS_INICIALES || Object.keys(secretos).length > 0 || Object.entries(bolsa).some(([item, n]) => n > (item === 'llanta' ? LLANTAS_INICIALES : 0));
+
 /** Como se entra a un nivel: con lo que se tiene, la energía llena y ninguna llanta de menos. */
 export const jugadorDe = ({ vidas, dinero, bolsa }: Partida): Jugador => ({
   vehiculo: VEHICULO_V1, energia: VEHICULO_V1.energiaMax, vidas, dinero, bolsa: { ...bolsa, llanta: Math.max(bolsa.llanta, LLANTAS_INICIALES) },

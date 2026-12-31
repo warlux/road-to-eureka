@@ -14,10 +14,13 @@ export function icono(ruta: string, clase = ''): HTMLElement {
   return i;
 }
 
+/** Recuerda una tecla. Solo se ve con las ayudas encendidas: en Opciones, o en un nivel de práctica. */
+export const ayudaTecla = (nombre: string): HTMLElement => elemento('kbd', 'solo-ayuda', nombre);
+
 /** Botón que hace lo mismo que una tecla. No coge el foco: Espacio seguiría pulsándolo durante el juego. */
-export function botonSuelto(texto: string, accion: () => void, { clase = '', corto = '' } = {}): HTMLButtonElement {
+export function botonSuelto(texto: string, accion: () => void, { clase = '', tecla = '' } = {}): HTMLButtonElement {
   const boton = elemento('button', clase, texto);
-  if (corto) boton.dataset.corto = corto; // lo que queda de él en una ventana pequeña
+  if (tecla) boton.append(ayudaTecla(tecla));
   boton.type = 'button';
   boton.tabIndex = -1;
   boton.addEventListener('pointerdown', (e) => e.preventDefault());

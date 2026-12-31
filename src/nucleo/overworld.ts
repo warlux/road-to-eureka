@@ -18,8 +18,6 @@ export interface NodoMundo {
   readonly y: number;
   readonly nivel?: string;
   readonly nombre?: string;
-  /** A qué lado del nodo va su nombre. */
-  readonly rotulo?: Lado;
   /** Se puede volver a entrar una vez completado. */
   readonly repetible?: true;
   /** Su nivel aún no existe. */
@@ -60,7 +58,7 @@ const esLado = (v: unknown): v is Lado => LADOS.includes(v as Lado);
 const texto = (v: unknown): string => (v === undefined ? 'nada' : JSON.stringify(v));
 
 const CLAVES_MAPA = ['version', 'ancho', 'alto', 'inicio', 'nodos'];
-const CLAVES_NODO = ['id', 'x', 'y', 'nivel', 'nombre', 'rotulo', 'repetible', 'proximamente', 'practica', 'desarrollo', 'salidas'];
+const CLAVES_NODO = ['id', 'x', 'y', 'nivel', 'nombre', 'repetible', 'proximamente', 'practica', 'desarrollo', 'salidas'];
 const CLAVES_SALIDA = ['a', 'tras'];
 
 /** Lee el mapa a partir del objeto de su archivo. Lanza `ErrorOverworld` con todos los fallos encontrados. */
@@ -100,7 +98,6 @@ export function leerOverworld(json: unknown): Overworld {
     for (const campo of ['repetible', 'proximamente', 'practica', 'desarrollo'] as const) {
       if (v[campo] !== undefined && typeof v[campo] !== 'boolean') errores.push(`${donde}${campo}: se esperaba true o false y hay ${texto(v[campo])}`);
     }
-    if (v.rotulo !== undefined && !esLado(v.rotulo)) errores.push(`${donde}rotulo: lado desconocido ${texto(v.rotulo)}`);
     if ((v.nivel === undefined) !== (v.nombre === undefined)) errores.push(`${donde}nombre: va en los nodos con nivel, y solo en ellos`);
 
     const salidas: Partial<Record<Lado, SalidaMundo>> = {};
@@ -113,8 +110,8 @@ export function leerOverworld(json: unknown): Overworld {
         salidas[lado] = { a: s.a, ...(s.tras !== undefined && { tras: s.tras }) };
       }
     }
-    const { id, x, y, nivel, nombre, rotulo, repetible, proximamente, practica, desarrollo } = v as unknown as NodoMundo;
-    nodos.push({ id, x, y, ...(nivel && { nivel }), ...(nombre && { nombre }), ...(rotulo && { rotulo }), ...(repetible && { repetible }), ...(proximamente && { proximamente }), ...(practica && { practica }), ...(desarrollo && { desarrollo }), salidas });
+    const { id, x, y, nivel, nombre, repetible, proximamente, practica, desarrollo } = v as unknown as NodoMundo;
+    nodos.push({ id, x, y, ...(nivel && { nivel }), ...(nombre && { nombre }), ...(repetible && { repetible }), ...(proximamente && { proximamente }), ...(practica && { practica }), ...(desarrollo && { desarrollo }), salidas });
   }
 
   const de = (id: unknown): NodoMundo | undefined => nodos.find((n) => n.id === id);

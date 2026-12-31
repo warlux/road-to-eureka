@@ -2,7 +2,7 @@
 // fotograma hasta que todo queda en blanco. Entonces sale lo que venga después, y el blanco se va.
 import type { Reproductor } from '../sonido/Reproductor.ts';
 import { VIAJE } from './ajustes.ts';
-import { elemento } from './dom.ts';
+import { ayudaTecla, elemento } from './dom.ts';
 import type { EscenaNivel } from './EscenaNivel.ts';
 import { Viaje3D } from './Viaje3D.ts';
 import { encendidas, tomaEn, tramo, VIAJE_LUZ_MS, VIAJE_MS, type Salida } from './viaje.ts';
@@ -16,7 +16,7 @@ export class ViajeMeta {
   readonly raiz = elemento('div', 'viaje');
   readonly #lienzo = elemento('canvas');
   readonly #blanco = elemento('div', 'blanco');
-  readonly #ayuda = elemento('div', 'saltar');
+  readonly #ayuda = elemento('div', 'saltar solo-ayuda');
   readonly #movimientoReducido = window.matchMedia('(prefers-reduced-motion: reduce)');
   readonly #sonido: Reproductor;
   readonly #sacude: () => boolean;
@@ -31,7 +31,7 @@ export class ViajeMeta {
   constructor(sonido: Reproductor, sacude: () => boolean) {
     this.#sonido = sonido;
     this.#sacude = sacude;
-    this.#ayuda.append(elemento('kbd', '', 'Espacio'), ' saltar');
+    this.#ayuda.append(ayudaTecla('Espacio'), ' saltar');
     this.raiz.hidden = true;
     this.raiz.append(this.#lienzo, this.#blanco, this.#ayuda);
     this.raiz.addEventListener('click', () => this.saltar());

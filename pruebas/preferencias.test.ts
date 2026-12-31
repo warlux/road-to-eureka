@@ -1,9 +1,7 @@
 // Opciones que no son del sonido (plan, T6.2), y textos de los menús.
 import { expect, test } from 'vitest';
 import { CLAVE_PREFERENCIAS, guardarPreferencias, leerPreferencias, PREFERENCIAS_DE_FABRICA } from '../src/juego/preferencias.ts';
-import { MUNDO } from '../src/juego/niveles.ts';
-import { resumenPartida } from '../src/juego/textos.ts';
-import { partidaNueva } from '../src/nucleo/partida.ts';
+import { haAvanzado, partidaNueva } from '../src/nucleo/partida.ts';
 
 const almacen = (inicial: string | null = null) => {
   const datos = new Map(inicial === null ? [] : [[CLAVE_PREFERENCIAS, inicial]]);
@@ -13,8 +11,8 @@ const almacen = (inicial: string | null = null) => {
 test('se recuerdan', () => {
   const a = almacen();
   expect(leerPreferencias(() => a)).toEqual(PREFERENCIAS_DE_FABRICA);
-  guardarPreferencias(() => a, { sacudida: false, estilo: 'clasico' });
-  expect(leerPreferencias(() => a)).toEqual({ sacudida: false, estilo: 'clasico' });
+  guardarPreferencias(() => a, { sacudida: false, estilo: 'clasico', ayudas: true });
+  expect(leerPreferencias(() => a)).toEqual({ sacudida: false, estilo: 'clasico', ayudas: true });
 });
 
 test('datos estropeados, un estilo que no existe o no tener permiso no rompen nada', () => {
@@ -26,10 +24,18 @@ test('datos estropeados, un estilo que no existe o no tener permiso no rompen na
   expect(() => guardarPreferencias(prohibido, PREFERENCIAS_DE_FABRICA)).not.toThrow();
 });
 
-test('al empezar de cero se dice qué se pierde', () => {
+test('empezar otra partida solo pregunta si hay algo que perder', () => {
   const p = partidaNueva('p0');
-  expect(resumenPartida(p, MUNDO)).toBe('0 niveles completados · 3 vidas');
-  expect(resumenPartida({ ...p, vidas: 0, dinero: 120_000, completados: ['n0', 'n1'], secretos: { n1: ['9,24'] }, bolsa: { ...p.bolsa, salto: 2, llaveFantasma: 1 } }, MUNDO)).toBe(
-    '1 nivel completado · 1 secreto · 120.000 de dinero · 3 items · última vida',
-  );
+  expect(haAvanzado(p)).toBe(false);
+  expect(haAvanzado({ ...p, nodo: 'n1' })).toBe(false); // haberse movido por el mapa no es nada
+  expect(haAvanzado({ ...p, bolsa: { ...p.bolsa, llanta: 2 } })).toBe(false); // se reponen solas
+  for (const cambio of [{ completados: ['autoescuela'] }, { dinero: 10_000 }, { vidas: 2 }, { secretos: { n1: ['9,24'] } }, { bolsa: { ...p.bolsa, salto: 1 } }, { bolsa: { ...p.bolsa, llanta: 5 } }]) {
+    expect(haAvanzado({ ...p, ...cambio }), JSON.stringify(cambio)).toBe(true);
+  }
+});
+
+test('de fábrica no se recuerdan las teclas en pantalla; si se piden, se guarda', () => {
+  expect(PREFERENCIAS_DE_FABRICA.ayudas).toBe(false);
+  expect(leerPreferencias(() => almacen('{"sacudida":true,"estilo":"clasico"}')).ayudas).toBe(false); // las de antes no lo decían
+  expect(leerPreferencias(() => almacen('{"ayudas":true}')).ayudas).toBe(true);
 });

@@ -228,7 +228,7 @@ export class MisNiveles {
   // ---------- Un nivel ----------
 
   #volver(): Opcion {
-    return { texto: 'Volver', icono: 'volver', nota: 'Esc', vuelve: true, accion: () => this.#atras!() };
+    return { texto: 'Volver', icono: 'volver', tecla: 'Esc', vuelve: true, accion: () => this.#atras!() };
   }
 
   #abrirMenu(datos: DatosMenu, atras = (): void => this.#aLaLista()): void {
@@ -273,7 +273,7 @@ export class MisNiveles {
       clase: 'confirmar',
       lineas: [`«${ficha.nombre}»`, 'Durante un día podrás deshacerlo.'],
       opciones: [
-        { texto: 'No, volver', icono: 'volver', nota: 'Esc', vuelve: true, accion: () => this.#atras!() },
+        { texto: 'No, volver', icono: 'volver', tecla: 'Esc', vuelve: true, accion: () => this.#atras!() },
         { texto: 'Borrar', icono: 'borrar', tono: 'peligro', accion: () => void this.#hacer(() => propios.borrar(ficha.id), () => `«${ficha.nombre}» borrado. Arriba lo puedes recuperar.`) },
       ],
     }, () => this.#verNivel(ficha, 'Borrar'));
