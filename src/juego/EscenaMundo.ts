@@ -12,6 +12,7 @@ import { ESCUELA, pintarEscuela } from '../pintor/escuela.ts';
 import { MUJER, NINO, pintarMujer, pintarNino } from '../pintor/familia.ts';
 import { MECANICO, pintarMecanico } from '../pintor/mecanico.ts';
 import { apagar } from '../pintor/paisaje.ts';
+import { PERRO, pintarPerro, POSTURAS_PERRO, type PosturaPerro } from '../pintor/perro.ts';
 import { GIRO } from '../pintor/pintor.ts';
 import { MUNDO_VISTA } from './ajustes.ts';
 import { DELTA_MAX_MS } from './bucle.ts';
@@ -54,6 +55,11 @@ const HASTA_LA_CASA = 54;
 const TALLA_CASA = 0.8;
 /** La familia: su talla, y su sitio en el dibujo de la casa. Saluda al llegar el carro, `veces` con el brazo arriba. */
 const FAMILIA = { talla: 0.4, mujer: { x: 200, y: 166 }, nino: { x: 225, y: 168 }, saludoMs: 260, veces: 5 } as const;
+/**
+ * El perro: da una vuelta a la casa, por detrás también, y luego invita a jugar un rato. La vuelta es una elipse en el dibujo de la
+ * casa, y empieza y acaba a `desde` radianes. `base`: hasta dónde llega la casa por abajo; más arriba, lo tapa.
+ */
+const PERRO_CORRE = { talla: 0.36, x: 92, y: 138, rx: 108, ry: 38, desde: 1.02, base: 147, vueltaMs: 4600, juegaMs: 6500, primeroMs: 1800, pasoMs: 105, colaMs: 170 } as const;
 
 type Imagen = Phaser.GameObjects.Image;
 
@@ -67,6 +73,7 @@ export class EscenaMundo extends Phaser.Scene {
   #mecanico: Imagen | null = null;
   /** Quienes despiden al que se va, con los dos dibujos de cada uno. */
   #familia: { readonly imagen: Imagen; readonly quieto: string; readonly saluda: string }[] = [];
+  #perro: { readonly imagen: Imagen; readonly x: number; readonly y: number } | null = null;
   /** Ms que lleva el carro parado en el inicio. */
   #enCasa = 0;
   #humo!: Phaser.GameObjects.Graphics;
@@ -133,6 +140,8 @@ export class EscenaMundo extends Phaser.Scene {
         const sitio = i ? FAMILIA.nino : FAMILIA.mujer;
         this.#decorar(imagen, x + sitio.x * TALLA_CASA, y + sitio.y * TALLA_CASA, FAMILIA.talla);
       });
+      for (const p of POSTURAS_PERRO) this.#dibujoPerro(p).destroy(); // solo hacen falta sus texturas
+      this.#perro = { imagen: this.#dibujoPerro('juega').setOrigin(0.5, 1), x, y };
       this.#chimenea = { x: x + CASA_RUSTICA.humo.x * TALLA_CASA, y: y + CASA_RUSTICA.humo.y * TALLA_CASA };
     }
     const capa = (depth: number) => this.add.graphics().setDepth(depth);
@@ -154,6 +163,14 @@ export class EscenaMundo extends Phaser.Scene {
       textura.refresh();
     }
     return this.add.image(0, 0, clave);
+  }
+
+  #dibujoPerro(postura: PosturaPerro): Imagen {
+    return this.#dibujo(`perro-${postura}`, 2 * PERRO.x, PERRO.alto, (ctx) => {
+      ctx.translate(PERRO.x, PERRO.alto);
+      pintarPerro(ctx, postura);
+      apagar(ctx);
+    });
   }
 
   /** Alguien de pie, con sus dos dibujos: quieto y saludando. */
@@ -318,6 +335,7 @@ export class EscenaMundo extends Phaser.Scene {
     this.#fondo.setScale(e);
     for (const { imagen, x, y, escala } of this.#decorados) imagen.setPosition(x * e, y * e).setScale(escala * e);
     this.#saludar(delta);
+    this.#correrPerro(e);
     this.#animarDecorado(e);
 
     const carro = posicionViaje(mundo, viaje);
@@ -348,6 +366,27 @@ export class EscenaMundo extends Phaser.Scene {
       const arriba = this.#enCasa > 0 && n < 2 * FAMILIA.veces && (this.#movimientoReducido.matches || (n + i) % 2 === 0);
       imagen.setTexture(arriba ? saluda : quieto);
     });
+  }
+
+  #correrPerro(e: number): void {
+    if (!this.#perro) return;
+    const { imagen, x, y } = this.#perro;
+    const { talla, rx, ry, desde, base, vueltaMs, juegaMs, primeroMs, pasoMs, colaMs } = PERRO_CORRE;
+    const quieto = this.#movimientoReducido.matches;
+    const t = quieto ? 0 : (this.#t + juegaMs - primeroMs) % (juegaMs + vueltaMs);
+    const corre = t > juegaMs;
+    // Arranca y frena con suavidad.
+    const u = corre ? (t - juegaMs) / vueltaMs : 0;
+    const a = desde + 2 * Math.PI * (u - 0.09 * Math.sin(2 * Math.PI * u));
+    const [px, py] = [PERRO_CORRE.x + rx * Math.cos(a), PERRO_CORRE.y + ry * Math.sin(a)];
+    const alterna = (ms: number): boolean => !quieto && Math.floor(this.#t / ms) % 2 === 0;
+    const postura: PosturaPerro = corre ? (alterna(pasoMs) ? 'estira' : 'recoge') : alterna(colaMs) ? 'juegaCola' : 'juega';
+    imagen
+      .setTexture(`perro-${postura}`)
+      .setPosition((x + px * TALLA_CASA) * e, (y + py * TALLA_CASA) * e)
+      .setScale((talla / DETALLE) * e)
+      .setFlipX(corre && Math.sin(a) > 0) // por delante va hacia la izquierda; por detrás, vuelve
+      .setDepth(py < base ? CAPA.decorado - 0.1 : py < FAMILIA.mujer.y ? CAPA.mecanico - 0.05 : CAPA.mecanico + 0.05);
   }
 
   /** El mecánico respira hondo, y de la chimenea sale humo. */
