@@ -132,14 +132,14 @@ describe('HUD', () => {
     expect(resumenHud(c.estado).fantasmas).toBeNull();
 
     c.hastaPista('E', 9, 0);
-    expect(resumenHud(c.estado)).toMatchObject({ dinero: 10_500, llantas: 5, fantasmas: 1 });
+    expect(resumenHud(c.estado)).toMatchObject({ dinero: 10_500, llantas: 4, cojo: false, fantasmas: 1 });
     expect(cantidades()).toEqual({ salto: 1, escudo: 1, sierra: 1, tnt: 1, llaveN: 1 });
 
     c.usarItem('escudo');
     expect(resumenHud(c.estado)).toMatchObject({ escudoActivo: true, elegido: 'escudo' });
     c.usar();
     c.hastaPista('E', 11, 0);
-    expect(resumenHud(c.estado)).toMatchObject({ escudoActivo: false, energia: 2, llantas: 4 });
+    expect(resumenHud(c.estado)).toMatchObject({ escudoActivo: false, energia: 2, llantas: 3, cojo: true });
     c.hasta('E', () => c.local(11, 0).x >= 30);
     for (const item of ['llaveN', 'sierra', 'salto'] as const) c.usarItem(item, 'O');
     expect(cantidades()).toEqual({ salto: 0, escudo: 1, sierra: 0, tnt: 1, llaveN: 0 });

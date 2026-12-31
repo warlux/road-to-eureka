@@ -156,10 +156,20 @@ export function tocarCentro(mundo: Mundo): void {
   else if (aturdido(estado)) return; // el choque con un jefe puede empujarlo hasta un item: lo coge al recuperarse
   else if (item === 'pasarNivel') terminar(mundo, 'nivelCompleto');
   else if (item && !itemsGastados[actual] && seRecoge(item)) {
-    itemsGastados[actual] = 'usado';
-    recoger(mundo, item, centroDe(p));
+    if (item === 'llanta' && !llantasQueFaltan(estado.jugador)) dejarLlanta(mundo, enMundo(p, cajaItem(p, item)));
+    else {
+      itemsGastados[actual] = 'usado';
+      recoger(mundo, item, centroDe(p));
+    }
     buscarSecreto(mundo, actual, 'item');
   }
+}
+
+/** No le cabe: sigue en la pista. Se dice una vez, al llegar a ella. */
+function dejarLlanta({ estado, eventos }: Mundo, caja: Caja): void {
+  const { carro, jugador } = estado;
+  if (intersecta(caja, { ...carro.previa, w: carro.w, h: carro.h }) || eventos.some((e) => e.tipo === 'llantasCompletas')) return;
+  eventos.push({ tipo: 'llantasCompletas', llantas: jugador.vehiculo.llantas });
 }
 
 /** Lo que ha soltado un jefe se coge tocando su caja (6.3). Aturdido no se recoge nada. */
@@ -200,7 +210,7 @@ function recoger(mundo: Mundo, item: ItemId, { x, y }: { x: number; y: number })
     case 'perderLlanta': {
       const antes = bolsa.llanta;
       bolsa.llanta = Math.max(0, antes - efecto.cantidad);
-      eventos.push({ tipo: 'pinchazo', perdidas: antes - bolsa.llanta, frena: llantasQueFaltan(bolsa.llanta) > llantasQueFaltan(antes) });
+      eventos.push({ tipo: 'pinchazo', perdidas: antes - bolsa.llanta });
       if (!protegido) aturdir(mundo);
       break;
     }

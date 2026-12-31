@@ -96,7 +96,7 @@ El panel de la derecha enseña lo elegido y deja cambiarlo. **‹ Nivel** lo sue
 
 - **Límites, con un clic:** elige **Solo entrar** o **Compuerta**, bajo las pistas, y pulsa el brazo de una pista. O elige la pista y usa los botones que rodean su dibujo, en el panel. Otro clic lo quita.
 - **Unir dos zonas:** doble clic en una y, en el panel, clic en el color de la otra.
-- **Carteles:** pon un **Cartel**, en Objetos, y escribe lo que dirá, hasta 80 caracteres. Se lee al pasar, sin parar. Entre corchetes sale como una tecla: `[Espacio]`. Los de la Escuela de manejo se retocan en http://localhost:5173/editor.html?dev&nivel=autoescuela.
+- **Carteles:** pon un **Cartel**, en Objetos, y escribe lo que dirá el mecánico, hasta 80 caracteres. Se lee al pasar, sin parar. Entre corchetes sale como una tecla: `[Espacio]`. Los de la Escuela de manejo se retocan en http://localhost:5173/editor.html?dev&nivel=autoescuela.
 - **Secretos:** hay uno de la pista, que se encuentra al entrar, y otro del objeto, al recogerlo. Una casilla puede tener los dos, y cuentan dos.
 
 ### Teclas

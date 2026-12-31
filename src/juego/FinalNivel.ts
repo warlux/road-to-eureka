@@ -6,6 +6,7 @@ import { elemento, icono } from './dom.ts';
 import { columnas, dineroEn, guion, listaHallados, type DatosFinal, type Guion } from './final.ts';
 import { IMAGENES_ITEMS } from './imagenesItems.ts';
 import { NOMBRE_AVISO, textoDinero } from './resumenHud.ts';
+import { retratoMecanico } from './retrato.ts';
 import { montarRotulo } from './Rotulo.ts';
 
 export class FinalNivel {
@@ -63,7 +64,9 @@ export class FinalNivel {
       marcas.append(...Array.from({ length: total }, (_, i) => elemento('i', i < encontrados ? 'si' : '')));
       this.#pendientes.push({ que: cuenta(`Secretos: ${encontrados} de ${total}`, marcas), en: this.#guion.secretos, sonido: encontrados ? 'sello' : 'contar' });
     }
-    this.#raiz.append(rotulo, ...(celdas.length ? [objetos] : []), cuentas, ...(datos.nota ? [elemento('p', 'nota-final', datos.nota)] : []), confeti());
+    const nota = elemento('div', 'nota-final');
+    if (datos.nota) nota.append(retratoMecanico(), elemento('p', '', datos.nota));
+    this.#raiz.append(rotulo, ...(celdas.length ? [objetos] : []), cuentas, ...(datos.nota ? [nota] : []), confeti());
     return this.#raiz;
   }
 

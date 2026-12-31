@@ -1,6 +1,6 @@
 // Lo que se conserva de un nivel a otro (plan, 6.6): progreso, bolsa, vidas y sitio en el mapa. Son datos planos.
 // Cada función devuelve una partida nueva; quien la guarda decide cuándo (`src/juego/guardado.ts`).
-import { LLANTAS_INICIALES, VIDAS_INICIALES } from './constantes.ts';
+import { VIDAS_INICIALES } from './constantes.ts';
 import type { ItemContable } from './items.ts';
 import type { Nivel } from './nivel.ts';
 import { jugadorInicial, type EstadoSim, type Jugador, type SoloLectura } from './sim/estado.ts';
@@ -28,11 +28,11 @@ export function partidaNueva(inicio: string): Partida {
 
 /** Tiene algo que se perdería al empezar otra. Haberse movido por el mapa no cuenta. */
 export const haAvanzado = ({ vidas, dinero, bolsa, completados, secretos }: Partida): boolean =>
-  completados.length > 0 || dinero > 0 || vidas !== VIDAS_INICIALES || Object.keys(secretos).length > 0 || Object.entries(bolsa).some(([item, n]) => n > (item === 'llanta' ? LLANTAS_INICIALES : 0));
+  completados.length > 0 || dinero > 0 || vidas !== VIDAS_INICIALES || Object.keys(secretos).length > 0 || Object.entries(bolsa).some(([item, n]) => item !== 'llanta' && n > 0);
 
-/** Como se entra a un nivel: con lo que se tiene, la energía llena y ninguna llanta de menos. */
+/** Como se entra a un nivel: con lo que se tiene, la energía llena y todas las llantas, ni una más. */
 export const jugadorDe = ({ vidas, dinero, bolsa }: Partida): Jugador => ({
-  vehiculo: VEHICULO_V1, energia: VEHICULO_V1.energiaMax, vidas, dinero, bolsa: { ...bolsa, llanta: Math.max(bolsa.llanta, LLANTAS_INICIALES) },
+  vehiculo: VEHICULO_V1, energia: VEHICULO_V1.energiaMax, vidas, dinero, bolsa: { ...bolsa, llanta: VEHICULO_V1.llantas },
 });
 
 export const estaCompletado = ({ completados }: Partida, nivel: string): boolean => completados.includes(nivel);

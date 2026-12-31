@@ -31,7 +31,7 @@ export function resumenHud(estado: Pick<SoloLectura<EstadoSim>, 'jugador' | 'sel
     energiaMax: vehiculo.energiaMax,
     dinero,
     llantas: bolsa.llanta,
-    cojo: llantasQueFaltan(bolsa.llanta) > 0,
+    cojo: llantasQueFaltan(jugador) > 0,
     escudoActivo,
     elegido: seleccionado,
     fantasmas: conoceFantasma ? bolsa.llaveFantasma : null,

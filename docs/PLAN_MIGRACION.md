@@ -583,7 +583,7 @@ Pedido por el autor tras jugar la fase 6. Un texto corto que sube desde el carro
 
 - **Llave sin uso.** Al usarla donde no abre nada: «Necesitas un túnel». Si ya está en la boca de uno pero mal colocado, «Entra en la boca del túnel»; si está abierto, «Ya está abierto». La llave no se gasta, y suena como usar algo vacío.
 - **Peaje.** Lo que ha cobrado de verdad, en rojo y con degradado: «−5.000 monedas». Sin dinero: «Sin monedas».
-- **Pinchazo.** «−1 llanta» y «Vas más lento», en rojo; lo segundo, solo si no era un repuesto. Mientras falte alguna, su número en los marcadores está en rojo. Sin llantas que perder: «Sin llantas».
+- **Pinchazo.** «−1 llanta» y «Vas más lento», en rojo. Mientras falte alguna, su número en los marcadores está en rojo. Sin llantas que perder: «Sin llantas». Sobre una llanta con todas puestas: «Ya llevas 4 llantas».
 - **Ladrón.** Igual, con el dinero perdido y los items que se lleva. Sale cuando ya se los ha tragado (T5.7).
 - **Detalles de la primera versión (T6.5).** El núcleo dice por qué no ha abierto (`llaveSinUso`) y lo que se han llevado (`cobrado` y `robado`). Duran 1,5 s y siguen al carro. Uno nuevo empuja al anterior hacia arriba; insistir con la misma tecla no los amontona. Si hay sobre el carro un aviso de lo recogido, salen por encima de él. Con solo la llave fantasma: «Esta llave no abre aquí». Un ladrón sin nada que llevarse: «Nada que robar».
 
@@ -655,6 +655,8 @@ Pedido por el autor. Cualquier jugador crea niveles y los juega, sin tocar los d
 
 ### 5.23 Carteles
 
+Los dice el mecánico (5.25).
+
 Pedidos para la autoescuela (T6.7), pero son un objeto más: cualquiera los pone en sus niveles, y el autor podrá usarlos en los suyos.
 
 - **Se lee al pasar.** Ni se recoge, ni se gasta, ni frena, ni da nada, ni cuenta como secreto. Al volver a pasar se lee otra vez. El núcleo solo sabe que está ahí: leerlo es cosa de la vista.
@@ -676,6 +678,16 @@ Pedido por el autor: «a veces menos es más», con los juegos clásicos como ej
 - **En el final del nivel,** dibujos y números: una moneda en vez de «Dinero», y los secretos con sus rombos. El nombre de cada cosa sale al dejar el ratón encima.
 - **Avisos en una frase,** y ninguno si no se pierde nada.
 - **Aire en la pista:** lo que se recoge se ve algo más pequeño que su dibujo (`ESCALA`, en `imagenesItems.ts`), para que no toque los bordes del camino. Se recoge igual que antes. Lo que hace daño sigue llenando el camino.
+
+### 5.25 El mecánico y el mundo del mapa
+
+Pedido por el autor, para darle más esencia al juego.
+
+- **Quién es.** El maestro de la Escuela de manejo: un mecánico gordo, de overol, con una llave en la mano, un bigote blanco grueso y largo, y una gorra tan calada que no se le ven los ojos. Dibujo propio, en `pintor/mecanico.ts`. Todavía no tiene nombre.
+- **Qué hace.** Dice todos los carteles (5.23), también los de los niveles propios: asoma por delante de la tabla y se mueve un momento, como quien habla. Se despide al final de un nivel de práctica. En el mapa espera a la puerta de la escuela.
+- **Cómo habla.** Corto, llano y con guasa. Enseña una cosa cada vez y deja que se descubra lo demás. Los textos del juego evitan «coger», que en buena parte de América suena mal.
+- **El coche del mapa** es el del nivel visto de cerca: rojo, modesto y antiguo, con las cuatro ruedas al aire, faros redondos y una maleta atada detrás (`pintor/carroMundo.ts`). El letrero de la escuela es ese mismo coche, de frente y con birrete, sin cara.
+- **Lo que se mueve** es poco: el humo de la chimenea y la respiración del mecánico. Con movimiento reducido, nada.
 
 ---
 
@@ -705,7 +717,7 @@ Cajas de proyectiles: en v1 el láser usaba la imagen completa (70×40) aunque e
 
 **Detalles de la primera versión (T5.1).** El láser nace con su centro a 45 px del centro del jefe, y la bola de fuego a 30, como en v1. La bola apunta exactamente al carro (v1 redondeaba a 24 direcciones), y 282 px/s es su velocidad en el eje por el que más avanza. Los ±100 px del mortero van del centro del carro al centro de cada explosión; en v1 quedaban 10 px descentrados. Un disparo desaparece cuando su caja sale entera de la rejilla del nivel.
 
-Vehículo `v1`: `energiaMax` 3, `potenciaSalto` 0, `velocidad` 188, `coraza` 0, `estabilizadores` 0. Los dos últimos no tienen efecto en la primera etapa.
+Vehículo `v1`: `energiaMax` 3, `llantas` 4, `potenciaSalto` 0, `velocidad` 188, `coraza` 0, `estabilizadores` 0. Los dos últimos no tienen efecto en la primera etapa.
 
 Jugador inicial: 3 vidas, 3 de energía, 4 llantas, el resto en 0.
 
@@ -719,12 +731,13 @@ Zona de contacto: el centro de la pista (30–70). «Permanente» = se rearma al
 |---|---|---|---|
 | `moneda` | +10.000 de dinero | no | no |
 | `diamante` | +100.000 de dinero | no | no |
-| `salto`, `escudo`, `sierra`, `tnt`, `llanta`, `llaveN` | +1 del item | no | no |
+| `salto`, `escudo`, `sierra`, `tnt`, `llaveN` | +1 del item | no | no |
+| `llanta` | +1 llanta, hasta las del vehículo (D48). Con todas puestas no se recoge: se queda en la pista, por si luego se pincha. Si era un secreto, cuenta como encontrado | no | no |
 | `llaveFantasma` | +1 (corrige L1) | no | no |
 | `bomba` | −1 de energía | no | sí |
 | `muro` | −1 de energía | no | sí |
 | `muroGrande` | −2 de energía. Los dos muros cruzan la pista y se tocan solo en su grosor: 24 px el normal y 32 el grande (D42) | no | sí |
-| `clavos` | −1 llanta, mínimo 0. Por debajo de 4, cada una que falta quita un 10 % de velocidad: con 0, el 60 % | sí | sí |
+| `clavos` | −1 llanta, mínimo 0. Cada una que falta quita un 10 % de velocidad: con 0, el 60 % | sí | sí |
 | `peaje` | Cobra 5.000; si no alcanza, cobra todo lo que haya y deja pasar. Cambia al dibujo de pagado | sí | sí |
 | `robaObjetos` | Quita lo ganado **en este nivel**, contador por contador, mínimo 0 (corrige L2). No quita la llave normal, como en v1: podría dejar el nivel sin salida. Tampoco las llantas, a petición del autor | no | no |
 | `abismo` | Muerte. El escudo no protege | sí | no |
@@ -764,7 +777,7 @@ Coordenadas de v1: esquina superior izquierda de una caja de 100×100 sobre `ove
 | Nodo | Posición | Conexiones | Nota |
 |---|---|---|---|
 | `p0` | 885, 1750 | oeste → `cruce` | La **Escuela de manejo** (T6.7), un nivel de práctica: un camino de tierra lleva a su patio con conos (`pintor/escuela.ts`). Su archivo y su id siguen siendo `autoescuela`, para no perder partidas |
-| `cruce` | 669, 1750 | norte → n1, este → p0 | **Inicio.** Un sitio neutro: sin nivel ni marcador, pero el carro se para, también al volver. El camino a `n1` está abierto desde el principio |
+| `cruce` | 669, 1750 | norte → n1, este → p0 | **Inicio.** Un sitio neutro: sin nivel ni marcador, pero el carro se para, también al volver. El camino a `n1` está abierto desde el principio. A su izquierda, de decorado, la casa rústica de la que se sale (`pintor/casaRustica.ts`) |
 | `n1` | 669, 1377 | oeste → n0, norte → p1 **tras completar n1**, sur → `cruce` | No se repite una vez completado, como en v1 |
 | `n0` | 269, 1377 | este → n1 | Solo con `?dev`. Rejugable siempre. Cruza el césped: es un nodo de pruebas |
 | `p1` | 669, 1268 | sur → n1, oeste → n2 | Nodo de paso |
@@ -828,7 +841,7 @@ Dos ideas: nadie pierde progreso sin saberlo, y nadie gana items entrando y sali
 
 - **Por qué repetir no da nada.** `n0` se repite siempre: si diera sus items cada vez, no se acabarían. En v1 tampoco los daba, porque lo recogido ya no volvía a salir (L5). **Por qué las vidas vuelven a 3 en un GAME OVER:** nada en el juego da vidas, y quien llegara a un nivel con la última jugaría así para siempre.
 - **La energía se llena al entrar en un nivel. Diferencia con v1**, donde se arrastraba: aquí no se guarda.
-- **Las llantas que falten hasta 4 se reponen al entrar en un nivel**, y los repuestos se conservan (D41). Si no, un pinchazo frenaría toda la partida: aún no hay dónde comprarlas (11.2). Cuando haya tiendas, se puede replantear.
+- **Las llantas que falten se reponen al entrar en un nivel** (D41). Si no, un pinchazo frenaría toda la partida: aún no hay dónde comprarlas (11.2). Cuando haya tiendas, se puede replantear. Una partida de cuando se guardaban repuestos entra también con 4.
 - **No se guarda a mitad de nivel.** Continuar lleva al mapa, al último nodo en el que se estuvo.
 - **Dónde.** En `localStorage`, clave `partida`: `{ version, nodo, vidas, dinero, bolsa, completados, secretos }`. Los secretos van por su casilla, para que sigan valiendo si se edita el nivel. Las opciones van aparte, en `opciones:sonido` y `opciones:juego`.
 - **Datos estropeados o de otra versión.** No se leen ni impiden arrancar: Continuar sale desactivado con «no se puede leer». Al empezar otra partida se conserva una copia en `partida:ilegible`. Si solo falta un item, vale lo de una partida nueva; si el nodo ya no existe, se vuelve al inicio con todo lo demás.
@@ -1300,13 +1313,15 @@ Alternativa si el SVG no convence: paquetes CC0 de Kenney (carreras y tanques ce
 | D38 | Dos tutoriales: uno en el editor y un nivel de autoescuela con carteles | T7.11, T6.7 |
 | D39 | La ayuda del editor es un modo que se enciende con `?`, no textos al dejar el ratón quieto | T7.12 |
 | D40 | El salto se alarga lo necesario para no caer sobre un objeto dañino | 5.6 |
-| D41 | Pinchar frena: un 10 % menos de velocidad por cada llanta que falte de las 4. Las de más son repuestos, y al entrar en un nivel se sale con 4. Adelantado de la etapa 2 a petición del autor | 4.4, 6.2, 6.6 |
+| D41 | Pinchar frena: un 10 % menos de velocidad por cada llanta que falte de las 4, y al entrar en un nivel se sale con 4. Adelantado de la etapa 2 a petición del autor | 4.4, 6.2, 6.6 |
 | D42 | Los muros se ven perpendiculares a su pista y más estrechos, y se choca justo donde se ven. Antes el carro se metía unos 15 px en el dibujo. Donde el camino gira o se cruza son un bloque que lo ocupa entero. El grande lleva un segundo piso. Pedido por el autor | 6.2, `muros.ts`, `pintor/muro.ts` |
 | D43 | **La versión de paridad se congela** en la rama `paridad-java`, con lo que había en `main` el 31 de diciembre de 2026 (`ac1d382`): ahí no se añade nada. Desde entonces, todo se hace en ramas que se fusionan con `main` | 0, `CLAUDE.md` |
 | D44 | **No es un juego de velocidad.** Lo principal es resolver los niveles y avanzar por el mapa | 11.4 |
 | D45 | El juego se publica en **GitHub Pages**, con el repositorio público y todos los derechos reservados | T9.3 |
 | D46 | **Menos es más:** las pantallas van limpias y las teclas no se recuerdan salvo que se pida o en un nivel de práctica. La Autoescuela pasa a llamarse **Escuela de manejo** | 5.24, 6.4 |
 | D47 | Una partida nueva empieza en un **sitio neutro**: a la derecha, la escuela; hacia arriba, el Nivel 1 | 6.4 |
+| D48 | **Este coche no lleva más de 4 llantas:** no hay repuestos. Cuántas caben es un dato de cada vehículo | 6.1, 6.2 |
+| D49 | Los carteles los dice un personaje: **el mecánico** de la Escuela de manejo | 5.25 |
 
 ### 10.2 Pendientes
 

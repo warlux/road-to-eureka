@@ -29,7 +29,7 @@ test('empezar otra partida solo pregunta si hay algo que perder', () => {
   expect(haAvanzado(p)).toBe(false);
   expect(haAvanzado({ ...p, nodo: 'n1' })).toBe(false); // haberse movido por el mapa no es nada
   expect(haAvanzado({ ...p, bolsa: { ...p.bolsa, llanta: 2 } })).toBe(false); // se reponen solas
-  for (const cambio of [{ completados: ['autoescuela'] }, { dinero: 10_000 }, { vidas: 2 }, { secretos: { n1: ['9,24'] } }, { bolsa: { ...p.bolsa, salto: 1 } }, { bolsa: { ...p.bolsa, llanta: 5 } }]) {
+  for (const cambio of [{ completados: ['autoescuela'] }, { dinero: 10_000 }, { vidas: 2 }, { secretos: { n1: ['9,24'] } }, { bolsa: { ...p.bolsa, salto: 1 } }]) {
     expect(haAvanzado({ ...p, ...cambio }), JSON.stringify(cambio)).toBe(true);
   }
 });

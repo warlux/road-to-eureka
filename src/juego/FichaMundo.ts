@@ -1,7 +1,6 @@
 // Lo que se ve sobre el mapa del mundo (plan, 5.24 y T6.1): arriba, lo que se lleva y el menú; abajo, el nombre del nivel en el que se
 // está. Todo lo demás lo dice el propio mapa. HTML sobre el canvas del juego.
 import { jugadorDe, secretosDe, type Partida } from '../nucleo/partida.ts';
-import { LLANTAS_INICIALES } from '../nucleo/constantes.ts';
 import { SELECTOR, type ItemContable } from '../nucleo/items.ts';
 import type { EstadoNodo, NodoMundo } from '../nucleo/overworld.ts';
 import type { Nivel } from '../nucleo/nivel.ts';
@@ -183,12 +182,10 @@ export class FichaMundo {
       return p;
     };
     const items = ([...SELECTOR, 'llaveFantasma'] as readonly ItemContable[]).filter((i) => bolsa[i] > 0);
-    const repuestos = bolsa.llanta - LLANTAS_INICIALES;
     this.#lleva.replaceChildren(
       pieza(icono(imagenCarro, 'carro'), String(vidas), 'Vidas'),
       pieza(icono(IMAGENES_ITEMS.moneda), textoDinero(dinero), 'Dinero'),
       ...items.map((i) => pieza(icono(IMAGENES_ITEMS[i]), String(bolsa[i]), NOMBRES[i], 'objeto')),
-      ...(repuestos > 0 ? [pieza(icono(IMAGENES_ITEMS.llanta), `+${repuestos}`, 'Llantas de repuesto', 'objeto')] : []),
     );
   }
 

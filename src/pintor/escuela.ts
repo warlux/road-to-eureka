@@ -1,33 +1,14 @@
 // La escuela de manejo del mapa del mundo (plan, 6.4): un camino de tierra que sale de la carretera hasta un patio con conos y su
 // casa. En px del mapa.
 import { caja, CASA, disco, pintarCasa, TINTA, type AspectoCasa, type Ctx } from './casa.ts';
+import { azar, claro, TIERRA } from './tierra.ts';
 
-/** Lo que ocupa el dibujo, y dónde está dentro de él el centro de la explanada, que es el del nodo. */
-export const ESCUELA = { ancho: 470, alto: 262, x: 191, y: 160 } as const;
+/** Lo que ocupa el dibujo, dónde está dentro de él el centro de la explanada, que es el del nodo, y dónde espera el mecánico. */
+export const ESCUELA = { ancho: 484, alto: 262, x: 191, y: 160, mecanico: { x: 266, y: 182 } } as const;
 
-const TIERRA = { borde: '#8a6238', base: '#c1935f', clara: '#d2a873', rodada: '#a97a48' } as const;
 /** El patio, delante de la casa. */
-const PATIO = { x: 352, y: 186, rx: 104, ry: 52 } as const;
+const PATIO = { x: 366, y: 186, rx: 106, ry: 52 } as const;
 const SUELO_CASA = 152;
-
-/** Siempre el mismo número para la misma semilla, de 0 a 1. */
-const azar = (n: number): number => {
-  const x = Math.sin(n * 91.7 + 4.3) * 24634.6345;
-  return x - Math.floor(x);
-};
-
-/** Un claro de tierra, con el borde irregular de lo que no está asfaltado. */
-function claro(ctx: Ctx, x: number, y: number, rx: number, ry: number, semilla: number): void {
-  const n = 40;
-  for (let i = 0; i <= n; i++) {
-    const a = (2 * Math.PI * i) / n;
-    const d = (azar((i % n) + semilla) - 0.5) * 6;
-    const [px, py] = [x + Math.cos(a) * (rx + d), y + Math.sin(a) * (ry + d)];
-    if (i) ctx.lineTo(px, py);
-    else ctx.moveTo(px, py);
-  }
-  ctx.closePath();
-}
 
 /** El camino, la explanada y el patio, en un solo trazo. `crece`: cuánto se ensancha. */
 function contornoTierra(ctx: Ctx, crece: number): void {
@@ -76,7 +57,7 @@ function tierra(ctx: Ctx): void {
     ctx.ellipse(x, y, 60 + s, 49 + s, 0, 0, 2 * Math.PI);
     ctx.stroke();
     ctx.beginPath();
-    for (let i = 0; i <= 60; i++) ctx.lineTo(262 + i * 3, CONOS.y - 5 + s + Math.sin((i / 60) * Math.PI * CONOS.x.length - Math.PI / 2) * 15);
+    for (let i = 0; i <= 60; i++) ctx.lineTo(276 + i * 3, CONOS.y - 5 + s + Math.sin((i / 60) * Math.PI * CONOS.x.length - Math.PI / 2) * 15);
     ctx.stroke();
   }
   ctx.setLineDash([]);
@@ -89,7 +70,7 @@ function tierra(ctx: Ctx): void {
 }
 
 /** Los conos del patio, en fila. */
-const CONOS = { x: [292, 337, 382, 427], y: 204 } as const;
+const CONOS = { x: [306, 351, 396, 441], y: 204 } as const;
 
 function cono(ctx: Ctx, x: number, y: number): void {
   ctx.fillStyle = 'rgba(60, 35, 10, 0.35)';
@@ -136,35 +117,44 @@ function birrete(ctx: Ctx, ancho: number): void {
   disco(ctx, a * 0.82, b * 1.9, 2.8, '#ffd21f');
 }
 
-/** El letrero: un carro de frente, contento y con birrete. */
+/** El letrero: el carro del mapa, de frente y con birrete. Radiador en pico, faros redondos y guardabarros. */
 function carroConBirrete(ctx: Ctx): void {
-  ctx.translate(0, 3);
-  const redonda = (x: number, y: number, w: number, h: number, r: number, color: string, borde = 2): void => {
-    ctx.beginPath();
-    ctx.roundRect(x, y, w, h, r);
-    ctx.fillStyle = color;
-    ctx.fill();
-    if (!borde) return;
-    ctx.strokeStyle = TINTA;
-    ctx.lineWidth = borde;
-    ctx.stroke();
-  };
-  for (const s of [-1, 1]) redonda(s * 13 - 4, 13, 8, 9, 2, '#2b2b2b');
-  redonda(-13, -7, 26, 15, 5, '#d8362c');
-  redonda(-10, -4, 20, 9, 3, '#9fdcf7');
-  redonda(-19, 3, 38, 15, 6, '#e5433a');
-  for (const s of [-1, 1]) {
-    disco(ctx, s * 11.5, 9, 5, TINTA);
-    disco(ctx, s * 11.5, 9, 3.6, '#fff8d8');
-    disco(ctx, s * 11.5 + 0.8, 9, 1.7, TINTA);
-  }
+  ctx.translate(0, 2);
   ctx.strokeStyle = TINTA;
   ctx.lineWidth = 2;
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.arc(0, 8.5, 5, 0.15 * Math.PI, 0.85 * Math.PI);
-  ctx.stroke();
-  ctx.translate(0, -18);
+  ctx.lineJoin = 'round';
+  const forma = (color: string, trazar: () => void, borde = true): void => {
+    ctx.beginPath();
+    trazar();
+    ctx.closePath();
+    ctx.fillStyle = color;
+    ctx.fill();
+    if (borde) ctx.stroke();
+  };
+  for (const s of [-1, 1]) forma('#2b2b2b', () => ctx.roundRect(s * 16 - 4, 10, 8, 12, 2.5));
+  // Cabina y parabrisas, partido en dos.
+  forma('#880015', () => ctx.roundRect(-12, -14, 24, 20, 4));
+  forma('#9fdcf7', () => ctx.roundRect(-9, -9, 18, 9, 2));
+  forma(TINTA, () => ctx.rect(-0.9, -9, 1.8, 9), false);
+  // Guardabarros, que bajan hacia los lados.
+  for (const s of [-1, 1]) {
+    forma('#ed1c24', () => {
+      ctx.moveTo(s * 6, 4);
+      ctx.quadraticCurveTo(s * 19, 1, s * 21, 14);
+      ctx.lineTo(s * 12, 14);
+      ctx.lineTo(s * 6, 17);
+    });
+  }
+  // Radiador alto, con sus barras.
+  forma('#c81018', () => ctx.roundRect(-8, -2, 16, 20, [7, 7, 2, 2]));
+  forma('#dfe5e8', () => ctx.roundRect(-5.5, 1, 11, 15, [5, 5, 1, 1]), false);
+  for (const x of [-3.4, -0.6, 2.2]) forma('#4a5257', () => ctx.rect(x, 2.5, 1.3, 13), false);
+  for (const s of [-1, 1]) {
+    disco(ctx, s * 12, 5, 4.9, TINTA);
+    disco(ctx, s * 12, 5, 3.4, '#ffe9a0');
+  }
+  forma('#aab4ba', () => ctx.roundRect(-17, 16.5, 34, 3.6, 1.8));
+  ctx.translate(0, -17);
   ctx.rotate(-0.12);
   birrete(ctx, 32);
 }

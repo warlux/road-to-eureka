@@ -1435,7 +1435,7 @@ export class Editor {
     const { bloque } = this.#actual;
     const p = this.#cursor && this.#en(this.#cursor);
     if (!p) return `Clic o arrastrar pasa pistas ${Z.al} ${bloque}. Mayús+clic rellena un trozo.`;
-    return `Clic, pasarla ${Z.alDe(bloque)} · Mayús+clic, rellenar ${cuantas(trozo(this.#en, p).length)} · Ctrl+clic, coger ${Z.elDe(p.bloque)}`;
+    return `Clic, pasarla ${Z.alDe(bloque)} · Mayús+clic, rellenar ${cuantas(trozo(this.#en, p).length)} · Ctrl+clic, tomar ${Z.elDe(p.bloque)}`;
   }
 
   // ---------- Selección y portapapeles ----------

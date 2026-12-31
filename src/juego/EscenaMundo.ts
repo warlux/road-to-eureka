@@ -6,11 +6,13 @@ import {
   type Completados, type EstadoNodo, type Llegada, type NodoMundo, type Overworld, type Viaje,
 } from '../nucleo/overworld.ts';
 import { VECINO, type Lado } from '../nucleo/pistas.ts';
+import { CARRO_MUNDO, pintarCarroMundo } from '../pintor/carroMundo.ts';
+import { CASA_RUSTICA, pintarCasaRustica } from '../pintor/casaRustica.ts';
 import { ESCUELA, pintarEscuela } from '../pintor/escuela.ts';
+import { MECANICO, pintarMecanico } from '../pintor/mecanico.ts';
 import { GIRO } from '../pintor/pintor.ts';
 import { MUNDO_VISTA } from './ajustes.ts';
 import { DELTA_MAX_MS } from './bucle.ts';
-import imagenCarro from './imagenes/mundo/carro.png';
 import imagenMundo from './imagenes/mundo/mundo.png';
 import imagenNodo from './imagenes/mundo/nodo.png';
 import imagenNodoCompletado from './imagenes/mundo/nodoCompletado.png';
@@ -37,9 +39,15 @@ export type NovedadMundo =
   | { readonly tipo: 'cerrado'; readonly tras: string }
   | { readonly tipo: 'caminoAbierto' };
 
-const CAPA = { mapa: 0, escuela: 0.5, tramo: 1, nodo: 2, marca: 3, flechas: 4, barrera: 5, carro: 6 };
+const CAPA = { mapa: 0, decorado: 0.5, mecanico: 0.6, humo: 0.7, tramo: 1, nodo: 2, marca: 3, flechas: 4, barrera: 5, carro: 6 };
 const COLOR = { oro: 0xffd21f, oscuro: 0x1a1208, rojo: 0xb30d17, blanco: 0xf4f4f4, verde: 0x1f9d3a, gris: 0x39434a };
 const CENTRO = NODO / 2;
+/** Lo que no viene de una imagen se dibuja al doble, para que se vea nítido también en una pantalla grande. */
+const DETALLE = 2;
+/** Lo que mide el mecánico respecto a su dibujo. */
+const TALLA_MECANICO = 0.55;
+/** De la carretera, hasta dónde llega por la izquierda desde el centro de un nodo: ahí acaba el camino de la casa. */
+const BORDE_CARRETERA = 27;
 
 type Imagen = Phaser.GameObjects.Image;
 
@@ -48,8 +56,12 @@ export class EscenaMundo extends Phaser.Scene {
   readonly #movimientoReducido = window.matchMedia('(prefers-reduced-motion: reduce)');
   #escala = 0;
   #fondo!: Imagen;
-  /** Junto a la carretera, la escuela de manejo: el nivel de práctica. */
-  #escuela: { readonly imagen: Imagen; readonly x: number; readonly y: number } | null = null;
+  /** Lo que hay junto a la carretera: la escuela de manejo, su mecánico y la casa de la que se sale. */
+  #decorados: { readonly imagen: Imagen; readonly x: number; readonly y: number; readonly escala: number }[] = [];
+  #mecanico: Imagen | null = null;
+  #humo!: Phaser.GameObjects.Graphics;
+  /** La boca de la chimenea, en px del mapa. */
+  #chimenea: { readonly x: number; readonly y: number } | null = null;
   #nodos: { readonly nodo: NodoMundo; readonly imagen: Imagen }[] = [];
   #marcas!: Phaser.GameObjects.Graphics;
   #tramos!: Phaser.GameObjects.Graphics;
@@ -81,7 +93,7 @@ export class EscenaMundo extends Phaser.Scene {
 
   preload(): void {
     for (const [clave, ruta] of Object.entries({
-      mundo: imagenMundo, 'mundo-carro': imagenCarro, nodo: imagenNodo, nodoElegido: imagenNodoElegido, nodoCompletado: imagenNodoCompletado,
+      mundo: imagenMundo, nodo: imagenNodo, nodoElegido: imagenNodoElegido, nodoCompletado: imagenNodoCompletado,
     })) this.load.image(clave, ruta);
   }
 
@@ -90,20 +102,44 @@ export class EscenaMundo extends Phaser.Scene {
     this.#nodos = this.#opciones.mundo.nodos.filter((n) => n.nivel).map((nodo) => ({ nodo, imagen: this.add.image(0, 0, 'nodo').setDepth(CAPA.nodo) }));
     const practica = this.#opciones.mundo.nodos.find((n) => n.practica);
     if (practica) {
-      if (!this.textures.exists('escuela')) {
-        const textura = this.textures.createCanvas('escuela', ESCUELA.ancho, ESCUELA.alto)!;
-        pintarEscuela(textura.getContext());
-        textura.refresh();
-      }
       const [x, y] = [practica.x + CENTRO - ESCUELA.x, practica.y + CENTRO - ESCUELA.y];
-      this.#escuela = { imagen: this.add.image(0, 0, 'escuela').setOrigin(0).setDepth(CAPA.escuela), x, y };
+      this.#decorar(this.#dibujo('escuela', ESCUELA.ancho, ESCUELA.alto, pintarEscuela).setOrigin(0).setDepth(CAPA.decorado), x, y);
+      this.#mecanico = this.#dibujo('mecanico', 2 * MECANICO.x, MECANICO.alto, (ctx) => {
+        ctx.translate(MECANICO.x, MECANICO.alto);
+        pintarMecanico(ctx);
+      }).setOrigin(0.5, 1).setDepth(CAPA.mecanico);
+      this.#decorar(this.#mecanico, x + ESCUELA.mecanico.x, y + ESCUELA.mecanico.y, TALLA_MECANICO);
+    }
+    // Una partida empieza a la puerta de casa.
+    const inicio = nodoDe(this.#opciones.mundo, this.#opciones.mundo.inicio);
+    if (!inicio.nivel) {
+      const [x, y] = [inicio.x + CENTRO - BORDE_CARRETERA - CASA_RUSTICA.ancho, inicio.y + CENTRO - CASA_RUSTICA.y];
+      this.#decorar(this.#dibujo('casa-rustica', CASA_RUSTICA.ancho, CASA_RUSTICA.alto, pintarCasaRustica).setOrigin(0).setDepth(CAPA.decorado), x, y);
+      this.#chimenea = { x: x + CASA_RUSTICA.humo.x, y: y + CASA_RUSTICA.humo.y };
     }
     const capa = (depth: number) => this.add.graphics().setDepth(depth);
+    this.#humo = capa(CAPA.humo);
     this.#tramos = capa(CAPA.tramo);
     this.#marcas = capa(CAPA.marca);
     this.#flechas = capa(CAPA.flechas);
     this.#barreras = capa(CAPA.barrera);
-    this.#carro = this.add.image(0, 0, 'mundo-carro').setDepth(CAPA.carro);
+    this.#carro = this.#dibujo('mundo-carro', CARRO_MUNDO, CARRO_MUNDO, pintarCarroMundo).setDepth(CAPA.carro);
+  }
+
+  /** Una imagen dibujada aquí, de esas medidas en px del mapa. */
+  #dibujo(clave: string, ancho: number, alto: number, pintar: (ctx: CanvasRenderingContext2D) => void): Imagen {
+    if (!this.textures.exists(clave)) {
+      const textura = this.textures.createCanvas(clave, ancho * DETALLE, alto * DETALLE)!;
+      const ctx = textura.getContext();
+      ctx.scale(DETALLE, DETALLE);
+      pintar(ctx);
+      textura.refresh();
+    }
+    return this.add.image(0, 0, clave);
+  }
+
+  #decorar(imagen: Imagen, x: number, y: number, escala = 1): void {
+    this.#decorados.push({ imagen, x, y, escala: escala / DETALLE });
   }
 
   get viaje(): Readonly<Viaje> {
@@ -240,7 +276,8 @@ export class EscenaMundo extends Phaser.Scene {
     const { width, height } = this.scale;
     const e = (this.#escala = height / MUNDO_VISTA.alto);
     this.#fondo.setScale(e);
-    this.#escuela?.imagen.setPosition(this.#escuela.x * e, this.#escuela.y * e).setScale(e);
+    for (const { imagen, x, y, escala } of this.#decorados) imagen.setPosition(x * e, y * e).setScale(escala * e);
+    this.#animarDecorado(e);
 
     const carro = posicionViaje(mundo, viaje);
     const dentro = this.#dentro(this.#libre ?? carro);
@@ -255,10 +292,25 @@ export class EscenaMundo extends Phaser.Scene {
     );
 
     this.#giro = Phaser.Math.Angle.RotateTo(this.#giro, GIRO[viaje.mira], (MUNDO_VISTA.giro * delta) / 1000);
-    this.#carro.setPosition(carro.x * e, carro.y * e).setScale(e).setRotation(this.#giro);
+    this.#carro.setPosition(carro.x * e, carro.y * e).setScale(e / DETALLE).setRotation(this.#giro);
     this.#dibujarNodos(e);
     this.#dibujarFlechas(e);
     this.#dibujarBarreras(e);
+  }
+
+  /** El mecánico respira hondo, y de la chimenea sale humo. */
+  #animarDecorado(e: number): void {
+    const g = this.#humo.clear();
+    if (this.#movimientoReducido.matches) return;
+    if (this.#mecanico) this.#mecanico.scaleY *= 1 + 0.018 * Math.sin(this.#t / 520);
+    if (!this.#chimenea) return;
+    const { x, y } = this.#chimenea;
+    const NUBES = 4;
+    for (let i = 0; i < NUBES; i++) {
+      const p = (this.#t / 3600 + i / NUBES) % 1;
+      const alfa = 0.55 * Math.min(1, p * 6) * (1 - p);
+      g.fillStyle(COLOR.blanco, alfa).fillCircle((x + 9 * Math.sin(p * 5 + i) + 16 * p) * e, (y - 58 * p) * e, (4 + 9 * p) * e);
+    }
   }
 
   /** Oro: se puede jugar. Gris: ya no. Oscuro: todavía no. Una señal en la esquina lo dice también sin color. */

@@ -215,4 +215,4 @@ export const AGUA = { caeMs: 210, flotaMs: 760, hundeMs: 1500 } as const;
  * Carteles (T6.7). El texto baja en `entraMs` y se queda mientras el carro siga en su casilla y, como poco, lo que se tarda en leerlo
  * sin prisa: `baseMs` y `porLetraMs` más por cada letra. `ancho`: lo que ocupa como mucho, en partes del área de juego; `margen`, en `rem`.
  */
-export const CARTEL = { entraMs: 320, saleMs: 260, baseMs: 1300, porLetraMs: 52, ancho: 0.62, margen: 0.75 } as const;
+export const CARTEL = { entraMs: 320, saleMs: 260, baseMs: 1300, porLetraMs: 52, ancho: 0.7, margen: 0.75 } as const;
