@@ -44,6 +44,7 @@ El dinero ya se recoge, pero no sirve para nada. Con esta etapa sirve para elegi
 | E22 | Cada nivel completado añade uno o varios items al azar a alguna tienda, y un mensaje avisa de que tiene existencias nuevas |
 | E23 | **El GAME OVER es el fin de la partida,** salvo que se pague a la grúa del mecánico: el 20 % del oro que se tenga |
 | E24 | **Las llaves negras no salen de su nivel:** en cada uno se empieza con cero |
+| E25 | Habrá una **puntuación** como la de los juegos clásicos: a la vista pero discreta, y sin que el juego hable de ella. Un GAME OVER la pone a cero, y al terminar el juego es el resultado final. Se explora más adelante (sección 6, «Después») |
 
 ## 3. Reglas
 
@@ -142,7 +143,8 @@ Los tres coches cotidianos suman 510 000: tras el Nivel 4 se pueden tener los tr
 - **En el GAME OVER se elige:**
   - **Llamar a la grúa.** Cobra el 20 % del oro con el que se entró al nivel, porque lo recogido en el intento ya se ha perdido. Se vuelve al mapa, delante del nivel, con 3 vidas y todo lo demás como al entrar.
   - **Terminar la partida.** Se borra y se vuelve a la portada. Pide confirmación, y nunca pasa sin elegirlo.
-- Un porcentaje siempre se puede pagar. Sin oro, la grúa sale gratis, y el mecánico lo dice con gracia: quien va peor no pierde la partida por eso.
+- Un porcentaje siempre se puede pagar. Sin oro, la grúa sale gratis, y el mecánico lo dice con gracia. Quien se quede sin nada seguramente preferirá empezar otra partida, y al autor le parece bien, pero lo decide quien juega.
+- El 20 % se acumula: tres GAME OVER seguidos se llevan casi la mitad del oro, y cinco, dos tercios. Como el oro del juego es limitado, no hace falta más.
 - La pantalla enseña cuánto cobra antes de elegir.
 - **Gratis:** la Escuela de manejo, Mis niveles y las pruebas del editor, que no tocan la partida.
 - **Cerrar la pestaña no quita vidas.** El celular cierra pestañas por su cuenta, y castigaría a quien solo contestó una llamada. Queda como una forma de saltarse la regla, y se acepta.
@@ -229,6 +231,12 @@ Todo se ve solo con `?dev` hasta T13.2, con su propia partida (`partida:dev`). S
 ### Después
 
 - **Trampas de fuego y de hielo.** Que quiten 2, para que resistir no sea siempre ser inmune. Propuesta: una llamarada que se enciende y se apaga, y una placa de hielo en la que se resbala hasta chocar, que además es un acertijo. Primero en un nivel de prueba.
+- **Puntuación (E25).** Del autor: se ganan puntos al recoger objetos en los niveles, pero no al comprarlos, al recoger oro y al descubrir secretos, entre otras cosas. Propuestas para cuando se explore:
+  - Cuenta al completar el nivel, como todo (regla 2). Así, reiniciar no sirve para sumar dos veces.
+  - Llamar a la grúa también la pone a cero: quien llegue al final con muchos puntos lo habrá hecho sin perder.
+  - No da puntos por ir rápido (D44).
+  - Como nada se repite, hay una puntuación máxima posible. No se dice: que la descubra quien quiera.
+  - Solo el número, pequeño, con ceros delante y sin nombre. Hay que ver dónde cabe en un celular de pie.
 - El item que repara coraza (E20), los cinco coches que faltan y un coche cuyo escudo aguante dos golpes.
 
 ## 7. Preguntas pendientes
