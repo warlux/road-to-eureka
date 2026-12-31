@@ -2,7 +2,7 @@
 
 Juego de laberintos para navegador: un auto descubre el mapa zona a zona hasta llegar al túnel EUREKA.
 
-**Jugar:** https://warlux.github.io/road-to-eureka/ (en un ordenador, con teclado).
+**Jugar:** https://warlux.github.io/road-to-eureka/, con teclado o, en un celular, con el dedo. Los niveles se crean mejor en una computadora.
 
 Lo que cambia en cada versión está en [CHANGELOG.md](CHANGELOG.md), y también en la portada del juego.
 
@@ -16,6 +16,7 @@ Requiere Node 26 (sirven también 24 y 22.12+).
 |---|---|
 | `npm install` | Descarga las dependencias (una vez, y cuando cambien) |
 | `npm run dev` | Servidor local en http://localhost:5173 (juego). Con `?dev`, `http://localhost:5173/?dev`, el editor de los niveles del juego |
+| `npm run celular` | Compila el juego y lo sirve en la red de casa, para probarlo en el teléfono: abre en él la dirección que sale junto a «Network» |
 | `npm test` | Ejecuta las pruebas |
 | `npm run tipos` | Revisa los tipos sin generar archivos |
 | `npm run verificar` | Tipos, pruebas y compilación |
@@ -32,6 +33,8 @@ Requiere Node 26 (sirven también 24 y 22.12+).
 | M | Abrir y cerrar el mapa del nivel, con el juego en pausa. En el mapa del mundo, explorarlo con las flechas; también se arrastra con el ratón |
 | Escape | Pausa, en un nivel y en el mapa del mundo. En los menús, volver un paso atrás |
 | Enter | Aceptar, y entrar en un nivel desde el mapa del mundo. También se puede con el ratón |
+
+**Con el dedo.** Apoya el pulgar izquierdo en cualquier sitio de la mitad izquierda y empuja hacia donde quieras ir. A la derecha, el botón verde usa el objeto elegido, y tocar un objeto lo elige. Vale con el teléfono de pie o tumbado. Al pulsar una tecla vuelve a jugarse con el teclado.
 
 **¿Primera vez?** Ve a la derecha: en la **Escuela de manejo** se aprende a jugar en unos dos minutos. No es obligatoria (hacia arriba está el Nivel 1), se puede repetir, y no da ni quita nada de la partida.
 

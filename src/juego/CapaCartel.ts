@@ -3,14 +3,18 @@
 import { trozosDeCartel } from '../nucleo/nombre.ts';
 import { CARTEL } from './ajustes.ts';
 import { hueco, Lectura, sitioDe, type Sitio } from './carteles.ts';
+import { conDedo } from './dedo.ts';
 import { elemento } from './dom.ts';
 import type { EscenaNivel } from './EscenaNivel.ts';
 import type { Rect } from './guia.ts';
 import { retratoMecanico } from './retrato.ts';
+import { conSignos, dibujarSigno } from './signos.ts';
 
 /** Lo que dice un cartel, con sus teclas dibujadas como teclas. Es texto de cualquiera: nunca se interpreta como HTML. */
-export const contenidoCartel = (texto: string): Node[] =>
-  trozosDeCartel(texto).map((t) => (t.tecla ? elemento('kbd', '', t.texto) : document.createTextNode(t.texto)));
+export const contenidoCartel = (texto: string): Node[] => {
+  const trozos = trozosDeCartel(texto);
+  return (conDedo() ? conSignos(trozos) : trozos).map((t) => (typeof t === 'string' ? dibujarSigno(t) : t.tecla ? elemento('kbd', '', t.texto) : document.createTextNode(t.texto)));
+};
 
 export interface EntornoCartel {
   /** El área de juego y lo que tiene encima, en px de la página. */

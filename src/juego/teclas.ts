@@ -45,6 +45,8 @@ export class Teclas {
   #sinLeer = new Set<string>();
   #acciones = new Set<Accion>();
   #casilla: ItemContable | null = null;
+  /** Hacia donde empuja la palanca de la pantalla. El último es hacia el que mira. */
+  #palanca: readonly Lado[] = [];
 
   /** La repetición automática de una tecla mantenida no cuenta como otra pulsación. */
   pulsar(tecla: string, repetida = false): void {
@@ -66,8 +68,19 @@ export class Teclas {
     else this.#quitar(tecla);
   }
 
+  /** Una tecla que se pulsa y se suelta: lo que hace un botón de la pantalla. */
+  toque(tecla: string): void {
+    this.pulsar(tecla);
+    this.soltar(tecla);
+  }
+
+  dirigir(lados: readonly Lado[]): void {
+    this.#palanca = [...lados];
+  }
+
   /** Al perder el foco: no llegará el aviso de que se soltaron. */
   soltarTodo(): void {
+    this.#palanca = [];
     this.#pulsadas = [];
     this.#cortas.clear();
     this.#sinLeer.clear();
@@ -77,7 +90,7 @@ export class Teclas {
 
   /** Entrada para un paso de la simulación. */
   leer(): Entrada {
-    const lados = this.#pulsadas.flatMap((t) => DIRECCIONES[t] ?? []);
+    const lados = [...this.#pulsadas.flatMap((t) => DIRECCIONES[t] ?? []), ...this.#palanca];
     /** Con dos direcciones opuestas también manda la última. */
     const eje = (a: Lado, b: Lado): Lado | undefined => lados.filter((l) => l === a || l === b).at(-1);
     const horizontal = eje('E', 'O');

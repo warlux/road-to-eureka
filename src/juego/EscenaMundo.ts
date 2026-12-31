@@ -217,6 +217,11 @@ export class EscenaMundo extends Phaser.Scene {
     return estadoNodo(this.#opciones.mundo, nodo, this.completadosVisibles);
   }
 
+  /** Se puede jugar su nivel ahora. */
+  entra(nodo: NodoMundo): boolean {
+    return sePuedeEntrar(this.#opciones.mundo, nodo, this.completadosVisibles);
+  }
+
   /** Nodo con nivel en el que está parado el carro. */
   get parada(): NodoMundo | null {
     const { mundo, viaje } = this.#opciones;

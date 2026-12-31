@@ -11,6 +11,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "celular": "vite build && vite preview --host --port 4173",
     "test": "vitest run",
     "tipos": "tsc --noEmit",
     "verificar": "npm run tipos && npm run test && npm run build"
