@@ -2,6 +2,7 @@
 // La lectura solo rechaza lo que no se puede interpretar. Las inconsistencias de diseño
 // (sin inicio, sin meta, brazos sin pareja, túneles a medias) las avisa el analizador.
 import { ITEMS, seGana, type ItemId } from './items.ts';
+import { limpiarNombre } from './nombre.ts';
 import { esHueco, LADOS, OPUESTO, VECINO, type FormaPista, type Lado, type Tablero, type TipoPista } from './pistas.ts';
 
 export interface Casilla {
@@ -23,6 +24,8 @@ export interface PistaNivel extends FormaPista, Casilla {
 
 export interface Nivel {
   readonly id: string;
+  /** El que le da su autor, en los niveles propios (5.22). Dos pueden llamarse igual. */
+  readonly nombre?: string;
   readonly ancho: number;
   readonly alto: number;
   /** No está pensado para completarse ni se publica. */
@@ -114,7 +117,7 @@ export const ID_MAX = 40;
 
 /** Vale también como nombre de archivo. Al leer un nivel se pide menos: que solo lleve letras, números, `_` y `-`. */
 export const idValido = (id: string): boolean => ID_VALIDO.test(id) && id.length <= ID_MAX && !RESERVADO.test(id);
-const CLAVES_NIVEL = ['version', 'id', 'desarrollo', 'ancho', 'alto', 'inicio', 'pistas'];
+const CLAVES_NIVEL = ['version', 'id', 'nombre', 'desarrollo', 'ancho', 'alto', 'inicio', 'pistas'];
 const CLAVES_CASILLA = ['x', 'y'];
 const CLAVES_PISTA = [...CLAVES_CASILLA, 'bloque', 'tipo', 'brazos', 'flechas', 'compuertas', 'rampa', 'tablero', 'item', 'secreto'];
 
@@ -131,7 +134,12 @@ type Objeto = Record<string, unknown>;
 type Anotar = (campo: string, problema: string) => void;
 
 const esObjeto = (v: unknown): v is Objeto => typeof v === 'object' && v !== null && !Array.isArray(v);
-const texto = (v: unknown): string => (v === undefined ? 'nada' : JSON.stringify(v));
+/** Más largo no ayuda a encontrar el fallo, y un archivo malicioso podría repetirlo hasta llenar la memoria. */
+const TEXTO_MAX = 100;
+const texto = (v: unknown): string => {
+  const entero = v === undefined ? 'nada' : JSON.stringify(v);
+  return entero.length > TEXTO_MAX ? `${entero.slice(0, TEXTO_MAX)}…` : entero;
+};
 const esLado = (v: unknown): v is Lado => LADOS.includes(v as Lado);
 /** Una clave desconocida (`flecha` por `flechas`) se perdería sin aviso al volver a guardar. */
 const clavesDesconocidas = (o: Objeto, conocidas: readonly string[]): string[] =>
@@ -157,7 +165,7 @@ function leerCasilla(o: Objeto, ancho: number, alto: number, anotar: Anotar): Ca
 
 /** Cadena de lados en cualquier orden; los devuelve en orden `NSEO`. */
 function leerLados(v: unknown, campo: string, anotar: Anotar): Lado[] | undefined {
-  if (typeof v !== 'string') {
+  if (typeof v !== 'string' || v.length > TEXTO_MAX) {
     anotar(campo, `se esperaba una cadena de lados (NSEO) y hay ${texto(v)}`);
     return undefined;
   }
@@ -261,13 +269,15 @@ export function leerNivel(json: unknown): Nivel {
   if (!esObjeto(datos)) throw new ErrorNivel([`el nivel: se esperaba un objeto y hay ${texto(datos)}`]);
 
   const errores: string[] = [];
-  const { version, id, desarrollo, inicio, pistas } = datos;
+  const { version, id, nombre, desarrollo, inicio, pistas } = datos;
 
   for (const clave of clavesDesconocidas(datos, CLAVES_NIVEL)) errores.push(`${clave}: clave desconocida`);
   if (version !== VERSION_NIVEL) errores.push(`version: se esperaba ${VERSION_NIVEL} y hay ${texto(version)}`);
   if (typeof id !== 'string' || !ID_VALIDO.test(id)) {
     errores.push(`id: solo admite a-z, 0-9, "_" y "-", y hay ${texto(id)}`);
   }
+  if (nombre !== undefined && typeof nombre !== 'string') errores.push(`nombre: se esperaba un texto y hay ${texto(nombre)}`);
+  const suNombre = typeof nombre === 'string' ? limpiarNombre(nombre) : undefined;
   const medida = (campo: 'ancho' | 'alto'): number => {
     const v = datos[campo];
     if (typeof v === 'number' && Number.isInteger(v) && v > 0) return v;
@@ -312,6 +322,7 @@ export function leerNivel(json: unknown): Nivel {
   if (errores.length) throw new ErrorNivel(errores);
   return {
     id: id as string,
+    ...(suNombre !== undefined && { nombre: suNombre }),
     ancho,
     alto,
     ...(desarrollo === true && { desarrollo }),
@@ -364,6 +375,7 @@ export function escribirNivel(nivel: Nivel): string {
     '{',
     `  "version": ${VERSION_NIVEL},`,
     `  "id": ${JSON.stringify(nivel.id)},`,
+    ...(nivel.nombre ? [`  "nombre": ${JSON.stringify(nivel.nombre)},`] : []),
     ...(nivel.desarrollo ? ['  "desarrollo": true,'] : []),
     `  "ancho": ${nivel.ancho}, "alto": ${nivel.alto},`,
     ...(nivel.inicio ? [`  "inicio": ${enLinea({ x: nivel.inicio.x, y: nivel.inicio.y })},`] : []),

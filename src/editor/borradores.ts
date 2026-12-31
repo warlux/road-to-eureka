@@ -5,6 +5,8 @@ import type { Comando } from './comandos.ts';
 
 const PREFIJO = 'editor:borrador:';
 
+export const claveBorrador = (sesion: string, nombre: string): string => `${PREFIJO}${sesion}:${nombre}`;
+
 export interface Borrador {
   readonly clave: string;
   /** Página que lo escribió. */
@@ -19,7 +21,19 @@ export interface Borrador {
 
 type Almacen = Pick<Storage, 'getItem' | 'setItem' | 'removeItem' | 'key' | 'length'>;
 
-export class Borradores {
+/** Dónde se dejan: los de los niveles del juego, en `localStorage`; los de los propios, con ellos (`propios/BorradoresPropios.ts`). */
+export interface LugarBorradores {
+  poner(nombre: string, nivel: Nivel, base: string | null, cuando: number): boolean | Promise<boolean>;
+  quitar(nombre: string): void | Promise<void>;
+  descartar(clave: string): void | Promise<void>;
+  ajenos(): Borrador[] | Promise<Borrador[]>;
+}
+
+/** Lo que queda libre para la partida aunque un borrador enorme llene lo demás. */
+const RESERVA = ' '.repeat(200_000);
+const CLAVE_RESERVA = 'editor:reserva';
+
+export class Borradores implements LugarBorradores {
   readonly #almacen: () => Almacen;
   readonly #sesion: string;
 
@@ -31,7 +45,19 @@ export class Borradores {
   /** `false` si el navegador no deja: está lleno o bloqueado. */
   poner(nombre: string, nivel: Nivel, base: string | null, cuando: number): boolean {
     try {
-      this.#almacen().setItem(this.#clave(nombre), JSON.stringify({ nombre, texto: escribirNivel(nivel), base, cuando }));
+      const almacen = this.#almacen();
+      const antes = almacen.getItem(this.#clave(nombre));
+      almacen.setItem(this.#clave(nombre), JSON.stringify({ nombre, texto: escribirNivel(nivel), base, cuando }));
+      try {
+        almacen.setItem(CLAVE_RESERVA, RESERVA);
+      } catch {
+        // Cabe, pero el juego ya no podría guardar: se queda el de antes.
+        if (antes === null) almacen.removeItem(this.#clave(nombre));
+        else almacen.setItem(this.#clave(nombre), antes);
+        return false;
+      } finally {
+        almacen.removeItem(CLAVE_RESERVA);
+      }
       return true;
     } catch {
       return false;
@@ -65,14 +91,23 @@ export class Borradores {
   }
 
   #clave(nombre: string): string {
-    return `${PREFIJO}${this.#sesion}:${nombre}`;
+    return claveBorrador(this.#sesion, nombre);
   }
 }
 
 function leer(clave: string, texto: string | null): Borrador[] {
   try {
-    const { nombre, texto: nivel, base, cuando } = JSON.parse(texto ?? '') as Record<string, unknown>;
-    if (typeof nombre !== 'string' || typeof cuando !== 'number' || (base !== null && typeof base !== 'string')) return [];
+    return convertirBorrador({ ...(JSON.parse(texto ?? '') as object), clave });
+  } catch {
+    return [];
+  }
+}
+
+/** Lo que había guardado, si se entiende. */
+export function convertirBorrador(datos: unknown): Borrador[] {
+  try {
+    const { clave, nombre, texto: nivel, base, cuando } = datos as Record<string, unknown>;
+    if (typeof clave !== 'string' || typeof nombre !== 'string' || typeof cuando !== 'number' || (base !== null && typeof base !== 'string')) return [];
     return [{ clave, sesion: clave.slice(PREFIJO.length).split(':')[0]!, nombre, nivel: leerNivel(nivel), base, cuando }];
   } catch {
     return [];
@@ -86,7 +121,7 @@ export function convertirEn(actual: Nivel, nuevo: Nivel): Comando[] {
     { tipo: 'tamano', bordes: { E: nuevo.ancho - actual.ancho, S: nuevo.alto - actual.alto } },
     { tipo: 'poner', pistas: nuevo.pistas },
     { tipo: 'inicio', casilla: nuevo.inicio ?? null },
-    { tipo: 'datos', desarrollo: nuevo.desarrollo ?? false },
+    { tipo: 'datos', desarrollo: nuevo.desarrollo ?? false, nombre: nuevo.nombre ?? null },
   ];
 }
 

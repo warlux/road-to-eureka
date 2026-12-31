@@ -190,7 +190,7 @@ describe('leerNivel', () => {
     ],
     ['secreto no booleano', conPista({ secreto: 'si' }), `${EN}secreto: se esperaba true, false, "pista", "item", "ambos" y hay "si"`],
     ['clave de pista mal escrita', conPista({ flecha: 'E' }), `${EN}flecha: clave desconocida`],
-    ['clave de nivel desconocida', { ...BASE, nombre: 'Uno' }, 'nombre: clave desconocida'],
+    ['clave de nivel desconocida', { ...BASE, titulo: 'Uno' }, 'titulo: clave desconocida'],
     ['clave de inicio desconocida', { ...BASE, inicio: { x: 0, y: 0, z: 0 } }, 'inicio, z: clave desconocida'],
     ['raíz no objeto', [], 'el nivel: se esperaba un objeto y hay []'],
   ])('rechaza: %s', (_, json, mensaje) => {

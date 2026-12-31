@@ -29,8 +29,8 @@ export type Comando =
   | { readonly tipo: 'inicio'; readonly casilla: Casilla | null }
   /** Filas o columnas que se añaden en cada borde, o se quitan si es negativo. Lo que quede fuera se pierde. */
   | { readonly tipo: 'tamano'; readonly bordes: Partial<Readonly<Record<Lado, number>>> }
-  /** El id se comprueba al guardar, no aquí. */
-  | { readonly tipo: 'datos'; readonly id?: string; readonly desarrollo?: boolean };
+  /** El id se comprueba al guardar, no aquí. `null` quita el nombre. */
+  | { readonly tipo: 'datos'; readonly id?: string; readonly desarrollo?: boolean; readonly nombre?: string | null };
 
 export type Cabecera = Omit<Nivel, 'pistas'>;
 
@@ -115,8 +115,9 @@ export class Borrador {
         this.#redimensionar(c.bordes);
         break;
       case 'datos': {
-        const { desarrollo, ...resto } = this.cabecera;
-        this.cabecera = { ...resto, id: c.id ?? resto.id, ...((c.desarrollo ?? desarrollo) && { desarrollo: true }) };
+        const { desarrollo, nombre, ...resto } = this.cabecera;
+        const nuevo = c.nombre === undefined ? nombre : (c.nombre ?? undefined);
+        this.cabecera = { ...resto, id: c.id ?? resto.id, ...(nuevo !== undefined && { nombre: nuevo }), ...((c.desarrollo ?? desarrollo) && { desarrollo: true }) };
       }
     }
   }
