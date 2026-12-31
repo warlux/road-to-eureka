@@ -132,7 +132,8 @@ describe('recoger', () => {
   });
 
   test('durante un vuelo no se recoge nada, y al aterrizar encima sí', () => {
-    const c = conductor(recta('muro'), { bolsa: { salto: 2 } }).hasta('E', (c) => c.local(1, 0).x > 10 - V);
+    // Con la flecha no se puede volver: hacia atrás, el salto no se puede alargar para librar el muro (5.6).
+    const c = conductor([pista(0, 0, 'E'), pista(1, 0, 'EO', { item: 'muro', flechas: ['O'] }), pista(2, 0, 'O')], { bolsa: { salto: 2 } }).hasta('E', (c) => c.local(1, 0).x > 10 - V);
     expect(c.eventos).toEqual([]);
     c.usarItem('salto', 'E');
     while (c.estado.vuelo) {
@@ -145,7 +146,7 @@ describe('recoger', () => {
     c.usarItem('salto', 'O');
     c.aterrizar();
     c.mover('O', 1);
-    expect(c.local(1, 0).x).toBeGreaterThan(30);
+    expect(c.local(1, 0).x).toBeGreaterThanOrEqual(30);
     expect(c.estado.jugador.energia).toBe(2);
   });
 });

@@ -350,10 +350,11 @@ Un vuelo es `{desde, hasta, inicio, duracion}`. Mientras dura, el carro no choca
 |---|---|---|---|
 | Rampa | Carro entero dentro de los últimos 25 px de la rampa | 65 px | 300 ms |
 | Rampa con salto | Usar `salto` con el carro entero en la zona de 65 px previa al borde (del 30 al 95 en una rampa E) | 200 px | 750 ms |
-| Salto normal | Usar `salto` en cualquier otro sitio | hasta 70 px (10 más por punto de `potenciaSalto`, como en v1), recortado por el primer muro, flecha, puerta, compuerta cerrada o cambio de bloque. Puede ser 0 | 750 ms; por encima de 70 px, 750 × distancia / 70 |
+| Salto normal | Usar `salto` en cualquier otro sitio | hasta 70 px (10 más por punto de `potenciaSalto`, como en v1), recortado por el primer muro, flecha, puerta, compuerta cerrada o cambio de bloque. Puede ser 0. Más si hace falta para librar un objeto | 750 ms; por encima de 70 px, 750 × distancia / 70 |
 | Puente roto | Usar `salto` mirando al hueco | 70 px | 750 ms |
 
 - **El salto normal siempre sale y siempre gasta uno**, también pegado a una pared: entonces salta en el sitio. Sirve para pasar por encima de items y obstáculos, y para dejar pasar los ataques por debajo, que es cuando más falta hace estando arrinconado. **Cambio pedido por el autor tras jugar la fase 6**, y diferencia con v1: antes duraba en proporción a lo que avanzaba, y con distancia 0 no salía.
+- **El salto normal ayuda (D40).** Si iba a caer sobre un objeto dañino sin gastar (bomba, muros, púas, peaje o ladrón), se alarga lo justo para dejarlo atrás, con 2 px de aire, y dura lo mismo. Cae siempre en la misma pista del objeto. Si no cabe, porque detrás hay un muro, una flecha o una puerta, el salto es el de siempre y se cae encima. No se alarga por lo que se gana, por un cartel ni por un hueco, ni en las rampas ni en el puente roto. Antes había que pulsar en una franja de 10 px, 53 ms; ahora es de 70 px: saltando desde más lejos, el carro se queda corto. **Diferencia con v1**, pedida por el autor tras jugar la autoescuela.
 - Con una compuerta cerrada delante de una rampa, donde el salto largo no puede salir, se hace el salto normal con lo que quepa.
 - Rampa sin salto hacia un abismo: se cae en él y se muere. Es intencional.
 - **El agua mata igual que el abismo**: solo cambia el dibujo. En ambos el efecto lo da el tipo de pista (6.5), al tocar su zona central o al aterrizar en ella.
@@ -1264,6 +1265,7 @@ Alternativa si el SVG no convence: paquetes CC0 de Kenney (carreras y tanques ce
 | D37 | Habrá túneles verticales, también EUREKA | T5.8 |
 | D38 | Dos tutoriales: uno en el editor y un nivel de autoescuela con carteles | T7.11, T6.7 |
 | D39 | La ayuda del editor es un modo que se enciende con `?`, no textos al dejar el ratón quieto | T7.12 |
+| D40 | El salto se alarga lo necesario para no caer sobre un objeto dañino | 5.6 |
 
 ### 10.2 Pendientes
 
@@ -1282,7 +1284,7 @@ Lista única, para que el autor diga si está de acuerdo con todas. Las marcadas
 1. El carro se desliza por las paredes en vez de pegarse, y va igual de rápido en cualquier ordenador (C3, C9).
 2. Las flechas dejan entrar siempre que se quiera, y no hay muros invisibles (C1, C2).
 3. Al saltar, el resto del mundo sigue en marcha (D5).
-4. El salto sale siempre y dura lo mismo, también en el sitio, y siempre gasta uno (5.6).
+4. El salto sale siempre y dura lo mismo, también en el sitio, y siempre gasta uno (5.6). Si iba a caer sobre un objeto dañino, se alarga para librarlo (D40).
 5. Rampas y puentes rotos se cruzan volando; antes era instantáneo (5.6) †.
 6. Quien cae sobre un muro se corre hasta quedar libre, y fuera de las pistas, muere; antes se atascaba o fallaba (5.6).
 

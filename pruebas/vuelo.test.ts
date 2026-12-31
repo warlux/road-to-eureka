@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import { esDanino, ITEMS, type ItemId } from '../src/nucleo/items.ts';
 import type { Nivel, PistaNivel } from '../src/nucleo/nivel.ts';
 import { OPUESTO, VECINO, type Lado } from '../src/nucleo/pistas.ts';
 import { jugadorInicial, type Jugador } from '../src/nucleo/sim/estado.ts';
@@ -294,6 +295,99 @@ describe('salto normal', () => {
     c.aterrizar();
 
     expect(c.estado.carro.x).toBe(130);
+  });
+});
+
+describe('el salto se alarga para librar un objeto', () => {
+  /** Un pasillo de cinco pistas hacia `lado`, con `item` en la del medio, y el carro a `falta` px de tocarlo. */
+  const ante = (item: ItemId, falta: number, lado: Lado = 'E', medio: Partial<PistaNivel> = {}, n = 5): Conductor => {
+    const [dx, dy] = VECINO[lado];
+    const pistas = Array.from({ length: n }, (_, i) => pista(3 + dx * (i - 2), 3 + dy * (i - 2), lado + OPUESTO[lado], i === 2 ? { item, ...medio } : {}));
+    const c = conductor(pistas, { salto: 3 }, { inicio: { x: 3 - 2 * dx, y: 3 - 2 * dy } });
+    return c.hasta(lado, () => restan(c.estado.carro, lado) <= falta);
+  };
+  /** Px que le quedan al morro para tocar el objeto de (3, 3). Negativo: ya lo ha tocado; menos de -60, lo ha dejado atrás. */
+  const restan = ({ x, y }: { x: number; y: number }, lado: Lado): number => {
+    const [dx, dy] = VECINO[lado];
+    return dx * (350 - x - 10) + dy * (350 - y - 10) - 30;
+  };
+  const danos = (Object.keys(ITEMS) as ItemId[]).filter(esDanino);
+  const tocado = (c: Conductor): boolean => c.tipos().includes('itemRecogido');
+
+  test.each(['N', 'S', 'E', 'O'] as const)('hacia %s libra todos los que hacen daño, se salte desde donde se salte a menos de 70 px', (lado) => {
+    for (const item of danos) {
+      for (const falta of [69, 50, 30, 12, 4]) {
+        const c = ante(item, falta, lado);
+        const antes = restan(c.estado.carro, lado);
+        c.usarItem('salto', lado);
+        expect(c.aterrizar()).toBe(45); // dura lo de siempre
+        // O el salto de siempre ya lo libraba, o cae justo detrás.
+        expect(restan(c.estado.carro, lado)).toBeCloseTo(Math.min(antes - 70, -62));
+        c.hasta(lado, () => restan(c.estado.carro, lado) < -100);
+        expect(tocado(c), `${item} a ${falta}`).toBe(false);
+      }
+    }
+  });
+
+  test('si se queda corto y no llega a tocarlo, no se alarga: hay que elegir el momento', () => {
+    const c = ante('clavos', 80);
+    const { x } = c.estado.carro;
+    c.usar('E');
+    c.aterrizar();
+    expect(c.estado.carro.x).toBeCloseTo(x + 70);
+    c.mover('E', 10);
+    expect(tocado(c)).toBe(true);
+  });
+
+  test('sobre lo que se gana, sobre un cartel o sobre uno ya gastado, el salto es el de siempre', () => {
+    for (const item of ['moneda', 'llaveN', 'salto', 'cartel'] as const) {
+      const c = ante(item, 40);
+      const { x } = c.estado.carro;
+      c.usar('E');
+      c.aterrizar();
+      expect(c.estado.carro.x, item).toBeCloseTo(x + 70);
+    }
+    const c = ante('bomba', 40);
+    c.mundo.estado.itemsGastados[2] = 'destruido';
+    const { x } = c.estado.carro;
+    c.usar('E');
+    c.aterrizar();
+    expect(c.estado.carro.x).toBeCloseTo(x + 70);
+  });
+
+  test('si detrás no cabe el carro, tampoco: ni atraviesa muros, ni flechas, ni cambia de zona', () => {
+    const curva = ante('bomba', 40, 'E', { brazos: ['S', 'O'] });
+    const flecha = ante('bomba', 40, 'E', { flechas: ['E'] });
+    for (const c of [curva, flecha]) {
+      const { x } = c.estado.carro;
+      c.usar('E');
+      expect(c.estado.vuelo!.hasta.x).toBeLessThanOrEqual(x + 70 + 1e-6);
+      c.aterrizar();
+      c.mover('', 1);
+      expect(c.casilla).toEqual([3, 3]);
+      expect(tocado(c)).toBe(true);
+    }
+    // El objeto es de otra zona: el salto se recorta en su borde, como siempre.
+    const otra = ante('bomba', 40, 'E', { bloque: '2' });
+    otra.usar('E');
+    otra.aterrizar();
+    expect(otra.estado.carro.x).toBeLessThanOrEqual(380);
+  });
+
+  test('justo antes de una puerta, de otra zona o de un abismo, cae en la pista del objeto', () => {
+    const c = conductor([recta(0), recta(1, { item: 'clavos' }), abismo(2)]).hasta('E', (c) => c.estado.carro.x > 75);
+    c.usar('E');
+    c.aterrizar();
+    expect(c.casilla).toEqual([1, 0]);
+    expect(tocado(c)).toBe(false);
+    expect(muerto(c.estado)).toBe(false);
+  });
+
+  test('desde una rampa no cambia nada: cae donde cae', () => {
+    const c = conductor([rampa(0, 'E'), abismo(1), recta(2, { item: 'bomba' })]);
+    c.usar('E');
+    c.aterrizar();
+    expect(c.local(2, 0)).toEqual({ x: 40, y: 40 });
   });
 });
 

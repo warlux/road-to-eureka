@@ -7,12 +7,12 @@ import { Mensajes } from '../src/juego/mensajes.ts';
 import { Asomo, restoDe } from '../src/juego/restos.ts';
 import { botinDe, llegaEn, momentoDelRobo, poseDelRobo, saleEn, textoDelRobo, type Robado } from '../src/juego/robo.ts';
 import { MUERTE_MS, PASILLO } from '../src/nucleo/constantes.ts';
-import { ITEMS, seGana, type ItemId } from '../src/nucleo/items.ts';
+import { esDanino, ITEMS, seGana, type ItemId } from '../src/nucleo/items.ts';
 import { jugadorInicial } from '../src/nucleo/sim/estado.ts';
 import { Conductor } from './conductor.ts';
 import { nivel, pista } from './niveles.ts';
 
-const DANINOS = (Object.keys(ITEMS) as ItemId[]).filter((i) => ['danio', 'perderLlanta', 'peaje', 'robo'].includes(ITEMS[i].efecto.tipo));
+const DANINOS = (Object.keys(ITEMS) as ItemId[]).filter(esDanino);
 
 /** Un pasillo de ida por la zona 1, con el item en (1, 0), y la vuelta por la zona 2. */
 const anillo = (item: ItemId) =>

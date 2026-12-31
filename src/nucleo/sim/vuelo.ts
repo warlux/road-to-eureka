@@ -1,5 +1,6 @@
 // Saltos y rampas (plan, 5.6). Durante un vuelo el carro no choca ni recoge nada; el resto del mundo sigue.
 import {
+  CARRO,
   MARGEN_PASILLO,
   PASILLO,
   PISTA,
@@ -10,18 +11,20 @@ import {
   RAMPA_SALTO_ZONA,
   RAMPA_ZONA,
   SALTO_DISTANCIA,
+  SALTO_HOLGURA,
   SALTO_MS,
   SALTO_POR_POTENCIA,
   ZONA_CENTRAL,
   pasos,
 } from '../constantes.ts';
 import { contiene, intersecta, moverEje, type Caja } from '../geometria.ts';
+import { esDanino } from '../items.ts';
 import type { Casilla } from '../nivel.ts';
 import { BRAZO, esHueco, VECINO, type Lado } from '../pistas.ts';
 import { tapaElVuelo } from './compuertas.ts';
 import { caerEnHueco, morir } from './danio.ts';
 import type { Mundo, Vuelo } from './estado.ts';
-import { actualizarPista, casillasEn, enMundo, ladoHacia, murosCerca, pistaBajo, salidaCerrada } from './laberinto.ts';
+import { actualizarPista, casillasEn, enMundo, itemEn, ladoHacia, murosCerca, pistaBajo, salidaCerrada } from './laberinto.ts';
 
 /** Franja del pasillo entre `desde` y `hasta` px, medidos en el sentido de `lado`. */
 export function franja(lado: Lado, desde: number, hasta: number): Caja {
@@ -76,16 +79,35 @@ export function saltar(mundo: Mundo): true {
   const { carro } = estado;
   const p = laberinto.pistas[estado.actual]!;
   if (p.rampa && contiene(zonaSaltoLargo(p, p.rampa), carro) && despegarDeRampa(mundo, 'rampaConSalto', p.rampa, RAMPA_SALTO_DISTANCIA, RAMPA_SALTO_MS)) return true;
-  const distancia = alcance(mundo);
-  despegar(mundo, 'salto', carro.mira, distancia, SALTO_MS * Math.max(1, distancia / SALTO_DISTANCIA));
+  const distancia = alcance(mundo, SALTO_DISTANCIA + SALTO_POR_POTENCIA * estado.jugador.vehiculo.potenciaSalto);
+  // Alargado para librar un objeto, dura lo mismo.
+  despegar(mundo, 'salto', carro.mira, librar(mundo, distancia), SALTO_MS * Math.max(1, distancia / SALTO_DISTANCIA));
   return true;
 }
 
-/** Distancia del salto normal: la máxima, recortada por el primer muro o por el borde de otro bloque. Puede ser 0. */
-function alcance({ laberinto, estado }: Mundo): number {
+/** Un salto de `distancia` px que iba a caer sobre un objeto dañino se alarga lo justo para librarlo, si cabe (5.6). */
+function librar(mundo: Mundo, distancia: number): number {
+  const { laberinto, estado } = mundo;
+  const { carro } = estado;
+  const [dx, dy] = VECINO[carro.mira];
+  const caida = { ...carro, x: carro.x + dx * distancia, y: carro.y + dy * distancia };
+  for (const { x, y } of casillasEn(caida)) {
+    const i = laberinto.en(x, y);
+    const item = i === undefined ? undefined : itemEn(laberinto, estado, i);
+    const centro = enMundo({ x, y }, ZONA_CENTRAL);
+    if (i === undefined || !item || !esDanino(item) || estado.itemsGastados[i] || !intersecta(centro, caida)) continue;
+    // De centro a centro, y lo que falta para que el carro lo deje entero detrás.
+    const entre = dx * (centro.x + centro.w / 2 - carro.x - carro.w / 2) + dy * (centro.y + centro.h / 2 - carro.y - carro.h / 2);
+    const hace = entre + (PASILLO + CARRO) / 2 + SALTO_HOLGURA;
+    return alcance(mundo, hace) < hace ? distancia : hace;
+  }
+  return distancia;
+}
+
+/** Lo que avanza un salto normal: `maxima`, recortada por el primer muro o por el borde de otro bloque. Puede ser 0. */
+function alcance({ laberinto, estado }: Mundo, maxima: number): number {
   const { carro } = estado;
   const { mira } = carro;
-  const maxima = SALTO_DISTANCIA + SALTO_POR_POTENCIA * estado.jugador.vehiculo.potenciaSalto;
   const [dx, dy] = VECINO[mira];
   const zona = recorrido(carro, mira, maxima);
   const muros = murosCerca(laberinto, estado, zona);

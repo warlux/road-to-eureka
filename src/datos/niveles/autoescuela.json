@@ -19,7 +19,7 @@
     { "x": 9, "y": 5, "bloque": "2", "brazos": "EO" },
     { "x": 10, "y": 5, "bloque": "2", "brazos": "EO", "item": "salto" },
     { "x": 11, "y": 5, "bloque": "2", "brazos": "EO" },
-    { "x": 12, "y": 5, "bloque": "2", "brazos": "EO", "item": "cartel", "texto": "¡Un salto! Arrímate a las púas, para y pulsa [Espacio]" },
+    { "x": 12, "y": 5, "bloque": "2", "brazos": "EO", "item": "cartel", "texto": "¡Un salto! Acércate a las púas y pulsa [Espacio]" },
     { "x": 13, "y": 5, "bloque": "2", "brazos": "EO" },
     { "x": 14, "y": 5, "bloque": "2", "brazos": "EO", "item": "clavos" },
     { "x": 15, "y": 5, "bloque": "2", "brazos": "EO" },

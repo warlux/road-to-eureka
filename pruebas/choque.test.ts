@@ -123,7 +123,8 @@ describe('rebote', () => {
   });
 
   test('al aterrizar encima, hacia atrás', () => {
-    const c = conductor(recta('muro'), jugadorInicial({ salto: 1 })).hasta('E', (c) => c.local(1, 0).x > -20);
+    // Detrás del muro no hay sitio: el salto no se puede alargar para librarlo (5.6).
+    const c = conductor([pista(0, 0, 'E'), pista(1, 0, 'O', { item: 'muro' })], jugadorInicial({ salto: 1 })).hasta('E', (c) => c.local(1, 0).x > -20);
     c.usarItem('salto', 'E');
     c.hasta('', () => c.tipos().includes('golpe'));
     const { x } = c.estado.carro;

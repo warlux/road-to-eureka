@@ -43,6 +43,8 @@ export const SALTO_DISTANCIA = 70;
 export const SALTO_POR_POTENCIA = 10;
 /** Duración del salto de `SALTO_DISTANCIA` o menos, aunque no avance; uno más largo dura en proporción. */
 export const SALTO_MS = 750;
+/** Aire que queda entre el carro y el objeto que libra un salto alargado. */
+export const SALTO_HOLGURA = 2;
 
 // Velocidades (6.1). La del carro es la del vehículo: ver `vehiculos.ts`.
 export const VELOCIDAD_CARRO = 188;
