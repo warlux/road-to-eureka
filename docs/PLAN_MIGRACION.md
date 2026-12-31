@@ -498,6 +498,7 @@ Pedido por el autor; se adelanta desde la fase 9. Efectos cortos con carácter d
 | Combate | láser, bola de fuego, mortero al avisar y al estallar, dejar una TNT, su mecha y su explosión, recibir un proyectil, chocar con el jefe, jefe herido y jefe derrotado |
 | Camino | descubrir un bloque, puerta que se cierra, romper un puente, reaparecer, nivel completo |
 | Menús | moverse, aceptar, volver atrás, abrir y cerrar el mapa y la pausa |
+| Carteles | la tabla que baja y se balancea |
 | Final del nivel | cada objeto encontrado, el dinero que sube, los secretos |
 | Mapa del mundo | arrancar hacia otro nodo, llegar, entrar a un nivel, volver de él, un camino que se abre |
 
@@ -649,6 +650,17 @@ Pedido por el autor. Cualquier jugador crea niveles y los juega, sin tocar los d
 - **Varias pestañas.** Guardar compara con lo que se abrió, como en los del juego. Si ha cambiado, ofrece guardar el propio aparte; si lo han borrado, guardarlo de nuevo.
 - **Los modos.** `editor.html` es el normal y `editor.html?dev`, el de desarrollo. Pedir en el normal un nivel que no es propio lleva a Mis niveles, que lo explica. Haber entrado con `?dev` se recuerda en la pestaña hasta abrir el juego sin él.
 
+### 5.23 Carteles
+
+Pedidos para la autoescuela (T6.7), pero son un objeto más: cualquiera los pone en sus niveles, y el autor podrá usarlos en los suyos.
+
+- **Se lee al pasar.** Ni se recoge, ni se gasta, ni frena, ni da nada, ni cuenta como secreto. Al volver a pasar se lee otra vez. El núcleo solo sabe que está ahí: leerlo es cosa de la vista.
+- **Cómo se ve.** En la pista, un cartelito de madera en una esquina de la casilla, fuera del centro por donde va el carro. Al pasar, una tabla baja colgando de dos cuerdas desde el borde del juego; si arriba estorba, asoma desde abajo sobre dos postes.
+- **Dónde sale.** Lejos de hacia donde va el carro: yendo al norte, abajo; al sur, arriba. De lado o parado, donde haya menos camino a la vista. No tapa los marcadores ni el minimapa. Si sale otro anuncio arriba, como «¡Secreto!», baja y se lee desde el principio.
+- **Cuánto dura.** Mientras el carro esté en su casilla y, como poco, lo que se tarda en leerlo sin prisa: 1,3 s y 52 ms por letra. Otro cartel lo sustituye enseguida. Todo está en `CARTEL`, en `juego/ajustes.ts`. La pausa lo detiene.
+- **Texto.** Una línea de hasta 80 caracteres, limpia de caracteres invisibles y de control. Puede venir de un archivo ajeno: siempre se trata como texto, nunca como HTML. Lo que va entre corchetes, si es corto, se dibuja como una tecla: `[Espacio]`.
+- **En el editor** está en Objetos. Al ponerlo se puede escribir enseguida, en el panel, donde se ve cómo quedará. En el tablero lleva debajo el principio de su texto, o «sin texto» en rojo, que además es un aviso leve. Mover, copiar, duplicar, exportar y deshacer se llevan el texto; lo escrito de una vez se deshace de una vez.
+
 ---
 
 ## 6. Datos de referencia (normativo)
@@ -703,6 +715,7 @@ Zona de contacto: el centro de la pista (30–70). «Permanente» = se rearma al
 | `tunel`, `tunelMeta`, `tunelSalida` | Ver 5.5 | sí | no |
 | `pasarNivel` | Completa el nivel | sí | no |
 | `jefe1` | No se recoge: marca dónde aparece el jefe | no | no |
+| `cartel` | No se recoge: se lee al pasar (5.23). No es de v1 | sí | no |
 
 Uso de items (orden del selector: salto, escudo, sierra, tnt, llaves; la llave fantasma comparte casilla con la normal y no se anuncia, ver 5.9):
 
@@ -734,13 +747,13 @@ Coordenadas de v1: esquina superior izquierda de una caja de 100×100 sobre `ove
 
 | Nodo | Posición | Conexiones | Nota |
 |---|---|---|---|
-| `p0` | 669, 1608 | norte → n1 | Inicio. Nodo de paso: avanza solo |
-| `n1` | 669, 1377 | oeste → n0, norte → p1 **tras completar n1** | No se repite una vez completado, como en v1. No vuelve a `p0` |
+| `p0` | 669, 1608 | norte → n1 | Inicio. Es la **Autoescuela** (T6.7), un nivel de práctica. El camino a `n1` está abierto desde el principio |
+| `n1` | 669, 1377 | oeste → n0, norte → p1 **tras completar n1**, sur → p0 | No se repite una vez completado, como en v1 |
 | `n0` | 269, 1377 | este → n1 | Solo con `?dev`. Rejugable siempre. Cruza el césped: es un nodo de pruebas |
 | `p1` | 669, 1268 | sur → n1, oeste → n2 | Nodo de paso |
 | `n2` | 269, 1268 | este → p1 | Aún sin nivel |
 
-- **Detalles de la primera versión (T6.1).** Está en `src/datos/overworld.json`: cada nodo dice sus salidas por lado, y una salida con `tras` se abre al completar ese nivel. `nivel`, `nombre`, `rotulo` (a qué lado va su nombre), `repetible` y `proximamente` también son datos. Los nombres que se leen son «Nivel 1», «Arena del jefe» (`n0`) y «Nivel 2».
+- **Detalles de la primera versión (T6.1).** Está en `src/datos/overworld.json`: cada nodo dice sus salidas por lado, y una salida con `tras` se abre al completar ese nivel. `nivel`, `nombre`, `rotulo` (a qué lado va su nombre), `repetible`, `proximamente` y `practica` (6.6) también son datos. Los nombres que se leen son «Nivel 1», «Arena del jefe» (`n0`) y «Nivel 2».
 - Se ve un trozo de 1001 × 910 px del mapa, siempre el mismo: así caben los tres niveles desde `n1` y el carro se dibuja casi a su tamaño original.
 - **Estado de cada nodo.** Oro: se puede jugar. Gris: no. Una marca verde dice que está completado, un candado que aún no se llega, y tres puntos que está por venir. El norte de `n1` lo cierra una valla; al volver de completarlo, la valla se aparta y una luz recorre el camino nuevo.
 - **Secretos en el mapa.** El total solo se dice con el nivel completado, por 5.11. Antes, si se ha encontrado alguno: «Secretos: 1 de ?».
@@ -776,6 +789,7 @@ Un archivo por nivel en `src/datos/niveles/<id>.json`:
 - `tipo` se omite si es `pista`. Otros: `rampa`, `puente`, `tunel`, `abismo`, `agua`.
 - `secreto` dice qué es secreto en la casilla (5.11), y se omite si nada lo es. `true` conserva lo que valía antes de haber dos clases: el objeto, si se gana, y si no, la pista. Para lo demás, `"pista"` cuando hay un objeto que se gana y no es él, y `"ambos"`. Así, ningún archivo anterior cambia, ni al leerlo ni al volver a guardarlo. `"item"` también se entiende.
 - `compuertas` son los brazos que se cierran durante el modo jefe de su bloque (5.14), con el mismo formato que `flechas` y compatible con ellas.
+- `texto` es lo que dice un cartel (5.23), y solo vale en una casilla con `"item": "cartel"`. Se omite si no dice nada. Ningún archivo anterior cambia.
 - `flechas`, `compuertas` e `item` se omiten si están vacíos. Orden canónico de lados: `NSEO`.
 - Los items `puenteH` y `puenteV` de v1 desaparecen: eran solo el dibujo del tablero. En `abismo` y `agua` el efecto lo da el tipo, no un item.
 - Una pista por línea y ordenadas por `y`, `x`, para que los cambios en git se lean bien.
@@ -791,6 +805,7 @@ Dos ideas: nadie pierde progreso sin saberlo, y nadie gana items entrando y sali
 | Reiniciar | Vuelven a como estaban al entrar | Igual | |
 | Salir a medias, o cerrar la pestaña | Vuelven a como estaban al entrar | Igual | Salir pide confirmación y lo dice |
 | GAME OVER | Vuelven a como estaban al entrar | Vuelven a 3, o a las que hubiera al entrar si eran más | También al volver al menú |
+| Un nivel de práctica (`practica`), como la autoescuela | No cambian: se entra siempre con la bolsa vacía | No cambian: se entra siempre con 3 | Al completarlo cuenta como completado, y sus secretos también. Salir no avisa de que se pierda nada, porque no se pierde |
 | Encontrar un secreto | | | Se guarda al encontrarlo, y se suma a los de otros intentos |
 | Llegar a un nodo del mapa | | | Se guarda el sitio |
 
@@ -1071,8 +1086,15 @@ Objetivo: conservar lo bueno (rejilla, paleta, arrastrar y soltar, simple) y qui
   - **En el editor** el vertical es otra pieza, y se pone, se mueve, se copia, se borra y se une al trazo igual que el horizontal. Cruzar uno con otro se lleva entero el que había.
   - **La paleta no crece:** los dos horizontales van uno sobre otro y los verticales, de pie a su lado, en el sitio que ya ocupaban. Estos no llevan nombre debajo; el modo de ayuda dice cuál es cada uno.
   - `Compuerta` y `Solo entrar` tienen ahora más de 20 px de aire a la derecha de su nombre a 1920 × 900.
-- [ ] **T6.7 Autoescuela.** *(O, high)* Un nivel del juego que enseña a jugar jugando, al principio del mapa y sin obligar a pasarlo. Sus instrucciones son **carteles**: un objeto con un texto corto que se lee al pasar, sin parar el carro. El editor los pone como cualquier otro objeto.
+- [x] **T6.7 Autoescuela.** *(O, high)* Un nivel del juego que enseña a jugar jugando, al principio del mapa y sin obligar a pasarlo. Sus instrucciones son **carteles**: un objeto con un texto corto que se lee al pasar, sin parar el carro. El editor los pone como cualquier otro objeto.
   Aceptación: enseña a moverse, las zonas y su puerta, los items, saltar, la llave y EUREKA; se completa en menos de dos minutos; un cartel con cualquier texto se ve como texto.
+  **Hecho.** Los carteles están en 5.23 y su formato, en 6.5. El nivel es `src/datos/niveles/autoescuela.json`: 80 pistas, 5 zonas y 15 carteles. Se edita con `?dev`.
+  - **Está en el primer nodo del mapa, `p0`,** donde ya empezaba una partida nueva, y que antes se pasaba de largo. Quien empieza se para ahí, con una invitación en la ficha del nodo, y puede seguir hacia arriba sin entrar. Una partida ya empezada sigue donde estaba.
+  - **Es un nivel de práctica:** ni da ni quita nada (6.6).
+  - **No se puede morir ni quedar atascado.** Todo el daño que hay suma 2 y se empieza con 3 de energía. Lo prueban 300 conductores torpes: desde donde acabe cada uno, siempre queda un camino hasta EUREKA.
+  - **Equivocarse tiene premio.** La trampa del ladrón lleva al único secreto: un diamante, y su disculpa en un cartel.
+  - **Tiempo.** Un piloto que hace todo lo que se enseña y se para a leer cada cartel tarda menos de dos minutos. Con una persona no se ha medido.
+  - **De paso:** el nombre de un nivel completado salía estirado en el mapa del mundo desde T7.9, por un estilo de Mis niveles que se colaba. Corregido.
 
 ### Fase 8 — Arte
 

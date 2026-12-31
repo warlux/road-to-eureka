@@ -64,7 +64,7 @@ export class FinalNivel {
       valor.append(marcas, `${encontrados} de ${total}`);
       this.#pendientes.push({ que: fila('Secretos encontrados', valor), en: this.#guion.secretos, sonido: encontrados ? 'sello' : 'contar' });
     }
-    this.#raiz.append(rotulo, objetos, cuentas, confeti());
+    this.#raiz.append(rotulo, objetos, cuentas, ...(datos.nota ? [elemento('p', 'nota-final', datos.nota)] : []), confeti());
     return this.#raiz;
   }
 

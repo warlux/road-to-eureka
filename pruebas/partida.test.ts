@@ -1,7 +1,7 @@
 // Lo que se conserva entre niveles (plan, 6.6).
 import { describe, expect, test } from 'vitest';
 import { textoSecretos } from '../src/juego/textos.ts';
-import { anotarSecretos, completar, jugadorDe, partidaNueva, secretosDe, trasGameOver, type Partida } from '../src/nucleo/partida.ts';
+import { anotarSecretos, completar, jugadorDe, partidaNueva, practicar, secretosDe, trasGameOver, type Partida } from '../src/nucleo/partida.ts';
 import { jugadorInicial } from '../src/nucleo/sim/estado.ts';
 import { Simulacion } from '../src/nucleo/sim/Simulacion.ts';
 import { nivel, original, pista } from './niveles.ts';
@@ -14,6 +14,13 @@ const alAcabar = { ...jugadorInicial({ salto: 3, tnt: 1, llanta: 2 }), vidas: 1,
 
 test('una partida nueva empieza como dice 6.1, y se entra a los niveles con ella', () => {
   expect(jugadorDe(nueva)).toEqual(jugadorInicial());
+});
+
+test('practicar solo apunta que se ha hecho: ni vidas, ni dinero, ni bolsa', () => {
+  const antes = con({ vidas: 1, dinero: 5000, completados: ['n1'] });
+  expect(practicar(antes, 'autoescuela')).toEqual({ ...antes, completados: ['n1', 'autoescuela'] });
+  const hecha = practicar(antes, 'autoescuela');
+  expect(practicar(hecha, 'autoescuela')).toBe(hecha);
 });
 
 describe('completar', () => {

@@ -4,7 +4,7 @@ import type * as Phaser from 'phaser';
 import portada from '../datos/portada.json';
 import { leerNivel, sePuedeEmpezar, type Nivel } from '../nucleo/nivel.ts';
 import { empezarViaje, sePuedeEntrar, type NodoMundo, type Overworld } from '../nucleo/overworld.ts';
-import { anotarSecretos, completar, estaCompletado, jugadorDe, partidaNueva, secretosDe, trasGameOver, type Partida } from '../nucleo/partida.ts';
+import { anotarSecretos, completar, estaCompletado, jugadorDe, partidaNueva, practicar, secretosDe, trasGameOver, type Partida } from '../nucleo/partida.ts';
 import { jugadorInicial, type Jugador } from '../nucleo/sim/estado.ts';
 import { recuentoSecretos } from '../nucleo/sim/secretos.ts';
 import { propios } from '../propios/navegador.ts';
@@ -34,6 +34,8 @@ interface EnNivel {
   readonly nivel: Nivel;
   /** Lo que pase en él cuenta para la partida. Si no, es una prueba de desarrollo. */
   readonly cuenta: boolean;
+  /** Se practica desde cero: de la partida solo cambia que se ha hecho, y los secretos que se encuentren. */
+  readonly practica?: boolean;
   /** Es uno de Mis niveles. `texto`: el que se está jugando, por si entretanto se cambia. */
   readonly propio?: { readonly id: string; readonly texto: string };
 }
@@ -131,7 +133,7 @@ export class Director {
     this.#transicion = new Transicion(contenedor);
     // Conduciendo con WASD, cambiar de item con Control puede acabar en Control + W, que el juego no puede impedir.
     window.addEventListener('beforeunload', (e) => {
-      if (this.#enNivel?.cuenta && this.#interfaz.aMedias) e.preventDefault();
+      if (this.#enNivel?.cuenta && !this.#enNivel.practica && this.#interfaz.aMedias) e.preventDefault();
     });
   }
 
@@ -334,7 +336,7 @@ export class Director {
   async #entrar(nodo: NodoMundo, escena: EscenaMundo): Promise<void> {
     this.#sonido.sonar('entrarNivel', { deMenu: true });
     const nivel = NIVELES.get(nodo.nivel!)!;
-    await this.#transicion.pasar(this.#enContenedor(escena.carroEnPagina), () => this.#abrirNivel(nivel, () => jugadorDe(this.#partida), true), nodo.nombre);
+    await this.#transicion.pasar(this.#enContenedor(escena.carroEnPagina), () => this.#abrirNivel(nivel, nodo.practica ? jugadorInicial : () => jugadorDe(this.#partida), true, { practica: nodo.practica === true }), nodo.nombre);
   }
 
   // ---------- Niveles ----------
@@ -358,7 +360,7 @@ export class Director {
     if (!sePuedeEmpezar(nivel)) return this.#misNiveles.fallo(`A «${nombre}» le falta el inicio. Ponlo en el editor.`);
     if (this.#transicion.enMarcha) return;
     this.#sonido.sonar('entrarNivel', { deMenu: true });
-    await this.#transicion.pasar(this.#centro(), () => this.#abrirNivel(nivel, jugadorInicial, false, { id, texto: texto! }), nombre);
+    await this.#transicion.pasar(this.#centro(), () => this.#abrirNivel(nivel, jugadorInicial, false, { propio: { id, texto: texto! } }), nombre);
   }
 
   async #volverAMisNiveles(): Promise<void> {
@@ -369,8 +371,8 @@ export class Director {
     await this.#transicion.pasar(this.#centroCarro(this.#escena as EscenaNivel), () => this.#abrirPortada(id));
   }
 
-  async #abrirNivel(nivel: Nivel, jugador: () => Jugador, cuenta: boolean, propio?: EnNivel['propio']): Promise<Punto> {
-    this.#enNivel = { nivel, cuenta, ...(propio && { propio }) };
+  async #abrirNivel(nivel: Nivel, jugador: () => Jugador, cuenta: boolean, mas: Pick<EnNivel, 'propio' | 'practica'> = {}): Promise<Punto> {
+    this.#enNivel = { nivel, cuenta, ...mas };
     const cerrar = (): void => {
       this.#interfaz.cerrar();
       this.#ayudas?.alCerrar();
@@ -404,31 +406,32 @@ export class Director {
   #anotar(en: EnNivel, { sim: { estado } }: EscenaNivel, { eventos }: Fotograma): void {
     for (const { tipo } of eventos) {
       if (tipo === 'secretoEncontrado') this.#partida = anotarSecretos(this.#partida, en.nivel, estado);
-      else if (tipo === 'gameOver') this.#partida = trasGameOver(this.#partida);
-      else if (tipo === 'nivelCompleto') {
-        this.#partida = completar(this.#partida, en.nivel.id, estado.jugador);
-      }
+      else if (tipo === 'gameOver' && !en.practica) this.#partida = trasGameOver(this.#partida);
+      else if (tipo === 'nivelCompleto') this.#partida = en.practica ? practicar(this.#partida, en.nivel.id) : completar(this.#partida, en.nivel.id, estado.jugador);
     }
   }
 
   #avisoSalida(): string[] {
-    const { cuenta, nivel } = this.#enNivel!;
+    const { cuenta, nivel, practica } = this.#enNivel!;
+    if (practica) return ['Puedes volver cuando quieras.', 'Tu partida no cambia.'];
     if (!cuenta) return ['Es una prueba: no cuenta para tu partida.'];
     return estaCompletado(this.#partida, nivel.id) ? ['Ya lo habías completado: tu partida no cambia.'] : ['Se pierde lo de este intento.', 'Tu bolsa queda como al entrar.'];
   }
 
   #avisoGameOver(): string[] {
+    if (this.#enNivel!.practica) return ['No pasa nada: aquí se viene a practicar.'];
     return this.#enNivel!.cuenta ? [`Al reintentar tienes ${this.#partida.vidas} vidas y la bolsa con la que entraste.`] : [];
   }
 
   #final(): DatosFinal {
-    const { nivel, cuenta } = this.#enNivel!;
+    const { nivel, cuenta, practica } = this.#enNivel!;
     const { estado } = (this.#escena as EscenaNivel).sim;
     const { encontrados, total } = secretosDe(this.#partida, nivel);
     return {
       hallados: estado.hallados,
       dinero: estado.jugador.dinero,
       secretos: cuenta ? { encontrados, total: total ?? 0 } : recuentoSecretos(nivel.pistas, estado),
+      ...(practica && { nota: 'Lo que has cogido se queda aquí. Lo que has aprendido, no.' }),
     };
   }
 

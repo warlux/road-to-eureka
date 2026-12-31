@@ -165,7 +165,12 @@ export class FichaMundo {
     const entra = sePuedeEntrar(this.#mundo, nodo, partida.completados);
     const linea = elemento('p', `estado-nodo ${estado}`, [ESTADOS[estado], secretos].filter(Boolean).join(' · '));
     this.#lineas.replaceChildren(elemento('h2', '', nodo.nombre), linea);
-    if (estado === 'completado') this.#lineas.append(elemento('p', '', entra ? 'Repetirlo no cambia tu bolsa' : 'No se puede repetir'));
+    if (nodo.practica && estado === 'abierto') {
+      // A quien empieza se le invita; quien ya sabe tiene el camino abierto.
+      const sigue = elemento('p', 'sigue', '¿Ya sabes? Sigue hacia arriba ');
+      sigue.append(elemento('kbd', '', '↑'));
+      this.#lineas.replaceChildren(elemento('h2', '', nodo.nombre), elemento('p', 'invita', '¿Primera vez al volante? En dos minutos, a la carretera.'), sigue);
+    } else if (estado === 'completado') this.#lineas.append(elemento('p', '', entra ? (nodo.practica ? 'Vuelve cuando quieras: tu partida no cambia' : 'Repetirlo no cambia tu bolsa') : 'No se puede repetir'));
     this.#entrar.hidden = !entra;
     this.#entrar.replaceChildren(estado === 'completado' ? 'Repetir' : 'Entrar', elemento('kbd', '', 'Enter'));
   }

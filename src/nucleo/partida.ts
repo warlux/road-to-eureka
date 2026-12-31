@@ -42,6 +42,9 @@ export function completar(partida: Partida, nivel: string, { vidas, dinero, bols
   return { ...partida, vidas, dinero, bolsa: { ...bolsa }, completados: [...partida.completados, nivel] };
 }
 
+/** Completa un nivel de práctica: solo se apunta que se ha hecho. */
+export const practicar = (partida: Partida, nivel: string): Partida => (estaCompletado(partida, nivel) ? partida : { ...partida, completados: [...partida.completados, nivel] });
+
 /** Tras un GAME OVER se vuelve a empezar con las vidas del principio, o con las que tuviera al entrar si eran más. */
 export const trasGameOver = (partida: Partida): Partida => ({ ...partida, vidas: Math.max(partida.vidas, VIDAS_INICIALES) });
 

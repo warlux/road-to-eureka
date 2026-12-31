@@ -6,6 +6,8 @@ export interface DatosFinal {
   readonly hallados: Readonly<Partial<Record<ItemId, number>>>;
   readonly dinero: number;
   readonly secretos: { readonly encontrados: number; readonly total: number };
+  /** Algo que decir de este final, debajo de todo. */
+  readonly nota?: string;
 }
 
 const ORDEN = ['diamante', 'moneda', 'salto', 'escudo', 'sierra', 'tnt', 'llanta', 'llaveN', 'llaveFantasma'] as const satisfies readonly ItemId[];

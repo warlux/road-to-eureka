@@ -29,6 +29,8 @@ Requiere Node 26 (sirven también 24 y 22.12+).
 | Escape | Pausa. En los menús y en el mapa del mundo, volver un paso atrás |
 | Enter | Aceptar, y entrar en un nivel desde el mapa del mundo. También se puede con el ratón |
 
+**¿Primera vez?** Una partida nueva empieza en la **Autoescuela**, en el primer punto del mapa: enseña a jugar en unos dos minutos. No es obligatoria (con ↑ se va al Nivel 1), se puede repetir, y no da ni quita nada de la partida.
+
 ## Editor de niveles
 
 El editor tiene dos modos. Se maneja igual en los dos:
@@ -90,6 +92,7 @@ El panel de la derecha enseña lo elegido y deja cambiarlo. **‹ Nivel** lo sue
 
 - **Límites, con un clic:** elige **Solo entrar** o **Compuerta**, bajo las pistas, y pulsa el brazo de una pista. O elige la pista y usa los botones que rodean su dibujo, en el panel. Otro clic lo quita.
 - **Unir dos zonas:** doble clic en una y, en el panel, clic en el color de la otra.
+- **Carteles:** pon un **Cartel**, en Objetos, y escribe lo que dirá, hasta 80 caracteres. Se lee al pasar, sin parar. Entre corchetes sale como una tecla: `[Espacio]`. Los de la autoescuela se retocan en http://localhost:5173/editor.html?dev&nivel=autoescuela.
 - **Secretos:** hay uno de la pista, que se encuentra al entrar, y otro del objeto, al recogerlo. Una casilla puede tener los dos, y cuentan dos.
 
 ### Teclas
