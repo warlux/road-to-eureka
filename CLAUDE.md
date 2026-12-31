@@ -13,7 +13,8 @@ son normativas: si el código Java y el plan difieren, manda el plan.
 
 ### Ramas
 
-- **`main`** es la versión buena: siempre pasa `npm run verificar`. No se trabaja directamente en ella.
+- **`main`** es la versión buena: siempre pasa `npm run verificar`. No se trabaja directamente en ella. **Lo que llega a `main` se publica solo** en https://warlux.github.io/road-to-eureka/ (`.github/workflows/publicar.yml`).
+- El repositorio es **público**: nada de datos personales, claves ni rutas del ordenador en archivos ni en mensajes de commit.
 - **`paridad-java`** está **congelada**: es el juego tal como quedó al igualar la versión Java. Ni commits ni fusiones.
 - **Cada cambio va en su rama**, que sale de `main` y tiene un nombre corto en español (`arte-nuevo`, `mas-mapa`). Se sube a GitHub con sus commits.
 - **Para llevarla a `main`**: el autor la ha probado y está de acuerdo, y `npm run verificar` pasa. Se fusiona con `git merge --no-ff`, para que se vea qué entró junto, y se borra la rama.

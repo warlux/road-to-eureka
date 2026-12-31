@@ -1120,6 +1120,7 @@ Dirección en la sección 9.2.
   Aceptación: cifras medidas anotadas en el plan, con el equipo y el navegador usados.
 - [ ] **T9.3 Publicación.** *(S, low)* GitHub Pages en el repositorio nuevo, con un flujo de Actions que ejecute `verificar`. Pone el juego en internet: requiere el sí expreso del autor.
   Aceptación: la dirección pública carga y permite completar n1; un fallo en `verificar` impide publicar; `referencia/` no se publica.
+  **Preparado** en `publicar.yml`: comprueba, compila y publica solo desde `main`. Probado en una copia con finales de línea de Linux y servido bajo `/road-to-eureka/`. Falta que el autor haga público el repositorio y active Pages. Revisado el historial entero: ni claves ni correos en los archivos.
 - [ ] **T9.4 Cerrar la versión Java.** *(S, low)* En `JuegoJava`: etiqueta `v1-java` y una línea en el README que enlace al juego nuevo. No se borra ni se mueve nada. También requiere el sí del autor.
   Aceptación: el README enlaza en ambos sentidos.
 
@@ -1273,14 +1274,13 @@ Alternativa si el SVG no convence: paquetes CC0 de Kenney (carreras y tanques ce
 | D42 | Los muros se ven perpendiculares a su pista y más estrechos, y se choca justo donde se ven. Antes el carro se metía unos 15 px en el dibujo. Donde el camino gira o se cruza son un bloque que lo ocupa entero. El grande lleva un segundo piso. Pedido por el autor | 6.2, `muros.ts`, `pintor/muro.ts` |
 | D43 | **La versión de paridad se congela** en la rama `paridad-java`, con lo que había en `main` el 31 de diciembre de 2026 (`ac1d382`): ahí no se añade nada. Desde entonces, todo se hace en ramas que se fusionan con `main` | 0, `CLAUDE.md` |
 | D44 | **No es un juego de velocidad.** Lo principal es resolver los niveles y avanzar por el mapa | 11.4 |
+| D45 | El juego se publica en **GitHub Pages**, con el repositorio público y todos los derechos reservados | T9.3 |
 
 ### 10.2 Pendientes
 
 | # | Pregunta | Por defecto | Se necesita antes de |
 |---|---|---|---|
 | P2 | ¿El túnel queda abierto tras gastar la llave, o se gasta una por cada cruce? | Queda abierto (así se hizo en T2.3) | T2.3 |
-| P3 | ¿Repositorio público o privado? | Público | T0.2 |
-| P4 | ¿Publicar el juego en GitHub Pages? | No, hasta que se diga | T9.3 |
 | P5 | ¿Qué busca el juego? El autor aún lo está pensando | Pasar los niveles, hasta uno último con un jefe muy difícil (11.4) | Hacer más niveles del mapa |
 
 ### 10.3 Diferencias a propósito con v1
