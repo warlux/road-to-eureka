@@ -2,6 +2,8 @@
 
 Juego de laberintos para navegador: un auto descubre el mapa zona a zona hasta llegar al túnel EUREKA.
 
+**Jugar:** https://warlux.github.io/road-to-eureka/ (en un ordenador, con teclado).
+
 La primera versión, en Java Swing, está en [JuegoJava](https://github.com/warlux/JuegoJava).
 
 ## Cómo arrancarlo
@@ -137,5 +139,15 @@ El panel de la derecha enseña lo elegido y deja cambiarlo. **‹ Nivel** lo sue
 | Las demás | Un cambio en marcha cada una. Al terminar se fusiona con `main` y se borra |
 
 Para jugar a la congelada: `git switch paridad-java`, y `git switch main` para volver.
+
+## Publicación
+
+Cada cambio que llega a `main` se publica solo en GitHub Pages, con `.github/workflows/publicar.yml`. Antes revisa los tipos, pasa todas las pruebas y compila: si algo falla, no se publica y sigue en línea la versión anterior. Se ve en la pestaña **Actions** del repositorio.
+
+La partida y Mis niveles se guardan en el navegador de cada persona y en cada dirección: los de `localhost` no aparecen en la web. Un nivel propio se lleva de un sitio a otro con **Exportar** e **Importar**.
+
+## Derechos
+
+© 2026 Warlux. Todos los derechos reservados. El código está a la vista para que se pueda leer; no se da permiso para copiarlo, modificarlo ni publicarlo.
 
 El plan de trabajo está en [docs/PLAN_MIGRACION.md](docs/PLAN_MIGRACION.md).
