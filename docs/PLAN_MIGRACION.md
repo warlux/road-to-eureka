@@ -1163,12 +1163,12 @@ Dirección en la sección 9.2.
 - [x] **T8.5 Menús nuevos.** *(O, high)* Rediseñar todos los menús (5.16): el principal, Opciones, Controles, la pausa y los avisos. **La pantalla de título se queda como está:** lo que no le gusta al autor es el menú, «poco original, muy común, no tiene personalidad», y pone de ejemplo el cambio de aspecto del editor. Las tres portadas nuevas que se le propusieron no eran lo que pedía.
   Aceptación: visto bueno del autor; se manejan igual que antes, con teclado y con ratón; el texto se lee a 1280×720 y en la ventana más pequeña (5.19); con movimiento reducido no hay animaciones.
   **Hecho y aprobado el 31 de diciembre de 2026.** Está en 5.16, 5.24 y 5.25. Creció jugando: tras los menús, el autor pidió pantallas más limpias, y de ahí salieron el mapa del mundo con su escuela, su casa y su familia, el mecánico, los textos del tutorial y el máximo de 4 llantas.
-- [ ] **T8.6 Versión, cambios y autor.** *(O, medium)* Va con la anterior, porque ocupa sitio en la portada.
+- [x] **T8.6 Versión, cambios y autor.** *(O, medium)* Va con la anterior, porque ocupa sitio en la portada.
   - **Versión** a la vista en la portada. Sale de un solo sitio, el de `package.json`, que hoy dice `0.0.0` (P6).
   - **Registro de cambios** en `CHANGELOG.md`, escrito para quien juega y no para quien programa: qué hay nuevo, qué cambia y qué se ha arreglado. Desde entonces, lo que entra en `main` y se nota al jugar lleva su línea.
   - **Autor: Warlux**, su seudónimo, en la portada y en `package.json`. Su nombre real no se pone en ningún sitio.
   Aceptación: la versión de la portada, la de `package.json` y la última del registro son la misma, y una prueba lo vigila.
-  **Hecho, a falta de que lo apruebe.** Está en 5.26. Empieza en `0.1.0`.
+  **Hecho y aprobado el 31 de diciembre de 2026.** Está en 5.26. Empieza en `0.1.0`.
 
 ### Fase 9 — Cierre
 
