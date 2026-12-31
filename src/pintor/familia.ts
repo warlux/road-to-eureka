@@ -3,7 +3,7 @@
 import type { Ctx } from './casa.ts';
 
 export const MUJER = { x: 34, alto: 112 } as const;
-export const NINO = { x: 26, alto: 76 } as const;
+export const NINO = { x: 26, alto: 70 } as const;
 
 const LINEA = '#3a2a22';
 /** La misma para los dos. */
@@ -103,63 +103,124 @@ export function pintarMujer(ctx: Ctx, saluda: boolean): void {
   });
 }
 
+/** De dos o tres años: cabeza grande, cuerpo corto y trazo fino. */
 export function pintarNino(ctx: Ctx, saluda: boolean): void {
-  const { forma, oval, linea, brazo } = pinceles(ctx);
-  const [piel, pelo, brillo, jersey, pantalon] = [PIEL, '#35241c', '#6e4f3d', '#9aa3a8', '#3f5f86'];
+  const { forma, oval, linea } = pinceles(ctx);
+  const FINO = 1.1;
+  const [pelo, rizo, brillo] = ['#5a3a28', '#3f281b', '#94684a'];
+  const [sudadera, puno, pantalon] = ['#bb6244', '#94472f', '#eeebe3'];
+  const manga = (x0: number, y0: number, x1: number, y1: number): void => {
+    for (const [ancho, color] of [[5.4 + 2 * FINO, LINEA], [5.4, sudadera]] as const) linea(color, ancho, () => {
+      ctx.moveTo(x0, y0);
+      ctx.lineTo(x1, y1);
+    });
+  };
+  // Zapatos y pantalón, claro y holgado.
   for (const s of [-1, 1]) {
-    brazo(pantalon, 5, s * 4.5, -20, s * 4.5, -6);
-    forma('#c8493c', () => ctx.ellipse(s * 5.5, -3, 5.5, 3.2, 0, 0, 2 * Math.PI), 1.8);
+    forma('#ffffff', () => ctx.ellipse(s * 5, -2.6, 4.4, 2.5, 0, 0, 2 * Math.PI), FINO);
+    forma(pantalon, () => ctx.roundRect(s * 4.7 - 4.3, -17, 8.6, 13.6, [3, 3, 4, 4]), FINO);
   }
-  brazo(jersey, 5, -8, -33, -14, -21);
-  oval(piel, -14.5, -19, 2.8, 2.8, 1.6);
-  const [mx, my] = saluda ? [23, -42] : [14.5, -19];
-  brazo(jersey, 5, 8, -33, mx - 0.8, my + (saluda ? 2.2 : -2));
-  oval(piel, mx, my, 2.8, 2.8, 1.6);
-  // Delgado, con su jersey.
-  forma(jersey, () => ctx.roundRect(-8, -37, 16, 19, 4.5));
-  linea('#c3c9cc', 1.6, () => {
-    ctx.moveTo(-6, -21.5);
-    ctx.lineTo(6, -21.5);
+  // Brazos y manitas.
+  oval(PIEL, -14.2, -18.4, 2.4, 2.4, FINO);
+  manga(-7.5, -28, -12.2, -22.4);
+  const [mx, my] = saluda ? [19.6, -37] : [14.2, -18.4];
+  oval(PIEL, mx, my, 2.4, 2.4, FINO);
+  manga(7.5, -28, mx - (saluda ? 4 : 2), my + (saluda ? 4 : -4));
+  // Sudadera con cremallera y unos dibujitos.
+  forma(sudadera, () => ctx.roundRect(-9.2, -32.5, 18.4, 18, [6, 6, 4, 4]), FINO);
+  forma(puno, () => ctx.roundRect(-8.5, -17.6, 17, 2.6, 1.2), 0);
+  linea(puno, 1, () => {
+    ctx.moveTo(0, -31);
+    ctx.lineTo(0, -18);
   });
-  /** Un mechón fino y ondulado, de un solo trazo: baja de (x, y) haciendo eses de `onda` px hacia cada lado. */
-  const mechon = (color: string, x: number, y: number, largo: number, onda: number, ancho: number): void => linea(color, ancho, () => {
-    ctx.moveTo(x, y);
-    for (let k = 0; k < 3; k++) ctx.quadraticCurveTo(x + (k % 2 ? -onda : onda), y + ((k + 0.5) * largo) / 3, x, y + ((k + 1) * largo) / 3);
-  });
-  // Los que caen por detrás de las orejas.
-  for (const s of [-1, 1]) for (const [x, y, largo] of [[13.8, -55, 14], [12, -54, 15.5]] as const) mechon(pelo, s * x, y, largo, s * 2.4, 1.9);
-  oval(piel, 0, -50, 13.5, 13);
-  for (const s of [-1, 1]) {
-    oval(LINEA, s * 5, -50, 2, 2.8, 0);
-    oval('#ffffff', s * 5 + 0.6, -51, 0.8, 0.9, 0);
-  }
-  // Una sonrisa de oreja a oreja.
-  forma('#ffffff', () => {
-    ctx.moveTo(-6, -45.5);
-    ctx.quadraticCurveTo(0, -37, 6, -45.5);
-    ctx.closePath();
-  }, 1.6);
-  // Pelo fino, pegado a la cabeza: el contorno son ondas pequeñas, y la frente, mechones que se separan.
-  forma(pelo, () => {
-    const borde = 13;
-    for (let k = 0; k <= borde; k++) {
-      const en = (n: number, r: number): [number, number] => {
-        const a = Math.PI * (0.97 + (1.06 * n) / borde);
-        return [Math.cos(a) * (14 + r), -51.5 + Math.sin(a) * (13.6 + r)];
-      };
-      if (k) ctx.quadraticCurveTo(...en(k - 0.5, 3.4), ...en(k, 0.6));
-      else ctx.moveTo(...en(0, 0.6));
-    }
-    ctx.quadraticCurveTo(12.4, -55, 9, -57.4);
-    ctx.quadraticCurveTo(8.6, -54.6, 6.4, -53.4);
-    ctx.quadraticCurveTo(6, -57, 3, -58.4);
-    ctx.quadraticCurveTo(1.6, -55.2, -1.6, -54.2);
-    ctx.quadraticCurveTo(-0.8, -57.4, -3.4, -58.6);
-    ctx.quadraticCurveTo(-5.4, -55.4, -8.2, -54.4);
-    ctx.quadraticCurveTo(-7.6, -57, -9.6, -57.6);
-    ctx.quadraticCurveTo(-12.6, -55, -14.2, -50);
+  for (const [x, y] of [[-5.4, -26.4], [4.6, -24.4], [-3.6, -21.4], [6, -29]] as const) forma('#4a2b22', () => {
+    ctx.moveTo(x, y - 1.3);
+    ctx.lineTo(x + 1.1, y + 1);
+    ctx.lineTo(x - 1.1, y + 1);
     ctx.closePath();
   }, 0);
-  // Las ondas por dentro, apenas más claras.
-  for (const [x, y, largo, onda] of [[-10.4, -61, 6.5, -1.7], [-6.4, -64, 7.5, -1.9], [-2, -65, 7.5, -1.7], [2.4, -65, 7.5, 1.7], [6.8, -63.6, 7.5, 1.9], [10.6, -60.8, 6.5, 1.7]] as const) mechon(brillo, x, y, largo, onda, 0.9);
+
+  /** Un rizo: parte de una vuelta, de un trazo muy fino. `de` y `cuanto`, en vueltas. */
+  const vuelta = (color: string, x: number, y: number, r: number, de: number, cuanto: number, ancho: number): void => linea(color, ancho, () => ctx.arc(x, y, r, de * 2 * Math.PI, (de + cuanto) * 2 * Math.PI));
+  // El pelo de atrás, ligero: poca masa, sin contorno, y muchos rizos finos que se escapan de ella.
+  forma(pelo, () => {
+    ctx.moveTo(-14.6, -39.6);
+    ctx.bezierCurveTo(-18.6, -44, -17.4, -53, -13.4, -57.4);
+    ctx.bezierCurveTo(-9, -62.4, -4, -63.6, 0.6, -63.4);
+    ctx.bezierCurveTo(6, -63.4, 11, -61.4, 14, -57);
+    ctx.bezierCurveTo(17.8, -52, 18.4, -44, 14.6, -39.6);
+    ctx.closePath();
+  }, 0);
+  /** Un rizo suelto: sale de (x, y) hacia `a`, en vueltas, y se enrosca hacia `lado`. */
+  const suelto = (x: number, y: number, a: number, largo: number, lado: 1 | -1, ancho = 1.05): void => {
+    const [ux, uy] = [Math.cos(a * 2 * Math.PI) * largo, Math.sin(a * 2 * Math.PI) * largo];
+    const en = (u: number, n: number): [number, number] => [x + ux * u - uy * n * lado, y + uy * u + ux * n * lado];
+    linea(pelo, ancho, () => {
+      ctx.moveTo(x, y);
+      ctx.bezierCurveTo(...en(0.75, -0.25), ...en(1.25, 0.35), ...en(0.85, 0.75));
+      ctx.quadraticCurveTo(...en(0.5, 0.95), ...en(0.42, 0.55));
+    });
+  };
+  for (const [x, y, a, largo, lado] of [
+    [-15.4, -42, 0.44, 3.6, -1], [-16.4, -46.6, 0.5, 4.2, 1], [-16, -51.4, 0.55, 3.8, -1], [-13.6, -56, 0.6, 4.6, -1], [-9.8, -59.8, 0.66, 3.8, 1], [-5.4, -61.8, 0.7, 4.4, -1],
+    [-0.4, -62.4, 0.76, 3.8, 1], [4.6, -62, 0.8, 4.6, 1], [9.4, -60, 0.86, 3.8, -1], [13.4, -56.4, 0.92, 4.6, 1], [16, -51.4, 0.96, 3.8, 1], [16.6, -46.4, 0, 4.2, -1], [15.6, -42, 0.06, 3.6, 1],
+  ] as const) suelto(x, y, a, largo * 0.8, lado);
+  // Orejas y cara, de mofletes redondos.
+  for (const s of [-1, 1]) {
+    oval(PIEL, s * 14, -43, 2.8, 3.3, FINO);
+    oval('#eeb592', s * 14.2, -43, 1.2, 1.7, 0);
+  }
+  forma(PIEL, () => {
+    ctx.moveTo(0, -59.4);
+    ctx.bezierCurveTo(9.4, -59.4, 13.6, -53, 13.6, -45.8);
+    ctx.bezierCurveTo(13.6, -36.6, 8, -32.4, 0, -32.4);
+    ctx.bezierCurveTo(-8, -32.4, -13.6, -36.6, -13.6, -45.8);
+    ctx.bezierCurveTo(-13.6, -53, -9.4, -59.4, 0, -59.4);
+    ctx.closePath();
+  }, FINO);
+  // Ojos que ríen, cejas finas, naricita y colorete.
+  for (const s of [-1, 1]) {
+    linea(LINEA, 1.7, () => ctx.arc(s * 5.8, -43.6, 2.5, 1.12 * Math.PI, 1.88 * Math.PI));
+    linea('#a9785a', 1, () => ctx.arc(s * 6, -46.4, 3.6, 1.25 * Math.PI, 1.75 * Math.PI));
+    oval('#f5a996', s * 9.4, -40, 2.7, 1.8, 0);
+  }
+  linea('#d9946f', 1.1, () => ctx.arc(0, -42.6, 1.3, 0.15 * Math.PI, 0.85 * Math.PI));
+  // La risa: boca abierta, dientecitos y lengua.
+  const boca = (): void => {
+    ctx.moveTo(-4.4, -39.4);
+    ctx.quadraticCurveTo(0, -38.4, 4.4, -39.4);
+    ctx.quadraticCurveTo(3.8, -33.8, 0, -33.8);
+    ctx.quadraticCurveTo(-3.8, -33.8, -4.4, -39.4);
+    ctx.closePath();
+  };
+  forma('#8e3b36', boca, 0);
+  ctx.save();
+  ctx.beginPath();
+  boca();
+  ctx.clip();
+  oval('#f0887e', 0, -34, 2.6, 1.8, 0);
+  forma('#ffffff', () => ctx.rect(-3.4, -40, 6.8, 2.1), 0);
+  ctx.restore();
+  linea(LINEA, 1.1, boca);
+
+  // El flequillo, corto y ralo: deja ver la frente.
+  forma(pelo, () => {
+    ctx.moveTo(-13.6, -49);
+    ctx.bezierCurveTo(-15, -58, -8, -62.4, 0, -62.4);
+    ctx.bezierCurveTo(8, -62.4, 15, -58, 13.6, -49);
+    ctx.quadraticCurveTo(12.6, -52.6, 10.6, -54);
+    ctx.quadraticCurveTo(8.4, -55.6, 5.4, -55.4);
+    ctx.quadraticCurveTo(2.6, -57.8, -0.6, -57.4);
+    ctx.quadraticCurveTo(-3.4, -56, -6.4, -56.6);
+    ctx.quadraticCurveTo(-9.6, -55.8, -11.2, -53.4);
+    ctx.quadraticCurveTo(-13, -51.6, -13.6, -49);
+    ctx.closePath();
+  }, 0);
+  for (const [x, y, a, largo, lado] of [[-9.8, -55.6, 0.3, 3.4, 1], [-4.2, -57, 0.27, 4.2, -1], [2, -56.6, 0.22, 3.2, 1], [7.6, -55.6, 0.2, 3.8, 1]] as const) suelto(x, y, a, largo, lado, 1.15);
+  // Mechones finos por dentro, unos más oscuros y otros con luz.
+  for (const [x, y, r, de] of [[-14.6, -47, 2.4, 0.3], [-12.2, -55, 2.6, 0.45], [-6.6, -59.4, 2.6, 0.5], [0.6, -60.4, 2.5, 0.55], [7.4, -59, 2.6, 0.6], [12.8, -54.4, 2.6, 0.7], [15, -46.6, 2.4, 0.8]] as const) {
+    vuelta(rizo, x, y, r, de, 0.5, 0.75);
+    vuelta(brillo, x + 0.3, y + 0.2, r - 1, de, 0.55, 0.7);
+  }
+  for (const [x, y, r, de] of [[-9.4, -57.8, 1.6, 0.4], [-2.8, -60.2, 1.7, 0.5], [4.2, -60.2, 1.7, 0.6], [10.4, -57.2, 1.6, 0.7]] as const) vuelta(brillo, x, y, r, de, 0.5, 0.7);
 }
