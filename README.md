@@ -148,6 +148,8 @@ La partida y Mis niveles se guardan en el navegador de cada persona y en cada di
 
 ## Derechos
 
-© 2026 Warlux. Todos los derechos reservados. El código está a la vista para que se pueda leer; no se da permiso para copiarlo, modificarlo ni publicarlo.
+© 2026 Warlux. Todos los derechos reservados sobre el código y los niveles. Están a la vista para que se puedan leer; no se da permiso para copiarlos, modificarlos ni publicarlos.
+
+Usa [Phaser](https://phaser.io) y EventEmitter3, con licencia MIT: sus avisos van con el juego, en `public/licencias.txt`.
 
 El plan de trabajo está en [docs/PLAN_MIGRACION.md](docs/PLAN_MIGRACION.md).
