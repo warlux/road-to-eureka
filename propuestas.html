@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Road to Eureka · Propuestas de portada (desarrollo)</title>
+    <link rel="icon" href="/icono.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/icono.png" />
+    <style>
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
+      canvas { position: absolute; left: 0; top: 0; }
+      #barra { position: fixed; z-index: 1; bottom: 0; left: 50%; translate: -50% 0; display: flex; gap: 6px; align-items: center; padding: 5px 10px; border-radius: 10px 10px 0 0; background: #000b; color: #ddd; font: 13px system-ui, sans-serif; white-space: nowrap; opacity: 0.35; transition: opacity 0.2s; }
+      #barra:hover { opacity: 1; }
+      #barra button { padding: 3px 10px; border: 1px solid #fff5; border-radius: 6px; background: #222; color: #fff; font: inherit; cursor: pointer; }
+      #barra button[aria-pressed='true'] { background: #ffd21f; color: #1a1208; }
+    </style>
+  </head>
+  <body>
+    <div id="escenas"></div>
+    <div id="barra"></div>
+    <script type="module" src="/src/propuestas/principal.ts"></script>
+  </body>
+</html>
