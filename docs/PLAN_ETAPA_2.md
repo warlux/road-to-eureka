@@ -14,7 +14,7 @@ El dinero ya se recoge, pero no sirve para nada. Con esta etapa sirve para elegi
 **Dos reglas que no se rompen:**
 
 1. **Todo nivel se puede completar con el coche inicial y con lo que hay dentro.** Comprar ayuda, abre atajos y secretos, pero nunca hace falta. Como el dinero es limitado, sin esta regla alguien podría quedarse atascado.
-2. **Un nivel es un intento** (6.6 del otro plan). Lo que se gana o se gasta dentro, también la coraza, cuenta solo al completarlo. La única excepción son las vidas (3.7).
+2. **Un nivel es un intento** (6.6 del otro plan). Lo que se gana o se gasta dentro, también la coraza, cuenta solo al completarlo. Las excepciones son las vidas y la grúa (3.7).
 
 ## 2. Decidido por el autor
 
@@ -42,6 +42,8 @@ El dinero ya se recoge, pero no sirve para nada. Con esta etapa sirve para elegi
 | E20 | Más adelante, un item que repara un par de piezas de coraza, sin pasar del máximo del coche |
 | E21 | **Reiniciar un nivel o salir de él a medias cuesta una vida** |
 | E22 | Cada nivel completado añade uno o varios items al azar a alguna tienda, y un mensaje avisa de que tiene existencias nuevas |
+| E23 | **El GAME OVER es el fin de la partida,** salvo que se pague a la grúa del mecánico: el 20 % del oro que se tenga |
+| E24 | **Las llaves negras no salen de su nivel:** en cada uno se empieza con cero |
 
 ## 3. Reglas
 
@@ -66,7 +68,7 @@ Un golpe pasa por este orden: **escudo** encendido (anula el golpe entero) → *
 **Propuesta: el límite es por clase de item, no en total.** Con un maletero de 3 caben 3 saltos, 3 escudos, 3 sierras y 3 TNT.
 
 - Si de algo ya no cabe más, se queda en la pista, igual que las llantas (D48), y se puede volver por ello.
-- Las llaves no ocupan sitio.
+- Las llaves no ocupan sitio. Las negras se quedan en su nivel (E24); la fantasma se conserva de un nivel a otro, como ahora.
 - Un límite en total sería peligroso: con el maletero lleno de saltos no se podría recoger la sierra que hace falta para salir.
 - El maletero más pequeño es de 3. El analizador avisa si un nivel obliga a llevar más de 3 iguales a la vez.
 - Al cambiar a un coche con menos sitio, lo que no quepa se queda guardado en el taller.
@@ -136,7 +138,12 @@ Los tres coches cotidianos suman 510 000: tras el Nivel 4 se pueden tener los tr
 ### 3.7 Reiniciar, salir y perder
 
 - **Reiniciar o salir a medias** quita una vida y lo demás vuelve a como estaba al entrar. El aviso lo dice antes de confirmar.
-- Con la última vida, es un GAME OVER (P4).
+- Con la última vida, es un GAME OVER.
+- **En el GAME OVER se elige:**
+  - **Llamar a la grúa.** Cobra el 20 % del oro con el que se entró al nivel, porque lo recogido en el intento ya se ha perdido. Se vuelve al mapa, delante del nivel, con 3 vidas y todo lo demás como al entrar.
+  - **Terminar la partida.** Se borra y se vuelve a la portada. Pide confirmación, y nunca pasa sin elegirlo.
+- Un porcentaje siempre se puede pagar. Sin oro, la grúa sale gratis, y el mecánico lo dice con gracia: quien va peor no pierde la partida por eso.
+- La pantalla enseña cuánto cobra antes de elegir.
 - **Gratis:** la Escuela de manejo, Mis niveles y las pruebas del editor, que no tocan la partida.
 - **Cerrar la pestaña no quita vidas.** El celular cierra pestañas por su cuenta, y castigaría a quien solo contestó una llamada. Queda como una forma de saltarse la regla, y se acepta.
 
@@ -145,7 +152,7 @@ Los tres coches cotidianos suman 510 000: tras el Nivel 4 se pueden tener los tr
 - Es un papel del taller. Se usa **en el mapa**, sobre un nivel completado, y se gasta al entrar. No ocupa maletero ni sale entre los items del nivel.
 - **Se encuentra** en muy pocos niveles y, con suerte, en las existencias nuevas de una tienda.
 - **Lo que ya no está:** todo lo que se recogió, y también lo que se rompió o explotó la primera vez. Si volviera el muro pero no la sierra, el nivel no tendría salida. El núcleo ya lleva esa cuenta (`itemsGastados`): basta con guardarla.
-- **Lo que vuelve:** las llaves, con los túneles cerrados otra vez. La llave de EUREKA no se distingue de las demás, así que vuelven todas. Si la daba un jefe, él ya no está y la llave espera en su sitio.
+- **Lo que vuelve:** las llaves negras, con los túneles cerrados otra vez. La de EUREKA no se distingue de las demás, así que vuelven todas. Si la daba un jefe, él ya no está y la llave espera en su sitio.
 - **Lo que se dejó la primera vez** sigue ahí: monedas, items y secretos. Por eso el dinero de todo el juego no crece (3.5).
 - Los secretos y las piezas cuentan al encontrarlos; el dinero y los items, solo al completarlo. No trae existencias nuevas a las tiendas.
 - **Salir de un nivel reciclado no quita vida.** Puede faltar un salto que ya se gastó, y el permiso ya costó lo suyo.
@@ -187,8 +194,8 @@ Todo se ve solo con `?dev` hasta T13.2, con su propia partida (`partida:dev`). S
   Aceptación: con el maletero lleno el item se queda en la pista; ningún nivel del juego pide más de 3 iguales.
 - [ ] **T10.4 Partida guardada.** *(O, high)* Coches, coraza, mejoras, piezas, existencias y lo que se deja en el taller.
   Aceptación: una partida de la `0.2` se lee sin perder nada; un golpe solo gasta coraza de verdad al completar el nivel.
-- [ ] **T10.5 Reiniciar y salir cuestan una vida.** *(O, medium)* 3.7, P4 y P5.
-  Aceptación: el aviso lo dice antes; desde cualquier situación sin salida de un nivel se puede seguir jugando; en la escuela y en Mis niveles no cuesta nada.
+- [ ] **T10.5 Reiniciar, salir y GAME OVER.** *(O, medium)* 3.7, con la grúa, y las llaves negras de E24.
+  Aceptación: el aviso lo dice antes; la grúa cobra lo que anuncia, y sin oro nada; en cada nivel se empieza sin llaves negras, y todos se pueden completar así; desde cualquier situación sin salida de un nivel se puede seguir jugando; en la escuela y en Mis niveles no cuesta nada.
 - [ ] **T10.6 Permiso de reciclaje.** *(O, high)* 3.8, en el núcleo y en el mapa.
   Aceptación: con dos visitas a un nivel no se consigue más dinero ni más items de los que tiene; todos los niveles se pueden completar también reciclados, llevando un salto donde haga falta.
 
@@ -226,9 +233,4 @@ Todo se ve solo con `?dev` hasta T13.2, con su propia partida (`partida:dev`). S
 
 ## 7. Preguntas pendientes
 
-| # | Pregunta | Por qué importa | Propuesta | Antes de |
-|---|---|---|---|---|
-| P4 | ¿Qué cuesta un GAME OVER? | Hoy devuelve las 3 vidas y no cuesta nada: con una sola vida, perderla **sale mejor** que conservarla, y la regla de reiniciar pierde su fuerza | Lo recoge la grúa del mecánico, que cobra 10 000, o lo que se tenga si es menos. Nunca se queda a deber | T10.5 |
-| P5 | ¿Las llaves salen del nivel? | Hoy la que sobra se guarda, y con ella se puede abrir el túnel del siguiente sin buscar la suya. Reciclar un nivel daría llaves gratis | Que no salgan: al completar un nivel, las llaves se quedan en él | T10.5 |
-
-Resueltas el 31 de diciembre de 2026: el item raro (E17), el costo de reiniciar y salir (E21) y las existencias (E13 y E22).
+Ninguna. Las cinco que hubo las resolvió el autor el 31 de diciembre de 2026: el item raro (E17), el costo de reiniciar y salir (E21), las existencias (E13 y E22), el GAME OVER (E23) y las llaves (E24).
