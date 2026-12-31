@@ -21,7 +21,15 @@ export class Hud {
   #anterior: ResumenHud | null = null;
   #firma = '';
 
-  constructor(donde: HTMLElement) {
+  /** `alTocar`: se ha tocado la casilla número `i`, desde 0. */
+  constructor(donde: HTMLElement, alTocar: (i: number) => void) {
+    // En la barra y no en cada casilla, que se vuelven a crear con cada cambio.
+    this.#barra.addEventListener('pointerdown', (e) => {
+      const casilla = (e.target as HTMLElement).closest('.casilla');
+      if (!casilla) return;
+      e.preventDefault();
+      alTocar([...this.#barra.children].indexOf(casilla));
+    });
     const conIcono = (ruta: string, valor: HTMLElement): HTMLElement => {
       const fila = elemento('div', 'fila');
       fila.append(icono(ruta), valor);

@@ -171,6 +171,7 @@ export class FichaMundo {
       this.#firma = firma;
       this.#mostrarLoQueLleva(partida);
       this.#mostrarDonde(partida, parada, parada && escena.estadoDe(parada));
+      this.#donde.classList.toggle('entra', parada !== null && escena.entra(parada));
     }
     this.#hablar(escena, partida, parada);
     this.#volver.hidden = !escena.explorando;

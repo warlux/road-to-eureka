@@ -1,6 +1,7 @@
 // Crea el juego de Phaser dentro de la página y lo mantiene a su tamaño. Lo usan el juego y la prueba de un nivel desde el editor.
 import * as Phaser from 'phaser';
-import { areaDeJuego, escalaInterfaz, esCompacta, MARCO_PARA_MARCADORES } from './ajustes.ts';
+import { areaDeJuego, escalaInterfaz, esCompacta, FRANJA_DE_PIE, MARCO_PARA_MARCADORES } from './ajustes.ts';
+import { conDedo } from './dedo.ts';
 import type { Rect } from './guia.ts';
 
 /** `alEncuadrar`: dónde queda el área de juego, en px de la página. Se llama al empezar y cada vez que cambia. */
@@ -11,7 +12,11 @@ export function montarJuego(contenedor: HTMLElement): { readonly juego: Phaser.G
    */
   const medir = () => {
     const zoom = 1 / window.devicePixelRatio;
-    const { ancho: width, alto: height, x, y } = areaDeJuego(Math.round(contenedor.clientWidth / zoom), Math.round(contenedor.clientHeight / zoom));
+    // Con el dedo, de pie los mandos van debajo del juego; tumbado, a los lados.
+    const dePie = conDedo() && contenedor.clientHeight > contenedor.clientWidth;
+    contenedor.classList.toggle('de-pie', dePie);
+    contenedor.classList.toggle('tumbado', conDedo() && !dePie);
+    const { ancho: width, alto: height, x, y } = areaDeJuego(Math.round(contenedor.clientWidth / zoom), Math.round(contenedor.clientHeight / zoom), dePie ? FRANJA_DE_PIE / zoom : undefined);
     const area = { x: x * zoom, y: y * zoom, ancho: width * zoom, alto: height * zoom };
     for (const [nombre, v] of Object.entries(area)) contenedor.style.setProperty(`--area-${nombre}`, `${v}px`);
     const escala = escalaInterfaz(area.ancho);

@@ -2,7 +2,7 @@
 
 Juego de laberintos para navegador: un auto descubre el mapa zona a zona hasta llegar al túnel EUREKA.
 
-**Jugar:** https://warlux.github.io/road-to-eureka/ (en un ordenador, con teclado).
+**Jugar:** https://warlux.github.io/road-to-eureka/, con teclado o, en un celular, con el dedo. Los niveles se crean mejor en una computadora.
 
 Lo que cambia en cada versión está en [CHANGELOG.md](CHANGELOG.md), y también en la portada del juego.
 
@@ -32,6 +32,8 @@ Requiere Node 26 (sirven también 24 y 22.12+).
 | M | Abrir y cerrar el mapa del nivel, con el juego en pausa. En el mapa del mundo, explorarlo con las flechas; también se arrastra con el ratón |
 | Escape | Pausa, en un nivel y en el mapa del mundo. En los menús, volver un paso atrás |
 | Enter | Aceptar, y entrar en un nivel desde el mapa del mundo. También se puede con el ratón |
+
+**Con el dedo.** Apoya el pulgar izquierdo en cualquier sitio de la mitad izquierda y empuja hacia donde quieras ir. A la derecha, el botón verde usa el objeto elegido, y tocar un objeto lo elige. Vale con el teléfono de pie o tumbado. Con una tecla o con el ratón se vuelve al modo de siempre.
 
 **¿Primera vez?** Ve a la derecha: en la **Escuela de manejo** se aprende a jugar en unos dos minutos. No es obligatoria (hacia arriba está el Nivel 1), se puede repetir, y no da ni quita nada de la partida.
 

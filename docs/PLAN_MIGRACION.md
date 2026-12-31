@@ -703,6 +703,20 @@ Pedido por el autor, para darle más esencia al juego.
 - **En la portada,** en la esquina de abajo a la izquierda, «Hecho por Warlux» y la versión, que al pulsarla abre las novedades. Con el teclado se llega con el tabulador.
 - **Cuándo cambia.** Lo que entra en `main` y se nota al jugar sube la versión: el último número si son retoques, y el del medio si hay algo nuevo que hacer. `1.0.0` será cuando se pueda llegar al final (P6).
 
+### 5.27 Jugar con el dedo
+
+Pedido por el autor tras intentarlo en su celular. **Primera propuesta, a falta de que la pruebe.**
+
+- **La palanca sale donde se apoya el pulgar izquierdo,** en cualquier sitio de su mitad de la pantalla, y lo sigue si se aleja (`juego/palanca.ts`). Va a los cuatro lados; empujando en diagonal empuja hacia los dos, que es lo que hace falta para tomar una curva sin soltar, y el carro mira hacia el que más. Se descartaron, sin llegar a probarlas, una cruceta fija, que obliga a mirar los botones, y deslizar el dedo, que no deja mantener el rumbo.
+- **A la derecha, un botón grande** con el objeto elegido, que lo usa, y las casillas, que se eligen al tocarlas. Los dos pulgares valen a la vez.
+- **El juego no sabe con qué se conduce:** los mandos escriben en `Teclas`, igual que el teclado. El núcleo no cambia.
+- **De pie,** el juego va arriba, y debajo quedan los objetos y los mandos, como en una consola portátil. **Tumbado,** los mandos van a los lados. Los mandos miden en px, porque un dedo es igual de grande en cualquier pantalla.
+- **En el mapa** se toca el nivel al que se quiere ir, y el nombre pasa a ser un botón verde para entrar.
+- **Los carteles y la lista de controles** enseñan la palanca, el botón o el objeto donde el teclado enseña su tecla (`juego/signos.ts`). Los textos de los niveles no cambian.
+- **Se detecta solo:** empieza según el aparato, y cambia con lo que se use: un toque, una tecla o el ratón. Vale también en un portátil con pantalla táctil. Lo que solo tiene sentido con uno de los dos lleva `solo-dedo` o `solo-teclado`, y cambia aunque ya estuviera en pantalla. La primera versión solo volvía con una tecla, y «Teclas en pantalla» desaparecía de Opciones al usar el ratón tras un toque.
+- **Por ver:** si va fluido en un teléfono normal (T9.2), si la palanca se siente bien, y la pantalla completa.
+- **El editor se queda para la computadora:** en un teléfono, Mis niveles lo dice antes de abrirlo, y ofrece traer un nivel con Importar.
+
 ---
 
 ## 6. Datos de referencia (normativo)
@@ -1169,6 +1183,9 @@ Dirección en la sección 9.2.
   - **Autor: Warlux**, su seudónimo, en la portada y en `package.json`. Su nombre real no se pone en ningún sitio.
   Aceptación: la versión de la portada, la de `package.json` y la última del registro son la misma, y una prueba lo vigila.
   **Hecho y aprobado el 31 de diciembre de 2026.** Está en 5.26. Empieza en `0.1.0`.
+- [ ] **T8.7 Jugar con el dedo.** *(O, high)* Que se pueda jugar entero desde un celular (5.27).
+  Aceptación: visto bueno del autor tras probarlo en el suyo; se completa la Escuela de manejo sin teclado, de pie y tumbado; con teclado no cambia nada.
+  **Primera propuesta publicada en la `0.2.0`, a falta de que la pruebe:** el autor prueba el celular en la web, no en la red de casa. Hasta entonces solo se ha visto en un teléfono emulado.
 
 ### Fase 9 — Cierre
 
@@ -1467,7 +1484,7 @@ Ideas del autor, del 31 de diciembre de 2026. **Son para después y hay que refi
 | **Último nivel** | Un jefe muy difícil y, después, el final del juego | Qué lo hace más difícil sin ser injusto, y cómo se celebra el final |
 | **Jugar niveles de otras personas** | Crear niveles y jugar los de los demás. Va en paralelo al mapa | Hoy un nivel se pasa a mano, con Exportar e Importar. Para encontrarlos dentro del juego hace falta un sitio donde guardarlos y decidir quién los revisa |
 | **El fantasma de tu mejor carrera** | Al repetir un nivel, un coche transparente hace el recorrido de tu mejor vez | Tal como se propuso mide el tiempo, y el juego no va de eso. Hay que encontrarle otro sentido o dejarlo |
-| **Jugar desde el celular** | Que se pueda jugar lo mejor posible sin teclado. El autor lo intentó en la web y no pudo. Los menús y los nodos del mapa ya se pulsan, pero dentro de un nivel no hay cómo conducir | Con qué se conduce: una cruceta, una palanca bajo el pulgar o deslizar el dedo. Dónde van el botón de usar y las casillas de objetos sin tapar el camino. Si se juega de pie, tumbado o de las dos formas. Si va fluido en un teléfono normal (T9.2). El editor puede quedarse para la computadora. Mientras tanto, avisar de que hace falta teclado |
+| **Jugar desde el celular** | Que se pueda jugar lo mejor posible sin teclado. **En marcha: 5.27** | Lo que quede tras probarlo el autor |
 | **Español e inglés** | Elegir idioma en Opciones, y empezar con el del navegador | Los textos están repartidos por el código: primero hay que reunirlos, y cuantos más haya, más cuesta. Los carteles van dentro de cada nivel y necesitan su versión en cada idioma; los de los niveles propios se quedan como los escribió su autor. El mecánico tiene que tener la misma gracia en inglés, así que no vale traducir palabra por palabra. Primero el juego y después el editor, que es donde hay más texto |
 
 Al elegir una, primero se prueba en un nivel de desarrollo y se decide jugando (5.21).

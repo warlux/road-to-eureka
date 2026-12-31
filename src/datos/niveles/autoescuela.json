@@ -77,7 +77,7 @@
     { "x": 12, "y": 12, "bloque": "3", "brazos": "EO", "item": "moneda" },
     { "x": 13, "y": 12, "bloque": "3", "brazos": "EO", "item": "muro" },
     { "x": 14, "y": 12, "bloque": "3", "brazos": "EO" },
-    { "x": 15, "y": 12, "bloque": "3", "brazos": "EO", "item": "cartel", "texto": "Elige la sierra con [3] o con [Q] y úsala contra el muro." },
+    { "x": 15, "y": 12, "bloque": "3", "brazos": "EO", "item": "cartel", "texto": "Elige la sierra con [3] y úsala contra el muro." },
     { "x": 16, "y": 12, "bloque": "3", "brazos": "EO" },
     { "x": 17, "y": 12, "bloque": "3", "brazos": "EO", "item": "sierra" },
     { "x": 18, "y": 12, "bloque": "3", "brazos": "NO" },

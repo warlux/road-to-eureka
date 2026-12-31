@@ -11,6 +11,9 @@ export const escalaInterfaz = (ancho: number): number => Math.min(INTERFAZ.max, 
 /** Ya no puede encoger más: los marcadores se quedan en icono y número. */
 export const esCompacta = (ancho: number): boolean => ancho / INTERFAZ.ancho < INTERFAZ.min;
 
+/** Con el dedo y el teléfono de pie, lo que se deja sobre el juego para los marcadores, en px de la página. */
+export const FRANJA_DE_PIE = 52;
+
 /** Césped alrededor del nivel, en casillas. */
 export const MARGEN_CESPED = 12;
 
@@ -159,12 +162,14 @@ export interface AreaJuego {
 
 /**
  * La mayor área de `VISTA` casillas que cabe en una ventana de `ancho` × `alto`, centrada. La casilla mide px enteros,
- * para que las pistas encajen sin líneas entre ellas, y pares, para que media casilla también los mida.
+ * para que las pistas encajen sin líneas entre ellas, y pares, para que media casilla también los mida. `arriba`: con un teléfono de
+ * pie va a esa altura, y lo que sobra queda debajo, para los pulgares.
  */
-export function areaDeJuego(ancho: number, alto: number): AreaJuego {
+export function areaDeJuego(ancho: number, alto: number, arriba?: number): AreaJuego {
   const lado = 2 * Math.max(1, Math.floor(Math.min(ancho / VISTA.ancho, alto / VISTA.alto) / 2));
   const [w, h] = [VISTA.ancho * lado, VISTA.alto * lado];
-  return { lado, ancho: w, alto: h, x: Math.max(0, Math.floor((ancho - w) / 2)), y: Math.max(0, Math.floor((alto - h) / 2)) };
+  const sobra = Math.max(0, alto - h);
+  return { lado, ancho: w, alto: h, x: Math.max(0, Math.floor((ancho - w) / 2)), y: Math.floor(Math.min(sobra / 2, arriba ?? Infinity)) };
 }
 
 // Mapa del mundo (T6.1).

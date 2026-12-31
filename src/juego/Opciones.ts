@@ -3,6 +3,7 @@ import type { Reproductor } from '../sonido/Reproductor.ts';
 import { elemento } from './dom.ts';
 import type { DatosMenu, Menu } from './Menu.ts';
 import { ESTILOS, guardarPreferencias, leerPreferencias, type EstiloVisual, type Preferencias } from './preferencias.ts';
+import { dibujarSigno, type Signo } from './signos.ts';
 
 const almacen = (): Storage => localStorage;
 
@@ -18,8 +19,27 @@ const TECLAS: readonly (readonly [readonly string[], string])[] = [
   [['N'], 'Silencio'],
 ];
 
+const CON_EL_DEDO: readonly (readonly [Signo, string])[] = [
+  ['palanca', 'Apoya el pulgar a la izquierda y empuja hacia donde quieras ir'],
+  ['usar', 'Usar el objeto elegido'],
+  ['salto', 'Toca un objeto para elegirlo'],
+];
+
+/** Las dos listas: se ve la de lo que se esté usando. */
+function listaDeControles(): HTMLElement {
+  const dedo = elemento('dl', 'teclas solo-dedo');
+  for (const [signo, que] of CON_EL_DEDO) {
+    const cual = elemento('dt');
+    cual.append(dibujarSigno(signo));
+    dedo.append(cual, elemento('dd', '', que));
+  }
+  const ambas = elemento('div');
+  ambas.append(listaDeTeclas(), dedo);
+  return ambas;
+}
+
 function listaDeTeclas(): HTMLElement {
-  const lista = elemento('dl', 'teclas');
+  const lista = elemento('dl', 'teclas solo-teclado');
   for (const [teclas, que] of TECLAS) {
     const cuales = elemento('dt');
     // Lo que va en minúscula une dos teclas: no es una.
@@ -73,7 +93,7 @@ export class Opciones {
   #abrirControles(menu: Menu, fijar: (atras: () => void) => void, volver: () => void): void {
     const atras = (): void => this.abrir(menu, fijar, volver, 'Controles');
     fijar(atras);
-    menu.abrir({ titulo: 'Controles', clase: 'controles', contenido: listaDeTeclas(), opciones: [{ texto: 'Volver', icono: 'volver', tecla: 'Esc', vuelve: true, accion: atras }] });
+    menu.abrir({ titulo: 'Controles', clase: 'controles', contenido: listaDeControles(), opciones: [{ texto: 'Volver', icono: 'volver', tecla: 'Esc', vuelve: true, accion: atras }] });
   }
 
   #datos(volver: () => void, controles: () => void): DatosMenu {
@@ -104,7 +124,8 @@ export class Opciones {
             nota: this.#movimientoReducido.matches ? 'Tu sistema pide menos movimiento, así que no se sacude' : '',
           },
         },
-        { texto: 'Teclas en pantalla', interruptor: { encendido: () => this.#preferencias.ayudas, cambiar: () => this.#cambiar({ ayudas: !this.#preferencias.ayudas }) } },
+        // Con el dedo no hay teclas que enseñar.
+        { texto: 'Teclas en pantalla', clase: 'solo-teclado', interruptor: { encendido: () => this.#preferencias.ayudas, cambiar: () => this.#cambiar({ ayudas: !this.#preferencias.ayudas }) } },
         // Con uno solo no hay nada que elegir.
         ...(estilos.length > 1 ? [{
           texto: 'Estilo visual',

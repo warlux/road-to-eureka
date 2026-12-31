@@ -15,12 +15,14 @@ import { CapaBotin } from './CapaBotin.ts';
 import { CapaCartel } from './CapaCartel.ts';
 import { CapaHallazgo } from './CapaHallazgo.ts';
 import { CapaMensajes } from './CapaMensajes.ts';
+import { conDedo } from './dedo.ts';
 import type { EscenaNivel, Fotograma } from './EscenaNivel.ts';
 import type { DatosFinal } from './final.ts';
 import { animo } from './frases.ts';
 import { FinalNivel } from './FinalNivel.ts';
 import { ViajeMeta } from './ViajeMeta.ts';
 import { Hud } from './Hud.ts';
+import { Mandos } from './Mandos.ts';
 import { Mapa } from './Mapa.ts';
 import { PanelJefe } from './PanelJefe.ts';
 import type { Rect } from './guia.ts';
@@ -29,10 +31,13 @@ import type { Opciones } from './Opciones.ts';
 import { botinDe, textoDelRobo } from './robo.ts';
 import { menuGameOver, pantallaSegun, siguientePantalla, type Aviso, type Pantalla } from './pantallas.ts';
 import { mecanicoDice } from './retrato.ts';
+import { resumenHud } from './resumenHud.ts';
 import type { Teclas } from './teclas.ts';
 
 /** Lo que ocupa el rótulo del final a lo ancho del área de juego. Su camino sobresale de la ventana. */
 const PARTE_ROTULO = 0.62;
+/** El minimapa, con el dedo, respecto al tamaño de los demás marcadores: de pie taparía un cuarto del juego, y tumbado no cabría. */
+const MINIMAPA_CON_DEDO = 0.72;
 
 /** Lo que no depende del nivel, sino de la partida: lo resuelve `Director`. */
 export interface AccionesNivel {
@@ -52,6 +57,7 @@ export class Interfaz {
   readonly #teclas: Teclas;
   readonly #hud: Hud;
   readonly #menu: Menu;
+  readonly #mandos: Mandos;
   readonly #avisos: CapaAvisos;
   readonly #botin: CapaBotin;
   readonly #mensajes = new CapaMensajes();
@@ -77,6 +83,8 @@ export class Interfaz {
   #area: Rect = { x: 0, y: 0, ancho: 0, alto: 0 };
   /** Tamaño de los marcadores respecto al normal. */
   #escala = 1;
+  /** El minimapa, respecto a los demás marcadores. */
+  #minimapa = 1;
   /** Donde se ve el mapa abierto. */
   readonly #velo = elemento('div', 'velo');
   #mapa: Mapa | null = null;
@@ -94,7 +102,9 @@ export class Interfaz {
     this.#teclas = teclas;
     this.#sonido = sonido;
     contenedor.append(this.#capa);
-    this.#hud = new Hud(this.#capa);
+    this.#mandos = new Mandos(teclas);
+    this.#capa.append(this.#mandos.raiz); // debajo de todo lo que se pulsa
+    this.#hud = new Hud(this.#capa, (i) => teclas.toque(`Digit${i + 1}`));
     const accesos = elemento('div', 'accesos');
     const pausa = this.#boton('', 'pausa', 'cuadrado');
     pausa.append(iconoMenu('pausa'), ayudaTecla('Esc'));
@@ -125,6 +135,7 @@ export class Interfaz {
     this.#esquina = { x, y };
     this.#area = { x, y, ancho, alto };
     this.#escala = escalaInterfaz(ancho);
+    this.#minimapa = conDedo() ? MINIMAPA_CON_DEDO : 1;
     this.#final.encuadrar(ancho * PARTE_ROTULO);
   }
 
@@ -174,6 +185,7 @@ export class Interfaz {
     this.#sim = escena.sim;
     this.#hud.mostrar(estado);
     this.#saltar.hidden = estado.fin !== null || (pasosMuerto(estado) ?? 0) < pasos(MUERTE_SALTABLE_MS);
+    this.#mandos.mostrar(resumenHud(estado), !this.#saltar.hidden);
     for (const e of estado.fin ? [] : eventos) {
       const botin = e.tipo === 'robado' ? botinDe(e) : null;
       if (botin?.length) this.#botin.robado(botin);
@@ -204,7 +216,7 @@ export class Interfaz {
       () => this.#marcadores(),
     );
     this.#mapa ??= this.#crearMapa(escena);
-    this.#mapa.mostrar(estado, escena.centroCarro, escena.ultimaMuerte, this.#escala);
+    this.#mapa.mostrar(estado, escena.centroCarro, escena.ultimaMuerte, this.#escala * this.#minimapa);
     if (this.#pantalla === 'mapa') {
       this.#mapa.mostrarAbierto(estado, escena.centroCarro, escena.ultimaMuerte, this.#capa.clientWidth, this.#capa.clientHeight);
     }
@@ -213,6 +225,7 @@ export class Interfaz {
   /** Se sale del nivel: no queda nada de él. */
   cerrar(): void {
     this.#sonido.callarJuego();
+    this.#mandos.soltar();
     this.#escena = null;
     this.#sim = null;
     this.#atras = null;

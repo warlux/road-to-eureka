@@ -41,7 +41,7 @@ describe('el nivel', () => {
     }
     // Las teclas que nombra existen, y dan a la casilla que dicen.
     const teclas = carteles.flatMap(({ texto: t }) => trozosDeCartel(t!).filter((x) => x.tecla).map((x) => x.texto));
-    expect(new Set(teclas)).toEqual(new Set(['←', '↑', '↓', '→', 'Espacio', 'Q', '3', '5']));
+    expect(new Set(teclas)).toEqual(new Set(['←', '↑', '↓', '→', 'Espacio', '3', '5']));
     expect([SELECTOR[2], SELECTOR[4]]).toEqual(['sierra', 'llaveN']);
   });
 
