@@ -11,11 +11,14 @@ const PIEL = '#f6cfb0';
 
 type Trazo = () => void;
 
+/** Grosor del contorno: el mismo para los dos, teniendo en cuenta que ella mide más. */
+const TRAZO = 1.4;
+
 /** Pinceles con su contorno. */
 function pinceles(ctx: Ctx) {
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
-  const forma = (color: string, trazar: Trazo, borde = 2.2): void => {
+  const forma = (color: string, trazar: Trazo, borde: number = TRAZO): void => {
     ctx.beginPath();
     trazar();
     ctx.fillStyle = color;
@@ -25,7 +28,7 @@ function pinceles(ctx: Ctx) {
     ctx.lineWidth = borde;
     ctx.stroke();
   };
-  const oval = (color: string, x: number, y: number, rx: number, ry: number, borde = 2.2): void => forma(color, () => ctx.ellipse(x, y, rx, ry, 0, 0, 2 * Math.PI), borde);
+  const oval = (color: string, x: number, y: number, rx: number, ry: number, borde: number = TRAZO): void => forma(color, () => ctx.ellipse(x, y, rx, ry, 0, 0, 2 * Math.PI), borde);
   const linea = (color: string, ancho: number, trazar: Trazo): void => {
     ctx.beginPath();
     trazar();
@@ -34,7 +37,7 @@ function pinceles(ctx: Ctx) {
     ctx.stroke();
   };
   const brazo = (color: string, ancho: number, x0: number, y0: number, x1: number, y1: number): void => {
-    for (const [a, c] of [[ancho + 4, LINEA], [ancho, color]] as const) linea(c, a, () => {
+    for (const [a, c] of [[ancho + 2 * TRAZO, LINEA], [ancho, color]] as const) linea(c, a, () => {
       ctx.moveTo(x0, y0);
       ctx.lineTo(x1, y1);
     });
@@ -44,7 +47,7 @@ function pinceles(ctx: Ctx) {
 
 export function pintarMujer(ctx: Ctx, saluda: boolean): void {
   const { forma, oval, linea, brazo } = pinceles(ctx);
-  const [piel, pelo, negro, blanco] = [PIEL, '#d8342a', '#2b2a33', '#f7f4ee'];
+  const [piel, pelo, negro, blanco] = [PIEL, '#c04a36', '#46434f', '#eeebe3'];
   // El pelo de atrás, hasta los hombros.
   forma(pelo, () => {
     ctx.moveTo(-22, -88);
@@ -55,7 +58,7 @@ export function pintarMujer(ctx: Ctx, saluda: boolean): void {
   });
   for (const s of [-1, 1]) {
     brazo(piel, 5, s * 6, -18, s * 6, -6);
-    forma(negro, () => ctx.ellipse(s * 7, -3, 6.5, 3.6, 0, 0, 2 * Math.PI), 1.8);
+    forma(negro, () => ctx.ellipse(s * 7, -3, 6.5, 3.6, 0, 0, 2 * Math.PI));
   }
   brazo(piel, 5.5, -14, -52, -21, -32);
   if (saluda) brazo(piel, 5.5, 14, -53, 29, -74);
@@ -74,7 +77,7 @@ export function pintarMujer(ctx: Ctx, saluda: boolean): void {
       ctx.moveTo(-ancho, y - 2);
       for (let i = 0; i < 6; i++) ctx.quadraticCurveTo(-ancho + ((i + 0.5) * ancho) / 3, y + 9, -ancho + ((i + 1) * ancho) / 3, y - 2);
       ctx.closePath();
-    }, 1.4);
+    }, 1);
   }
   // Corpiño, con mangas de farol y dos cintas.
   for (const s of [-1, 1]) oval(negro, s * 13, -53, 6, 5.5);
@@ -97,7 +100,7 @@ export function pintarMujer(ctx: Ctx, saluda: boolean): void {
     ctx.bezierCurveTo(-2, -84, -14, -82, -21, -76);
     ctx.closePath();
   });
-  linea('#f2695c', 2.4, () => {
+  linea('#d5705a', 2, () => {
     ctx.moveTo(-13, -95);
     ctx.quadraticCurveTo(-4, -103, 7, -101);
   });
@@ -178,30 +181,20 @@ export function pintarNino(ctx: Ctx, saluda: boolean): void {
     ctx.bezierCurveTo(-13.6, -53, -9.4, -59.4, 0, -59.4);
     ctx.closePath();
   }, FINO);
-  // Ojos que ríen, cejas finas, naricita y colorete.
+  // Ojos grandes y abiertos, cejas finas, naricita y colorete.
   for (const s of [-1, 1]) {
-    linea(LINEA, 1.7, () => ctx.arc(s * 5.8, -43.6, 2.5, 1.12 * Math.PI, 1.88 * Math.PI));
-    linea('#a9785a', 1, () => ctx.arc(s * 6, -46.4, 3.6, 1.25 * Math.PI, 1.75 * Math.PI));
+    oval(LINEA, s * 5.7, -44.6, 2.1, 2.8, 0);
+    oval('#ffffff', s * 5.7 + 0.7, -45.7, 0.8, 0.95, 0);
+    oval('#ffffff', s * 5.7 - 0.6, -43.5, 0.4, 0.45, 0);
+    linea('#a9785a', 0.9, () => ctx.arc(s * 5.9, -46.6, 3.7, 1.28 * Math.PI, 1.72 * Math.PI));
     oval('#f5a996', s * 9.4, -40, 2.7, 1.8, 0);
   }
-  linea('#d9946f', 1.1, () => ctx.arc(0, -42.6, 1.3, 0.15 * Math.PI, 0.85 * Math.PI));
-  // La risa: boca abierta, dientecitos y lengua.
-  const boca = (): void => {
-    ctx.moveTo(-4.4, -39.4);
-    ctx.quadraticCurveTo(0, -38.4, 4.4, -39.4);
-    ctx.quadraticCurveTo(3.8, -33.8, 0, -33.8);
-    ctx.quadraticCurveTo(-3.8, -33.8, -4.4, -39.4);
-    ctx.closePath();
-  };
-  forma('#8e3b36', boca, 0);
-  ctx.save();
-  ctx.beginPath();
-  boca();
-  ctx.clip();
-  oval('#f0887e', 0, -34, 2.6, 1.8, 0);
-  forma('#ffffff', () => ctx.rect(-3.4, -40, 6.8, 2.1), 0);
-  ctx.restore();
-  linea(LINEA, 1.1, boca);
+  linea('#d9946f', 1.1, () => ctx.arc(0, -41.8, 1.2, 0.15 * Math.PI, 0.85 * Math.PI));
+  // Una sonrisa contenta.
+  linea(LINEA, 1.3, () => {
+    ctx.moveTo(-4.4, -38.6);
+    ctx.quadraticCurveTo(0, -34.4, 4.4, -38.6);
+  });
 
   // El flequillo, corto y ralo: deja ver la frente.
   forma(pelo, () => {

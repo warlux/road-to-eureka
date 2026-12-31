@@ -11,6 +11,7 @@ import { CASA_RUSTICA, pintarCasaRustica } from '../pintor/casaRustica.ts';
 import { ESCUELA, pintarEscuela } from '../pintor/escuela.ts';
 import { MUJER, NINO, pintarMujer, pintarNino } from '../pintor/familia.ts';
 import { MECANICO, pintarMecanico } from '../pintor/mecanico.ts';
+import { apagar } from '../pintor/paisaje.ts';
 import { GIRO } from '../pintor/pintor.ts';
 import { MUNDO_VISTA } from './ajustes.ts';
 import { DELTA_MAX_MS } from './bucle.ts';
@@ -49,10 +50,10 @@ const DETALLE = 2;
 const TALLA_MECANICO = 0.55;
 /** Del centro de la carretera al final del sendero de la casa, que no llega a tocarla. */
 const HASTA_LA_CASA = 54;
-/** La casa es paisaje: así no se confunde con un sitio al que se pueda ir. */
-const OPACIDAD_CASA = 0.62;
-/** La familia, respecto a su dibujo y al de la casa. Saluda al llegar el carro, `veces` con el brazo arriba. */
-const FAMILIA = { talla: 0.5, opacidad: 0.88, mujer: { x: 199, y: 167 }, nino: { x: 224, y: 169 }, saludoMs: 260, veces: 5 } as const;
+/** Lo que mide la casa respecto a su dibujo. Es paisaje: más pequeña que la escuela, que está a la misma distancia. */
+const TALLA_CASA = 0.8;
+/** La familia: su talla, y su sitio en el dibujo de la casa. Saluda al llegar el carro, `veces` con el brazo arriba. */
+const FAMILIA = { talla: 0.4, mujer: { x: 200, y: 166 }, nino: { x: 225, y: 168 }, saludoMs: 260, veces: 5 } as const;
 
 type Imagen = Phaser.GameObjects.Image;
 
@@ -122,14 +123,17 @@ export class EscenaMundo extends Phaser.Scene {
     // Una partida empieza a la puerta de casa.
     const inicio = nodoDe(this.#opciones.mundo, this.#opciones.mundo.inicio);
     if (!inicio.nivel) {
-      const [x, y] = [inicio.x + CENTRO - HASTA_LA_CASA - CASA_RUSTICA.ancho, inicio.y + CENTRO - CASA_RUSTICA.y];
-      this.#decorar(this.#dibujo('casa-rustica', CASA_RUSTICA.ancho, CASA_RUSTICA.alto, pintarCasaRustica).setOrigin(0).setDepth(CAPA.decorado).setAlpha(OPACIDAD_CASA), x, y);
+      const [x, y] = [inicio.x + CENTRO - HASTA_LA_CASA - CASA_RUSTICA.ancho * TALLA_CASA, inicio.y + CENTRO - CASA_RUSTICA.y * TALLA_CASA];
+      this.#decorar(this.#dibujo('casa-rustica', CASA_RUSTICA.ancho, CASA_RUSTICA.alto, (ctx) => {
+        pintarCasaRustica(ctx);
+        apagar(ctx);
+      }).setOrigin(0).setDepth(CAPA.decorado), x, y, TALLA_CASA);
       this.#familia = [this.#persona('mujer', MUJER, pintarMujer), this.#persona('nino', NINO, pintarNino)];
       this.#familia.forEach(({ imagen }, i) => {
         const sitio = i ? FAMILIA.nino : FAMILIA.mujer;
-        this.#decorar(imagen, x + sitio.x, y + sitio.y, FAMILIA.talla);
+        this.#decorar(imagen, x + sitio.x * TALLA_CASA, y + sitio.y * TALLA_CASA, FAMILIA.talla);
       });
-      this.#chimenea = { x: x + CASA_RUSTICA.humo.x, y: y + CASA_RUSTICA.humo.y };
+      this.#chimenea = { x: x + CASA_RUSTICA.humo.x * TALLA_CASA, y: y + CASA_RUSTICA.humo.y * TALLA_CASA };
     }
     const capa = (depth: number) => this.add.graphics().setDepth(depth);
     this.#humo = capa(CAPA.humo);
@@ -158,10 +162,11 @@ export class EscenaMundo extends Phaser.Scene {
       this.#dibujo(nombre, 2 * x, alto, (ctx) => {
         ctx.translate(x, alto);
         pintar(ctx, saluda);
+        apagar(ctx);
       });
     const saluda = `${clave}-saluda`;
     de(saluda, true).destroy(); // solo hace falta su textura
-    return { imagen: de(clave, false).setOrigin(0.5, 1).setDepth(CAPA.mecanico).setAlpha(FAMILIA.opacidad), quieto: clave, saluda };
+    return { imagen: de(clave, false).setOrigin(0.5, 1).setDepth(CAPA.mecanico), quieto: clave, saluda };
   }
 
   #decorar(imagen: Imagen, x: number, y: number, escala = 1): void {
@@ -356,7 +361,7 @@ export class EscenaMundo extends Phaser.Scene {
     for (let i = 0; i < NUBES; i++) {
       const p = (this.#t / 3600 + i / NUBES) % 1;
       const alfa = 0.35 * Math.min(1, p * 6) * (1 - p);
-      g.fillStyle(COLOR.blanco, alfa).fillCircle((x + 9 * Math.sin(p * 5 + i) + 16 * p) * e, (y - 58 * p) * e, (4 + 9 * p) * e);
+      g.fillStyle(COLOR.blanco, alfa).fillCircle((x + 9 * Math.sin(p * 5 + i) + 16 * p) * e, (y - 46 * p) * e, (3 + 7 * p) * e);
     }
   }
 

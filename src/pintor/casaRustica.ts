@@ -1,6 +1,6 @@
 // La casa de la que se sale (plan, 6.4): una cabaña de troncos junto al inicio del mapa del mundo. En px del mapa.
 //
-// Es decorado: contorno suave, y el mapa la enseña medio transparente. Lo que se puede tocar lleva el contorno oscuro.
+// Es decorado: contorno suave y, en el mapa, colores gastados (`paisaje.ts`). Lo que se puede tocar lleva el contorno oscuro.
 import { caja as cajaCon, disco, type Ctx } from './casa.ts';
 import { azar, claro, TIERRA } from './tierra.ts';
 
@@ -59,8 +59,8 @@ function cabana(ctx: Ctx): void {
     }
   }
   // Puerta de tablas, con su piedra delante, y una ventana encendida.
-  caja(ctx, 84, 104, 28, 42, '#6b4322', 3);
-  for (const px of [93, 102]) caja(ctx, px, 104, 1.8, 42, '#4c2e15');
+  caja(ctx, 84, 97, 28, 49, '#6b4322', 3);
+  for (const px of [93, 102]) caja(ctx, px, 97, 1.8, 49, '#4c2e15');
   disco(ctx, 107, 126, 2.4, '#ffd21f');
   caja(ctx, 80, 145, 36, 6, '#b8b2a7', 2.4);
   caja(ctx, 44, 107, 24, 20, '#ffdf7a', 3);
