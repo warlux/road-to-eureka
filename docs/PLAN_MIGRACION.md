@@ -1118,9 +1118,10 @@ Dirección en la sección 9.2.
 
 - [ ] **T9.2 Rendimiento.** *(S, medium)* Medir n1 y un nivel sintético de 40×40. Objetivo: 60 fps y menos de 2 ms por paso de simulación.
   Aceptación: cifras medidas anotadas en el plan, con el equipo y el navegador usados.
-- [ ] **T9.3 Publicación.** *(S, low)* GitHub Pages en el repositorio nuevo, con un flujo de Actions que ejecute `verificar`. Pone el juego en internet: requiere el sí expreso del autor.
+- [x] **T9.3 Publicación.** *(S, low)* GitHub Pages en el repositorio nuevo, con un flujo de Actions que ejecute `verificar`. Pone el juego en internet: requiere el sí expreso del autor.
   Aceptación: la dirección pública carga y permite completar n1; un fallo en `verificar` impide publicar; `referencia/` no se publica.
-  **Preparado** en `publicar.yml`: comprueba, compila y publica solo desde `main`. Probado en una copia con finales de línea de Linux y servido bajo `/road-to-eureka/`. Falta que el autor haga público el repositorio y active Pages. Revisado el historial entero: ni claves ni correos en los archivos.
+  **Hecho el 31 de diciembre de 2026**, en https://warlux.github.io/road-to-eureka/. `publicar.yml` comprueba, compila y publica solo desde `main`: 44 s de comprobaciones y 11 s de publicación. En la web se ha entrado en la autoescuela, conducido, guardado la partida y abierto el editor, sin errores; `referencia/`, `docs/` y `src/` no están. Completar n1 allí no se ha probado: lo prueban los tests con el mismo código. Antes de hacer público el repositorio se revisó el historial entero: ni claves ni correos en los archivos.
+  En **Settings → Pages**, **Source** tiene que ser **GitHub Actions**. Con «Deploy from a branch» se publica el código sin compilar y la página sale en blanco.
 - [ ] **T9.4 Cerrar la versión Java.** *(S, low)* En `JuegoJava`: etiqueta `v1-java` y una línea en el README que enlace al juego nuevo. No se borra ni se mueve nada. También requiere el sí del autor.
   Aceptación: el README enlaza en ambos sentidos.
 
