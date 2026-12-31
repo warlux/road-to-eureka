@@ -1114,6 +1114,18 @@ Dirección en la sección 9.2.
 - [ ] **T8.4 Overworld y HUD.** *(O, medium)* Conservar el overworld ilustrado y pulir nodos, iconos, menús y minimapa.
   Aceptación: capturas de menú, overworld y nivel; el paso del overworld a un nivel se nota como un cambio de mundo; el texto se lee a 1280×720.
 
+#### Portada y menús, pedido por el autor el 31 de diciembre de 2026
+
+**Será de lo próximo, pero no empezar hasta que el autor lo diga.** La pantalla de título y los menús le parecen de «un diseño muy pobre y poco llamativo».
+
+- [ ] **T8.5 Portada y menús nuevos.** *(O, high)* Rediseñar la pantalla de título y todos los menús (5.16): el principal, Opciones, Controles, la pausa y la confirmación de empezar de cero. Tienen que llamar la atención y parecer parte del juego. Primero, dos o tres propuestas para que el autor elija; hasta entonces no se cambia nada.
+  Aceptación: elección expresa del autor; se manejan igual que ahora, con teclado y con ratón; el texto se lee a 1280×720 y en la ventana más pequeña (5.19); con movimiento reducido no hay animaciones.
+- [ ] **T8.6 Versión, cambios y autor.** *(O, medium)* Va con la anterior, porque ocupa sitio en la portada.
+  - **Versión** a la vista en la portada. Sale de un solo sitio, el de `package.json`, que hoy dice `0.0.0` (P6).
+  - **Registro de cambios** en `CHANGELOG.md`, escrito para quien juega y no para quien programa: qué hay nuevo, qué cambia y qué se ha arreglado. Desde entonces, lo que entra en `main` y se nota al jugar lleva su línea.
+  - **Autor: Warlux**, su seudónimo, en la portada y en `package.json`. Su nombre real no se pone en ningún sitio.
+  Aceptación: la versión de la portada, la de `package.json` y la última del registro son la misma, y una prueba lo vigila.
+
 ### Fase 9 — Cierre
 
 - [ ] **T9.2 Rendimiento.** *(S, medium)* Medir n1 y un nivel sintético de 40×40. Objetivo: 60 fps y menos de 2 ms por paso de simulación.
@@ -1150,6 +1162,7 @@ Dirección en la sección 9.2.
 | 11 | T7.6 | Sonnet 5.6 | medium | Archivos |
 | 12 | T8.1 | Opus 5.6 | high | Criterio visual; necesita aprobación del autor |
 | 13 | T8.2, T8.3, T8.4 | Opus 5.6 | medium | Aplicar la guía |
+| 13b | T8.5, T8.6 | Opus 5.6 | high | Portada y menús; necesita que el autor elija. Puede ir antes que las demás de la fase |
 | 14 | T9.2 | Sonnet 5.6 | medium | Mediciones |
 | 15 | T9.3, T9.4 | Sonnet 5.6 | low | Publicación, con el sí del autor |
 
@@ -1283,6 +1296,7 @@ Alternativa si el SVG no convence: paquetes CC0 de Kenney (carreras y tanques ce
 |---|---|---|---|
 | P2 | ¿El túnel queda abierto tras gastar la llave, o se gasta una por cada cruce? | Queda abierto (así se hizo en T2.3) | T2.3 |
 | P5 | ¿Qué busca el juego? El autor aún lo está pensando | Pasar los niveles, hasta uno último con un jefe muy difícil (11.4) | Hacer más niveles del mapa |
+| P6 | ¿Qué número de versión lleva el juego ahora, y se pueden leer los cambios desde la portada? | `0.1.0`, y `1.0.0` cuando se pueda llegar al final. Los cambios, desde la portada | T8.6 |
 
 ### 10.3 Diferencias a propósito con v1
 
