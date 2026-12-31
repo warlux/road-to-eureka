@@ -13,6 +13,7 @@ import { MUJER, NINO, pintarMujer, pintarNino } from '../pintor/familia.ts';
 import { MECANICO, pintarMecanico } from '../pintor/mecanico.ts';
 import { apagar } from '../pintor/paisaje.ts';
 import { PERRO, pintarPerro, POSTURAS_PERRO, type PosturaPerro } from '../pintor/perro.ts';
+import { azar } from '../pintor/tierra.ts';
 import { GIRO } from '../pintor/pintor.ts';
 import { MUNDO_VISTA } from './ajustes.ts';
 import { DELTA_MAX_MS } from './bucle.ts';
@@ -56,10 +57,14 @@ const TALLA_CASA = 0.8;
 /** La familia: su talla, y su sitio en el dibujo de la casa. Saluda al llegar el carro, `veces` con el brazo arriba. */
 const FAMILIA = { talla: 0.4, mujer: { x: 200, y: 166 }, nino: { x: 225, y: 168 }, saludoMs: 260, veces: 5 } as const;
 /**
- * El perro corre de aquí para allá por delante de la casa, `carreras` veces, y luego invita a jugar un rato junto a la familia.
- * `izquierda`, `derecha` e `y`, en el dibujo de la casa.
+ * El perro corre de aquí para allá por delante de la casa, `carreras` veces, y luego invita a jugar un rato junto a la familia, en
+ * `descansa`. Nunca hace dos veces el mismo camino: el sitio donde gira cambia hasta en `suelto`, y cada carrera se curva hasta
+ * `curva`. `brinco`: lo que salta en cada zancada. Todo, en px del dibujo de la casa.
  */
-const PERRO_CORRE = { talla: 0.36, izquierda: -34, derecha: 158, y: 177, carreras: 4, carreraMs: 1650, juegaMs: 4500, primeroMs: 1500, pasoMs: 105, colaMs: 170 } as const;
+const PERRO_CORRE = {
+  talla: 0.36, descansa: { x: 158, y: 176 }, izquierda: { x: -26, y: 182 }, derecha: { x: 146, y: 184 }, suelto: { x: 16, y: 7 }, curva: 13, brinco: 3,
+  carreras: 4, carreraMs: 1650, juegaMs: 4500, primeroMs: 1500, pasoMs: 105, colaMs: 170,
+} as const;
 
 type Imagen = Phaser.GameObjects.Image;
 
@@ -371,23 +376,42 @@ export class EscenaMundo extends Phaser.Scene {
   #correrPerro(e: number): void {
     if (!this.#perro) return;
     const { imagen, x, y } = this.#perro;
-    const { talla, izquierda, derecha, carreras, carreraMs, juegaMs, primeroMs, pasoMs, colaMs } = PERRO_CORRE;
+    const { talla, descansa, izquierda, derecha, suelto, curva, brinco, carreras, carreraMs, juegaMs, primeroMs, pasoMs, colaMs } = PERRO_CORRE;
     const quieto = this.#movimientoReducido.matches;
-    const t = quieto ? 0 : (this.#t + juegaMs - primeroMs) % (juegaMs + carreras * carreraMs);
+    const ciclo = juegaMs + carreras * carreraMs;
+    const total = quieto ? 0 : this.#t + juegaMs - primeroMs;
+    const t = total % ciclo;
     const corre = t >= juegaMs;
-    // Descansa a la derecha: las carreras pares son de ida, hacia la izquierda, y las impares, de vuelta.
     const n = corre ? Math.floor((t - juegaMs) / carreraMs) : 0;
-    const u = corre ? ((t - juegaMs) % carreraMs) / carreraMs : 0;
-    const avance = u * u * (3 - 2 * u); // frena para girar
-    const ida = n % 2 === 0;
-    const px = derecha + (izquierda - derecha) * (ida ? avance : 1 - avance);
+    /** Entre -1 y 1, distinto en cada carrera de cada ronda. */
+    const suerte = (cual: number, que: number): number => 2 * azar(1000 + Math.floor(total / ciclo) * 37 + cual * 7 + que) - 1;
+    /** Donde empieza la carrera `k`, que es donde acaba la anterior. Las pares van hacia la izquierda, y las impares, de vuelta. */
+    const giro = (k: number): { x: number; y: number } => {
+      if (k === 0 || k === carreras) return descansa;
+      const lado = k % 2 ? izquierda : derecha;
+      return { x: lado.x + suelto.x * suerte(k, 0), y: lado.y + suelto.y * suerte(k, 1) };
+    };
+    let [px, py, inclina] = [descansa.x, descansa.y, 0];
+    if (corre) {
+      const u = ((t - juegaMs) % carreraMs) / carreraMs;
+      const avance = u * u * (3 - 2 * u); // frena para girar
+      const [de, a] = [giro(n), giro(n + 1)];
+      // A la ida se abre hacia abajo y a la vuelta, menos, hacia la casa, sin llegar a su escalón. Por el camino serpentea un poco.
+      const abre = (n % 2 ? -0.7 : 1) * curva * (0.7 + 0.3 * suerte(n, 2));
+      const alto = (v: number): number => de.y + (a.y - de.y) * v + abre * Math.sin(Math.PI * v) + 3.2 * Math.sin(3 * Math.PI * v + suerte(n, 3)) * Math.sin(Math.PI * v);
+      px = de.x + (a.x - de.x) * avance;
+      py = alto(avance) - brinco * Math.abs(Math.sin((Math.PI * this.#t) / (2 * pasoMs))) * Math.sin(Math.PI * u);
+      inclina = Math.atan2(alto(avance + 0.02) - alto(avance), (a.x - de.x) * 0.02);
+      if (n % 2 === 0) inclina -= Math.PI; // va hacia la izquierda, y su dibujo está vuelto
+    }
     const alterna = (ms: number): boolean => !quieto && Math.floor(this.#t / ms) % 2 === 0;
     const postura: PosturaPerro = corre ? (alterna(pasoMs) ? 'estira' : 'recoge') : alterna(colaMs) ? 'juegaCola' : 'juega';
     imagen
       .setTexture(`perro-${postura}`)
-      .setPosition((x + px * TALLA_CASA) * e, (y + PERRO_CORRE.y * TALLA_CASA) * e)
+      .setPosition((x + px * TALLA_CASA) * e, (y + py * TALLA_CASA) * e)
       .setScale((talla / DETALLE) * e)
-      .setFlipX(corre && ida);
+      .setRotation(0.6 * Phaser.Math.Angle.Wrap(inclina))
+      .setFlipX(corre && n % 2 === 0);
   }
 
   /** El mecánico respira hondo, y de la chimenea sale humo. */
