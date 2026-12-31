@@ -68,6 +68,15 @@ describe('lo que se pierde', () => {
   });
 });
 
+describe('pinchar', () => {
+  test('dice lo que ha perdido y que va más lento; con un repuesto, solo lo primero; sin llantas, que no quedan', () => {
+    const al = (llanta: number) => textoDe(con(recta('clavos'), { llanta }).hasta('E', (c) => c.tipos().includes('pinchazo')).eventos.find((e) => e.tipo === 'pinchazo')!);
+    expect(al(4)).toEqual({ lineas: ['−1 llanta', 'Vas más lento'], pierde: true });
+    expect(al(5)).toEqual({ lineas: ['−1 llanta'], pierde: true });
+    expect(al(0)).toEqual({ lineas: ['Sin llantas'], pierde: false });
+  });
+});
+
 describe('cómo conviven', () => {
   test('uno nuevo empuja al anterior, y todos se van a su hora', () => {
     const m = new Mensajes();

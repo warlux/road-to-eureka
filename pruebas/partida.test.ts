@@ -27,7 +27,8 @@ describe('completar', () => {
   test('la primera vez se conserva todo lo que se lleva, y la energía se rellena', () => {
     const p = completar(nueva, 'n1', alAcabar);
     expect(p).toMatchObject({ vidas: 1, dinero: 120_000, completados: ['n1'], bolsa: { salto: 3, tnt: 1, llanta: 2 } });
-    expect(jugadorDe(p)).toEqual({ ...alAcabar, energia: 3 });
+    expect(jugadorDe(p)).toEqual({ ...alAcabar, energia: 3, bolsa: { ...alAcabar.bolsa, llanta: 4 } }); // y las llantas pinchadas se cambian
+    expect(jugadorDe(completar(nueva, 'n1', { ...alAcabar, bolsa: { ...alAcabar.bolsa, llanta: 6 } })).bolsa.llanta).toBe(6); // los repuestos se quedan
     expect(nueva.completados).toEqual([]);
   });
 

@@ -151,6 +151,44 @@ describe('recoger', () => {
   });
 });
 
+describe('llantas', () => {
+  const velocidad = (c: Conductor): number => {
+    const { x } = c.estado.carro;
+    c.paso({ dx: -1 });
+    return ((x - c.estado.carro.x) * 60) / 188;
+  };
+
+  test('cada una que falta quita un 10 %, y sin ninguna queda el 60 %; las de más no aceleran', () => {
+    for (const [llanta, parte] of [[9, 1], [5, 1], [4, 1], [3, 0.9], [2, 0.8], [1, 0.7], [0, 0.6]] as const) {
+      expect(velocidad(conductor([pista(0, 0, 'EO')], { bolsa: { llanta } })), `${llanta} llantas`).toBeCloseTo(parte);
+    }
+  });
+
+  test('pinchar frena desde ese momento, una de repuesto evita el frenazo y otra nueva lo arregla', () => {
+    const pinchazos = (c: Conductor) => c.eventos.filter((e) => e.tipo === 'pinchazo');
+    const c = cruzar(conductor(recta('clavos', 'clavos', 'llanta')));
+    expect(pinchazos(c)).toEqual([{ tipo: 'pinchazo', perdidas: 1, frena: true }, { tipo: 'pinchazo', perdidas: 1, frena: true }]);
+    expect(c.estado.jugador.bolsa.llanta).toBe(3);
+    expect(velocidad(c)).toBeCloseTo(0.9);
+
+    const conRepuesto = cruzar(conductor(recta('clavos'), { bolsa: { llanta: 5 } }));
+    expect(pinchazos(conRepuesto)).toEqual([{ tipo: 'pinchazo', perdidas: 1, frena: false }]);
+    expect(velocidad(conRepuesto)).toBeCloseTo(1);
+
+    const sinNinguna = cruzar(conductor(recta('clavos'), { bolsa: { llanta: 0 } }));
+    expect(pinchazos(sinNinguna)).toEqual([{ tipo: 'pinchazo', perdidas: 0, frena: false }]);
+    expect(velocidad(sinNinguna)).toBeCloseTo(0.6);
+  });
+
+  test('el salto llega igual de lejos con las llantas pinchadas', () => {
+    const c = conductor([pista(0, 0, 'E'), pista(1, 0, 'EO'), pista(2, 0, 'O')], { bolsa: { salto: 1, llanta: 0 } });
+    const { x } = c.estado.carro;
+    c.usar('E');
+    expect(c.aterrizar()).toBe(45);
+    expect(c.estado.carro.x).toBe(x + 70);
+  });
+});
+
 describe('items permanentes', () => {
   /** Los clavos y el peaje son del bloque 2; se sale al 3 y se vuelve. */
   const IDA = [

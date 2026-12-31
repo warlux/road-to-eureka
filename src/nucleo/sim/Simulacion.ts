@@ -1,9 +1,9 @@
 // Avance de la partida paso a paso (plan, 4.1 y 5.2). Las reglas están en los otros archivos de esta carpeta.
-import { CARRO, PASOS_POR_SEGUNDO, TRAMO_MAX } from '../constantes.ts';
+import { CARRO, FRENO_POR_LLANTA, PASOS_POR_SEGUNDO, TRAMO_MAX } from '../constantes.ts';
 import { moverEje, type Caja } from '../geometria.ts';
 import type { Nivel } from '../nivel.ts';
 import { aturdido, rebotando, rebotar } from './choque.ts';
-import { avanzarMuerte, muerto } from './danio.ts';
+import { avanzarMuerte, llantasQueFaltan, muerto } from './danio.ts';
 import type { Entrada, EstadoSim, Evento, Jugador, Mundo, SoloLectura } from './estado.ts';
 import { moverCompuertas } from './compuertas.ts';
 import { rearmar } from './rearme.ts';
@@ -18,9 +18,9 @@ export type { Entrada, EstadoSim, Evento, Jugador } from './estado.ts';
 /** Un avance menor, en px, es solo error de redondeo. */
 const SIN_AVANCE = 1e-3;
 
-/** Único punto que decide la velocidad del carro, en px/s (4.4). */
-export function velocidadCarro(estado: SoloLectura<EstadoSim>): number {
-  return estado.jugador.vehiculo.velocidad;
+/** Único punto que decide la velocidad del carro, en px/s (4.4). Cada llanta que falta lo frena (6.2). */
+export function velocidadCarro({ jugador }: Pick<SoloLectura<EstadoSim>, 'jugador'>): number {
+  return jugador.vehiculo.velocidad * (1 - FRENO_POR_LLANTA * llantasQueFaltan(jugador.bolsa.llanta));
 }
 
 export class Simulacion {

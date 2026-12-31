@@ -282,7 +282,7 @@ La visión completa de los items (sección 11) llega después. Para que entonces
 | Punto único | En la primera etapa | En la etapa 2 |
 |---|---|---|
 | `recibirDanio(estado, unidades, origen)` | Escudo y energía | Coraza y estabilizadores |
-| `velocidadCarro(estado)` | Devuelve la constante | Penalización por llantas dañadas |
+| `velocidadCarro(estado)` | La del vehículo, menos un 10 % por llanta que falte (adelantado: D41) | Lo que añadan los vehículos |
 | `Vehiculo` (datos) | Un vehículo, `v1` | Más vehículos, con otros valores |
 | `abrirTunel` | Todos piden la llave normal | Túneles secretos, con la fantasma |
 | `golpearFrente(estado)` de la sierra | Rompe obstáculos y puentes y, desde T5.4, hiere al jefe | Más enemigos |
@@ -582,6 +582,7 @@ Pedido por el autor tras jugar la fase 6. Un texto corto que sube desde el carro
 
 - **Llave sin uso.** Al usarla donde no abre nada: «Necesitas un túnel». Si ya está en la boca de uno pero mal colocado, «Entra en la boca del túnel»; si está abierto, «Ya está abierto». La llave no se gasta, y suena como usar algo vacío.
 - **Peaje.** Lo que ha cobrado de verdad, en rojo y con degradado: «−5.000 monedas». Sin dinero: «Sin monedas».
+- **Pinchazo.** «−1 llanta» y «Vas más lento», en rojo; lo segundo, solo si no era un repuesto. Mientras falte alguna, su número en los marcadores está en rojo. Sin llantas que perder: «Sin llantas».
 - **Ladrón.** Igual, con el dinero perdido y los items que se lleva. Sale cuando ya se los ha tragado (T5.7).
 - **Detalles de la primera versión (T6.5).** El núcleo dice por qué no ha abierto (`llaveSinUso`) y lo que se han llevado (`cobrado` y `robado`). Duran 1,5 s y siguen al carro. Uno nuevo empuja al anterior hacia arriba; insistir con la misma tecla no los amontona. Si hay sobre el carro un aviso de lo recogido, salen por encima de él. Con solo la llave fantasma: «Esta llave no abre aquí». Un ladrón sin nada que llevarse: «Nada que robar».
 
@@ -709,7 +710,7 @@ Zona de contacto: el centro de la pista (30–70). «Permanente» = se rearma al
 | `bomba` | −1 de energía | no | sí |
 | `muro` | −1 de energía | no | sí |
 | `muroGrande` | −2 de energía | no | sí |
-| `clavos` | −1 llanta, mínimo 0 | sí | sí |
+| `clavos` | −1 llanta, mínimo 0. Por debajo de 4, cada una que falta quita un 10 % de velocidad: con 0, el 60 % | sí | sí |
 | `peaje` | Cobra 5.000; si no alcanza, cobra todo lo que haya y deja pasar. Cambia al dibujo de pagado | sí | sí |
 | `robaObjetos` | Quita lo ganado **en este nivel**, contador por contador, mínimo 0 (corrige L2). No quita la llave normal, como en v1: podría dejar el nivel sin salida | no | no |
 | `abismo` | Muerte. El escudo no protege | sí | no |
@@ -812,6 +813,7 @@ Dos ideas: nadie pierde progreso sin saberlo, y nadie gana items entrando y sali
 
 - **Por qué repetir no da nada.** `n0` se repite siempre: si diera sus items cada vez, no se acabarían. En v1 tampoco los daba, porque lo recogido ya no volvía a salir (L5). **Por qué las vidas vuelven a 3 en un GAME OVER:** nada en el juego da vidas, y quien llegara a un nivel con la última jugaría así para siempre.
 - **La energía se llena al entrar en un nivel. Diferencia con v1**, donde se arrastraba: aquí no se guarda.
+- **Las llantas que falten hasta 4 se reponen al entrar en un nivel**, y los repuestos se conservan (D41). Si no, un pinchazo frenaría toda la partida: aún no hay dónde comprarlas (11.2). Cuando haya tiendas, se puede replantear.
 - **No se guarda a mitad de nivel.** Continuar lleva al mapa, al último nodo en el que se estuvo.
 - **Dónde.** En `localStorage`, clave `partida`: `{ version, nodo, vidas, dinero, bolsa, completados, secretos }`. Los secretos van por su casilla, para que sigan valiendo si se edita el nivel. Las opciones van aparte, en `opciones:sonido` y `opciones:juego`.
 - **Datos estropeados o de otra versión.** No se leen ni impiden arrancar: Continuar sale desactivado con «no se puede leer». Al empezar otra partida se conserva una copia en `partida:ilegible`. Si solo falta un item, vale lo de una partida nueva; si el nodo ya no existe, se vuelve al inicio con todo lo demás.
@@ -1094,6 +1096,7 @@ Objetivo: conservar lo bueno (rejilla, paleta, arrastrar y soltar, simple) y qui
   - **Es un nivel de práctica:** ni da ni quita nada (6.6).
   - **No se puede morir ni quedar atascado.** Todo el daño que hay suma 2 y se empieza con 3 de energía. Lo prueban 300 conductores torpes: desde donde acabe cada uno, siempre queda un camino hasta EUREKA.
   - **Equivocarse tiene premio.** La trampa del ladrón lleva al único secreto: un diamante, y su disculpa en un cartel.
+  - **Pinchar se nota.** El cartel tras las primeras púas dice que cada llanta de menos frena, y tras las segundas hay dos de repuesto: quien haya pinchado siente cómo recupera la velocidad.
   - **El diamante de la rampa es un acertijo.** Los carteles aseguran que hay un modo de cogerlo y dan una pista, pero no dicen cuál: lo pidió el usuario, para que descubrirlo sea suyo.
   - **Tiempo.** Un piloto que hace todo lo que se enseña y se para a leer cada cartel tarda menos de dos minutos. Con una persona no se ha medido.
   - **De paso:** el nombre de un nivel completado salía estirado en el mapa del mundo desde T7.9, por un estilo de Mis niveles que se colaba. Corregido.
@@ -1266,6 +1269,7 @@ Alternativa si el SVG no convence: paquetes CC0 de Kenney (carreras y tanques ce
 | D38 | Dos tutoriales: uno en el editor y un nivel de autoescuela con carteles | T7.11, T6.7 |
 | D39 | La ayuda del editor es un modo que se enciende con `?`, no textos al dejar el ratón quieto | T7.12 |
 | D40 | El salto se alarga lo necesario para no caer sobre un objeto dañino | 5.6 |
+| D41 | Pinchar frena: un 10 % menos de velocidad por cada llanta que falte de las 4. Las de más son repuestos, y al entrar en un nivel se sale con 4. Adelantado de la etapa 2 a petición del autor | 4.4, 6.2, 6.6 |
 
 ### 10.2 Pendientes
 
@@ -1299,7 +1303,7 @@ Lista única, para que el autor diga si está de acuerdo con todas. Las marcadas
 
 11. Chocar con un obstáculo aturde 350 ms y hace rebotar (5.9).
 12. Morir dura 2,2 s, se puede acortar, y al reaparecer se borran los disparos y la TNT (5.9, 6.3).
-13. La energía se llena al entrar en un nivel (6.6), y el escudo encendido no pasa de un nivel a otro †.
+13. La energía se llena y las llantas que falten se reponen al entrar en un nivel (6.6), y el escudo encendido no pasa de un nivel a otro †.
 14. Tras un GAME OVER se vuelve con 3 vidas y la bolsa de antes de entrar (6.6).
 15. El ladrón quita lo ganado, sin regalar llaves (L2).
 
@@ -1360,7 +1364,7 @@ No empezar hasta cerrar la fase 9. Cada fila será una o dos tareas, con su prop
 | Llave | Abre túneles | Funciona | — |
 | Llave fantasma | Abre túneles especiales o secretos | Se dibuja, pero no se puede obtener (L1) ni usar | Túnel que parece pared hasta llevar la llave |
 | Estabilizador | Energía adicional | Existe el contador, sin efecto | Capa que se pierde antes que la energía |
-| Llanta | Obstáculos que las pinchan y una penalización, quizá menos velocidad | Los clavos, pensados para esto, restan una, pero no tiene consecuencia | −10 % de velocidad por llanta perdida; con 0 llantas, 60 % |
+| Llanta | Obstáculos que las pinchan y una penalización, quizá menos velocidad | Los clavos, pensados para esto, restan una, pero no tiene consecuencia | Hecho: D41 |
 | Coraza (resistencia) | Cuántas unidades de daño se pierden ante obstáculos dañinos | No existe: el item `coraza` de v1 es el escudo | Atributo del vehículo que resta daño, con mínimo 1 por golpe. Confirmar antes si se quiere además del escudo |
 
 Orden de daño propuesto, dentro de `recibirDanio`: escudo encendido (anula el golpe) → coraza (reduce unidades) → estabilizadores → energía. El abismo ignora todo.
@@ -1373,7 +1377,7 @@ La coraza solo se nota si hay golpes de más de 1 unidad: hoy únicamente `muroG
 - Da sentido al resto: conviene hacerla **después** de llantas, coraza y estabilizadores, para tener qué vender.
 - Los vehículos son filas de datos en `vehiculos.ts`.
 
-Orden sugerido: llantas → coraza y estabilizador → sierra y TNT → llave fantasma → tiendas → vehículos.
+Orden sugerido: coraza y estabilizador → sierra y TNT → llave fantasma → tiendas → vehículos.
 
 ### 11.3 Otras ideas
 

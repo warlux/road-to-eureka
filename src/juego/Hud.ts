@@ -86,6 +86,8 @@ export class Hud {
     );
     this.#dinero.textContent = textoDinero(r.dinero);
     this.#llantas.textContent = `× ${r.llantas}`;
+    this.#llantas.classList.toggle('falta', r.cojo);
+    this.#llantas.parentElement!.title = r.cojo ? 'Te faltan llantas: vas más lento' : 'Llantas';
 
     this.#barra.replaceChildren(
       ...r.items.map(({ item, cantidad }, i) => {

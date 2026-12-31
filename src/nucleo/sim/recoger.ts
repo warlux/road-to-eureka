@@ -5,7 +5,7 @@ import { ITEMS, seGana, SELECTOR, type ItemContable, type ItemId } from '../item
 import { ejeTunel, interiorDe, type Casilla } from '../nivel.ts';
 import { esHueco, VECINO } from '../pistas.ts';
 import { aturdido, aturdir } from './choque.ts';
-import { caerEnHueco, morir, muerto, recibirDanio } from './danio.ts';
+import { caerEnHueco, llantasQueFaltan, morir, muerto, recibirDanio } from './danio.ts';
 import { terminar, type EstadoSim, type Ganable, type Mundo, type NoAbre, type SoloLectura } from './estado.ts';
 import { cortarJefe } from './jefe.ts';
 import { caerDelTablero, enMundo, enTablero, itemEn, tunelCerrado } from './laberinto.ts';
@@ -196,10 +196,13 @@ function recoger(mundo: Mundo, item: ItemId, { x, y }: { x: number; y: number })
       recibirDanio(mundo, efecto.unidades, item);
       if (!protegido) aturdir(mundo);
       break;
-    case 'perderLlanta':
-      bolsa.llanta = Math.max(0, bolsa.llanta - efecto.cantidad);
+    case 'perderLlanta': {
+      const antes = bolsa.llanta;
+      bolsa.llanta = Math.max(0, antes - efecto.cantidad);
+      eventos.push({ tipo: 'pinchazo', perdidas: antes - bolsa.llanta, frena: llantasQueFaltan(bolsa.llanta) > llantasQueFaltan(antes) });
       if (!protegido) aturdir(mundo);
       break;
+    }
     case 'peaje': {
       const cobra = Math.min(efecto.precio, jugador.dinero);
       jugador.dinero -= cobra;

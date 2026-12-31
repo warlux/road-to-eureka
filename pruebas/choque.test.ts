@@ -16,6 +16,9 @@ const conductor = (pistas: PistaNivel[], jugador: Jugador = jugadorInicial()): C
 const chocar = (c: Conductor, lados = 'E'): Conductor => c.hasta(lados, () => c.tipos().includes('itemRecogido'));
 
 describe('aturdimiento', () => {
+  /** Lo que avanza en un paso tras chocar. Con una llanta pinchada, un 10 % menos. */
+  const avance = (item: ItemId): number => (188 / 60) * (item === 'clavos' ? 0.9 : 1);
+
   test.each(OBSTACULOS)('%s: 21 pasos justos sin obedecer, y después responde', (item) => {
     const c = chocar(conductor(recta(item), jugadorInicial({ salto: 1 })));
     const { x, y } = c.estado.carro;
@@ -31,7 +34,7 @@ describe('aturdimiento', () => {
     c.paso(hacia('E'));
 
     expect(aturdido(c.estado)).toBe(false);
-    expect(c.estado.carro.x).toBeCloseTo(quieto + 188 / 60);
+    expect(c.estado.carro.x).toBeCloseTo(quieto + avance(item));
   });
 
   test.each([...OBSTACULOS])('%s: el mismo obstáculo no golpea dos veces', (item) => {
@@ -53,7 +56,7 @@ describe('aturdimiento', () => {
     c.paso(hacia('E'));
 
     expect(c.estado.aturdidoHasta).toBe(0);
-    expect(c.estado.carro.x).toBeCloseTo(x + 188 / 60);
+    expect(c.estado.carro.x).toBeCloseTo(x + avance(item));
   });
 
   test('el resto del mundo sigue, y se puede cambiar de item', () => {

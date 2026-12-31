@@ -1,6 +1,6 @@
 // Lo que enseña el HUD (plan, T4.3). Sin DOM ni Phaser.
 import { SELECTOR, type ItemContable, type ItemId } from '../nucleo/items.ts';
-import { muerto } from '../nucleo/sim/danio.ts';
+import { llantasQueFaltan, muerto } from '../nucleo/sim/danio.ts';
 import type { EstadoSim, SoloLectura } from '../nucleo/sim/estado.ts';
 
 export interface ResumenHud {
@@ -11,6 +11,8 @@ export interface ResumenHud {
   readonly energiaMax: number;
   readonly dinero: number;
   readonly llantas: number;
+  /** Le falta alguna, y eso lo frena. */
+  readonly cojo: boolean;
   readonly escudoActivo: boolean;
   readonly elegido: ItemContable | null;
   /** `null` hasta que consigue la primera: es un secreto (5.9). */
@@ -29,6 +31,7 @@ export function resumenHud(estado: Pick<SoloLectura<EstadoSim>, 'jugador' | 'sel
     energiaMax: vehiculo.energiaMax,
     dinero,
     llantas: bolsa.llanta,
+    cojo: llantasQueFaltan(bolsa.llanta) > 0,
     escudoActivo,
     elegido: seleccionado,
     fantasmas: conoceFantasma ? bolsa.llaveFantasma : null,

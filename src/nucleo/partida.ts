@@ -1,6 +1,6 @@
 // Lo que se conserva de un nivel a otro (plan, 6.6): progreso, bolsa, vidas y sitio en el mapa. Son datos planos.
 // Cada función devuelve una partida nueva; quien la guarda decide cuándo (`src/juego/guardado.ts`).
-import { VIDAS_INICIALES } from './constantes.ts';
+import { LLANTAS_INICIALES, VIDAS_INICIALES } from './constantes.ts';
 import type { ItemContable } from './items.ts';
 import type { Nivel } from './nivel.ts';
 import { jugadorInicial, type EstadoSim, type Jugador, type SoloLectura } from './sim/estado.ts';
@@ -26,9 +26,9 @@ export function partidaNueva(inicio: string): Partida {
   return { nodo: inicio, vidas, dinero, bolsa, completados: [], secretos: {} };
 }
 
-/** Como se entra a un nivel: con lo que se tiene y la energía llena. */
+/** Como se entra a un nivel: con lo que se tiene, la energía llena y ninguna llanta de menos. */
 export const jugadorDe = ({ vidas, dinero, bolsa }: Partida): Jugador => ({
-  vehiculo: VEHICULO_V1, energia: VEHICULO_V1.energiaMax, vidas, dinero, bolsa: { ...bolsa },
+  vehiculo: VEHICULO_V1, energia: VEHICULO_V1.energiaMax, vidas, dinero, bolsa: { ...bolsa, llanta: Math.max(bolsa.llanta, LLANTAS_INICIALES) },
 });
 
 export const estaCompletado = ({ completados }: Partida, nivel: string): boolean => completados.includes(nivel);

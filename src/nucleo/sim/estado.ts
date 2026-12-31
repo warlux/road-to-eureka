@@ -235,6 +235,8 @@ export type Evento =
   | { readonly tipo: 'usoVacio'; readonly item: ItemContable | null }
   /** Usa una llave donde no abre nada. No se gasta. */
   | { readonly tipo: 'llaveSinUso'; readonly por: NoAbre }
+  /** Los clavos. `perdidas`: las llantas que se ha dejado de verdad. `frena`: no era un repuesto, y ahora va más lento. */
+  | { readonly tipo: 'pinchazo'; readonly perdidas: number; readonly frena: boolean }
   /** Lo que el peaje ha cobrado de verdad. */
   | { readonly tipo: 'cobrado'; readonly dinero: number }
   /** Lo que el ladrón se ha llevado de verdad. */

@@ -49,7 +49,7 @@ function efecto(item: ItemId): string {
     case 'dinero': return `Da ${e.cantidad.toLocaleString('es')} de dinero.`;
     case 'sumarItem': return 'Va a la bolsa del jugador.';
     case 'danio': return `Quita ${e.unidades} de energía.`;
-    case 'perderLlanta': return `Quita una llanta.${vuelve}`;
+    case 'perderLlanta': return `Quita una llanta, y eso frena.${vuelve}`;
     case 'peaje': return `Cobra ${e.precio.toLocaleString('es')}.${vuelve}`;
     case 'robo': return 'Quita lo ganado en este nivel.';
     case 'aparicionJefe': return `Aquí aparece el jefe. Su ${ZONA.uno} es la arena.`;

@@ -89,6 +89,9 @@
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
+.valor.falta {
+  color: #ff9d8f;
+}
 .ultima {
   color: #ffb4a8;
   font-weight: 700;

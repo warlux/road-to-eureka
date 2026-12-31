@@ -26,7 +26,7 @@ describe('el nivel', () => {
 
   test('enseña todo lo que hay que saber', () => {
     const items = new Set(nivel.pistas.map((p) => p.item));
-    for (const item of ['moneda', 'salto', 'clavos', 'sierra', 'muro', 'bomba', 'robaObjetos', 'llaveN', 'tunelMeta', 'cartel'] as const) expect(items, item).toContain(item);
+    for (const item of ['moneda', 'salto', 'clavos', 'llanta', 'sierra', 'muro', 'bomba', 'robaObjetos', 'llaveN', 'tunelMeta', 'cartel'] as const) expect(items, item).toContain(item);
     expect(nivel.pistas.some((p) => p.tipo === 'rampa')).toBe(true);
     expect(new Set(nivel.pistas.map((p) => p.bloque)).size).toBeGreaterThan(3);
     expect(nivel.pistas.some((p) => p.itemSecreto)).toBe(true);

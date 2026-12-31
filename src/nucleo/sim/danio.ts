@@ -66,6 +66,9 @@ export function avanzarMuerte(mundo: Mundo, { usarItem }: Entrada): boolean {
   return true;
 }
 
+/** Cuántas le faltan al carro de las que tiene que llevar, con `llantas` entre puestas y repuestos. */
+export const llantasQueFaltan = (llantas: number): number => Math.max(0, LLANTAS_INICIALES - llantas);
+
 /** Vuelve al inicio con una vida menos. Lo recogido, abierto, roto y descubierto queda como estaba. */
 function reaparecer(mundo: Mundo): void {
   const { laberinto, estado, eventos } = mundo;
