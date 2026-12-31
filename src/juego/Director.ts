@@ -90,7 +90,7 @@ export class Director {
       avisoSalida: () => this.#avisoSalida(),
       final: () => this.#final(),
     });
-    this.#ficha = new FichaMundo(NIVELES, this.#opciones, {
+    this.#ficha = new FichaMundo(NIVELES, this.#teclas, this.#opciones, {
       pulsarNodo: (nodo) => this.#pulsarNodo(nodo),
       entrar: () => this.#intentarEntrar(),
       explorar: () => this.#explorar(),

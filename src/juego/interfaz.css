@@ -2149,6 +2149,15 @@ html:not(.con-dedo) .solo-dedo {
   touch-action: none;
   pointer-events: auto;
 }
+/* En el mapa del mundo no lo tapa, que se toca y se arrastra: se queda en el margen o, de pie, debajo. */
+.mundo .zona-palanca {
+  inset: 45% auto 0 0;
+  width: max(var(--area-x), calc(var(--izquierda) + var(--radio) * 2 + 4rem));
+}
+.de-pie .mundo .zona-palanca {
+  top: calc(var(--area-y) + var(--area-alto) + 5.5rem);
+  width: 100%;
+}
 .volante {
   position: absolute;
   bottom: calc(var(--abajo) + 0.5rem);
@@ -2161,7 +2170,9 @@ html:not(.con-dedo) .solo-dedo {
   background: rgb(14 20 18 / 0.5);
   pointer-events: none;
 }
+/* Donde el pulgar, en la ventana. */
 .volante.activa {
+  position: fixed;
   bottom: auto;
   border-color: #ffd84dcc;
   background: rgb(14 20 18 / 0.35);
@@ -2400,6 +2411,10 @@ html:not(.con-dedo) .solo-dedo {
 }
 .de-pie .usar {
   bottom: max(var(--abajo), calc(var(--hueco) / 2 - 42px));
+}
+/* En el mapa, su zona ya empieza debajo: el centro es el suyo, que cae donde en un nivel. */
+.de-pie .mundo .volante:not(.activa) {
+  bottom: max(var(--abajo), calc(50% - var(--radio) - 1.125rem));
 }
 .de-pie .estado {
   top: calc(var(--area-y) - 46px);
