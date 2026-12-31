@@ -6,7 +6,9 @@ export interface DatosFinal {
   readonly hallados: Readonly<Partial<Record<ItemId, number>>>;
   readonly dinero: number;
   readonly secretos: { readonly encontrados: number; readonly total: number };
-  /** Algo que decir de este final, debajo de todo. */
+  /** Ha llegado con la última unidad de energía. */
+  readonly porPoco?: boolean;
+  /** Lo que dice el mecánico de este final. Sin ella, felicita: `frases.ts`. */
   readonly nota?: string;
 }
 
@@ -27,6 +29,7 @@ export interface Guion {
   /** El dinero ha terminado de contar. */
   readonly contado: number;
   readonly secretos: number;
+  /** Todo está a la vista, y habla el mecánico. */
   readonly fin: number;
 }
 

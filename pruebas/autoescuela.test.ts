@@ -45,6 +45,18 @@ describe('el nivel', () => {
     expect([SELECTOR[2], SELECTOR[4]]).toEqual(['sierra', 'llaveN']);
   });
 
+  test('las primeras púas no se pueden esquivar, porque antes no hay ningún salto; las segundas, sí', () => {
+    const ruta = analizar(nivel).ruta!.map(({ x, y }) => nivel.pistas[en(x, y)!]!.item);
+    const puas = ruta.flatMap((item, i) => (item === 'clavos' ? [i] : []));
+    expect(puas).toHaveLength(2);
+    expect(ruta.slice(0, puas[0])).not.toContain('salto');
+    expect(ruta.slice(puas[0], puas[1])).toContain('salto');
+  });
+
+  test('se lee como habla una persona: sin dos puntos', () => {
+    for (const { texto: t } of carteles) expect(t).not.toContain(':');
+  });
+
   test('equivocarse no castiga: chocando con todo lo que hay, se sigue vivo', () => {
     const danio = nivel.pistas.reduce((n, { item }) => n + (item && ITEMS[item].efecto.tipo === 'danio' ? ITEMS[item].efecto.unidades : 0), 0);
     expect(danio).toBeLessThan(jugadorInicial().energia);
@@ -60,7 +72,7 @@ describe('un piloto lo completa', () => {
     expect(pasos / PASOS_POR_SEGUNDO).toBeLessThan(60);
   });
 
-  test('como se enseña: salta las púas, corta el muro, rodea la bomba, vuela al diamante, visita al ladrón y abre EUREKA, en menos de dos minutos', () => {
+  test('como se enseña: cae en las primeras púas, salta las segundas, corta el muro, rodea la bomba, vuela al diamante, visita al ladrón y abre EUREKA, en unos dos minutos aunque se pare a leer cada cartel', () => {
     const c = new Conductor(nivel);
     let leyendo = 0;
     let anterior = -1;
@@ -81,17 +93,16 @@ describe('un piloto lo completa', () => {
     girar('E', 4, 1, 'E');
     girar('S', 4, 5, 'S');
     ir('E', 14, 5);
-    c.hasta('E', () => c.local(14, 5).x >= 5);
-    c.usarItem('salto', 'E');
-    c.aterrizar();
-    expect(c.estado.jugador.bolsa.llanta).toBe(4);
+    expect(c.estado.jugador.bolsa).toMatchObject({ salto: 0, llanta: 4 });
     girar('E', 18, 5, 'E');
+    expect(c.estado.jugador.bolsa.llanta).toBe(3); // no hay cómo esquivarlas
     ir('S', 18, 8);
     c.hasta('S', () => c.local(18, 8).y >= 5);
     c.usarItem('salto', 'S');
     c.aterrizar();
-    expect(c.estado.jugador.bolsa.llanta).toBe(4);
+    expect(c.estado.jugador.bolsa.llanta).toBe(3);
     girar('S', 18, 12, 'S');
+    expect(c.estado.jugador.bolsa.llanta).toBe(4); // una, y la otra se queda
     ir('O', 14, 12);
     c.usarItem('sierra', 'O');
     girar('O', 9, 12, 'O');
@@ -131,7 +142,7 @@ describe('un piloto lo completa', () => {
 
     expect(c.estado.fin).toBe('nivelCompleto');
     expect(c.estado.jugador).toMatchObject({ vidas: 3, energia: 3 });
-    expect(c.estado.paso / PASOS_POR_SEGUNDO + leyendo / 1000).toBeLessThan(120);
+    expect(c.estado.paso / PASOS_POR_SEGUNDO + leyendo / 1000).toBeLessThan(130);
   });
 });
 

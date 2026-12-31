@@ -35,7 +35,8 @@ const menosDinero = (n: number): string => `−${textoDinero(n)} monedas`;
 export function textoDe(e: Evento): Texto | null {
   if (e.tipo === 'llaveSinUso') return { lineas: [POR_QUE[e.por]], pierde: false };
   if (e.tipo === 'cobrado') return e.dinero ? { lineas: [menosDinero(e.dinero)], pierde: true } : { lineas: ['Sin monedas'], pierde: false };
-  if (e.tipo === 'pinchazo') return e.perdidas ? { lineas: [`−${e.perdidas} ${UNIDADES.llanta[e.perdidas === 1 ? 0 : 1]}`, ...(e.frena ? ['Vas más lento'] : [])], pierde: true } : { lineas: ['Sin llantas'], pierde: false };
+  if (e.tipo === 'pinchazo') return e.perdidas ? { lineas: [`−${e.perdidas} ${UNIDADES.llanta[e.perdidas === 1 ? 0 : 1]}`, 'Vas más lento'], pierde: true } : { lineas: ['Sin llantas'], pierde: false };
+  if (e.tipo === 'llantasCompletas') return { lineas: [`Ya llevas ${e.llantas} llantas`], pierde: false };
   if (e.tipo !== 'robado') return null;
   const items = Object.entries(e.items).map(([item, n]) => `−${n} ${UNIDADES[item as ItemContable][n === 1 ? 0 : 1]}`);
   const lineas = e.dinero ? [menosDinero(e.dinero)] : [];

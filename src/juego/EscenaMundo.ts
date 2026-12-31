@@ -6,10 +6,17 @@ import {
   type Completados, type EstadoNodo, type Llegada, type NodoMundo, type Overworld, type Viaje,
 } from '../nucleo/overworld.ts';
 import { VECINO, type Lado } from '../nucleo/pistas.ts';
+import { CARRO_MUNDO, pintarCarroMundo } from '../pintor/carroMundo.ts';
+import { CASA_RUSTICA, pintarCasaRustica } from '../pintor/casaRustica.ts';
+import { ESCUELA, pintarEscuela } from '../pintor/escuela.ts';
+import { MUJER, NINO, pintarMujer, pintarNino } from '../pintor/familia.ts';
+import { MECANICO, pintarMecanico } from '../pintor/mecanico.ts';
+import { apagar } from '../pintor/paisaje.ts';
+import { PERRO, pintarPerro, POSTURAS_PERRO, type PosturaPerro } from '../pintor/perro.ts';
+import { azar } from '../pintor/tierra.ts';
 import { GIRO } from '../pintor/pintor.ts';
 import { MUNDO_VISTA } from './ajustes.ts';
 import { DELTA_MAX_MS } from './bucle.ts';
-import imagenCarro from './imagenes/mundo/carro.png';
 import imagenMundo from './imagenes/mundo/mundo.png';
 import imagenNodo from './imagenes/mundo/nodo.png';
 import imagenNodoCompletado from './imagenes/mundo/nodoCompletado.png';
@@ -36,9 +43,28 @@ export type NovedadMundo =
   | { readonly tipo: 'cerrado'; readonly tras: string }
   | { readonly tipo: 'caminoAbierto' };
 
-const CAPA = { mapa: 0, tramo: 1, nodo: 2, marca: 3, flechas: 4, barrera: 5, carro: 6 };
+const CAPA = { mapa: 0, decorado: 0.5, mecanico: 0.6, humo: 0.7, tramo: 1, nodo: 2, marca: 3, flechas: 4, barrera: 5, carro: 6 };
 const COLOR = { oro: 0xffd21f, oscuro: 0x1a1208, rojo: 0xb30d17, blanco: 0xf4f4f4, verde: 0x1f9d3a, gris: 0x39434a };
 const CENTRO = NODO / 2;
+/** Lo que no viene de una imagen se dibuja al doble, para que se vea nítido también en una pantalla grande. */
+const DETALLE = 2;
+/** Lo que mide el mecánico respecto a su dibujo. */
+const TALLA_MECANICO = 0.55;
+/** Del centro de la carretera al final del sendero de la casa, que no llega a tocarla. */
+const HASTA_LA_CASA = 54;
+/** Lo que mide la casa respecto a su dibujo. Es paisaje: más pequeña que la escuela, que está a la misma distancia. */
+const TALLA_CASA = 0.8;
+/** La familia: su talla, y su sitio en el dibujo de la casa. Saluda al llegar el carro, `veces` con el brazo arriba. */
+const FAMILIA = { talla: 0.4, mujer: { x: 200, y: 166 }, nino: { x: 225, y: 168 }, saludoMs: 260, veces: 5 } as const;
+/**
+ * El perro corre de aquí para allá por delante de la casa, `carreras` veces, y luego invita a jugar un rato junto a la familia, en
+ * `descansa`. Nunca hace dos veces el mismo camino: el sitio donde gira cambia hasta en `suelto`, y cada carrera se curva hasta
+ * `curva`. `brinco`: lo que salta en cada zancada. Todo, en px del dibujo de la casa.
+ */
+const PERRO_CORRE = {
+  talla: 0.36, descansa: { x: 158, y: 176 }, izquierda: { x: -26, y: 182 }, derecha: { x: 146, y: 184 }, suelto: { x: 16, y: 7 }, curva: 13, brinco: 3,
+  carreras: 4, carreraMs: 1650, juegaMs: 4500, primeroMs: 1500, pasoMs: 105, colaMs: 170,
+} as const;
 
 type Imagen = Phaser.GameObjects.Image;
 
@@ -47,6 +73,17 @@ export class EscenaMundo extends Phaser.Scene {
   readonly #movimientoReducido = window.matchMedia('(prefers-reduced-motion: reduce)');
   #escala = 0;
   #fondo!: Imagen;
+  /** Lo que hay junto a la carretera: la escuela de manejo, su mecánico y la casa de la que se sale. */
+  #decorados: { readonly imagen: Imagen; readonly x: number; readonly y: number; readonly escala: number }[] = [];
+  #mecanico: Imagen | null = null;
+  /** Quienes despiden al que se va, con los dos dibujos de cada uno. */
+  #familia: { readonly imagen: Imagen; readonly quieto: string; readonly saluda: string }[] = [];
+  #perro: { readonly imagen: Imagen; readonly x: number; readonly y: number } | null = null;
+  /** Ms que lleva el carro parado en el inicio. */
+  #enCasa = 0;
+  #humo!: Phaser.GameObjects.Graphics;
+  /** La boca de la chimenea, en px del mapa. */
+  #chimenea: { readonly x: number; readonly y: number } | null = null;
   #nodos: { readonly nodo: NodoMundo; readonly imagen: Imagen }[] = [];
   #marcas!: Phaser.GameObjects.Graphics;
   #tramos!: Phaser.GameObjects.Graphics;
@@ -78,23 +115,97 @@ export class EscenaMundo extends Phaser.Scene {
 
   preload(): void {
     for (const [clave, ruta] of Object.entries({
-      mundo: imagenMundo, 'mundo-carro': imagenCarro, nodo: imagenNodo, nodoElegido: imagenNodoElegido, nodoCompletado: imagenNodoCompletado,
+      mundo: imagenMundo, nodo: imagenNodo, nodoElegido: imagenNodoElegido, nodoCompletado: imagenNodoCompletado,
     })) this.load.image(clave, ruta);
   }
 
   create(): void {
     this.#fondo = this.add.image(0, 0, 'mundo').setOrigin(0).setDepth(CAPA.mapa);
     this.#nodos = this.#opciones.mundo.nodos.filter((n) => n.nivel).map((nodo) => ({ nodo, imagen: this.add.image(0, 0, 'nodo').setDepth(CAPA.nodo) }));
+    const practica = this.#opciones.mundo.nodos.find((n) => n.practica);
+    if (practica) {
+      const [x, y] = [practica.x + CENTRO - ESCUELA.x, practica.y + CENTRO - ESCUELA.y];
+      this.#decorar(this.#dibujo('escuela', ESCUELA.ancho, ESCUELA.alto, pintarEscuela).setOrigin(0).setDepth(CAPA.decorado), x, y);
+      this.#mecanico = this.#dibujo('mecanico', 2 * MECANICO.x, MECANICO.alto, (ctx) => {
+        ctx.translate(MECANICO.x, MECANICO.alto);
+        pintarMecanico(ctx);
+      }).setOrigin(0.5, 1).setDepth(CAPA.mecanico);
+      this.#decorar(this.#mecanico, x + ESCUELA.mecanico.x, y + ESCUELA.mecanico.y, TALLA_MECANICO);
+    }
+    // Una partida empieza a la puerta de casa.
+    const inicio = nodoDe(this.#opciones.mundo, this.#opciones.mundo.inicio);
+    if (!inicio.nivel) {
+      const [x, y] = [inicio.x + CENTRO - HASTA_LA_CASA - CASA_RUSTICA.ancho * TALLA_CASA, inicio.y + CENTRO - CASA_RUSTICA.y * TALLA_CASA];
+      this.#decorar(this.#dibujo('casa-rustica', CASA_RUSTICA.ancho, CASA_RUSTICA.alto, (ctx) => {
+        pintarCasaRustica(ctx);
+        apagar(ctx);
+      }).setOrigin(0).setDepth(CAPA.decorado), x, y, TALLA_CASA);
+      this.#familia = [this.#persona('mujer', MUJER, pintarMujer), this.#persona('nino', NINO, pintarNino)];
+      this.#familia.forEach(({ imagen }, i) => {
+        const sitio = i ? FAMILIA.nino : FAMILIA.mujer;
+        this.#decorar(imagen, x + sitio.x * TALLA_CASA, y + sitio.y * TALLA_CASA, FAMILIA.talla);
+      });
+      for (const p of POSTURAS_PERRO) this.#dibujoPerro(p).destroy(); // solo hacen falta sus texturas
+      this.#perro = { imagen: this.#dibujoPerro('juega').setOrigin(0.5, 1).setDepth(CAPA.mecanico + 0.05), x, y };
+      this.#chimenea = { x: x + CASA_RUSTICA.humo.x * TALLA_CASA, y: y + CASA_RUSTICA.humo.y * TALLA_CASA };
+    }
     const capa = (depth: number) => this.add.graphics().setDepth(depth);
+    this.#humo = capa(CAPA.humo);
     this.#tramos = capa(CAPA.tramo);
     this.#marcas = capa(CAPA.marca);
     this.#flechas = capa(CAPA.flechas);
     this.#barreras = capa(CAPA.barrera);
-    this.#carro = this.add.image(0, 0, 'mundo-carro').setDepth(CAPA.carro);
+    this.#carro = this.#dibujo('mundo-carro', CARRO_MUNDO, CARRO_MUNDO, pintarCarroMundo).setDepth(CAPA.carro);
+  }
+
+  /** Una imagen dibujada aquí, de esas medidas en px del mapa. */
+  #dibujo(clave: string, ancho: number, alto: number, pintar: (ctx: CanvasRenderingContext2D) => void): Imagen {
+    if (!this.textures.exists(clave)) {
+      const textura = this.textures.createCanvas(clave, ancho * DETALLE, alto * DETALLE)!;
+      const ctx = textura.getContext();
+      ctx.scale(DETALLE, DETALLE);
+      pintar(ctx);
+      textura.refresh();
+    }
+    return this.add.image(0, 0, clave);
+  }
+
+  #dibujoPerro(postura: PosturaPerro): Imagen {
+    return this.#dibujo(`perro-${postura}`, 2 * PERRO.x, PERRO.alto, (ctx) => {
+      ctx.translate(PERRO.x, PERRO.alto);
+      pintarPerro(ctx, postura);
+      apagar(ctx);
+    });
+  }
+
+  /** Alguien de pie, con sus dos dibujos: quieto y saludando. */
+  #persona(clave: string, { x, alto }: { readonly x: number; readonly alto: number }, pintar: (ctx: CanvasRenderingContext2D, saluda: boolean) => void): { imagen: Imagen; quieto: string; saluda: string } {
+    const de = (nombre: string, saluda: boolean): Imagen =>
+      this.#dibujo(nombre, 2 * x, alto, (ctx) => {
+        ctx.translate(x, alto);
+        pintar(ctx, saluda);
+        apagar(ctx);
+      });
+    const saluda = `${clave}-saluda`;
+    de(saluda, true).destroy(); // solo hace falta su textura
+    return { imagen: de(clave, false).setOrigin(0.5, 1).setDepth(CAPA.mecanico), quieto: clave, saluda };
+  }
+
+  #decorar(imagen: Imagen, x: number, y: number, escala = 1): void {
+    this.#decorados.push({ imagen, x, y, escala: escala / DETALLE });
   }
 
   get viaje(): Readonly<Viaje> {
     return this.#opciones.viaje;
+  }
+
+  /** La gorra del mecánico, en px de la página respecto a la esquina del canvas: de ahí sale lo que dice. */
+  get mecanicoEnPagina(): { x: number; y: number } | null {
+    if (!this.#mecanico) return null;
+    const { x, y, displayHeight } = this.#mecanico;
+    const { scrollX, scrollY } = this.cameras.main;
+    const { zoom } = this.scale;
+    return { x: (x - scrollX) * zoom, y: (y - displayHeight - scrollY) * zoom };
   }
 
   /** Mientras no se ha visto abrirse, el camino sigue pareciendo cerrado. */
@@ -227,6 +338,10 @@ export class EscenaMundo extends Phaser.Scene {
     const { width, height } = this.scale;
     const e = (this.#escala = height / MUNDO_VISTA.alto);
     this.#fondo.setScale(e);
+    for (const { imagen, x, y, escala } of this.#decorados) imagen.setPosition(x * e, y * e).setScale(escala * e);
+    this.#saludar(delta);
+    this.#correrPerro(e);
+    this.#animarDecorado(e);
 
     const carro = posicionViaje(mundo, viaje);
     const dentro = this.#dentro(this.#libre ?? carro);
@@ -241,10 +356,77 @@ export class EscenaMundo extends Phaser.Scene {
     );
 
     this.#giro = Phaser.Math.Angle.RotateTo(this.#giro, GIRO[viaje.mira], (MUNDO_VISTA.giro * delta) / 1000);
-    this.#carro.setPosition(carro.x * e, carro.y * e).setScale(e).setRotation(this.#giro);
+    this.#carro.setPosition(carro.x * e, carro.y * e).setScale(e / DETALLE).setRotation(this.#giro);
     this.#dibujarNodos(e);
     this.#dibujarFlechas(e);
     this.#dibujarBarreras(e);
+  }
+
+  /** Al llegar el carro al inicio, su familia lo saluda un momento. */
+  #saludar(delta: number): void {
+    const { mundo, viaje } = this.#opciones;
+    this.#enCasa = viaje.nodo === mundo.inicio && !viaje.hacia ? this.#enCasa + delta : 0;
+    const n = Math.floor(this.#enCasa / FAMILIA.saludoMs);
+    this.#familia.forEach(({ imagen, quieto, saluda }, i) => {
+      const arriba = this.#enCasa > 0 && n < 2 * FAMILIA.veces && (this.#movimientoReducido.matches || (n + i) % 2 === 0);
+      imagen.setTexture(arriba ? saluda : quieto);
+    });
+  }
+
+  #correrPerro(e: number): void {
+    if (!this.#perro) return;
+    const { imagen, x, y } = this.#perro;
+    const { talla, descansa, izquierda, derecha, suelto, curva, brinco, carreras, carreraMs, juegaMs, primeroMs, pasoMs, colaMs } = PERRO_CORRE;
+    const quieto = this.#movimientoReducido.matches;
+    const ciclo = juegaMs + carreras * carreraMs;
+    const total = quieto ? 0 : this.#t + juegaMs - primeroMs;
+    const t = total % ciclo;
+    const corre = t >= juegaMs;
+    const n = corre ? Math.floor((t - juegaMs) / carreraMs) : 0;
+    /** Entre -1 y 1, distinto en cada carrera de cada ronda. */
+    const suerte = (cual: number, que: number): number => 2 * azar(1000 + Math.floor(total / ciclo) * 37 + cual * 7 + que) - 1;
+    /** Donde empieza la carrera `k`, que es donde acaba la anterior. Las pares van hacia la izquierda, y las impares, de vuelta. */
+    const giro = (k: number): { x: number; y: number } => {
+      if (k === 0 || k === carreras) return descansa;
+      const lado = k % 2 ? izquierda : derecha;
+      return { x: lado.x + suelto.x * suerte(k, 0), y: lado.y + suelto.y * suerte(k, 1) };
+    };
+    let [px, py, inclina] = [descansa.x, descansa.y, 0];
+    if (corre) {
+      const u = ((t - juegaMs) % carreraMs) / carreraMs;
+      const avance = u * u * (3 - 2 * u); // frena para girar
+      const [de, a] = [giro(n), giro(n + 1)];
+      // A la ida se abre hacia abajo y a la vuelta, menos, hacia la casa, sin llegar a su escalón. Por el camino serpentea un poco.
+      const abre = (n % 2 ? -0.7 : 1) * curva * (0.7 + 0.3 * suerte(n, 2));
+      const alto = (v: number): number => de.y + (a.y - de.y) * v + abre * Math.sin(Math.PI * v) + 3.2 * Math.sin(3 * Math.PI * v + suerte(n, 3)) * Math.sin(Math.PI * v);
+      px = de.x + (a.x - de.x) * avance;
+      py = alto(avance) - brinco * Math.abs(Math.sin((Math.PI * this.#t) / (2 * pasoMs))) * Math.sin(Math.PI * u);
+      inclina = Math.atan2(alto(avance + 0.02) - alto(avance), (a.x - de.x) * 0.02);
+      if (n % 2 === 0) inclina -= Math.PI; // va hacia la izquierda, y su dibujo está vuelto
+    }
+    const alterna = (ms: number): boolean => !quieto && Math.floor(this.#t / ms) % 2 === 0;
+    const postura: PosturaPerro = corre ? (alterna(pasoMs) ? 'estira' : 'recoge') : alterna(colaMs) ? 'juegaCola' : 'juega';
+    imagen
+      .setTexture(`perro-${postura}`)
+      .setPosition((x + px * TALLA_CASA) * e, (y + py * TALLA_CASA) * e)
+      .setScale((talla / DETALLE) * e)
+      .setRotation(0.6 * Phaser.Math.Angle.Wrap(inclina))
+      .setFlipX(corre && n % 2 === 0);
+  }
+
+  /** El mecánico respira hondo, y de la chimenea sale humo. */
+  #animarDecorado(e: number): void {
+    const g = this.#humo.clear();
+    if (this.#movimientoReducido.matches) return;
+    if (this.#mecanico) this.#mecanico.scaleY *= 1 + 0.018 * Math.sin(this.#t / 520);
+    if (!this.#chimenea) return;
+    const { x, y } = this.#chimenea;
+    const NUBES = 4;
+    for (let i = 0; i < NUBES; i++) {
+      const p = (this.#t / 3600 + i / NUBES) % 1;
+      const alfa = 0.35 * Math.min(1, p * 6) * (1 - p);
+      g.fillStyle(COLOR.blanco, alfa).fillCircle((x + 9 * Math.sin(p * 5 + i) + 16 * p) * e, (y - 46 * p) * e, (3 + 7 * p) * e);
+    }
   }
 
   /** Oro: se puede jugar. Gris: ya no. Oscuro: todavía no. Una señal en la esquina lo dice también sin color. */

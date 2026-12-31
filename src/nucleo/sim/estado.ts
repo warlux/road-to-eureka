@@ -1,6 +1,6 @@
 // Tipos de la simulación (plan, 4.1 y 4.3). El estado son datos planos: se puede pasar por
 // `JSON.stringify` y los tiempos son números de paso. Las pistas se citan por su índice en `nivel.pistas`.
-import { LLANTAS_INICIALES, VIDAS_INICIALES } from '../constantes.ts';
+import { VIDAS_INICIALES } from '../constantes.ts';
 import type { Caja, Circulo } from '../geometria.ts';
 import type { Arma, ItemContable, ItemId } from '../items.ts';
 import type { Lado, Tablero } from '../pistas.ts';
@@ -28,14 +28,14 @@ export interface Jugador {
   bolsa: Record<ItemContable, number>;
 }
 
-/** Jugador al empezar una partida nueva (6.1), con `extra` en la bolsa. */
-export function jugadorInicial(extra: Partial<Jugador['bolsa']> = {}, vehiculo = VEHICULO_V1): Jugador {
+/** Jugador al empezar una partida nueva (6.1), con `extra` en la bolsa. De llantas, como mucho las del vehículo. */
+export function jugadorInicial({ llanta = Infinity, ...extra }: Partial<Jugador['bolsa']> = {}, vehiculo = VEHICULO_V1): Jugador {
   return {
     vehiculo,
     vidas: VIDAS_INICIALES,
     energia: vehiculo.energiaMax,
     dinero: 0,
-    bolsa: { salto: 0, escudo: 0, sierra: 0, tnt: 0, llanta: LLANTAS_INICIALES, llaveN: 0, llaveFantasma: 0, ...extra },
+    bolsa: { salto: 0, escudo: 0, sierra: 0, tnt: 0, llanta: Math.min(llanta, vehiculo.llantas), llaveN: 0, llaveFantasma: 0, ...extra },
   };
 }
 
@@ -235,8 +235,10 @@ export type Evento =
   | { readonly tipo: 'usoVacio'; readonly item: ItemContable | null }
   /** Usa una llave donde no abre nada. No se gasta. */
   | { readonly tipo: 'llaveSinUso'; readonly por: NoAbre }
-  /** Los clavos. `perdidas`: las llantas que se ha dejado de verdad. `frena`: no era un repuesto, y ahora va más lento. */
-  | { readonly tipo: 'pinchazo'; readonly perdidas: number; readonly frena: boolean }
+  /** Los clavos. `perdidas`: las llantas que se ha dejado de verdad. */
+  | { readonly tipo: 'pinchazo'; readonly perdidas: number }
+  /** Pasa sobre una llanta sin que le falte ninguna: la deja donde está, por si luego pincha. */
+  | { readonly tipo: 'llantasCompletas'; readonly llantas: number }
   /** Lo que el peaje ha cobrado de verdad. */
   | { readonly tipo: 'cobrado'; readonly dinero: number }
   /** Lo que el ladrón se ha llevado de verdad. */

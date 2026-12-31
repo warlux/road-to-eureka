@@ -1,5 +1,6 @@
 // Ventana con botones encima del juego. Se maneja con el ratón o con el teclado (plan, T4.4).
-import { elemento } from './dom.ts';
+import { ayudaTecla, elemento } from './dom.ts';
+import { iconoMenu, type IconoMenu } from './iconosMenu.ts';
 
 export interface Barra {
   readonly texto: () => string;
@@ -30,6 +31,13 @@ export interface Opcion {
   readonly accion?: () => void;
   /** Aclaración junto al texto. */
   readonly nota?: string;
+  /** La que hace lo mismo. Se ve solo con las ayudas encendidas. */
+  readonly tecla?: string;
+  /** Otra línea, más pequeña, debajo del texto. */
+  readonly detalle?: string;
+  readonly icono?: IconoMenu;
+  /** `principal`: lo que casi todos querrán. `peligro`: se pierde algo. */
+  readonly tono?: 'principal' | 'peligro';
   /** Barra que se arrastra, o se mueve con izquierda y derecha. No es un botón: aceptar no hace nada en ella. */
   readonly barra?: Barra;
   /** Sí o no. Tampoco es un botón: cambia con aceptar, con izquierda y derecha o con un clic. */
@@ -76,13 +84,17 @@ export class Menu {
     ventana.setAttribute('role', 'dialog');
     ventana.setAttribute('aria-label', titulo);
     this.#valores.clear();
-    const botones = opciones.map(({ texto, accion, nota, barra, interruptor, eleccion, vuelve }) => {
+    const botones = opciones.map(({ texto, accion, nota, tecla, detalle, icono, tono, barra, interruptor, eleccion, vuelve }) => {
       if (barra) return this.#crearBarra(texto, barra);
       if (interruptor) return this.#crearInterruptor(texto, interruptor);
       if (eleccion) return this.#crearEleccion(texto, eleccion);
-      const boton = elemento('button', '', texto);
+      const boton = elemento('button', tono ?? '');
+      const rotulo = elemento('span', 'texto-boton', texto);
+      if (detalle) rotulo.append(elemento('em', '', detalle));
       boton.type = 'button';
+      boton.append(...(icono ? [iconoMenu(icono)] : []), rotulo);
       if (nota) boton.append(elemento('small', '', nota));
+      if (tecla) boton.append(ayudaTecla(tecla));
       if (accion) {
         boton.addEventListener('click', () => {
           this.#alSonar(vuelve ? 'menuVolver' : 'menuAceptar');
@@ -96,7 +108,9 @@ export class Menu {
       });
       return boton;
     });
-    ventana.append(elemento('h1', '', titulo), ...lineas.map((l) => elemento('p', '', l)), ...(contenido ? [contenido] : []), ...botones);
+    const cabecera = elemento('h1');
+    cabecera.append(elemento('span', '', titulo));
+    ventana.append(cabecera, ...lineas.map((l) => elemento('p', '', l)), ...(contenido ? [contenido] : []), ...botones);
     this.#velo.replaceChildren(ventana);
     this.#velo.hidden = false;
     this.#botones = botones.filter((b) => !(b instanceof HTMLButtonElement && b.disabled));

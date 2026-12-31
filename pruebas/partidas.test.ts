@@ -351,7 +351,10 @@ function vigilarSecretos(c: Conductor, nuevos: readonly Evento[], fallo: (motivo
     if (i !== estado.actual || !(de === 'pista' ? p.secreto : p.itemSecreto)) fallo('Secreto fuera de su sitio');
   }
   const recoge = nuevos.some((e) => e.tipo === 'itemRecogido' && e.x === (p.x + 0.5) * PISTA && e.y === (p.y + 0.5) * PISTA);
-  if (recien.some((e) => e.de === 'item') && !recoge) fallo('Secreto a destiempo');
+  // Con todas las llantas puestas, la que es un secreto se encuentra sin recogerla.
+  const deja = p.item === 'llanta' && estado.jugador.bolsa.llanta === estado.jugador.vehiculo.llantas;
+  if (recien.some((e) => e.de === 'item') && !recoge && !deja) fallo('Secreto a destiempo');
+  if (estado.jugador.bolsa.llanta > estado.jugador.vehiculo.llantas) fallo('Más llantas de las que caben');
   if (p.itemSecreto && recoge && !estado.itemsSecretos.includes(estado.actual)) fallo('Objeto secreto sin encontrar');
   // En la pista de inicio se está sin haber entrado.
   const [x, y] = [nivel.inicio!.x, nivel.inicio!.y];

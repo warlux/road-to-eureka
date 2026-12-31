@@ -1,5 +1,7 @@
 // Modo de desarrollo y direcciones entre el juego y el editor (plan, 5.22). `?dev` enseña los niveles del juego; sin él, solo los propios.
 const RECUERDO = 'modo-dev';
+/** Cómo se abrió el juego en esta pestaña: cada modo tiene su partida. */
+const JUEGO = 'juego-en-dev';
 
 export const PIDE_DEV = new URLSearchParams(location.search).has('dev');
 
@@ -10,6 +12,16 @@ export function recordarModo(dev: boolean): void {
     else sessionStorage.removeItem(RECUERDO);
   } catch {
     // Bloqueado: habrá que volver a escribir `?dev`.
+  }
+}
+
+/** Lo apunta el juego al abrirse. */
+export function recordarJuego(dev: boolean): void {
+  recordarModo(dev);
+  try {
+    sessionStorage.setItem(JUEGO, dev ? 'si' : 'no');
+  } catch {
+    // Bloqueado: se vuelve al que diga la página.
   }
 }
 
@@ -36,4 +48,13 @@ export const direccionEditor = (id?: string): string => `editor.html${id === und
 export const PARAMETRO_TUTORIAL = 'tutorial';
 export const DIRECCION_TUTORIAL = `editor.html?${PARAMETRO_TUTORIAL}`;
 export const DIRECCION_EDITOR_DEV = 'editor.html?dev';
-export const direccionJuego = (): string => `index.html${vieneDeDev() ? '?dev' : ''}`;
+/** Al juego como se dejó: ir al editor desde la portada normal no cambia de partida al volver. */
+export function direccionJuego(): string {
+  let dev = vieneDeDev();
+  try {
+    dev = (sessionStorage.getItem(JUEGO) ?? (dev ? 'si' : 'no')) === 'si';
+  } catch {
+    // Bloqueado.
+  }
+  return `index.html${dev ? '?dev' : ''}`;
+}

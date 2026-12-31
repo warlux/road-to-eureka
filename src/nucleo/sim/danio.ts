@@ -1,6 +1,6 @@
 // Daño, muerte y reaparición (plan, 4.4 y 6.3).
-import { ATURDIDO_DISPARO_MS, ATURDIDO_JEFE_MS, INVENCIBLE_MS, LLANTAS_INICIALES, MUERTE_MS, MUERTE_SALTABLE_MS, pasos } from '../constantes.ts';
-import { terminar, type Entrada, type EstadoSim, type Mundo, type Origen, type SoloLectura } from './estado.ts';
+import { ATURDIDO_DISPARO_MS, ATURDIDO_JEFE_MS, INVENCIBLE_MS, MUERTE_MS, MUERTE_SALTABLE_MS, pasos } from '../constantes.ts';
+import { terminar, type Entrada, type EstadoSim, type Jugador, type Mundo, type Origen, type SoloLectura } from './estado.ts';
 import { activarBloque, posicionInicial } from './laberinto.ts';
 
 /** `true` desde que muere hasta que reaparece, y también en GAME OVER. */
@@ -66,8 +66,8 @@ export function avanzarMuerte(mundo: Mundo, { usarItem }: Entrada): boolean {
   return true;
 }
 
-/** Cuántas le faltan al carro de las que tiene que llevar, con `llantas` entre puestas y repuestos. */
-export const llantasQueFaltan = (llantas: number): number => Math.max(0, LLANTAS_INICIALES - llantas);
+/** Cuántas le faltan al carro de las que tiene que llevar. */
+export const llantasQueFaltan = ({ vehiculo, bolsa }: SoloLectura<Jugador>): number => Math.max(0, vehiculo.llantas - bolsa.llanta);
 
 /** Vuelve al inicio con una vida menos. Lo recogido, abierto, roto y descubierto queda como estaba. */
 function reaparecer(mundo: Mundo): void {
@@ -75,7 +75,7 @@ function reaparecer(mundo: Mundo): void {
   const { jugador, carro } = estado;
   jugador.vidas--;
   jugador.energia = jugador.vehiculo.energiaMax;
-  jugador.bolsa.llanta = LLANTAS_INICIALES;
+  jugador.bolsa.llanta = jugador.vehiculo.llantas;
   estado.reapareceEn = null;
   const { x, y } = posicionInicial(laberinto);
   Object.assign(carro, { x, y, previa: { x, y }, mira: 'N' });

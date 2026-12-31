@@ -3,7 +3,7 @@ import { COMPUERTA_VISTA } from '../juego/ajustes.ts';
 import imagenInicio from '../juego/imagenes/inicio.png';
 import imagenJefe from '../juego/imagenes/jefe.png';
 import { LADRON } from '../juego/ajustes.ts';
-import { IMAGENES_ITEMS } from '../juego/imagenesItems.ts';
+import { escalaDe, IMAGENES_ITEMS } from '../juego/imagenesItems.ts';
 import { brazosSinSalida } from '../juego/vision.ts';
 import { PISTA } from '../nucleo/constantes.ts';
 import type { ItemId } from '../nucleo/items.ts';
@@ -80,8 +80,8 @@ export class Imagenes {
     const imagen = this.#todas.get(nombre);
     if (!imagen) return false;
     if (!imagen.complete || !imagen.naturalWidth) return true;
-    // El jefe y el ladrón se ven en el juego más pequeños que su dibujo.
-    const [w, h] = nombre === 'jefe1' ? [JEFE / PISTA, JEFE / PISTA] : nombre === 'robaObjetos' ? [LADRON.ancho, LADRON.alto] : [1, 1];
+    // El jefe, el ladrón y lo que se recoge se ven en el juego más pequeños que su dibujo.
+    const [w, h] = nombre === 'jefe1' ? [JEFE / PISTA, JEFE / PISTA] : nombre === 'robaObjetos' ? [LADRON.ancho, LADRON.alto] : [escalaDe(nombre), escalaDe(nombre)];
     const { x: cx, y: cy } = nombre === 'robaObjetos' ? LADRON.centro : { x: 0, y: 0 };
     ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(imagen, x + (0.5 - (0.5 + cx / PISTA) * w) * lado, y + (0.5 - (0.5 + cy / PISTA) * h) * lado, w * lado, h * lado);

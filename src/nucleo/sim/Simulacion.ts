@@ -20,7 +20,7 @@ const SIN_AVANCE = 1e-3;
 
 /** Único punto que decide la velocidad del carro, en px/s (4.4). Cada llanta que falta lo frena (6.2). */
 export function velocidadCarro({ jugador }: Pick<SoloLectura<EstadoSim>, 'jugador'>): number {
-  return jugador.vehiculo.velocidad * (1 - FRENO_POR_LLANTA * llantasQueFaltan(jugador.bolsa.llanta));
+  return jugador.vehiculo.velocidad * (1 - FRENO_POR_LLANTA * llantasQueFaltan(jugador));
 }
 
 export class Simulacion {

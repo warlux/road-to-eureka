@@ -67,7 +67,7 @@ export const MANDOS = {
   zonaSiguiente: a(`${Z.Uno} siguiente`, `Pasa ${Z.al} del número que sigue.`),
   nueva: a('Nueva', `Empieza ${Z.otro}: lo próximo que pongas será de otro color.`, 'N'),
   bloque: a('Elegir', `Con un clic en una pista eliges su ${Z.uno} enter${Z.o}. Luego puedes moverla o unirla a otra.`, 'B'),
-  pintar: a('Pintar', `Un pincel: las pistas que toques pasan ${Z.al} que tengas elegid${Z.o}. Con Mayús rellena un trozo, y con Ctrl coge el color de una pista.`, 'P'),
+  pintar: a('Pintar', `Un pincel: las pistas que toques pasan ${Z.al} que tengas elegid${Z.o}. Con Mayús rellena un trozo, y con Ctrl toma el color de una pista.`, 'P'),
   colores: a('Colores', `Pinta cada ${Z.uno} de un color para distinguirlas. Quitándolos, el nivel se ve amarillo, como en el juego.`, 'C'),
 
   // Alrededor del tablero
@@ -148,7 +148,7 @@ export const OBJETOS: Readonly<Record<ItemNivel, string>> = {
   escudo: 'Va a la bolsa. Encendido, aguanta un golpe entero y se gasta. De una caída no salva.',
   sierra: 'Va a la bolsa. Durante un instante corta un obstáculo, rompe un puente o hiere al jefe.',
   tnt: 'Va a la bolsa. Se deja en el suelo y estalla al rato: hiere al jefe, y también a quien no se aparte.',
-  llanta: 'Arregla un pinchazo y devuelve velocidad al carro. Si no le falta ninguna, queda de repuesto.',
+  llanta: 'Arregla un pinchazo y devuelve velocidad al carro. Si no le falta ninguna, se queda en la pista.',
   llaveN: 'Abre un túnel, sea de llave o EUREKA, y se gasta. Pon tantas como túneles haya que abrir.',
   llaveFantasma: 'Se recoge y se guarda en la bolsa. ¿Qué abre? Eso, de momento, es un misterio.',
   bomba: 'Estalla al tocarla y quita energía. Se esquiva saltando o se quita con la sierra.',
@@ -158,7 +158,7 @@ export const OBJETOS: Readonly<Record<ItemNivel, string>> = {
   peaje: `Cobra por pasar, y otra vez al volver a su ${Z.uno}. Si no alcanza el dinero, se lleva lo que haya.`,
   robaObjetos: 'Se lleva todo lo ganado en este nivel, menos la llave normal y las llantas. Mejor dar un rodeo.',
   jefe1: `Aquí duerme el jefe, y su ${Z.uno} es la arena de la pelea. Deja cerca alguna TNT o una sierra: solo así se le vence.`,
-  cartel: 'Dice algo al pasar por su casilla, sin parar el carro ni gastarse. Al ponerlo, escribe a la derecha qué dice.',
+  cartel: 'Al pasar por su casilla, el mecánico dice lo que escribas a la derecha. No para el carro ni se gasta.',
   tunel: TUNEL_LLAVE,
   tunelMeta: TUNEL_EUREKA,
   pasarNivel: TUNEL_EUREKA,

@@ -1,11 +1,14 @@
-// Final del nivel (plan, 5.18): el premio. Lo encontrado aparece de uno en uno, el dinero sube contando y luego los secretos.
+// Final del nivel (plan, 5.18): el premio. Lo encontrado aparece de uno en uno, el dinero sube contando y luego los secretos. Al final, el
+// mecánico felicita.
 // Va dentro de un `Menu`, que pone el título y el botón. El guion de tiempos está en `final.ts`.
 import type { Sonido } from '../sonido/catalogo.ts';
 import { FINAL } from './ajustes.ts';
 import { elemento, icono } from './dom.ts';
 import { columnas, dineroEn, guion, listaHallados, type DatosFinal, type Guion } from './final.ts';
+import { elogio } from './frases.ts';
 import { IMAGENES_ITEMS } from './imagenesItems.ts';
 import { NOMBRE_AVISO, textoDinero } from './resumenHud.ts';
+import { mecanicoDice } from './retrato.ts';
 import { montarRotulo } from './Rotulo.ts';
 
 export class FinalNivel {
@@ -18,6 +21,8 @@ export class FinalNivel {
   #raiz!: HTMLElement;
   #rotulo: HTMLElement | null = null;
   #empezo = 0;
+  /** Lo último que ha dicho el mecánico. */
+  #dicho = '';
   #tic = 0;
 
   constructor(sonar: (que: Sonido) => void) {
@@ -39,32 +44,34 @@ export class FinalNivel {
     objetos.style.setProperty('--columnas', String(columnas(lista.length)));
     const celdas = lista.map(({ item, cantidad }) => {
       const celda = elemento('li', 'por-ver');
-      celda.append(icono(IMAGENES_ITEMS[item]), elemento('b', '', `×${cantidad}`), elemento('span', '', NOMBRE_AVISO[item]));
+      celda.title = NOMBRE_AVISO[item]!;
+      celda.append(icono(IMAGENES_ITEMS[item]), elemento('b', '', `×${cantidad}`));
       return celda;
     });
-    if (celdas.length) objetos.append(...celdas);
-    else objetos.append(elemento('li', 'nada', 'Esta vez, sin objetos'));
-
-    const cuentas = elemento('dl', 'cuentas');
-    const fila = (nombre: string, valor: HTMLElement): HTMLElement => {
-      const f = elemento('div', 'por-ver');
-      f.append(elemento('dt', '', nombre), valor);
-      cuentas.append(f);
-      return f;
+    objetos.append(...celdas);
+    // Con sus dibujos basta: el dinero es una moneda, y los secretos, los rombos con los que se anuncian.
+    const cuentas = elemento('div', 'cuentas');
+    const cuenta = (nombre: string, ...que: HTMLElement[]): HTMLElement => {
+      const c = elemento('span', 'por-ver');
+      c.title = nombre;
+      c.append(...que);
+      cuentas.append(c);
+      return c;
     };
-    this.#dinero = elemento('dd', '', '0');
-    const dinero = fila('Dinero', this.#dinero);
+    this.#dinero = elemento('b', '', '0');
+    const dinero = cuenta('Dinero', icono(IMAGENES_ITEMS.moneda), this.#dinero);
     this.#pendientes = celdas.map((que, i) => ({ que, en: this.#guion.objetos[i]!, sonido: 'hallado' as const }));
     this.#pendientes.push({ que: dinero, en: this.#guion.dinero, sonido: 'contar' });
     const { encontrados, total } = datos.secretos;
     if (total) {
-      const valor = elemento('dd');
       const marcas = elemento('span', 'marcas');
       marcas.append(...Array.from({ length: total }, (_, i) => elemento('i', i < encontrados ? 'si' : '')));
-      valor.append(marcas, `${encontrados} de ${total}`);
-      this.#pendientes.push({ que: fila('Secretos encontrados', valor), en: this.#guion.secretos, sonido: encontrados ? 'sello' : 'contar' });
+      this.#pendientes.push({ que: cuenta(`Secretos: ${encontrados} de ${total}`, marcas), en: this.#guion.secretos, sonido: encontrados ? 'sello' : 'contar' });
     }
-    this.#raiz.append(rotulo, objetos, cuentas, ...(datos.nota ? [elemento('p', 'nota-final', datos.nota)] : []), confeti());
+    this.#dicho = elogio(datos, Math.random(), this.#dicho);
+    const mecanico = mecanicoDice(this.#dicho, 'por-ver');
+    this.#pendientes.push({ que: mecanico, en: this.#guion.fin, sonido: 'cartel' });
+    this.#raiz.append(rotulo, ...(celdas.length ? [objetos] : []), cuentas, mecanico, confeti());
     return this.#raiz;
   }
 

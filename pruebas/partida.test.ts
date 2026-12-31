@@ -1,6 +1,5 @@
 // Lo que se conserva entre niveles (plan, 6.6).
 import { describe, expect, test } from 'vitest';
-import { textoSecretos } from '../src/juego/textos.ts';
 import { anotarSecretos, completar, jugadorDe, partidaNueva, practicar, secretosDe, trasGameOver, type Partida } from '../src/nucleo/partida.ts';
 import { jugadorInicial } from '../src/nucleo/sim/estado.ts';
 import { Simulacion } from '../src/nucleo/sim/Simulacion.ts';
@@ -28,7 +27,8 @@ describe('completar', () => {
     const p = completar(nueva, 'n1', alAcabar);
     expect(p).toMatchObject({ vidas: 1, dinero: 120_000, completados: ['n1'], bolsa: { salto: 3, tnt: 1, llanta: 2 } });
     expect(jugadorDe(p)).toEqual({ ...alAcabar, energia: 3, bolsa: { ...alAcabar.bolsa, llanta: 4 } }); // y las llantas pinchadas se cambian
-    expect(jugadorDe(completar(nueva, 'n1', { ...alAcabar, bolsa: { ...alAcabar.bolsa, llanta: 6 } })).bolsa.llanta).toBe(6); // los repuestos se quedan
+    // De cuando se podían llevar repuestos: este coche no lleva más de cuatro.
+    expect(jugadorDe({ ...nueva, bolsa: { ...nueva.bolsa, llanta: 6 } }).bolsa.llanta).toBe(4);
     expect(nueva.completados).toEqual([]);
   });
 
@@ -88,7 +88,6 @@ describe('secretos', () => {
     expect(secretosDe(nueva, n1)).toEqual({ encontrados: 0, total: null });
     expect(secretosDe(p, n1)).toEqual({ encontrados: 1, total: null });
     expect(secretosDe(completar(p, 'n1', alAcabar), n1)).toEqual({ encontrados: 1, total: 2 });
-    expect([secretosDe(nueva, n1), secretosDe(p, n1), secretosDe(completar(p, 'n1', alAcabar), n1), { encontrados: 0, total: 0 }].map(textoSecretos)).toEqual(['', 'Secretos: 1 de ?', 'Secretos: 1 de 2', '']);
   });
 
   test('si el nivel cambia, uno que ya no existe no cuenta', () => {

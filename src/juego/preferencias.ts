@@ -6,20 +6,23 @@ export interface Preferencias {
   /** La cámara se sacude con los golpes. Aun así, no lo hace si el sistema pide movimiento reducido. */
   readonly sacudida: boolean;
   readonly estilo: EstiloVisual;
+  /** Las teclas se recuerdan en pantalla. De fábrica no: las pantallas van limpias, y en Opciones están todas. */
+  readonly ayudas: boolean;
 }
 
 export const CLAVE_PREFERENCIAS = 'opciones:juego';
-export const PREFERENCIAS_DE_FABRICA: Preferencias = { sacudida: true, estilo: 'clasico' };
+export const PREFERENCIAS_DE_FABRICA: Preferencias = { sacudida: true, estilo: 'clasico', ayudas: false };
 
 type Almacen = Pick<Storage, 'getItem' | 'setItem'>;
 
 /** Lo que falte o esté estropeado vale lo de fábrica. */
 export function leerPreferencias(almacen: () => Almacen): Preferencias {
   try {
-    const { sacudida, estilo } = JSON.parse(almacen().getItem(CLAVE_PREFERENCIAS) ?? '{}') as Partial<Record<keyof Preferencias, unknown>>;
+    const { sacudida, estilo, ayudas } = JSON.parse(almacen().getItem(CLAVE_PREFERENCIAS) ?? '{}') as Partial<Record<keyof Preferencias, unknown>>;
     return {
       sacudida: typeof sacudida === 'boolean' ? sacudida : PREFERENCIAS_DE_FABRICA.sacudida,
       estilo: typeof estilo === 'string' && Object.hasOwn(ESTILOS, estilo) ? (estilo as EstiloVisual) : PREFERENCIAS_DE_FABRICA.estilo,
+      ayudas: typeof ayudas === 'boolean' ? ayudas : PREFERENCIAS_DE_FABRICA.ayudas,
     };
   } catch {
     return PREFERENCIAS_DE_FABRICA;

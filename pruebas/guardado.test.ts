@@ -4,7 +4,7 @@ import { claveIlegible, CLAVE_PARTIDA, CLAVE_PARTIDA_DEV, escribirPartida, Guard
 import { MUNDO, MUNDO_DEV } from '../src/juego/niveles.ts';
 import { partidaNueva, type Partida } from '../src/nucleo/partida.ts';
 
-const nueva = partidaNueva('p0');
+const nueva = partidaNueva('cruce');
 const avanzada: Partida = {
   nodo: 'n2', vidas: 1, dinero: 125_000, bolsa: { ...nueva.bolsa, salto: 3, llanta: 2, llaveFantasma: 1 }, completados: ['n0', 'n1'], secretos: { n1: ['9,24'] },
 };
@@ -35,7 +35,7 @@ describe('modo de desarrollo', () => {
   test('una partida parada en n0 continúa sin él desde el inicio, con todo lo demás intacto', () => {
     const enN0 = { ...avanzada, nodo: 'n0' };
     expect(leerPartida(escribirPartida(enN0), MUNDO_DEV)).toEqual({ estado: 'valida', partida: enN0 });
-    expect(leerPartida(escribirPartida(enN0), MUNDO)).toEqual({ estado: 'valida', partida: { ...enN0, nodo: 'p0' } });
+    expect(leerPartida(escribirPartida(enN0), MUNDO)).toEqual({ estado: 'valida', partida: { ...enN0, nodo: 'cruce' } });
   });
 
   test('su partida va aparte', () => {
@@ -88,8 +88,8 @@ describe('lo que se puede arreglar se arregla', () => {
   const partida = (texto: string): Partida => (leerPartida(texto, MUNDO) as { partida: Partida }).partida;
 
   test('un sitio que ya no existe, o al que no se llega, devuelve al inicio con todo lo demás', () => {
-    for (const cambios of [{ nodo: 'z9' }, { nodo: 7 }]) expect(partida(con(cambios))).toEqual({ ...avanzada, nodo: 'p0' });
-    expect(partida(con({ completados: [] }))).toEqual({ ...avanzada, completados: [], nodo: 'p0' });
+    for (const cambios of [{ nodo: 'z9' }, { nodo: 7 }]) expect(partida(con(cambios))).toEqual({ ...avanzada, nodo: 'cruce' });
+    expect(partida(con({ completados: [] }))).toEqual({ ...avanzada, completados: [], nodo: 'cruce' });
   });
 
   test('un item que no existía al guardar empieza como en una partida nueva, y uno que ya no existe se olvida', () => {

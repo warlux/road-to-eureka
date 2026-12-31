@@ -4,7 +4,7 @@ import type * as Phaser from 'phaser';
 import portada from '../datos/portada.json';
 import { leerNivel, sePuedeEmpezar, type Nivel } from '../nucleo/nivel.ts';
 import { empezarViaje, sePuedeEntrar, type NodoMundo, type Overworld } from '../nucleo/overworld.ts';
-import { anotarSecretos, completar, estaCompletado, jugadorDe, partidaNueva, practicar, secretosDe, trasGameOver, type Partida } from '../nucleo/partida.ts';
+import { anotarSecretos, completar, estaCompletado, haAvanzado, jugadorDe, partidaNueva, practicar, secretosDe, trasGameOver, type Partida } from '../nucleo/partida.ts';
 import { jugadorInicial, type Jugador } from '../nucleo/sim/estado.ts';
 import { recuentoSecretos } from '../nucleo/sim/secretos.ts';
 import { propios } from '../propios/navegador.ts';
@@ -18,6 +18,7 @@ import { EscenaNivel, type Fotograma } from './EscenaNivel.ts';
 import { FichaMundo } from './FichaMundo.ts';
 import { CLAVE_PARTIDA, CLAVE_PARTIDA_DEV, Guardado } from './guardado.ts';
 import type { DatosFinal } from './final.ts';
+import { DESPEDIDA } from './frases.ts';
 import { Interfaz } from './Interfaz.ts';
 import { MisNiveles } from './MisNiveles.ts';
 import { DIRECCION_EDITOR_DEV, direccionEditor, PARAMETRO_MIS_NIVELES, PARAMETRO_NOTA } from './modo.ts';
@@ -26,7 +27,6 @@ import { Opciones } from './Opciones.ts';
 import { Piloto } from './piloto.ts';
 import { Portada, type EstadoPartida } from './Portada.ts';
 import type { Teclas } from './teclas.ts';
-import { resumenPartida } from './textos.ts';
 import { Transicion, type Punto } from './Transicion.ts';
 
 /** Nivel en curso. */
@@ -64,6 +64,8 @@ export class Director {
   /** Quita lo que la vista actual tiene en la página. */
   #cerrarVista: () => void = () => {};
   #enNivel: EnNivel | null = null;
+  /** El menú del mapa estaba abierto en el fotograma anterior. */
+  #trasMenu = false;
 
   constructor(juego: Phaser.Game, contenedor: HTMLElement, teclas: Teclas, sonido: Reproductor, ayudas: Ayudas | null, dev: boolean) {
     this.#mundo = dev ? MUNDO_DEV : MUNDO;
@@ -86,15 +88,15 @@ export class Director {
       salirAlMapa: () => void (propio() ? this.#volverAMisNiveles() : this.#salirAlMapa()),
       volverAlMenu: () => void (propio() ? this.#volverAMisNiveles() : this.#irAPortada()),
       avisoSalida: () => this.#avisoSalida(),
-      avisoGameOver: () => this.#avisoGameOver(),
       final: () => this.#final(),
     });
-    this.#ficha = new FichaMundo(this.#mundo, NIVELES, {
+    this.#ficha = new FichaMundo(NIVELES, this.#opciones, {
       pulsarNodo: (nodo) => this.#pulsarNodo(nodo),
       entrar: () => this.#intentarEntrar(),
       explorar: () => this.#explorar(),
       salir: () => void this.#irAPortada(),
       silenciar: () => this.#silenciar(),
+      sonar: (que) => sonido.sonar(que, { deMenu: true }),
     });
     this.#portada = new Portada(sonido, this.#opciones, () => this.#estadoPartida(), dev, {
       jugar: () => {
@@ -109,7 +111,8 @@ export class Director {
         this.#portada.cerrar();
         void this.#misNiveles.abrir();
       },
-      ...(dev && {
+      // En casa, donde los niveles del juego se pueden guardar, siempre está a mano. Publicado, solo con `?dev`.
+      ...((dev || import.meta.env.DEV) && {
         editor: () => {
           if (!this.#transicion.enMarcha) location.assign(DIRECCION_EDITOR_DEV);
         },
@@ -159,7 +162,7 @@ export class Director {
   /** Discreto y pasajero: el juego sigue igual. */
   #avisarFallo(): void {
     this.#avisoGuardado.hidden = false;
-    this.#avisoGuardado.textContent = 'No se puede guardar: el progreso se perderá al cerrar';
+    this.#avisoGuardado.textContent = 'No se puede guardar, así que el progreso se perderá al cerrar';
     const animacion = this.#avisoGuardado.animate([{ opacity: 0 }, { opacity: 1, offset: 0.05 }, { opacity: 1, offset: 0.93 }, { opacity: 0 }], AVISO_GUARDADO_MS);
     animacion.onfinish = () => (this.#avisoGuardado.hidden = true);
   }
@@ -168,8 +171,8 @@ export class Director {
   #estadoPartida(): EstadoPartida {
     const lectura = this.#guardado.leer();
     this.#actual = null;
-    if (lectura.estado === 'valida') return { resumen: resumenPartida(lectura.partida, this.#mundo) };
-    return { resumen: null, ...(lectura.estado === 'ilegible' && { nota: 'no se puede leer' }) };
+    if (lectura.estado === 'valida') return { hay: true, avanzada: haAvanzado(lectura.partida) };
+    return { hay: false, ...(lectura.estado === 'ilegible' && { nota: 'No se puede leer', avanzada: true }) };
   }
 
   /** Dónde está el área de juego dentro del contenedor, en px de la página. */
@@ -268,7 +271,7 @@ export class Director {
       mundo: this.#mundo, viaje, completados, vistos,
       leerLado: () => this.#teclas.leer().mira,
       leerPaneo: () => this.#teclas.leer(),
-      enPausa: () => this.#transicion.enMarcha,
+      enPausa: () => this.#transicion.enMarcha || this.#ficha.enMenu,
       alDibujar: (e, novedades) => {
         lista();
         this.#alDibujarMundo(e, novedades);
@@ -293,11 +296,21 @@ export class Director {
     this.#ficha.mostrar(escena, this.#partida);
     for (const n of novedades) if (n.tipo === 'cerrado') this.#negarCamino(n.tras);
     if (this.#transicion.enMarcha) return;
+    if (this.#ficha.enMenu || this.#trasMenu) {
+      // Lo que se pulsa en el menú, y lo que lo cierra, no llega al mapa.
+      this.#teclas.leer();
+      this.#trasMenu = this.#ficha.enMenu;
+      for (const orden of ordenes) {
+        if (orden === 'silencio') this.#silenciar();
+        if (orden === 'pausa' && this.#ficha.enMenu) this.#ficha.atras();
+      }
+      return;
+    }
     for (const orden of ordenes) {
       if (orden === 'silencio') this.#silenciar();
       if (orden === 'mapa' || (escena.explorando && orden !== 'silencio')) this.#explorar();
       else if (orden === 'aceptar') this.#intentarEntrar();
-      else if (orden === 'pausa') void this.#irAPortada();
+      else if (orden === 'pausa') this.#ficha.atras();
     }
   }
 
@@ -316,13 +329,13 @@ export class Director {
   }
 
   #negarCamino(tras: string): void {
-    this.#negar(`Camino cerrado: completa ${this.#mundo.nodos.find((n) => n.nivel === tras)!.nombre}`);
+    this.#negar(`Primero hay que completar ${this.#mundo.nodos.find((n) => n.nivel === tras)!.nombre}`);
   }
 
   #pulsarNodo(nodo: NodoMundo): void {
     if (!(this.#escena instanceof EscenaMundo) || this.#transicion.enMarcha) return;
     if (this.#escena.parada === nodo) return this.#intentarEntrar();
-    if (!this.#escena.irA(nodo)) this.#negar(`${nodo.nombre}: camino cerrado`);
+    if (!this.#escena.irA(nodo)) this.#negar(`Todavía no se puede llegar a ${nodo.nombre}`);
   }
 
   #intentarEntrar(): void {
@@ -348,7 +361,7 @@ export class Director {
     let nivel: Nivel;
     try {
       texto = await propios.leer(id);
-      if (texto === null) return this.#misNiveles.fallo(`«${nombre}» ya no está: se ha borrado en otra pestaña.`);
+      if (texto === null) return this.#misNiveles.fallo(`«${nombre}» ya no está porque se borró en otra pestaña.`);
     } catch (error) {
       return this.#misNiveles.fallo(`No se puede jugar: ${porQueNo(error)}.`);
     }
@@ -374,6 +387,7 @@ export class Director {
   async #abrirNivel(nivel: Nivel, jugador: () => Jugador, cuenta: boolean, mas: Pick<EnNivel, 'propio' | 'practica'> = {}): Promise<Punto> {
     this.#enNivel = { nivel, cuenta, ...mas };
     const cerrar = (): void => {
+      this.#opciones.enPractica(false);
       this.#interfaz.cerrar();
       this.#ayudas?.alCerrar();
     };
@@ -388,6 +402,7 @@ export class Director {
         this.#alDibujarNivel(e, fotograma);
       },
     }));
+    this.#opciones.enPractica(mas.practica ?? false);
     this.#teclas.leer(); // lo pulsado durante la transición no llega al juego
     this.#teclas.leerOrdenes();
     return this.#centroCarro(escena);
@@ -411,16 +426,10 @@ export class Director {
     }
   }
 
-  #avisoSalida(): string[] {
+  /** Practicando, probando o repitiendo no se pierde nada. */
+  #avisoSalida(): string {
     const { cuenta, nivel, practica } = this.#enNivel!;
-    if (practica) return ['Puedes volver cuando quieras.', 'Tu partida no cambia.'];
-    if (!cuenta) return ['Es una prueba: no cuenta para tu partida.'];
-    return estaCompletado(this.#partida, nivel.id) ? ['Ya lo habías completado: tu partida no cambia.'] : ['Se pierde lo de este intento.', 'Tu bolsa queda como al entrar.'];
-  }
-
-  #avisoGameOver(): string[] {
-    if (this.#enNivel!.practica) return ['No pasa nada: aquí se viene a practicar.'];
-    return this.#enNivel!.cuenta ? [`Al reintentar tienes ${this.#partida.vidas} vidas y la bolsa con la que entraste.`] : [];
+    return !cuenta || practica || estaCompletado(this.#partida, nivel.id) ? '' : 'Perderás lo de este intento.';
   }
 
   #final(): DatosFinal {
@@ -431,7 +440,8 @@ export class Director {
       hallados: estado.hallados,
       dinero: estado.jugador.dinero,
       secretos: cuenta ? { encontrados, total: total ?? 0 } : recuentoSecretos(nivel.pistas, estado),
-      ...(practica && { nota: 'Lo que has cogido se queda aquí. Lo que has aprendido, no.' }),
+      porPoco: estado.jugador.energia === 1,
+      ...(practica && { nota: DESPEDIDA }),
     };
   }
 
@@ -455,6 +465,7 @@ export class Director {
     for (const { sonido } of [this.#ficha, this.#portada, this.#misNiveles]) marcarSilencio(sonido, this.#sonido.opciones.silencio);
     this.#interfaz.mostrarSilencio();
     this.#portada.refrescar();
+    this.#ficha.refrescar();
   }
 
   /** El del área de juego. */

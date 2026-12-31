@@ -90,11 +90,12 @@ describe('valores del plan', () => {
     expect(VEHICULO_V1).toEqual({
       id: 'v1',
       energiaMax: 3,
+      llantas: 4,
       potenciaSalto: 0,
       velocidad: 188,
       coraza: 0,
       estabilizadores: 0,
     });
-    expect([c.VIDAS_INICIALES, c.LLANTAS_INICIALES]).toEqual([3, 4]);
+    expect(c.VIDAS_INICIALES).toBe(3);
   });
 });

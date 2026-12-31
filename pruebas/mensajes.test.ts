@@ -1,7 +1,8 @@
 // Mensajes sobre el carro (plan, 5.17) y final del nivel (5.18).
 import { describe, expect, test } from 'vitest';
 import { FINAL, MENSAJE } from '../src/juego/ajustes.ts';
-import { columnas, dineroEn, guion, listaHallados } from '../src/juego/final.ts';
+import { columnas, dineroEn, guion, listaHallados, type DatosFinal } from '../src/juego/final.ts';
+import { animo, ANIMOS, BIENVENIDA, DESPEDIDA, elogio, ELOGIOS, REPASO } from '../src/juego/frases.ts';
 import { Mensajes, textoDe } from '../src/juego/mensajes.ts';
 import type { ItemId } from '../src/nucleo/items.ts';
 import type { PistaNivel } from '../src/nucleo/nivel.ts';
@@ -69,11 +70,14 @@ describe('lo que se pierde', () => {
 });
 
 describe('pinchar', () => {
-  test('dice lo que ha perdido y que va más lento; con un repuesto, solo lo primero; sin llantas, que no quedan', () => {
+  test('dice lo que ha perdido y que va más lento; sin llantas, que no quedan', () => {
     const al = (llanta: number) => textoDe(con(recta('clavos'), { llanta }).hasta('E', (c) => c.tipos().includes('pinchazo')).eventos.find((e) => e.tipo === 'pinchazo')!);
     expect(al(4)).toEqual({ lineas: ['−1 llanta', 'Vas más lento'], pierde: true });
-    expect(al(5)).toEqual({ lineas: ['−1 llanta'], pierde: true });
     expect(al(0)).toEqual({ lineas: ['Sin llantas'], pierde: false });
+  });
+
+  test('sin que falte ninguna, una llanta se queda donde está, y se dice', () => {
+    expect(textos(con(recta('llanta')).hastaPista('E', 2, 0).eventos)).toEqual(['Ya llevas 4 llantas']);
   });
 });
 
@@ -148,5 +152,42 @@ describe('final del nivel', () => {
     }
     expect(dineroEn(g.contado, g, 123_456)).toBe(123_456);
     expect(dineroEn(g.dinero, g, 123_456)).toBe(0);
+  });
+});
+
+describe('lo que dice el mecánico', () => {
+  const con = (cambios: Partial<DatosFinal> = {}): DatosFinal => ({ hallados: {}, dinero: 0, secretos: { encontrados: 1, total: 2 }, ...cambios });
+  const todas = [...Object.values(ELOGIOS).flat(), ...Object.values(ANIMOS).flat()];
+
+  test('al completar un nivel felicita, y según cómo haya ido', () => {
+    for (const suerte of [0, 0.3, 0.7, 0.999, 1]) {
+      expect(ELOGIOS.bien).toContain(elogio(con(), suerte));
+      expect(ELOGIOS.porPoco).toContain(elogio(con({ porPoco: true }), suerte));
+      expect(ELOGIOS.todosLosSecretos).toContain(elogio(con({ porPoco: true, secretos: { encontrados: 2, total: 2 } }), suerte));
+      // Sin secretos no hay nada que celebrar de ellos.
+      expect(ELOGIOS.bien).toContain(elogio(con({ secretos: { encontrados: 0, total: 0 } }), suerte));
+    }
+  });
+
+  test('al perder anima a volver a intentarlo, y con un jefe habla de él', () => {
+    for (const suerte of [0, 0.4, 0.999, 1]) {
+      expect(ANIMOS.otraVez).toContain(animo(false, suerte));
+      expect(ANIMOS.jefe).toContain(animo(true, suerte));
+    }
+  });
+
+  test('no dice dos veces seguidas lo mismo, y en la escuela tiene su propia despedida', () => {
+    for (const anterior of todas) for (const suerte of [0, 0.5, 1]) {
+      expect(elogio(con(), suerte, anterior)).not.toBe(anterior);
+      expect(elogio(con({ porPoco: true }), suerte, anterior)).not.toBe(anterior);
+      expect(animo(false, suerte, anterior)).not.toBe(anterior);
+      expect(animo(true, suerte, anterior)).not.toBe(anterior);
+    }
+    expect(elogio(con({ nota: 'Adiós' }), 0)).toBe('Adiós');
+  });
+
+  test('habla como una persona: frases cortas y sin dos puntos', () => {
+    for (const t of [...todas, BIENVENIDA, REPASO, DESPEDIDA]) expect(t).not.toContain(':');
+    for (const t of todas) expect(t.length).toBeLessThan(65);
   });
 });

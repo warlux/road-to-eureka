@@ -1,4 +1,4 @@
-// El cartel que se está leyendo (plan, 5.23): una tabla de madera que baja colgando desde el borde del área de juego, o que asoma desde
+// El cartel que se está leyendo (plan, 5.23), que lo dice el mecánico (5.25): una tabla de madera que baja colgando desde el borde del área de juego, o que asoma desde
 // abajo si arriba estorba. HTML; lo mueve cada fotograma, así que se detiene con la pausa. Qué se lee y cuánto dura está en `carteles.ts`.
 import { trozosDeCartel } from '../nucleo/nombre.ts';
 import { CARTEL } from './ajustes.ts';
@@ -6,6 +6,7 @@ import { hueco, Lectura, sitioDe, type Sitio } from './carteles.ts';
 import { elemento } from './dom.ts';
 import type { EscenaNivel } from './EscenaNivel.ts';
 import type { Rect } from './guia.ts';
+import { retratoMecanico } from './retrato.ts';
 
 /** Lo que dice un cartel, con sus teclas dibujadas como teclas. Es texto de cualquiera: nunca se interpreta como HTML. */
 export const contenidoCartel = (texto: string): Node[] =>
@@ -82,7 +83,7 @@ export class CapaCartel {
     const tabla = elemento('div', 'cartel');
     const letra = elemento('p');
     letra.append(...contenidoCartel(texto));
-    tabla.append(letra);
+    tabla.append(retratoMecanico(), letra);
     return tabla;
   }
 

@@ -20,7 +20,7 @@ const anillo = (item: ItemId) =>
     pista(0, 0, 'ES'), pista(1, 0, 'EO', { item }), pista(2, 0, 'EO'), pista(3, 0, 'OS'),
     ...[0, 1, 2, 3].map((x) => pista(x, 1, x === 0 ? 'NE' : x === 3 ? 'NO' : 'EO', { bloque: '2' })),
   ]);
-const conVida = () => ({ ...jugadorInicial({ sierra: 3 }), energia: 9, dinero: 90_000 });
+const conVida = () => ({ ...jugadorInicial({ sierra: 3, llanta: 3 }), energia: 9, dinero: 90_000 });
 const tocar = (item: ItemId) => {
   const c = new Conductor(anillo(item), conVida());
   return c.hasta('E', () => c.estado.itemsGastados[1] !== undefined);

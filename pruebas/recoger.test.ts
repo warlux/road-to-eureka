@@ -5,6 +5,7 @@ import type { Nivel, PistaNivel } from '../src/nucleo/nivel.ts';
 import { muerto } from '../src/nucleo/sim/danio.ts';
 import { jugadorInicial, type Jugador } from '../src/nucleo/sim/estado.ts';
 import { sierraActiva } from '../src/nucleo/sim/recoger.ts';
+import { VEHICULO_V1 } from '../src/nucleo/vehiculos.ts';
 import { Conductor } from './conductor.ts';
 import { eureka, nivel, original, pista } from './niveles.ts';
 
@@ -43,7 +44,7 @@ describe('tabla de items', () => {
     expect(jugadorTras(item, { dinero: 500 })).toEqual({ ...inicial, dinero: 500 + dinero });
   });
 
-  test.each(['salto', 'escudo', 'sierra', 'tnt', 'llanta', 'llaveN'] as const)('%s: +1', (item) => {
+  test.each(['salto', 'escudo', 'sierra', 'tnt', 'llaveN'] as const)('%s: +1', (item) => {
     expect(jugadorTras(item)).toEqual({ ...inicial, bolsa: { ...inicial.bolsa, [item]: inicial.bolsa[item] + 1 } });
   });
 
@@ -67,12 +68,12 @@ describe('tabla de items', () => {
   test('robaObjetos quita solo lo ganado en el nivel, contador por contador, menos la llave normal y las llantas', () => {
     const antes = { dinero: 700, bolsa: { salto: 2, escudo: 1, sierra: 3, tnt: 4, llaveN: 1, llaveFantasma: 2 } };
     const c = conductor(
-      recta('moneda', 'salto', 'escudo', 'sierra', 'tnt', 'llanta', 'llaveN', 'llaveFantasma', 'robaObjetos'),
+      recta('moneda', 'salto', 'escudo', 'sierra', 'tnt', 'clavos', 'llanta', 'llaveN', 'llaveFantasma', 'robaObjetos'),
       antes,
     );
 
     // Sin la llave, el nivel podría quedarse sin salida. Las llantas van puestas en el carro.
-    const bolsa = { ...inicial.bolsa, ...antes.bolsa, llaveN: 2, llanta: 5 };
+    const bolsa = { ...inicial.bolsa, ...antes.bolsa, llaveN: 2, llanta: 4 };
     expect(cruzar(c).estado.jugador).toEqual({ ...inicial, dinero: 700, bolsa });
   });
 
@@ -158,25 +159,45 @@ describe('llantas', () => {
     return ((x - c.estado.carro.x) * 60) / 188;
   };
 
-  test('cada una que falta quita un 10 %, y sin ninguna queda el 60 %; las de más no aceleran', () => {
-    for (const [llanta, parte] of [[9, 1], [5, 1], [4, 1], [3, 0.9], [2, 0.8], [1, 0.7], [0, 0.6]] as const) {
+  test('cada una que falta quita un 10 %, y sin ninguna queda el 60 %', () => {
+    for (const [llanta, parte] of [[4, 1], [3, 0.9], [2, 0.8], [1, 0.7], [0, 0.6]] as const) {
       expect(velocidad(conductor([pista(0, 0, 'EO')], { bolsa: { llanta } })), `${llanta} llantas`).toBeCloseTo(parte);
     }
   });
 
-  test('pinchar frena desde ese momento, una de repuesto evita el frenazo y otra nueva lo arregla', () => {
+  test('no se pueden llevar más que las del vehículo: con todas puestas, la de la pista se queda ahí, y sirve si luego se pincha', () => {
+    expect(jugadorInicial({ llanta: 9 }).bolsa.llanta).toBe(4);
+    expect(jugadorInicial({}, { ...VEHICULO_V1, llantas: 6 }).bolsa.llanta).toBe(6);
+    const c = conductor(recta('llanta', 'clavos'));
+    c.hastaPista('E', 2, 0);
+    expect(c.estado.jugador.bolsa.llanta).toBe(4);
+    expect(c.estado.itemsGastados).toEqual({});
+    expect(c.estado.hallados).toEqual({});
+    expect(veces(c, 'llantasCompletas')).toBe(1);
+    c.hasta('E', () => c.tipos().includes('pinchazo'));
+    expect(c.estado.jugador.bolsa.llanta).toBe(3);
+    c.hastaPista('O', 0, 0);
+    expect(c.estado.jugador.bolsa.llanta).toBe(4);
+    expect(c.estado.itemsGastados[1]).toBe('usado');
+    expect(c.estado.hallados).toEqual({ llanta: 1 });
+    expect(veces(c, 'llantasCompletas')).toBe(1);
+  });
+
+  test('si la llanta es un secreto, pasar por ella lo encuentra aunque no quepa', () => {
+    const c = cruzar(conductor([pista(0, 0, 'E'), pista(1, 0, 'EO', { item: 'llanta', itemSecreto: true }), pista(2, 0, 'O')]));
+    expect(c.estado.itemsSecretos).toEqual([1]);
+    expect(c.estado.itemsGastados).toEqual({});
+  });
+
+  test('pinchar frena desde ese momento, y otra nueva lo arregla', () => {
     const pinchazos = (c: Conductor) => c.eventos.filter((e) => e.tipo === 'pinchazo');
     const c = cruzar(conductor(recta('clavos', 'clavos', 'llanta')));
-    expect(pinchazos(c)).toEqual([{ tipo: 'pinchazo', perdidas: 1, frena: true }, { tipo: 'pinchazo', perdidas: 1, frena: true }]);
+    expect(pinchazos(c)).toEqual([{ tipo: 'pinchazo', perdidas: 1 }, { tipo: 'pinchazo', perdidas: 1 }]);
     expect(c.estado.jugador.bolsa.llanta).toBe(3);
     expect(velocidad(c)).toBeCloseTo(0.9);
 
-    const conRepuesto = cruzar(conductor(recta('clavos'), { bolsa: { llanta: 5 } }));
-    expect(pinchazos(conRepuesto)).toEqual([{ tipo: 'pinchazo', perdidas: 1, frena: false }]);
-    expect(velocidad(conRepuesto)).toBeCloseTo(1);
-
     const sinNinguna = cruzar(conductor(recta('clavos'), { bolsa: { llanta: 0 } }));
-    expect(pinchazos(sinNinguna)).toEqual([{ tipo: 'pinchazo', perdidas: 0, frena: false }]);
+    expect(pinchazos(sinNinguna)).toEqual([{ tipo: 'pinchazo', perdidas: 0 }]);
     expect(velocidad(sinNinguna)).toBeCloseTo(0.6);
   });
 
@@ -348,13 +369,14 @@ describe('muerte y reaparición (6.3)', () => {
     expect(c.estado.escudoActivo).toBe(true);
   });
 
-  test('al morir se vuelve con cuatro llantas, y robaObjetos no quita ninguna: ni las ganadas ni las que arreglan un pinchazo', () => {
-    const c = conductor(recta('llanta', 'muroGrande', 'muro', 'robaObjetos'));
+  test('al morir se vuelve con las cuatro llantas, y robaObjetos no quita ninguna, tampoco la que arregla un pinchazo', () => {
+    const c = conductor(recta('clavos', 'muroGrande', 'muro', 'robaObjetos'));
     morir(c);
-    expect(c.estado.jugador.bolsa.llanta).toBe(5);
+    expect(c.estado.jugador.bolsa.llanta).toBe(3);
     esperar(c);
-    cruzar(c);
     expect(c.estado.jugador.bolsa.llanta).toBe(4);
+    cruzar(c);
+    expect(c.estado.jugador.bolsa.llanta).toBe(3); // solo la de las púas, que han vuelto a salir
 
     const arreglado = cruzar(conductor(recta('clavos', 'llanta', 'moneda', 'robaObjetos')));
     expect(arreglado.estado.jugador).toMatchObject({ dinero: 0, bolsa: { llanta: 4 } });
@@ -383,7 +405,7 @@ describe('muerte y reaparición (6.3)', () => {
 
 test('cada contador se corresponde con su item', () => {
   const contables: ItemContable[] = ['salto', 'escudo', 'sierra', 'tnt', 'llanta', 'llaveN', 'llaveFantasma'];
-  const c = cruzar(conductor(recta(...contables, 'moneda')));
+  const c = cruzar(conductor(recta('clavos', ...contables, 'moneda')));
 
   expect(c.estado.ganado).toEqual({ dinero: 10_000, salto: 1, escudo: 1, sierra: 1, tnt: 1, llanta: 1, llaveN: 1, llaveFantasma: 1 });
 });

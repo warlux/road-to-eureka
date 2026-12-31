@@ -28,10 +28,12 @@ Requiere Node 26 (sirven también 24 y 22.12+).
 | Q o Control | Pasar al siguiente item que se tenga. Con WASD, mejor Q: Control+W cierra la pestaña del navegador |
 | N | Silenciar y volver a oír. El volumen está en Opciones, en la portada y en la pausa |
 | M | Abrir y cerrar el mapa del nivel, con el juego en pausa. En el mapa del mundo, explorarlo con las flechas; también se arrastra con el ratón |
-| Escape | Pausa. En los menús y en el mapa del mundo, volver un paso atrás |
+| Escape | Pausa, en un nivel y en el mapa del mundo. En los menús, volver un paso atrás |
 | Enter | Aceptar, y entrar en un nivel desde el mapa del mundo. También se puede con el ratón |
 
-**¿Primera vez?** Una partida nueva empieza en la **Autoescuela**, en el primer punto del mapa: enseña a jugar en unos dos minutos. No es obligatoria (con ↑ se va al Nivel 1), se puede repetir, y no da ni quita nada de la partida.
+**¿Primera vez?** Ve a la derecha: en la **Escuela de manejo** se aprende a jugar en unos dos minutos. No es obligatoria (hacia arriba está el Nivel 1), se puede repetir, y no da ni quita nada de la partida.
+
+Las teclas no se recuerdan en pantalla. Están en **Opciones → Controles**, y ahí mismo se puede encender **Teclas en pantalla**. En la Escuela de manejo se ven siempre.
 
 ## Editor de niveles
 
@@ -40,7 +42,7 @@ El editor tiene dos modos. Se maneja igual en los dos:
 | Modo | Cómo se entra | Qué edita | Dónde se guarda |
 |---|---|---|---|
 | **Normal**, para cualquier jugador | Portada → **Mis niveles** | Los que hace el jugador | En su navegador |
-| **Desarrollo** | http://localhost:5173/?dev → **Editor**, o directamente http://localhost:5173/editor.html?dev&nivel=n1 | Los del juego | En `src/datos/niveles` |
+| **Desarrollo** | http://localhost:5173 → **Editor**, o directamente http://localhost:5173/editor.html?dev&nivel=n1 | Los del juego | En `src/datos/niveles` |
 
 Sin `?dev` no se ve ningún nivel del juego. Quien entró con `?dev` pasa de un modo a otro, y copia niveles entre ellos, con los botones del panel **Nivel**, a la derecha, cuando no hay nada elegido.
 
@@ -94,7 +96,7 @@ El panel de la derecha enseña lo elegido y deja cambiarlo. **‹ Nivel** lo sue
 
 - **Límites, con un clic:** elige **Solo entrar** o **Compuerta**, bajo las pistas, y pulsa el brazo de una pista. O elige la pista y usa los botones que rodean su dibujo, en el panel. Otro clic lo quita.
 - **Unir dos zonas:** doble clic en una y, en el panel, clic en el color de la otra.
-- **Carteles:** pon un **Cartel**, en Objetos, y escribe lo que dirá, hasta 80 caracteres. Se lee al pasar, sin parar. Entre corchetes sale como una tecla: `[Espacio]`. Los de la autoescuela se retocan en http://localhost:5173/editor.html?dev&nivel=autoescuela.
+- **Carteles:** pon un **Cartel**, en Objetos, y escribe lo que dirá el mecánico, hasta 80 caracteres. Se lee al pasar, sin parar. Entre corchetes sale como una tecla: `[Espacio]`. Los de la Escuela de manejo se retocan en http://localhost:5173/editor.html?dev&nivel=autoescuela.
 - **Secretos:** hay uno de la pista, que se encuentra al entrar, y otro del objeto, al recogerlo. Una casilla puede tener los dos, y cuentan dos.
 
 ### Teclas

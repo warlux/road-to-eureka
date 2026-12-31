@@ -572,8 +572,9 @@ Visión del autor: un nivel puede tener un bloque con un jefe. Antes de llegar, 
 
 - **Logo.** Es el túnel de meta: su techo, sus letras y las banderas de cuadros del «EUREKA presenta» de v1. Un camino lo atraviesa; cada 9 s lo cruza el carro y las letras se encienden a su paso. Se dibuja por código (`pintor/logo.ts`).
 - **Fondo.** Un nivel pequeño, `src/datos/portada.json`, que se juega solo con la simulación de verdad: descubre bloques, recoge, salta una rampa, abre el túnel y vuelve a empezar. No suena.
-- **Menú.** Jugar, Continuar, Mis niveles, Opciones y Controles; con `?dev`, también Editor, el de los niveles del juego. Sale elegido Continuar si hay partida. Escape vuelve siempre un paso atrás: de un submenú al menú, y del mapa a la portada. En un nivel abre y cierra la pausa. Salir de un nivel a medias pide confirmación.
-- **Opciones.** El mismo submenú en la portada y en la pausa (`Opciones.ts`): volumen, sacudida de la cámara y estilo visual. Un valor no lleva fondo ni marco de botón. La sacudida ocurre solo si está encendida **y** el sistema no pide movimiento reducido; si lo pide, se avisa debajo.
+- **Aspecto de los menús (T8.5).** El mismo lenguaje que el editor, que es el que le gusta al autor: papel crema, barra amarilla con el bordillo del circuito, y botones con canto e icono. **Un solo color destacado, el verde,** para lo normal: seguir la partida o, sin ella, empezar una. Lo que hace perder algo, en rojo. Todo texto tiene un contraste de 4,4 o más: el blanco sobre el primer verde se quedaba en 3,1. Vale para todos los menús. El final del nivel conserva su túnel. Se probó una carretera con el carro de cursor junto a las opciones, y se quitó: recargaba.
+- **Menú.** Continuar, solo si hay partida; Nueva partida; Mis niveles; Editor, el de los niveles del juego, con `?dev` y siempre que el juego corre en casa (`npm run dev`); y Opciones. Nueva partida pregunta solo si se perdería algo (`haAvanzado`). Escape vuelve siempre un paso atrás; en el mapa y en un nivel abre y cierra la pausa. Salir de un nivel a medias pide confirmación, y si no se pierde nada, no.
+- **Opciones.** El mismo submenú en la portada, en el mapa y en la pausa (`Opciones.ts`): volumen, sacudida de la cámara, teclas en pantalla (5.24) y, dentro, **Controles**, con todas las teclas. El estilo visual solo sale cuando haya más de uno. La sacudida ocurre solo si está encendida **y** el sistema no pide movimiento reducido; si lo pide, se avisa debajo.
 - **Desarrollo.** `?nivel=`, o cualquiera de sus ayudas, abre el nivel sin portada. Lo que pase en él no cuenta para la partida. Al salir se va al mapa.
 
 ### 5.17 Mensajes sobre el carro
@@ -582,7 +583,7 @@ Pedido por el autor tras jugar la fase 6. Un texto corto que sube desde el carro
 
 - **Llave sin uso.** Al usarla donde no abre nada: «Necesitas un túnel». Si ya está en la boca de uno pero mal colocado, «Entra en la boca del túnel»; si está abierto, «Ya está abierto». La llave no se gasta, y suena como usar algo vacío.
 - **Peaje.** Lo que ha cobrado de verdad, en rojo y con degradado: «−5.000 monedas». Sin dinero: «Sin monedas».
-- **Pinchazo.** «−1 llanta» y «Vas más lento», en rojo; lo segundo, solo si no era un repuesto. Mientras falte alguna, su número en los marcadores está en rojo. Sin llantas que perder: «Sin llantas».
+- **Pinchazo.** «−1 llanta» y «Vas más lento», en rojo. Mientras falte alguna, su número en los marcadores está en rojo. Sin llantas que perder: «Sin llantas». Sobre una llanta con todas puestas: «Ya llevas 4 llantas».
 - **Ladrón.** Igual, con el dinero perdido y los items que se lleva. Sale cuando ya se los ha tragado (T5.7).
 - **Detalles de la primera versión (T6.5).** El núcleo dice por qué no ha abierto (`llaveSinUso`) y lo que se han llevado (`cobrado` y `robado`). Duran 1,5 s y siguen al carro. Uno nuevo empuja al anterior hacia arriba; insistir con la misma tecla no los amontona. Si hay sobre el carro un aviso de lo recogido, salen por encima de él. Con solo la llave fantasma: «Esta llave no abre aquí». Un ladrón sin nada que llevarse: «Nada que robar».
 
@@ -654,6 +655,8 @@ Pedido por el autor. Cualquier jugador crea niveles y los juega, sin tocar los d
 
 ### 5.23 Carteles
 
+Los dice el mecánico (5.25).
+
 Pedidos para la autoescuela (T6.7), pero son un objeto más: cualquiera los pone en sus niveles, y el autor podrá usarlos en los suyos.
 
 - **Se lee al pasar.** Ni se recoge, ni se gasta, ni frena, ni da nada, ni cuenta como secreto. Al volver a pasar se lee otra vez. El núcleo solo sabe que está ahí: leerlo es cosa de la vista.
@@ -662,6 +665,36 @@ Pedidos para la autoescuela (T6.7), pero son un objeto más: cualquiera los pone
 - **Cuánto dura.** Mientras el carro esté en su casilla y, como poco, lo que se tarda en leerlo sin prisa: 1,3 s y 52 ms por letra. Otro cartel lo sustituye enseguida. Todo está en `CARTEL`, en `juego/ajustes.ts`. La pausa lo detiene.
 - **Texto.** Una línea de hasta 80 caracteres, limpia de caracteres invisibles y de control. Puede venir de un archivo ajeno: siempre se trata como texto, nunca como HTML. Lo que va entre corchetes, si es corto, se dibuja como una tecla: `[Espacio]`.
 - **En el editor** está en Objetos. Al ponerlo se puede escribir enseguida, en el panel, donde se ve cómo quedará. En el tablero lleva debajo el principio de su texto, o «sin texto» en rojo, que además es un aviso leve. Mover, copiar, duplicar, exportar y deshacer se llevan el texto; lo escrito de una vez se deshace de una vez.
+
+---
+
+### 5.24 Pantallas limpias
+
+Pedido por el autor: «a veces menos es más», con los juegos clásicos como ejemplo. **De fábrica, la pantalla enseña lo justo para jugar, y nada que se sobreentienda.**
+
+- **Las teclas no se recuerdan en pantalla.** Están todas en Opciones → Controles. Se ven si se enciende «Teclas en pantalla», y siempre en un nivel de práctica, que es donde se aprenden. Todo lo que las enseña lleva la clase `solo-ayuda`, y la página, `con-ayudas`.
+- **En el nivel** quedan los marcadores, las casillas de objetos sin rótulo ni ceros, el minimapa, que se abre pulsándolo, y un botón de pausa.
+- **En el mapa del mundo,** arriba, lo que se lleva (vidas, dinero y los objetos que se tengan) y el botón del menú. Abajo y centrado, el nombre del nivel en el que se está, con su señal de completado y sus secretos en rombos; en marcha, al explorar o en un sitio sin nivel, se esconde. Estuvo en la barra de arriba, y no quedaba centrado. Ni rótulos junto a los nodos, ni fichas: lo demás lo dice el nodo. Por qué no se puede entrar se dice un momento, al intentarlo, sobre el nombre. Las teclas, si se piden, van juntas abajo a la izquierda.
+- **En el final del nivel,** dibujos y números: una moneda en vez de «Dinero», y los secretos con sus rombos. El nombre de cada cosa sale al dejar el ratón encima.
+- **Avisos en una frase,** y ninguno si no se pierde nada.
+- **Aire en la pista:** lo que se recoge se ve algo más pequeño que su dibujo (`ESCALA`, en `imagenesItems.ts`), para que no toque los bordes del camino. Se recoge igual que antes. Lo que hace daño sigue llenando el camino.
+
+### 5.25 El mecánico y el mundo del mapa
+
+Pedido por el autor, para darle más esencia al juego.
+
+- **Quién es.** El maestro de la Escuela de manejo: un mecánico gordo, de overol, con una llave en la mano, un bigote blanco grueso y largo, y una gorra tan calada que no se le ven los ojos. Dibujo propio, en `pintor/mecanico.ts`. Todavía no tiene nombre.
+- **Recibe.** Al llegar a la escuela en el mapa le sale una burbuja: «¡Bienvenido! ¿Estás listo para aprender lo básico para tu aventura?». Si ya se terminó, pregunta si se viene a repasar.
+- **Qué hace.** Dice todos los carteles (5.23), también los de los niveles propios: asoma por delante de la tabla y se mueve un momento, como quien habla. En el mapa espera a la puerta de la escuela.
+- **Felicita.** Al completar cualquier nivel aparece al final de la pantalla, cuando ya se ha visto todo, con su burbuja y una frase de ánimo: una para cuando se han encontrado todos los secretos, otra para cuando se llega con la última energía, y varias para lo demás. No repite la anterior, no reprocha nada y no dice qué ha faltado. En la escuela se despide a su manera.
+- **Anima.** En Game over, sobre los botones, dice algo para volver a intentarlo. Si se ha perdido con un jefe despierto, habla de él.
+- **Sus frases** están juntas en `juego/frases.ts`, menos los carteles, que son de cada nivel.
+- **Es recurrente.** El autor lo quiere presente en el juego: cuando haya algo que explicar, celebrar o avisar, primero se piensa si lo dice él.
+- **Cómo habla.** Como una persona: frases enteras, **sin dos puntos** ni listas de instrucciones, que suenan a máquina (una prueba lo vigila en la escuela). Corto, llano y con algo de guasa. Enseña una cosa cada vez. Los textos del juego evitan «coger», que en buena parte de América suena mal.
+- **El ladrón** es un fantasma perdido en los laberintos, que ansía lo que nunca encontró. Lo cuenta el mecánico tras el robo. Puede tirarse de ese hilo más adelante.
+- **La casa de la que se sale** es paisaje: más pequeña que la escuela, sin contorno oscuro, con un sendero que no llega a la carretera y con los colores gastados, como visto de lejos (`pintor/paisaje.ts`), para que nadie intente ir. Se probó medio transparente y no gustó. Lo que se añada de decorado, igual. Junto a ella, como guiño, una mujer pelirroja y un niño pequeño de rizos (`pintor/familia.ts`), apagados igual que la casa, que saludan un momento cuando el carro se para en el inicio. Un poodle blanco (`pintor/perro.ts`) corre de aquí para allá por delante de la casa, con curvas y sin repetir nunca el camino, y de vez en cuando se para a invitar a jugar.
+- **El coche del mapa** es el del nivel visto de cerca: rojo, modesto y antiguo, con las cuatro ruedas al aire, faros redondos y una maleta atada detrás (`pintor/carroMundo.ts`). El letrero de la escuela es ese mismo coche, de frente y con birrete, sin cara.
+- **Lo que se mueve** es poco: el humo, la respiración del mecánico, su burbuja, el saludo y el perro. Con movimiento reducido, nada.
 
 ---
 
@@ -691,7 +724,7 @@ Cajas de proyectiles: en v1 el láser usaba la imagen completa (70×40) aunque e
 
 **Detalles de la primera versión (T5.1).** El láser nace con su centro a 45 px del centro del jefe, y la bola de fuego a 30, como en v1. La bola apunta exactamente al carro (v1 redondeaba a 24 direcciones), y 282 px/s es su velocidad en el eje por el que más avanza. Los ±100 px del mortero van del centro del carro al centro de cada explosión; en v1 quedaban 10 px descentrados. Un disparo desaparece cuando su caja sale entera de la rejilla del nivel.
 
-Vehículo `v1`: `energiaMax` 3, `potenciaSalto` 0, `velocidad` 188, `coraza` 0, `estabilizadores` 0. Los dos últimos no tienen efecto en la primera etapa.
+Vehículo `v1`: `energiaMax` 3, `llantas` 4, `potenciaSalto` 0, `velocidad` 188, `coraza` 0, `estabilizadores` 0. Los dos últimos no tienen efecto en la primera etapa.
 
 Jugador inicial: 3 vidas, 3 de energía, 4 llantas, el resto en 0.
 
@@ -705,12 +738,13 @@ Zona de contacto: el centro de la pista (30–70). «Permanente» = se rearma al
 |---|---|---|---|
 | `moneda` | +10.000 de dinero | no | no |
 | `diamante` | +100.000 de dinero | no | no |
-| `salto`, `escudo`, `sierra`, `tnt`, `llanta`, `llaveN` | +1 del item | no | no |
+| `salto`, `escudo`, `sierra`, `tnt`, `llaveN` | +1 del item | no | no |
+| `llanta` | +1 llanta, hasta las del vehículo (D48). Con todas puestas no se recoge: se queda en la pista, por si luego se pincha. Si era un secreto, cuenta como encontrado | no | no |
 | `llaveFantasma` | +1 (corrige L1) | no | no |
 | `bomba` | −1 de energía | no | sí |
 | `muro` | −1 de energía | no | sí |
 | `muroGrande` | −2 de energía. Los dos muros cruzan la pista y se tocan solo en su grosor: 24 px el normal y 32 el grande (D42) | no | sí |
-| `clavos` | −1 llanta, mínimo 0. Por debajo de 4, cada una que falta quita un 10 % de velocidad: con 0, el 60 % | sí | sí |
+| `clavos` | −1 llanta, mínimo 0. Cada una que falta quita un 10 % de velocidad: con 0, el 60 % | sí | sí |
 | `peaje` | Cobra 5.000; si no alcanza, cobra todo lo que haya y deja pasar. Cambia al dibujo de pagado | sí | sí |
 | `robaObjetos` | Quita lo ganado **en este nivel**, contador por contador, mínimo 0 (corrige L2). No quita la llave normal, como en v1: podría dejar el nivel sin salida. Tampoco las llantas, a petición del autor | no | no |
 | `abismo` | Muerte. El escudo no protege | sí | no |
@@ -749,13 +783,14 @@ Coordenadas de v1: esquina superior izquierda de una caja de 100×100 sobre `ove
 
 | Nodo | Posición | Conexiones | Nota |
 |---|---|---|---|
-| `p0` | 669, 1608 | norte → n1 | Inicio. Es la **Autoescuela** (T6.7), un nivel de práctica. El camino a `n1` está abierto desde el principio |
-| `n1` | 669, 1377 | oeste → n0, norte → p1 **tras completar n1**, sur → p0 | No se repite una vez completado, como en v1 |
+| `p0` | 885, 1750 | oeste → `cruce` | La **Escuela de manejo** (T6.7), un nivel de práctica: un camino de tierra lleva a su patio con conos (`pintor/escuela.ts`). Su archivo y su id siguen siendo `autoescuela`, para no perder partidas |
+| `cruce` | 669, 1750 | norte → n1, este → p0 | **Inicio.** Un sitio neutro: sin nivel ni marcador, pero el carro se para, también al volver. El camino a `n1` está abierto desde el principio. A su izquierda, de decorado, la casa rústica de la que se sale (`pintor/casaRustica.ts`) |
+| `n1` | 669, 1377 | oeste → n0, norte → p1 **tras completar n1**, sur → `cruce` | No se repite una vez completado, como en v1 |
 | `n0` | 269, 1377 | este → n1 | Solo con `?dev`. Rejugable siempre. Cruza el césped: es un nodo de pruebas |
 | `p1` | 669, 1268 | sur → n1, oeste → n2 | Nodo de paso |
 | `n2` | 269, 1268 | este → p1 | Aún sin nivel |
 
-- **Detalles de la primera versión (T6.1).** Está en `src/datos/overworld.json`: cada nodo dice sus salidas por lado, y una salida con `tras` se abre al completar ese nivel. `nivel`, `nombre`, `rotulo` (a qué lado va su nombre), `repetible`, `proximamente` y `practica` (6.6) también son datos. Los nombres que se leen son «Nivel 1», «Arena del jefe» (`n0`) y «Nivel 2».
+- **Detalles de la primera versión (T6.1).** Está en `src/datos/overworld.json`: cada nodo dice sus salidas por lado, y una salida con `tras` se abre al completar ese nivel. `nivel`, `nombre`, `repetible`, `proximamente` y `practica` (6.6) también son datos. Los nombres que se leen son «Nivel 1», «Arena del jefe» (`n0`) y «Nivel 2».
 - Se ve un trozo de 1001 × 910 px del mapa, siempre el mismo: así caben los tres niveles desde `n1` y el carro se dibuja casi a su tamaño original.
 - **Estado de cada nodo.** Oro: se puede jugar. Gris: no. Una marca verde dice que está completado, un candado que aún no se llega, y tres puntos que está por venir. El norte de `n1` lo cierra una valla; al volver de completarlo, la valla se aparta y una luz recorre el camino nuevo.
 - **Secretos en el mapa.** El total solo se dice con el nivel completado, por 5.11. Antes, si se ha encontrado alguno: «Secretos: 1 de ?».
@@ -813,7 +848,7 @@ Dos ideas: nadie pierde progreso sin saberlo, y nadie gana items entrando y sali
 
 - **Por qué repetir no da nada.** `n0` se repite siempre: si diera sus items cada vez, no se acabarían. En v1 tampoco los daba, porque lo recogido ya no volvía a salir (L5). **Por qué las vidas vuelven a 3 en un GAME OVER:** nada en el juego da vidas, y quien llegara a un nivel con la última jugaría así para siempre.
 - **La energía se llena al entrar en un nivel. Diferencia con v1**, donde se arrastraba: aquí no se guarda.
-- **Las llantas que falten hasta 4 se reponen al entrar en un nivel**, y los repuestos se conservan (D41). Si no, un pinchazo frenaría toda la partida: aún no hay dónde comprarlas (11.2). Cuando haya tiendas, se puede replantear.
+- **Las llantas que falten se reponen al entrar en un nivel** (D41). Si no, un pinchazo frenaría toda la partida: aún no hay dónde comprarlas (11.2). Cuando haya tiendas, se puede replantear. Una partida de cuando se guardaban repuestos entra también con 4.
 - **No se guarda a mitad de nivel.** Continuar lleva al mapa, al último nodo en el que se estuvo.
 - **Dónde.** En `localStorage`, clave `partida`: `{ version, nodo, vidas, dinero, bolsa, completados, secretos }`. Los secretos van por su casilla, para que sigan valiendo si se edita el nivel. Las opciones van aparte, en `opciones:sonido` y `opciones:juego`.
 - **Datos estropeados o de otra versión.** No se leen ni impiden arrancar: Continuar sale desactivado con «no se puede leer». Al empezar otra partida se conserva una copia en `partida:ilegible`. Si solo falta un item, vale lo de una partida nueva; si el nodo ya no existe, se vuelve al inicio con todo lo demás.
@@ -1090,13 +1125,13 @@ Objetivo: conservar lo bueno (rejilla, paleta, arrastrar y soltar, simple) y qui
   - **La paleta no crece:** los dos horizontales van uno sobre otro y los verticales, de pie a su lado, en el sitio que ya ocupaban. Estos no llevan nombre debajo; el modo de ayuda dice cuál es cada uno.
   - `Compuerta` y `Solo entrar` tienen ahora más de 20 px de aire a la derecha de su nombre a 1920 × 900.
 - [x] **T6.7 Autoescuela.** *(O, high)* Un nivel del juego que enseña a jugar jugando, al principio del mapa y sin obligar a pasarlo. Sus instrucciones son **carteles**: un objeto con un texto corto que se lee al pasar, sin parar el carro. El editor los pone como cualquier otro objeto.
-  Aceptación: enseña a moverse, las zonas y su puerta, los items, saltar, la llave y EUREKA; se completa en menos de dos minutos; un cartel con cualquier texto se ve como texto.
-  **Hecho.** Los carteles están en 5.23 y su formato, en 6.5. El nivel es `src/datos/niveles/autoescuela.json`: 80 pistas, 5 zonas y 15 carteles. Se edita con `?dev`.
-  - **Está en el primer nodo del mapa, `p0`,** donde ya empezaba una partida nueva, y que antes se pasaba de largo. Quien empieza se para ahí, con una invitación en la ficha del nodo, y puede seguir hacia arriba sin entrar. Una partida ya empezada sigue donde estaba.
+  Aceptación: enseña a moverse, las zonas y su puerta, los items, saltar, la llave y EUREKA; se completa en unos dos minutos; un cartel con cualquier texto se ve como texto.
+  **Hecho.** Los carteles están en 5.23 y su formato, en 6.5. El nivel es `src/datos/niveles/autoescuela.json`: 80 pistas, 5 zonas y 16 carteles. Se edita con `?dev`.
+  - **Está en el primer nodo del mapa, `p0`,** donde ya empezaba una partida nueva, y que antes se pasaba de largo. Una partida ya empezada sigue donde estaba. Desde T8.5, la partida nueva empieza a su lado, en el `cruce` (6.4).
   - **Es un nivel de práctica:** ni da ni quita nada (6.6).
   - **No se puede morir ni quedar atascado.** Todo el daño que hay suma 2 y se empieza con 3 de energía. Lo prueban 300 conductores torpes: desde donde acabe cada uno, siempre queda un camino hasta EUREKA.
   - **Equivocarse tiene premio.** La trampa del ladrón lleva al único secreto: un diamante, y su disculpa en un cartel.
-  - **Pinchar se nota.** El cartel tras las primeras púas dice que cada llanta de menos frena, y tras las segundas hay dos de repuesto: quien haya pinchado siente cómo recupera la velocidad.
+  - **Pinchar se nota, y pasa siempre (T8.5).** Antes de las primeras púas no hay ningún salto, así que se pisan y se siente el frenazo. El cartel siguiente lo explica, y el primer «mecanismo de salto» sale justo antes de las segundas. Después hay dos llantas, por si tampoco se salvan esas.
   - **El diamante de la rampa es un acertijo.** Los carteles aseguran que hay un modo de cogerlo y dan una pista, pero no dicen cuál: lo pidió el usuario, para que descubrirlo sea suyo.
   - **Tiempo.** Un piloto que hace todo lo que se enseña y se para a leer cada cartel tarda menos de dos minutos. Con una persona no se ha medido.
   - **De paso:** el nombre de un nivel completado salía estirado en el mapa del mundo desde T7.9, por un estilo de Mis niveles que se colaba. Corregido.
@@ -1118,8 +1153,9 @@ Dirección en la sección 9.2.
 
 **Será de lo próximo, pero no empezar hasta que el autor lo diga.** La pantalla de título y los menús le parecen de «un diseño muy pobre y poco llamativo».
 
-- [ ] **T8.5 Portada y menús nuevos.** *(O, high)* Rediseñar la pantalla de título y todos los menús (5.16): el principal, Opciones, Controles, la pausa y la confirmación de empezar de cero. Tienen que llamar la atención y parecer parte del juego. Primero, dos o tres propuestas para que el autor elija; hasta entonces no se cambia nada.
-  Aceptación: elección expresa del autor; se manejan igual que ahora, con teclado y con ratón; el texto se lee a 1280×720 y en la ventana más pequeña (5.19); con movimiento reducido no hay animaciones.
+- [x] **T8.5 Menús nuevos.** *(O, high)* Rediseñar todos los menús (5.16): el principal, Opciones, Controles, la pausa y los avisos. **La pantalla de título se queda como está:** lo que no le gusta al autor es el menú, «poco original, muy común, no tiene personalidad», y pone de ejemplo el cambio de aspecto del editor. Las tres portadas nuevas que se le propusieron no eran lo que pedía.
+  Aceptación: visto bueno del autor; se manejan igual que antes, con teclado y con ratón; el texto se lee a 1280×720 y en la ventana más pequeña (5.19); con movimiento reducido no hay animaciones.
+  **Hecho y aprobado el 31 de diciembre de 2026.** Está en 5.16, 5.24 y 5.25. Creció jugando: tras los menús, el autor pidió pantallas más limpias, y de ahí salieron el mapa del mundo con su escuela, su casa y su familia, el mecánico, los textos del tutorial y el máximo de 4 llantas.
 - [ ] **T8.6 Versión, cambios y autor.** *(O, medium)* Va con la anterior, porque ocupa sitio en la portada.
   - **Versión** a la vista en la portada. Sale de un solo sitio, el de `package.json`, que hoy dice `0.0.0` (P6).
   - **Registro de cambios** en `CHANGELOG.md`, escrito para quien juega y no para quien programa: qué hay nuevo, qué cambia y qué se ha arreglado. Desde entonces, lo que entra en `main` y se nota al jugar lleva su línea.
@@ -1284,11 +1320,15 @@ Alternativa si el SVG no convence: paquetes CC0 de Kenney (carreras y tanques ce
 | D38 | Dos tutoriales: uno en el editor y un nivel de autoescuela con carteles | T7.11, T6.7 |
 | D39 | La ayuda del editor es un modo que se enciende con `?`, no textos al dejar el ratón quieto | T7.12 |
 | D40 | El salto se alarga lo necesario para no caer sobre un objeto dañino | 5.6 |
-| D41 | Pinchar frena: un 10 % menos de velocidad por cada llanta que falte de las 4. Las de más son repuestos, y al entrar en un nivel se sale con 4. Adelantado de la etapa 2 a petición del autor | 4.4, 6.2, 6.6 |
+| D41 | Pinchar frena: un 10 % menos de velocidad por cada llanta que falte de las 4, y al entrar en un nivel se sale con 4. Adelantado de la etapa 2 a petición del autor | 4.4, 6.2, 6.6 |
 | D42 | Los muros se ven perpendiculares a su pista y más estrechos, y se choca justo donde se ven. Antes el carro se metía unos 15 px en el dibujo. Donde el camino gira o se cruza son un bloque que lo ocupa entero. El grande lleva un segundo piso. Pedido por el autor | 6.2, `muros.ts`, `pintor/muro.ts` |
 | D43 | **La versión de paridad se congela** en la rama `paridad-java`, con lo que había en `main` el 31 de diciembre de 2026 (`ac1d382`): ahí no se añade nada. Desde entonces, todo se hace en ramas que se fusionan con `main` | 0, `CLAUDE.md` |
 | D44 | **No es un juego de velocidad.** Lo principal es resolver los niveles y avanzar por el mapa | 11.4 |
 | D45 | El juego se publica en **GitHub Pages**, con el repositorio público y todos los derechos reservados | T9.3 |
+| D46 | **Menos es más:** las pantallas van limpias y las teclas no se recuerdan salvo que se pida o en un nivel de práctica. La Autoescuela pasa a llamarse **Escuela de manejo** | 5.24, 6.4 |
+| D47 | Una partida nueva empieza en un **sitio neutro**: a la derecha, la escuela; hacia arriba, el Nivel 1 | 6.4 |
+| D48 | **Este coche no lleva más de 4 llantas:** no hay repuestos. Cuántas caben es un dato de cada vehículo | 6.1, 6.2 |
+| D49 | Los carteles los dice un personaje: **el mecánico** de la Escuela de manejo | 5.25 |
 
 ### 10.2 Pendientes
 
@@ -1393,6 +1433,7 @@ La coraza solo se nota si hay golpes de más de 1 unidad: hoy únicamente `muroG
 ### 11.2 Tiendas y vehículos
 
 - Tiendas en el overworld para comprar llantas, corazas y otros autos con más energía y estabilizadores. La clase `Tienda` está vacía en v1, y el dinero todavía no sirve para nada.
+- Su casa será la de la escuela con otros colores y otro letrero (`pintor/casa.ts`), como pidió el autor.
 - Da sentido al resto: conviene hacerla **después** de llantas, coraza y estabilizadores, para tener qué vender.
 - Los vehículos son filas de datos en `vehiculos.ts`.
 

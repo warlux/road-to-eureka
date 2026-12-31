@@ -29,11 +29,12 @@ function llegar(viaje: Viaje, completados: readonly string[] = []): { nodos: str
 describe('datos', () => {
   test('son los de la sección 6.4', () => {
     expect(Object.fromEntries(mundo.nodos.map((n) => [n.id, [n.x, n.y, Object.entries(n.salidas).map(([l, s]) => `${l}${s.a}${s.tras ? ` tras ${s.tras}` : ''}`).join()]]))).toEqual({
-      p0: [669, 1608, 'Nn1'],
-      n1: [669, 1377, 'Np1 tras n1,On0,Sp0'],
+      p0: [885, 1750, 'Ocruce'],
+      n1: [669, 1377, 'Np1 tras n1,On0,Scruce'],
       n0: [269, 1377, 'En1'],
       p1: [669, 1268, 'Sn1,On2'],
       n2: [269, 1268, 'Ep1'],
+      cruce: [669, 1750, 'Nn1,Ep0'],
     });
   });
 
@@ -44,7 +45,7 @@ describe('datos', () => {
 
   test('sin el modo de desarrollo no queda rastro de n0', () => {
     expect(MUNDO).toEqual(sinDesarrollo(MUNDO_DEV));
-    expect(MUNDO.nodos.map((n) => n.id)).toEqual(['p0', 'n1', 'p1', 'n2']);
+    expect(MUNDO.nodos.map((n) => n.id)).toEqual(['p0', 'n1', 'p1', 'n2', 'cruce']);
     expect(JSON.stringify(MUNDO)).not.toContain('n0');
     expect(leerOverworld({ version: 1, ...MUNDO })).toEqual(MUNDO); // sigue siendo un mapa válido
     expect(camino(MUNDO, 'n1', 'n2', ['n1'])).toEqual(['N', 'O']);
@@ -139,15 +140,15 @@ describe('qué está abierto', () => {
     expect(camino(mundo, 'n0', 'n2', [])).toBeNull();
     expect(camino(mundo, 'n0', 'n2', ['n1'])).toEqual(['E', 'N', 'O']);
     expect(camino(mundo, 'n0', 'n0', [])).toEqual([]);
-    expect(camino(mundo, 'n0', 'p0', ['n1'])).toEqual(['E', 'S']);
+    expect(camino(mundo, 'n0', 'p0', ['n1'])).toEqual(['E', 'S', 'E']);
   });
 
-  test('la autoescuela está al principio y no obliga: el camino al Nivel 1 está abierto sin pasarla, y se repite siempre', () => {
-    expect(mundo.inicio).toBe('p0');
+  test('la escuela de manejo está a un lado de la carretera y no obliga: el camino al Nivel 1 está abierto sin pasarla, y se repite siempre', () => {
     expect(nodo('p0')).toMatchObject({ nivel: 'autoescuela', practica: true, repetible: true });
     for (const completados of [[], ['autoescuela'], ['n1'], ['autoescuela', 'n1']]) {
       expect(sePuedeEntrar(mundo, nodo('p0'), completados)).toBe(true);
-      expect(salidasAbiertas(nodo('p0'), completados)).toEqual(['N']);
+      expect(salidasAbiertas(nodo('p0'), completados)).toEqual(['O']);
+      expect(salidasAbiertas(nodo('cruce'), completados)).toEqual(['N', 'E']);
     }
     // Hacerla no abre ni cierra nada.
     expect(alcanzables(mundo, ['autoescuela'])).toEqual(alcanzables(mundo, []));
@@ -155,22 +156,33 @@ describe('qué está abierto', () => {
 });
 
 describe('viajar', () => {
-  test('una partida nueva espera en la autoescuela, y de ahí se va a n1 sin entrar', () => {
-    const viaje = empezarViaje(mundo, 'p0', []);
-    expect(viaje).toEqual({ nodo: 'p0', hacia: null, avance: 0, mira: 'N' });
+  test('una partida nueva espera en un sitio neutro: a la derecha, la escuela; hacia arriba, n1. Al volver, también se para ahí', () => {
+    expect(mundo.inicio).toBe('cruce');
+    expect(nodo('cruce').nivel).toBeUndefined();
+    expect(sePuedeEntrar(mundo, nodo('cruce'), [])).toBe(false);
+    const viaje = empezarViaje(mundo, mundo.inicio, []);
+    expect(viaje).toEqual({ nodo: 'cruce', hacia: null, avance: 0, mira: 'N' });
+    expect(partir(mundo, viaje, 'E', [])).toBe('parte');
+    expect(llegar(viaje).nodos).toEqual(['p0']);
+    expect(partir(mundo, viaje, 'O', [])).toBe('parte');
+    expect(llegar(viaje).nodos).toEqual(['cruce']);
+    expect(viaje.hacia).toBeNull();
     expect(partir(mundo, viaje, 'N', [])).toBe('parte');
     const { nodos, ms } = llegar(viaje);
     expect(nodos).toEqual(['n1']);
-    expect(ms).toBeCloseTo((231 / 470) * 1000, -2);
+    expect(ms).toBeCloseTo((373 / 470) * 1000, -2);
     expect(viaje).toEqual({ nodo: 'n1', hacia: null, avance: 0, mira: 'N' });
     expect(posicionViaje(mundo, viaje)).toEqual({ x: 719, y: 1427 });
+    expect(partir(mundo, viaje, 'S', [])).toBe('parte');
+    expect(llegar(viaje).nodos).toEqual(['cruce']);
   });
 
-  test('sin su archivo, la autoescuela no estorba: se puede seguir al Nivel 1', () => {
+  test('sin su archivo, la escuela no estorba: se puede seguir al Nivel 1', () => {
     const sin = segunNiveles(leerOverworld(json), (id) => id === 'n1');
     const p0 = sin.nodos.find((n) => n.id === 'p0')!;
     expect(sePuedeEntrar(sin, p0, [])).toBe(false);
-    expect(salidasAbiertas(p0, [])).toEqual(['N']);
+    expect(salidasAbiertas(p0, [])).toEqual(['O']);
+    expect(camino(sin, 'p0', 'n1', [])).toEqual(['O', 'N']);
   });
 
   test('p1 se pasa de largo en los dos sentidos', () => {

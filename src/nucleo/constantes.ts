@@ -142,8 +142,7 @@ export const INVENCIBLE_MS = 1500;
 export const REBOTE_PX = 8;
 export const REBOTE_MS = 100;
 
-// Jugador inicial. La energía inicial es la máxima del vehículo; el resto de la bolsa empieza en 0.
+// Jugador inicial. La energía y las llantas son las del vehículo; el resto de la bolsa empieza en 0.
 export const VIDAS_INICIALES = 3;
-export const LLANTAS_INICIALES = 4;
-/** Parte de la velocidad que quita cada llanta que falta. Sin ninguna queda el 60 %; las de más son repuestos (6.2). */
+/** Parte de la velocidad que quita cada llanta que falta. Sin ninguna queda el 60 % (6.2). */
 export const FRENO_POR_LLANTA = 0.1;
