@@ -8,7 +8,8 @@ import { dentro } from './comandos.ts';
 import { destino, pintarNivel, pintarSello, trazarPlano, type Aspecto, type Ctx, type Encuadre, type Imagenes, type Plano } from './dibujo.ts';
 import { medidas, type Sello } from './sellos.ts';
 import type { Corte } from './trazo.ts';
-import { ajustar, alAbrir, ampliar, barra, casillaDe, casillasEntre, centrar, desdeBarra, enRejilla, LADO_NORMAL, limitar, pasoRegla, REGLA, type Medidas, type Vista, type Zona } from './vista.ts';
+import { letraColumna } from '../nucleo/descripcion.ts';
+import { ajustar, alAbrir, ampliar, barra, BORDILLO, casillaDe, casillasEntre, centrar, desdeBarra, enReglas, enRejilla, LADO_NORMAL, limitar, pasoRegla, REGLA, reglas, type Medidas, type Vista, type Zona } from './vista.ts';
 
 /** Lo que hace el botón del ratón mientras está pulsado. */
 export interface Gesto {
@@ -73,8 +74,8 @@ export interface Oyentes {
 
 const COLOR = {
   regla: '#fff8e6',
-  filo: '#d9c9a0',
-  numero: '#6d5b3c',
+  filo: '#33240f',
+  numero: '#33240f',
   aqui: '#ffb800',
   sobreAqui: '#3b2500',
   cursor: '#ffffff',
@@ -85,7 +86,7 @@ const COLOR = {
 } as const;
 /** Lo que hay que mover el ratón, en px, para que un clic sea un arrastre de la vista. */
 const UMBRAL_VISTA = 4;
-const LETRA_REGLA = 12;
+const LETRA_REGLA = 16;
 /** Zoom de un paso de la rueda y de los botones. */
 const PASO_ZOOM = 1.2;
 /** «Ir a» deja la casilla al menos de este tamaño. */
@@ -149,7 +150,7 @@ export class Lienzo {
     });
     f.addEventListener('dblclick', (e) => {
       const { px, py } = this.#local(e.clientX, e.clientY);
-      if (px >= REGLA && py >= REGLA) this.#oyentes.dobleClic(enRejilla(this.#vista, px, py));
+      if (!this.#enReglas(px, py)) this.#oyentes.dobleClic(enRejilla(this.#vista, px, py));
     });
     f.addEventListener('contextmenu', (e) => e.preventDefault());
     f.addEventListener('mousedown', (e) => e.preventDefault()); // el botón central abriría el desplazamiento del navegador
@@ -268,7 +269,7 @@ export class Lienzo {
   casillaBajo(clientX: number, clientY: number): Casilla | null {
     const { px, py } = this.#local(clientX, clientY);
     const { ancho, alto } = this.#tamano;
-    return px >= REGLA && py >= REGLA && px < ancho && py < alto ? casillaDe(enRejilla(this.#vista, px, py)) : null;
+    return px >= 0 && py >= 0 && px < ancho && py < alto && !this.#enReglas(px, py) ? casillaDe(enRejilla(this.#vista, px, py)) : null;
   }
 
   /** Rehace lo que va encima del nivel. */
@@ -284,6 +285,11 @@ export class Lienzo {
   #local(clientX: number, clientY: number): { px: number; py: number } {
     const { left, top } = this.#frente.getBoundingClientRect();
     return { px: clientX - left, py: clientY - top };
+  }
+
+  /** En las letras y los números no hay casillas. */
+  #enReglas(px: number, py: number): boolean {
+    return enReglas(this.#vista, this.#plano.nivel, px, py);
   }
 
   #medir(): void {
@@ -319,7 +325,7 @@ export class Lienzo {
     if (e.button === 1 || (e.button === 0 && this.#espacio)) {
       this.#arrastreVista = { puntero: e.pointerId, ...raton, movido: true, clic: null };
     } else {
-      if ((e.button !== 0 && e.button !== 2) || raton.px < REGLA || raton.py < REGLA) return;
+      if ((e.button !== 0 && e.button !== 2) || this.#enReglas(raton.px, raton.py)) return;
       const punto = enRejilla(this.#vista, raton.px, raton.py);
       const gesto = this.#oyentes.empezar(e.button === 2 ? 'derecho' : 'izquierdo', punto);
       if (!gesto) return;
@@ -390,7 +396,7 @@ export class Lienzo {
 
   #situar(raton: { readonly px: number; readonly py: number } | null): void {
     this.#raton = raton;
-    const enRegla = raton !== null && (raton.px < REGLA || raton.py < REGLA);
+    const enRegla = raton !== null && this.#enReglas(raton.px, raton.py);
     this.#oyentes.apuntar(raton && !enRegla ? enRejilla(this.#vista, raton.px, raton.py) : null, this.#teclas);
   }
 
@@ -461,7 +467,7 @@ export class Lienzo {
     return borde;
   }
 
-  /** En el centro de la parte visible de cada borde, por fuera. */
+  /** En el centro de la parte visible de cada borde, por fuera de las letras y los números. */
   #colocarBordes(): void {
     const { x, y, lado } = this.#vista;
     const { nivel } = this.#plano;
@@ -470,13 +476,14 @@ export class Lienzo {
     const medio = (a: number, b: number, fin: number): number => (Math.max(a, REGLA) + Math.min(b, fin)) / 2;
     const [cx, cy] = [medio(x0, x1, ancho), medio(y0, y1, alto)];
     const SEPARACION = 23;
-    const sitios: Record<Lado, [number, number]> = { N: [cx, y0 - SEPARACION], S: [cx, y1 + SEPARACION], E: [x1 + SEPARACION, cy], O: [x0 - SEPARACION, cy] };
+    const TRAS_REGLA = BORDILLO + REGLA + 16;
+    const sitios: Record<Lado, [number, number]> = { N: [cx, y0 - TRAS_REGLA], S: [cx, y1 + SEPARACION], E: [x1 + SEPARACION, cy], O: [x0 - TRAS_REGLA, cy] };
     for (const l of LADOS) {
       const [bx, by] = sitios[l];
       const { style } = this.#bordes[l];
       style.translate = `calc(${Math.round(bx)}px - 50%) calc(${Math.round(by)}px - 50%)`;
-      // Detrás de los números no se podrían pulsar.
-      style.visibility = bx - SEPARACION < REGLA - 4 || by - SEPARACION < REGLA - 4 ? 'hidden' : '';
+      // A medias, o detrás de los números, no se podrían pulsar.
+      style.visibility = (l === 'O' ? bx < 12 : l === 'N' ? by < 12 : (l === 'E' ? bx : by) < REGLA + 12) ? 'hidden' : '';
     }
   }
 
@@ -590,7 +597,7 @@ export class Lienzo {
       }
       marco(una(resaltada), COLOR.aqui, { grosor: 4, fuera: 3 * e.escala });
     }
-    this.#pintarReglas(ctx, e, cursor);
+    this.#pintarReglas(ctx, e, cursor, seleccion?.objeto?.casilla ?? (seleccion?.casillas.length === 1 ? seleccion.casillas[0]! : resaltada));
   }
 
   #pintarDestellos(ctx: Ctx, e: Encuadre): void {
@@ -716,42 +723,66 @@ export class Lienzo {
     ctx.restore();
   }
 
-  /** Números de columna y de fila, siempre a la vista. El de la casilla del cursor sale entero aunque no le toque. */
-  #pintarReglas(ctx: Ctx, e: Encuadre, cursor: Casilla | null): void {
+  /**
+   * Letras de columna y números de fila, por fuera del tablero o, si su borde no se ve, en el de la ventana. La casilla del cursor y
+   * la elegida se señalan en las dos reglas, y salen aunque no les toque.
+   */
+  #pintarReglas(ctx: Ctx, e: Encuadre, cursor: Casilla | null, elegida: Casilla | null): void {
     const { nivel } = this.#plano;
+    const { escala } = e;
     const { width, height } = ctx.canvas;
-    const g = REGLA * e.escala;
-    ctx.fillStyle = COLOR.regla;
-    ctx.fillRect(0, 0, width, g);
-    ctx.fillRect(0, 0, g, height);
-    ctx.fillStyle = COLOR.filo;
-    ctx.fillRect(g, g - e.escala, width, e.escala);
-    ctx.fillRect(g - e.escala, g, e.escala, height);
+    const { arriba, izquierda } = reglas(this.#vista);
+    const g = REGLA * escala;
+    const [ax, ay] = [Math.round(izquierda * escala), Math.round(arriba * escala)];
+    const paso = pasoRegla(e.lado / escala);
+    const una = (c: Casilla | null): Casilla | null => (c && dentro(nivel, c) ? c : null);
+    const senales = [[una(elegida), COLOR.seleccion, '#ffffff'], [una(cursor), COLOR.aqui, COLOR.sobreAqui]] as const;
+    ctx.save();
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    const paso = pasoRegla(e.lado / e.escala);
-    const aqui = cursor && dentro(nivel, cursor) ? cursor : null;
-    const regla = (cuantas: number, origen: number, largo: number, marcada: number | undefined, poner: (n: number, centro: number, fuerte: boolean) => void): void => {
+
+    const regla = (eje: 'x' | 'y'): void => {
+      const [cuantas, origen, largo] = eje === 'x' ? [nivel.ancho, e.x, width] : [nivel.alto, e.y, height];
+      const texto = eje === 'x' ? letraColumna : (n: number): string => String(n + 1);
+      // Si las dos están pegadas a la ventana, la esquina es de la otra.
+      const libre = eje === 'x' ? (ay === 0 && e.x < ax + g ? ax + g : 0) : ax === 0 && e.y < ay + g ? ay + g : 0;
+      const [desde, hasta] = [Math.max(libre, origen), Math.min(largo, origen + cuantas * e.lado)];
+      if (hasta <= desde) return;
+      const caja = (a: number, b: number): [number, number, number, number] => (eje === 'x' ? [a, ay, b - a, g] : [ax, a, g, b - a]);
+      ctx.fillStyle = COLOR.filo;
+      ctx.beginPath();
+      const [x, y, w, h] = caja(desde, hasta);
+      ctx.roundRect(x - escala, y - escala, w + 2 * escala, h + 2 * escala, 7 * escala);
+      ctx.fill();
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, 6 * escala);
+      ctx.fillStyle = COLOR.regla;
+      ctx.fill();
+      ctx.clip();
       const centro = (n: number): number => origen + (n + 0.5) * e.lado;
-      const desde = Math.max(0, Math.floor((g - origen) / e.lado / paso) * paso);
-      const hasta = Math.min(cuantas - 1, Math.ceil((largo - origen) / e.lado));
-      const tapado = (n: number): boolean => marcada !== undefined && Math.abs(centro(n) - centro(marcada)) < 19 * e.escala;
-      for (let n = desde; n <= hasta; n += paso) if (centro(n) > g + 6 * e.escala && !tapado(n)) poner(n, centro(n), false);
-      if (marcada !== undefined) poner(marcada, Math.max(centro(marcada), g + 10 * e.escala), true);
-    };
-    const numero = (n: number, x: number, y: number, fuerte: boolean): void => {
-      ctx.font = `${fuerte ? 800 : 600} ${LETRA_REGLA * e.escala}px system-ui, sans-serif`;
-      if (fuerte) {
-        ctx.fillStyle = COLOR.aqui;
-        const ancho = Math.max(18 * e.escala, ctx.measureText(String(n)).width + 6 * e.escala);
-        ctx.fillRect(x - ancho / 2, y - 9 * e.escala, ancho, 18 * e.escala);
+      const escribir = (n: number, c: number, color: string): void => {
+        const letras = texto(n);
+        const cabe = letras.length > 2 ? 0.8 : 1;
+        ctx.font = `800 ${LETRA_REGLA * escala * cabe}px system-ui, sans-serif`;
+        ctx.fillStyle = color;
+        ctx.fillText(letras, eje === 'x' ? c : ax + g / 2, (eje === 'x' ? ay + g / 2 : c) + escala);
+      };
+      const marcadas = senales.flatMap(([c, fondo, tinta]) => (c ? [{ n: c[eje], fondo, tinta }] : []));
+      const minimo = 13 * escala;
+      const cerca = (n: number): boolean => marcadas.some((m) => m.n !== n && Math.abs(centro(m.n) - centro(n)) < 2 * minimo - escala);
+      for (let n = Math.max(0, Math.floor((desde - origen) / e.lado / paso) * paso); n < cuantas && centro(n) < hasta + e.lado; n += paso) if (!cerca(n)) escribir(n, centro(n), COLOR.numero);
+      for (const { n, fondo, tinta } of marcadas) {
+        const m = Math.max(minimo, e.lado / 2);
+        const c = Math.max(desde + minimo, Math.min(hasta - minimo, centro(n)));
+        ctx.fillStyle = fondo;
+        ctx.fillRect(...caja(Math.max(desde, c - m), Math.min(hasta, c + m)));
+        escribir(n, c, tinta);
       }
-      ctx.fillStyle = fuerte ? COLOR.sobreAqui : COLOR.numero;
-      ctx.fillText(String(n), x, y + 0.5 * e.escala);
+      ctx.restore();
     };
-    regla(nivel.ancho, e.x, width, aqui?.x, (n, c, fuerte) => numero(n, c, g / 2, fuerte));
-    regla(nivel.alto, e.y, height, aqui?.y, (n, c, fuerte) => numero(n, g / 2, c, fuerte));
-    ctx.fillStyle = COLOR.regla;
-    ctx.fillRect(0, 0, g, g);
+    regla('x');
+    regla('y');
+    ctx.restore();
   }
 }

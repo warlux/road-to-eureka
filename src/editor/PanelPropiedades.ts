@@ -1,7 +1,7 @@
 // Lo que tiene lo seleccionado, y cómo cambiarlo (plan, 9.1 y T7.7). Con varias cosas enseña lo que tienen en común.
 import { elemento } from '../juego/dom.ts';
 import type { Aviso } from '../nucleo/analisis.ts';
-import { textoCasilla } from '../nucleo/descripcion.ts';
+import { NOMBRE_LADO, textoCasilla } from '../nucleo/descripcion.ts';
 import { ITEMS, seGana, type ItemId } from '../nucleo/items.ts';
 import type { Nivel, PistaNivel } from '../nucleo/nivel.ts';
 import { esHueco, LADOS } from '../nucleo/pistas.ts';
@@ -9,7 +9,7 @@ import { coloresDe } from './bloques.ts';
 import { nombreItem } from './catalogo.ts';
 import { esDeTunel, type CambiosPista, type Comando } from './comandos.ts';
 import { bloquesVecinos, comun, type Seleccion } from './seleccion.ts';
-import { NOMBRE_LADO, tocarBrazo, type ComoToca } from './trazo.ts';
+import { tocarBrazo, type ComoToca } from './trazo.ts';
 
 export interface OyentesPropiedades {
   /** A todas las pistas seleccionadas. */

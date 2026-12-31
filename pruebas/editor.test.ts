@@ -3,9 +3,9 @@ import { CATALOGO, nombreItem } from '../src/editor/catalogo.ts';
 import { dentro } from '../src/editor/comandos.ts';
 import { Documento } from '../src/editor/documento.ts';
 import { borrar, copiar, estampar, medidas, mover, porQueNo, queBorrar, sinPartirTuneles, sitio, type Sello } from '../src/editor/sellos.ts';
-import { ajustar, alAbrir, ampliar, barra, casillaDe, casillasEntre, centrar, desdeBarra, enRejilla, LADO_MAX, LADO_MIN, LADO_NORMAL, leerCasilla, limitar, pasoRegla, REGLA, zonaEntre, type Vista } from '../src/editor/vista.ts';
+import { ajustar, alAbrir, ampliar, barra, BORDILLO, casillaDe, casillasEntre, centrar, desdeBarra, enReglas, enRejilla, LADO_MAX, LADO_MIN, LADO_NORMAL, limitar, pasoRegla, REGLA, reglas, zonaEntre, type Vista } from '../src/editor/vista.ts';
 import { siguienteAzar } from '../src/nucleo/azar.ts';
-import { describirPista } from '../src/nucleo/descripcion.ts';
+import { describirPista, leerCasilla, letraColumna, textoCasilla } from '../src/nucleo/descripcion.ts';
 import { ITEMS, type ItemId } from '../src/nucleo/items.ts';
 import { escribirNivel, leerNivel, type Casilla } from '../src/nucleo/nivel.ts';
 import { eureka, nivel, original, pista, tunel } from './niveles.ts';
@@ -84,7 +84,7 @@ describe('vista', () => {
   });
 
   test('los números de las reglas no se amontonan', () => {
-    expect([LADO_MIN, 11, 16, 22, LADO_MAX].map(pasoRegla)).toEqual([5, 2, 2, 1, 1]);
+    expect([LADO_MIN, 11, 16, 22, LADO_MAX].map(pasoRegla)).toEqual([5, 5, 2, 2, 1]);
   });
 
   test('un arrastre rápido pisa todas las casillas de su recta', () => {
@@ -109,6 +109,12 @@ describe('vista', () => {
     ['6,19', en(6, 19)],
     ['(6, 19)', en(6, 19)],
     [' 6 19 ', en(6, 19)],
+    ['G20', { x: 6, y: 19 }],
+    [' g 20 ', { x: 6, y: 19 }],
+    ['aa1', { x: 26, y: 0 }],
+    ['A0', null],
+    ['20G', null],
+    ['G', null],
     ['', null],
     ['6', null],
     ['a,b', null],
@@ -117,6 +123,23 @@ describe('vista', () => {
     ['6,19,3', null],
   ])('«Ir a» entiende «%s»', (texto, casilla) => {
     expect(leerCasilla(texto)).toEqual(casilla);
+  });
+
+  test('las casillas se nombran como en el ajedrez, y al leerlas se vuelve a la misma', () => {
+    expect([0, 25, 26, 51, 52, 199, 701, 702].map(letraColumna)).toEqual(['A', 'Z', 'AA', 'AZ', 'BA', 'GR', 'ZZ', 'AAA']);
+    for (let x = 0; x < 800; x += 7) expect(leerCasilla(textoCasilla({ x, y: x % 13 }))).toEqual({ x, y: x % 13 });
+  });
+
+  test('las reglas van junto al tablero y, si ese borde no se ve, junto a la ventana', () => {
+    const nivel = { ancho: 10, alto: 10 };
+    const v = { x: -4, y: -2, lado: 64 };
+    expect(reglas(v)).toEqual({ izquierda: 256 - BORDILLO - REGLA, arriba: 128 - BORDILLO - REGLA });
+    expect(reglas({ ...v, x: 3, y: 0.2 })).toEqual({ izquierda: 0, arriba: 0 });
+    expect(enReglas(v, nivel, 300, 128 - BORDILLO - 5)).toBe(true);
+    expect(enReglas(v, nivel, 256 - BORDILLO - 5, 300)).toBe(true);
+    expect(enReglas(v, nivel, 300, 200)).toBe(false);
+    expect(enReglas(v, nivel, 300, 20)).toBe(false); // el campo de alrededor sirve para mover el mapa
+    expect(enReglas({ ...v, y: 3 }, nivel, 300, 10)).toBe(true);
   });
 
   test('una zona se recorta a la rejilla, y fuera de ella no hay ninguna', () => {
@@ -154,8 +177,8 @@ describe('paleta', () => {
 
   test('ningún item se nombra como en el código', () => {
     for (const item of Object.keys(ITEMS).filter((i) => i !== 'abismo') as ItemId[]) expect(nombreItem(item)).not.toBe(item);
-    expect(describirPista(eureka(1, 1)[1]!, nombreItem)).toBe('(2, 1) · bloque 1 · túnel · meta EUREKA');
-    expect(describirPista(pista(1, 1, 'NS', { item: 'robaObjetos' }), nombreItem)).toBe('(1, 1) · bloque 1 · pista NS · Ladrón');
+    expect(describirPista(eureka(1, 1)[1]!, nombreItem)).toBe('C2 · zona 1 · túnel · meta EUREKA');
+    expect(describirPista(pista(1, 1, 'NS', { item: 'robaObjetos' }), nombreItem)).toBe('B2 · zona 1 · pista · Ladrón');
     expect(describirPista(pista(1, 1, 'NS', { item: 'robaObjetos' }))).toContain('robaObjetos'); // el del juego no cambia
   });
 

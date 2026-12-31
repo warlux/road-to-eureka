@@ -1,7 +1,7 @@
 // Ventana del editor: une el documento, la rejilla, la paleta y los mandos (plan, 9.1).
 import { elemento } from '../juego/dom.ts';
 import type { Aviso } from '../nucleo/analisis.ts';
-import { describirPista, textoCasilla } from '../nucleo/descripcion.ts';
+import { describirPista, leerCasilla, letraColumna, textoCasilla } from '../nucleo/descripcion.ts';
 import { MUNDO_DEV } from '../juego/niveles.ts';
 import { seGana } from '../nucleo/items.ts';
 import { ErrorNivel, escribirNivel, ID_MAX, idValido, indexar, leerNivel, type Casilla, type Nivel, type PistaNivel } from '../nucleo/nivel.ts';
@@ -36,7 +36,7 @@ import { prepararPrueba } from './salida.ts';
 import { Validador, type Respuesta } from './Validador.ts';
 import { borrar, conTuneles, copiar, estampar, medidas, mover, porQueNo, queBorrar, sitio, zonaDe, type Recorte, type Sello } from './sellos.ts';
 import { ayudaBrazo, borrarCamino, ladoBajo, seguirCamino, tocarBrazo, trazar, type ComoToca, type Trazo } from './trazo.ts';
-import { casillaDe, LADO_NORMAL, leerCasilla, type Vista } from './vista.ts';
+import { casillaDe, LADO_NORMAL, type Vista } from './vista.ts';
 
 /** Un nivel abierto. Al pasar a otro se conserva entero, con su historia y donde se estaba mirando. */
 interface Abierto {
@@ -1281,8 +1281,8 @@ export class Editor {
   #irACasilla(): void {
     const casilla = leerCasilla(this.#irA.value);
     const { ancho, alto } = this.#doc.nivel;
-    if (!casilla) return this.#avisar('Escribe columna y fila, por ejemplo 6,19.');
-    if (!dentro(this.#doc.nivel, casilla)) return this.#avisar(`${textoCasilla(casilla)} está fuera: las columnas van de 0 a ${ancho - 1} y las filas de 0 a ${alto - 1}.`);
+    if (!casilla) return this.#avisar('Escribe una casilla, por ejemplo G20.');
+    if (!dentro(this.#doc.nivel, casilla)) return this.#avisar(`${textoCasilla(casilla)} está fuera: las columnas van de A a ${letraColumna(ancho - 1)} y las filas, de 1 a ${alto}.`);
     this.#resaltar(casilla);
     this.#irA.blur();
   }
@@ -1625,14 +1625,14 @@ export class Editor {
   #crearPie(): HTMLElement {
     const pie = elemento('footer', 'pie');
     const formulario = elemento('form');
-    this.#irA.placeholder = '6,19';
-    this.#irA.setAttribute('aria-label', 'Ir a la casilla: columna y fila');
+    this.#irA.placeholder = 'G20';
+    this.#irA.setAttribute('aria-label', 'Ir a la casilla: letra de columna y número de fila');
     this.#irA.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') this.#irA.blur();
     });
     elegirAlEntrar(this.#irA);
     const etiqueta = elemento('label', '', 'Ir a');
-    etiqueta.title = 'Columna y fila (G)';
+    etiqueta.title = 'Letra de columna y número de fila (G)';
     etiqueta.append(this.#irA);
     const ir = elemento('button', '', 'Ir');
     formulario.append(etiqueta, ir);

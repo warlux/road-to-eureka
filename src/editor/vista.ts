@@ -16,16 +16,18 @@ export interface Medidas {
 
 export const LADO_MIN = 6;
 export const LADO_MAX = 200;
-/** Lo que ocupan los números de columna y de fila, arriba y a la izquierda. */
-export const REGLA = 24;
+/** Grosor de las reglas: las letras de las columnas, arriba, y los números de las filas, a la izquierda. */
+export const REGLA = 30;
+/** Lo que ocupa el bordillo del tablero, por fuera: las reglas van justo detrás. */
+export const BORDILLO = 9;
 /** Hueco alrededor de un nivel que se ve entero: ahí van los botones de los bordes. */
 const MARGEN = 52;
 /** Un nivel pequeño no se amplía más al ajustarlo a la ventana. */
 const LADO_AJUSTADO_MAX = 100;
 /** Tamaño de una casilla al 100 %: pistas, flechas y números se leen de un vistazo. */
 export const LADO_NORMAL = 64;
-/** Separación mínima entre dos números de una regla. */
-const HUECO_NUMEROS = 22;
+/** Separación mínima entre dos marcas de una regla. */
+const HUECO_NUMEROS = 26;
 
 const entre = (v: number, min: number, max: number): number => Math.min(max, Math.max(min, v));
 
@@ -89,7 +91,25 @@ export function desdeBarra(inicio: number, cuantas: number, px: number, lado: nu
   return inicio * (cuantas + visible) - REGLA / lado - visible / 2;
 }
 
-/** Cada cuántas casillas lleva número la regla: 1, 2, 5, 10, 20… */
+/** Dónde empiezan las reglas: la de arriba, a tantos px del borde superior del lienzo; la de los lados, del izquierdo. */
+export interface Reglas {
+  readonly arriba: number;
+  readonly izquierda: number;
+}
+
+/** Por fuera del tablero y pegadas a él. Si ese borde no se ve, o no cabe la regla, pegadas a la ventana. */
+export const reglas = (v: Vista): Reglas => ({ arriba: Math.max(0, -v.y * v.lado - BORDILLO - REGLA), izquierda: Math.max(0, -v.x * v.lado - BORDILLO - REGLA) });
+
+/** Ese punto del lienzo cae en una regla, y no en el nivel. */
+export function enReglas(v: Vista, nivel: Medidas, px: number, py: number): boolean {
+  const { arriba, izquierda } = reglas(v);
+  const { x, y } = enRejilla(v, px, py);
+  const deLado = x >= 0 && x < nivel.ancho;
+  const deAlto = y >= 0 && y < nivel.alto;
+  return (py >= arriba && py < arriba + REGLA && (deLado || px < izquierda + REGLA)) || (px >= izquierda && px < izquierda + REGLA && (deAlto || py < arriba + REGLA));
+}
+
+/** Cada cuántas casillas lleva marca la regla: 1, 2, 5, 10, 20… */
 export function pasoRegla(lado: number): number {
   for (let decena = 1; ; decena *= 10) {
     for (const n of [1, 2, 5]) if (n * decena * lado >= HUECO_NUMEROS) return n * decena;
@@ -117,12 +137,6 @@ export function casillasEntre(a: Casilla, b: Casilla): Casilla[] {
     casillas.push({ x, y });
   }
   return casillas;
-}
-
-/** «Ir a»: admite `6,19`, `(6, 19)` y `6 19`. */
-export function leerCasilla(texto: string): Casilla | null {
-  const partes = /^\s*\(?\s*(\d{1,6})\s*[\s,;]\s*(\d{1,6})\s*\)?\s*$/.exec(texto);
-  return partes ? { x: Number(partes[1]), y: Number(partes[2]) } : null;
 }
 
 export interface Zona extends Casilla, Medidas {}

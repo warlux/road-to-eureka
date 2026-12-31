@@ -13,6 +13,8 @@
 // con la sierra.
 import { esArma, type ItemId } from './items.ts';
 import { esEntrada, indexar, interiorDe, tunelDe, type Buscar, type Casilla, type Nivel, type PistaNivel } from './nivel.ts';
+import { textoCasilla } from './descripcion.ts';
+import { ZONA } from './palabras.ts';
 import { esHueco, LADOS, OPUESTO, VECINO, type Lado } from './pistas.ts';
 
 export const LIMITE_ESTADOS = 200_000;
@@ -21,6 +23,8 @@ export type CodigoAviso =
   | 'sinInicio'
   | 'sinMeta'
   | 'sinRuta'
+  /** Hay camino hasta la meta, pero no las llaves que pide. */
+  | 'faltaLlave'
   | 'tunelIncompleto'
   | 'llaveMalGastada'
   | 'encierro'
@@ -63,12 +67,14 @@ const IMPORTANTES: ReadonlySet<CodigoAviso> = new Set<CodigoAviso>([
   'sinInicio',
   'sinMeta',
   'sinRuta',
+  'faltaLlave',
   'tunelIncompleto',
 ]);
 /** Avisos sobre la meta, la llave y los encierros: no se dan en un nivel de desarrollo. */
 const SOBRE_LA_META: ReadonlySet<CodigoAviso> = new Set<CodigoAviso>([
   'sinMeta',
   'sinRuta',
+  'faltaLlave',
   'llaveMalGastada',
   'encierro',
   'encierroSinSalto',
@@ -420,7 +426,7 @@ export function analizar(nivel: Nivel, { limiteEstados = LIMITE_ESTADOS }: Opcio
   const partida = inicio && en(inicio.x, inicio.y);
   if (!inicio) avisar('sinInicio', 'El nivel no tiene casilla de inicio.');
   else if (partida === undefined) {
-    avisar('sinInicio', `La casilla de inicio (${inicio.x}, ${inicio.y}) no tiene pista.`, [inicio]);
+    avisar('sinInicio', `La casilla de inicio, ${textoCasilla(inicio)}, no tiene pista.`, [inicio]);
   }
 
   const metas = pistas.filter((p) => p.item === 'pasarNivel');
@@ -449,7 +455,7 @@ export function analizar(nivel: Nivel, { limiteEstados = LIMITE_ESTADOS }: Opcio
     const faltaLlave = sinLlave?.ruta !== undefined;
     if (metas.length && !exploracion.ruta) {
       avisar(
-        'sinRuta',
+        faltaLlave ? 'faltaLlave' : 'sinRuta',
         faltaLlave
           ? 'Falta una llave: hay camino hasta la meta, pero el jugador no puede conseguir en este nivel las llaves que necesita.'
           : 'No hay ningún camino del inicio a la meta.',
@@ -487,7 +493,7 @@ export function analizar(nivel: Nivel, { limiteEstados = LIMITE_ESTADOS }: Opcio
       (n) =>
         `${cuantas(n, 'pista a la que', 'pistas a las que')} no se puede llegar desde el inicio.` +
         (enteros.length
-          ? ` Sin alcanzar por completo: ${enteros.length === 1 ? 'el bloque' : 'los bloques'} ${enumerar(enteros.map(nombreBloque))}.`
+          ? ` Sin alcanzar por completo: ${enteros.length === 1 ? ZONA.el : ZONA.los} ${enumerar(enteros.map(nombreBloque))}.`
           : ''),
     );
   }
@@ -504,14 +510,14 @@ export function analizar(nivel: Nivel, { limiteEstados = LIMITE_ESTADOS }: Opcio
   avisarSiHay(
     'jefeSinArmas',
     pistas.filter((p) => p.item === 'jefe1' && !conArmas.has(p.bloque)),
-    (n) => `${cuantas(n, 'jefe', 'jefes')} sin ninguna TNT ni sierra en su bloque: si al jugador se le acaban, no aparecerán más.`,
+    (n) => `${cuantas(n, 'jefe', 'jefes')} sin ninguna TNT ni sierra en su ${ZONA.uno}: si al jugador se le acaban, no aparecerán más.`,
   );
 
   const conJefe = new Set(pistas.filter((p) => p.item === 'jefe1').map((p) => p.bloque));
   avisarSiHay(
     'compuertaSinJefe',
     pistas.filter((p) => p.compuertas?.length && !conJefe.has(p.bloque)),
-    (n) => `${cuantas(n, 'pista tiene', 'pistas tienen')} una compuerta en un bloque sin jefe: no se cerrará nunca.`,
+    (n) => `${cuantas(n, 'pista tiene', 'pistas tienen')} una compuerta en ${ZONA.un} sin jefe: no se cerrará nunca.`,
   );
 
   // Primero los importantes; entre iguales, el orden en que se han comprobado.

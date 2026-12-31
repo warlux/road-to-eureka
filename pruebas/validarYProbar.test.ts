@@ -106,8 +106,8 @@ describe('probar', () => {
 
   test('lo que no se puede empezar se explica, con su casilla', () => {
     expect(motivo({ ...base, inicio: undefined })).toContain('no tiene inicio');
-    expect(motivo({ ...base, inicio: { x: 5, y: 5 } })).toContain('(5, 5)');
-    expect(motivo(base, { x: 7, y: 7 })).toContain('La casilla (7, 7) no tiene pista');
+    expect(motivo({ ...base, inicio: { x: 5, y: 5 } })).toContain('F6');
+    expect(motivo(base, { x: 7, y: 7 })).toContain('La casilla H8 no tiene pista');
     expect(motivo(base, { x: 3, y: 0 })).toContain('un abismo');
   });
 

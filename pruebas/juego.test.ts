@@ -62,10 +62,10 @@ test('texto de una casilla', () => {
   const n1 = original('n1');
   const en = (x: number, y: number) => describirPista(n1.pistas[indexar(n1.pistas)(x, y)!]!);
 
-  expect(en(6, 19)).toBe('(6, 19) · bloque 25 · rampa N');
-  expect(en(17, 34)).toBe('(17, 34) · bloque 13 · puente H');
-  expect(en(11, 19)).toBe('(11, 19) · bloque 34 · pista SEO con flecha SO · llaveN');
-  expect(describirPista(tunel(3, 4))).toBe('(3, 4) · bloque 1 · túnel');
+  expect(en(6, 19)).toBe('G20 · zona 25 · rampa norte');
+  expect(en(17, 34)).toBe('R35 · zona 13 · puente horizontal');
+  expect(en(11, 19)).toBe('L20 · zona 34 · pista · solo entrar: sur y oeste · llaveN');
+  expect(describirPista(tunel(3, 4))).toBe('D5 · zona 1 · túnel');
 });
 
 describe('lo que se ve de cada pista', () => {

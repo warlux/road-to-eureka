@@ -109,7 +109,7 @@ describe('compuertas', () => {
       ...eureka(2, 1),
     ];
     const problemas = (pistas: PistaNivel[]) => analizar(nivel(pistas, { inicio: { x: 0, y: 1 } })).avisos.flatMap((a) => (a.importancia === 'importante' ? [a.codigo] : []));
-    expect(problemas(conSala(undefined))).toContain('sinRuta');
+    expect(problemas(conSala(undefined))).toContain('faltaLlave');
 
     expect(problemas(conSala(['S']))).toEqual([]);
   });

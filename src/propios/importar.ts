@@ -1,4 +1,6 @@
 // Lee un nivel que viene de fuera (plan, 5.22). Nada de lo que trae es de fiar: puede estar roto, ser enorme o buscar que algo falle.
+import { textoCasilla } from '../nucleo/descripcion.ts';
+import { ZONA } from '../nucleo/palabras.ts';
 import { ErrorNivel, leerNivel, type Nivel } from '../nucleo/nivel.ts';
 import { limpiarNombre } from '../nucleo/nombre.ts';
 
@@ -15,7 +17,7 @@ export function leerAjeno(texto: string): Nivel {
   const nivel = leerNivel(texto.replace(/^\uFEFF/, ''));
   if (nivel.ancho > LADO_MAX || nivel.alto > LADO_MAX) throw new ErrorNivel([`mide ${nivel.ancho} × ${nivel.alto}, y un nivel tiene como mucho ${LADO_MAX} casillas por lado`]);
   const raro = nivel.pistas.find((p) => p.bloque.length > BLOQUE_MAX);
-  if (raro) throw new ErrorNivel([`la casilla (${raro.x}, ${raro.y}) tiene un nombre de bloque demasiado largo`]);
+  if (raro) throw new ErrorNivel([`la casilla ${textoCasilla(raro)} tiene un nombre de ${ZONA.uno} demasiado largo`]);
   return nivel;
 }
 
@@ -27,9 +29,13 @@ export async function leerArchivo(archivo: File): Promise<Nivel> {
   return { ...nivel, ...(nombre !== undefined && { nombre }) };
 }
 
+/** Lo que dice el lector habla de columnas, filas y campos del archivo; aquí se dice como en el editor. */
+const enCristiano = (fallo: string): string =>
+  fallo.replace(/casilla \((\d+), (\d+)\)/g, (_, x: string, y: string) => `casilla ${textoCasilla({ x: Number(x), y: Number(y) })}`).replace(/, bloque: /, `, ${ZONA.uno}: `);
+
 /** Por qué no se ha podido, en unas líneas cortas. */
 export function fallosDe(error: unknown): string[] {
-  const fallos = (error instanceof ErrorNivel ? error.errores : [error instanceof Error ? error.message : String(error)]).map((f) => (f.length > 200 ? `${f.slice(0, 200)}…` : f));
+  const fallos = (error instanceof ErrorNivel ? error.errores : [error instanceof Error ? error.message : String(error)]).map(enCristiano).map((f) => (f.length > 200 ? `${f.slice(0, 200)}…` : f));
   return [...fallos.slice(0, FALLOS_MAX), ...(fallos.length > FALLOS_MAX ? [`Y ${fallos.length - FALLOS_MAX} fallos más.`] : [])];
 }
 

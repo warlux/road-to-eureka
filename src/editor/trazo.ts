@@ -2,10 +2,10 @@
 // Trazar nunca quita nada: crea pistas donde no las hay y añade brazos donde los une el cursor. Solo se une lo que el cursor cruza.
 import { esEntrada, type Casilla, type Nivel, type PistaNivel } from '../nucleo/nivel.ts';
 import { esHueco, LADOS, OPUESTO, VECINO, type Lado } from '../nucleo/pistas.ts';
+import { NOMBRE_LADO } from '../nucleo/descripcion.ts';
 import { clave, dentro, type Comando } from './comandos.ts';
 import { borrar, type En, type QueBorrar } from './sellos.ts';
 
-export const NOMBRE_LADO: Readonly<Record<Lado, string>> = { N: 'norte', S: 'sur', E: 'este', O: 'oeste' };
 
 /** Añade al camino las casillas que pisa el cursor. Volver a la anterior desanda: así se corrige sin soltar. */
 export function seguirCamino(camino: readonly Casilla[], casillas: readonly Casilla[]): Casilla[] {

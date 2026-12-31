@@ -56,7 +56,7 @@ describe('hallazgos de n1 (tabla 2.4)', () => {
 
     expect(perdidos.map(Number).sort((x, y) => x - y)).toEqual([0, 19]);
     // El 19 es un solo abismo: no se avisa de él.
-    expect(a.avisos.find((v) => v.codigo === 'inalcanzable')?.mensaje).toContain('el bloque 0.');
+    expect(a.avisos.find((v) => v.codigo === 'inalcanzable')?.mensaje).toContain('la zona 0.');
     expect(afectadas(a, 'inalcanzable')).toEqual([[5, 38]]);
   });
 
@@ -126,8 +126,8 @@ describe('sinRuta', () => {
     const a = analizar(nivel(con(BASE, pista(1, 0, 'EO'))));
 
     // Lo que hay detrás del túnel cerrado no es otro problema.
-    expect(codigos(a)).toEqual(['sinRuta']);
-    expect(afectadas(a, 'sinRuta')).toEqual([[3, 0]]);
+    expect(codigos(a)).toEqual(['faltaLlave']);
+    expect(afectadas(a, 'faltaLlave')).toEqual([[3, 0]]);
     expect(a.avisos[0]?.mensaje).toContain('Falta una llave');
   });
 
@@ -251,8 +251,8 @@ describe('encierro', () => {
   test('un jefe solo elimina mientras vive: vencido, quien se queda dentro con su llave está encerrado', () => {
     const pistas = [pista(0, 0, 'SE'), pista(1, 0, 'EO'), ...eureka(2, 0), pista(0, 1, 'NS', { bloque: '2' }), pista(0, 2, 'N', { bloque: '2', item: 'jefe1' })];
 
-    expect(codigos(analizar(nivel(pistas)))).toContain('sinRuta');
-    expect(codigos(analizar(nivel([...con(pistas, pista(0, 1, 'NSE', { bloque: '2' })), pista(1, 1, 'NSEO', { bloque: '2', tipo: 'abismo' })])))).not.toContain('sinRuta');
+    expect(codigos(analizar(nivel(pistas)))).toContain('faltaLlave');
+    expect(codigos(analizar(nivel([...con(pistas, pista(0, 1, 'NSE', { bloque: '2' })), pista(1, 1, 'NSEO', { bloque: '2', tipo: 'abismo' })])))).not.toContain('faltaLlave');
   });
 
   test('un abismo al que no se puede ir no ayuda', () => {
@@ -358,7 +358,7 @@ describe('inalcanzable', () => {
 
     expect(codigos(a)).toEqual(['inalcanzable']);
     expect(afectadas(a, 'inalcanzable')).toEqual([[9, 9]]);
-    expect(a.avisos[0]?.mensaje).toContain('el bloque 5');
+    expect(a.avisos[0]?.mensaje).toContain('la zona 5');
   });
 
   test.each(['abismo', 'agua'] as const)('un %s aislado no avisa', (tipo) => {

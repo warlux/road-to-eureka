@@ -1,4 +1,5 @@
 // Minimapa siempre visible y mapa del nivel entero (plan, 5.8). HTML sobre el canvas del juego.
+import { ZONA } from '../nucleo/palabras.ts';
 import {
   casillaMapaAbierto,
   firmaMapa,
@@ -47,7 +48,7 @@ export class Mapa {
     const leyenda = elemento('div', 'leyenda');
     for (const [clase, color, texto] of [
       ['rombo', ESTILO_MAPA.inicio.color, 'Inicio'],
-      ['', ESTILO_MAPA.activo, 'Bloque activo'],
+      ['', ESTILO_MAPA.activo, `${ZONA.Uno} actual`],
       ['', ESTILO_MAPA.descubierto, 'Descubierto'],
       ['punto', ESTILO_MAPA.salida, 'Por explorar'],
       ['linea', ESTILO_MAPA.puerta, 'Puerta cerrada'],
