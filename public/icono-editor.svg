@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges">
+  <title>Editor de Road to Eureka</title>
+  <path fill="#ffcf1f" d="M1 0h14v1h-14zM0 1h4v1h-4zM12 1h4v1h-4zM0 2h2v3h-2zM14 2h2v3h-2zM0 5h3v6h-3zM13 5h3v6h-3zM0 11h2v3h-2zM14 11h2v3h-2zM0 14h4v1h-4zM12 14h4v1h-4zM1 15h14v1h-14z"/>
+  <path fill="#ed1c24" d="M4 1h8v1h-8zM4 2h1v1h-1zM6 2h4v1h-4zM11 2h1v1h-1zM4 3h8v2h-8zM3 5h2v1h-2zM11 5h2v1h-2zM3 6h1v5h-1zM12 6h1v5h-1zM4 11h1v1h-1zM11 11h1v1h-1zM4 12h8v2h-8z"/>
+  <path fill="#0b0b0b" d="M2 2h2v3h-2zM12 2h2v3h-2zM2 11h2v3h-2zM12 11h2v3h-2z"/>
+  <path fill="#fff3b0" d="M5 2h1v1h-1zM10 2h1v1h-1z"/>
+  <path fill="#bfeaff" d="M5 5h6v1h-6zM4 6h8v1h-8zM5 11h6v1h-6z"/>
+  <path fill="#880015" d="M4 7h8v1h-8zM4 8h1v2h-1zM11 8h1v2h-1zM4 10h8v1h-8zM4 14h8v1h-8z"/>
+  <path fill="#ce0000" d="M5 8h6v2h-6z"/>
+</svg>
