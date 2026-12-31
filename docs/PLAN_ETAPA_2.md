@@ -1,0 +1,244 @@
+# Plan de la etapa 2: coches, tiendas y talleres
+
+Sigue a `PLAN_MIGRACION.md`, cuyas reglas de trabajo valen aquí igual. Desarrolla sus secciones 11.1 y 11.2; donde digan otra cosa, vale esto.
+
+**Estado:** escrito y aprobado por el autor el 31 de diciembre de 2026. En marcha, por la fase 10.
+
+- «Decidido» es del autor. «Propuesta» es una sugerencia para arrancar, que se confirma o se cambia jugando.
+- Los números son para empezar: están en datos, no repartidos por el código.
+
+## 1. Qué se busca
+
+El dinero ya se recoge, pero no sirve para nada. Con esta etapa sirve para elegir: qué coche llevar, qué guardar en el maletero y cuándo reparar. El juego sigue yendo de resolver niveles, no de velocidad (D44).
+
+**Dos reglas que no se rompen:**
+
+1. **Todo nivel se puede completar con el coche inicial y con lo que hay dentro.** Comprar ayuda, abre atajos y secretos, pero nunca hace falta. Como el dinero es limitado, sin esta regla alguien podría quedarse atascado.
+2. **Un nivel es un intento** (6.6 del otro plan). Lo que se gana o se gasta dentro, también la coraza, cuenta solo al completarlo. Las excepciones son las vidas y la grúa (3.7).
+
+## 2. Decidido por el autor
+
+| # | Decisión |
+|---|---|
+| E1 | Coraza y estabilizador son lo mismo. Queda la **coraza** |
+| E2 | La coraza se gasta con los golpes y no vuelve sola: se repara pagando. La energía se llena en cada nivel, como ahora |
+| E3 | Reparar es barato y proporcional a las piezas que falten |
+| E4 | Una **resistencia** resta 1 a cada daño de su tipo: el de 1 no hace nada y el de 2 hace 1 |
+| E5 | El escudo no lleva resistencias |
+| E6 | Unos 10 vehículos, de lo cotidiano a lo extravagante. Los primeros solo se distinguen por energía y coraza. El último es un deportivo en llamas; hay otro de hielo |
+| E7 | La velocidad cambia poco de uno a otro, pero cambia. También pueden cambiar las llantas |
+| E8 | Precio exponencial |
+| E9 | Los de gama alta piden además una **pieza única**, una por coche, escondida como secreto en un nivel |
+| E10 | Cada coche tiene sus propias mejoras, independientes entre sí, y **su número máximo de mejoras**. Cuestan más cuanto mejor es el coche |
+| E11 | El coche inicial no tiene coraza **ni puede comprarla** |
+| E12 | **Maletero:** cada coche lleva un número limitado de items |
+| E13 | La tienda de items vende saltos, sierras, TNT y escudos. **Nunca llaves.** Cada tienda trae sus existencias, que no se reponen |
+| E14 | Tres clases de sitio: tienda de items, tienda de coches y taller. Están en el mapa, y hay **varios talleres** para no ir y venir |
+| E15 | El taller lo lleva el mecánico. La tienda de items, un flaco moreno con gorra, diligente y preocupado. La de coches, una rubia glamurosa e interesada |
+| E16 | La primera tienda, después del Nivel 2. La de coches, después del 3 o del 4 |
+| E17 | **Los niveles no se repiten,** salvo con un item raro, el **permiso de reciclaje**: deja volver a jugar un nivel ya pasado, donde ya no está lo que se recogió, salvo la llave para EUREKA |
+| E18 | Primera entrega: **4 coches nuevos**. Los demás salen como una sombra genérica, «Próximamente» |
+| E19 | Los niveles provisionales se ven solo con `?dev` |
+| E20 | Más adelante, un item que repara un par de piezas de coraza, sin pasar del máximo del coche |
+| E21 | **Reiniciar un nivel o salir de él a medias cuesta una vida** |
+| E22 | Cada nivel completado añade uno o varios items al azar a alguna tienda, y un mensaje avisa de que tiene existencias nuevas |
+| E23 | **El GAME OVER es el fin de la partida,** salvo que se pague a la grúa del mecánico: el 20 % del oro que se tenga |
+| E24 | **Las llaves negras no salen de su nivel:** en cada uno se empieza con cero |
+| E25 | Habrá una **puntuación** como la de los juegos clásicos: a la vista pero discreta, y sin que el juego hable de ella. Cada GAME OVER **resta en silencio** lo que valen entre 1 y 2 niveles medianos, sin dejarla en cero de golpe, y al terminar el juego es el resultado final. Se explora más adelante (sección 6, «Después») |
+
+## 3. Reglas
+
+### 3.1 Daño
+
+Un golpe pasa por este orden: **escudo** encendido (anula el golpe entero) → **resistencia** (resta 1) → **coraza** → **energía**. El abismo lo ignora todo, como ahora.
+
+- Si a la coraza le falta para cubrir el golpe, lo que sobre va a la energía: 2 de daño con 1 de coraza quitan 1 y 1.
+- Al perder una vida la energía vuelve entera. La coraza, no.
+- `recibirDanio` ya es la única vía para dañar al jugador: ahí entra todo.
+
+| Tipo | Qué lo causa hoy |
+|---|---|
+| Choque | Muros y tocar a un jefe |
+| Explosión | Bomba, TNT y mortero |
+| Fuego | La bola de fuego del jefe |
+| Hielo | Nada todavía |
+| Láser | El láser del jefe. Propuesta: sin resistencia posible, para que ningún coche haga fácil a un jefe |
+
+### 3.2 Maletero
+
+**Propuesta: el límite es por clase de item, no en total.** Con un maletero de 3 caben 3 saltos, 3 escudos, 3 sierras y 3 TNT.
+
+- Si de algo ya no cabe más, se queda en la pista, igual que las llantas (D48), y se puede volver por ello.
+- Las llaves no ocupan sitio. Las negras se quedan en su nivel (E24); la fantasma se conserva de un nivel a otro, como ahora.
+- Un límite en total sería peligroso: con el maletero lleno de saltos no se podría recoger la sierra que hace falta para salir.
+- El maletero más pequeño es de 3. El analizador avisa si un nivel obliga a llevar más de 3 iguales a la vez.
+- Al cambiar a un coche con menos sitio, lo que no quepa se queda guardado en el taller.
+
+### 3.3 Coches
+
+**Propuesta: se conservan todos los comprados,** cada uno con su coraza y sus mejoras. Se cambia de coche en un taller o en la tienda de coches.
+
+Primera entrega. `Mejoras` dice cuántas admite cada coche de cada clase; un 0 es que no se ofrece.
+
+| Coche | Precio | Energía | Coraza | Llantas | Velocidad | Maletero | Mejoras (energía · coraza · velocidad · maletero) |
+|---|---|---|---|---|---|---|---|
+| Inicial | — | 3 | 0 | 4 | 100 % | 3 | 1 · **0** · 1 · 0 |
+| Utilitario | 100 000 | 3 | 1 | 4 | 100 % | 3 | 1 · 1 · 1 · 0 |
+| Familiar | 160 000 | 4 | 1 | 4 | 96 % | 4 | 1 · 1 · 0 · 1 |
+| Todoterreno | 250 000 | 4 | 2 | 6 | 94 % | 4 | 1 · 2 · 1 · 0 |
+| Deportivo en llamas | 4 300 000 y su pieza | 5 | 4 | 4 | 110 % | 3 | 1 · 2 · 0 · 0. Resiste al fuego |
+
+- Los cinco que faltan hasta 10 van entre el todoterreno y el de fuego. El de hielo es el penúltimo.
+- **Precio:** cada coche, 1,6 veces el anterior, redondeado.
+- **Topes para siempre,** con mejoras incluidas: 6 de energía, 6 de coraza y 115 % de velocidad.
+- **Pinchazos:** hoy cada llanta que falta frena un 10 %, con 4. Con 6 debe frenar menos cada una: perderlas todas frena siempre lo mismo.
+- **Por qué el de fuego en la primera entrega:** es lo que se sueña con comprar y se ve desde el primer día, y ya hay fuego con el que probarlo, el del jefe.
+
+### 3.4 Mejoras y reparación
+
+- Energía o coraza, +1. Velocidad, +5 %. Maletero, +1 de cada.
+- **Precio de una mejora:** el 20 % de lo que cuesta el coche; la segunda de la misma clase, el doble. En el inicial, 20 000.
+- **Reparar:** 5000 por pieza, igual en todos los coches. Se puede pagar solo una parte.
+
+### 3.5 Dinero
+
+Los niveles no se repiten, así que **el dinero de todo el juego es una cantidad fija.** Con precios exponenciales no alcanza para todos los coches: hay que elegir. Eso es bueno si se sabe, y frustrante si no, así que la tienda enseña desde el principio todos los precios.
+
+| | Reparte | Acumulado |
+|---|---|---|
+| Nivel 1, como está hoy | 110 000 | 110 000 |
+| Nivel 2 | 150 000 | 260 000 |
+| Nivel 3 | 200 000 | 460 000 |
+| Nivel 4 | 300 000 | 760 000 |
+
+Los tres coches cotidianos suman 510 000: tras el Nivel 4 se pueden tener los tres, con poco para items y mejoras, o menos coches mejor cuidados.
+
+**Tienda de items, primera del mapa.** Lo que trae al principio:
+
+| Item | Precio | Existencias |
+|---|---|---|
+| Salto | 10 000 | 3 |
+| Escudo | 20 000 | 2 |
+| Sierra | 30 000 | 1 |
+| TNT | 30 000 | 2 |
+
+**Existencias nuevas (E22).** Al completar un nivel por primera vez llegan 1 o 2 items a una tienda.
+
+- Solo a tiendas a las que ya se puede llegar. Si aún no hay ninguna, no llega nada ni se avisa.
+- Propuesta de reparto: salto 40 %, escudo 25 %, TNT 20 %, sierra 15 %. Muy de vez en cuando, en su lugar, un permiso de reciclaje.
+- Se decide y se guarda en el mismo instante en que se completa el nivel. Así, cerrar y abrir el juego no cambia lo que ha tocado.
+- **El aviso** sale al volver al mapa y lo da el vendedor de la gorra, preocupado como siempre, por ejemplo «Me acaba de llegar mercancía. Te aparté lo mejor, por si acaso». La tienda lleva una marca en el mapa hasta que se entra en ella.
+
+### 3.6 Piezas únicas
+
+- Son secretos (5.11 del otro plan): se guardan al encontrarlas, aunque el nivel no se complete.
+- El coche se ve en la tienda tapado con una lona, con su precio, y la vendedora da una pista de dónde está la pieza. Al traerla, la lona se quita.
+- Las sombras de «Próximamente» son otra cosa: iguales todas, sin precio ni pista.
+- Quien complete un nivel sin encontrar su pieza puede volver por ella con un permiso de reciclaje (3.8).
+
+### 3.7 Reiniciar, salir y perder
+
+- **Reiniciar o salir a medias** quita una vida y lo demás vuelve a como estaba al entrar. El aviso lo dice antes de confirmar.
+- Con la última vida, es un GAME OVER.
+- **En el GAME OVER se elige:**
+  - **Llamar a la grúa.** Cobra el 20 % del oro con el que se entró al nivel, porque lo recogido en el intento ya se ha perdido. Se vuelve al mapa, delante del nivel, con 3 vidas y todo lo demás como al entrar.
+  - **Terminar la partida.** Se borra y se vuelve a la portada. Pide confirmación, y nunca pasa sin elegirlo.
+- Un porcentaje siempre se puede pagar. Sin oro, la grúa sale gratis, y el mecánico lo dice con gracia. Quien se quede sin nada seguramente preferirá empezar otra partida, y al autor le parece bien, pero lo decide quien juega.
+- El 20 % se acumula: tres GAME OVER seguidos se llevan casi la mitad del oro, y cinco, dos tercios. Como el oro del juego es limitado, no hace falta más.
+- La pantalla enseña cuánto cobra antes de elegir.
+- **Gratis:** la Escuela de manejo, Mis niveles y las pruebas del editor, que no tocan la partida.
+- **Cerrar la pestaña no quita vidas.** El celular cierra pestañas por su cuenta, y castigaría a quien solo contestó una llamada. Queda como una forma de saltarse la regla, y se acepta.
+
+### 3.8 Permiso de reciclaje
+
+- Es un papel del taller. Se usa **en el mapa**, sobre un nivel completado, y se gasta al entrar. No ocupa maletero ni sale entre los items del nivel.
+- **Se encuentra** en muy pocos niveles y, con suerte, en las existencias nuevas de una tienda.
+- **Lo que ya no está:** todo lo que se recogió, y también lo que se rompió o explotó la primera vez. Si volviera el muro pero no la sierra, el nivel no tendría salida. El núcleo ya lleva esa cuenta (`itemsGastados`): basta con guardarla.
+- **Lo que vuelve:** las llaves negras, con los túneles cerrados otra vez. La de EUREKA no se distingue de las demás, así que vuelven todas. Si la daba un jefe, él ya no está y la llave espera en su sitio.
+- **Lo que se dejó la primera vez** sigue ahí: monedas, items y secretos. Por eso el dinero de todo el juego no crece (3.5).
+- Los secretos y las piezas cuentan al encontrarlos; el dinero y los items, solo al completarlo. No trae existencias nuevas a las tiendas.
+- **Salir de un nivel reciclado no quita vida.** Puede faltar un salto que ya se gastó, y el permiso ya costó lo suyo.
+
+## 4. En el mapa
+
+El mapa ya tiene dos circuitos cerrados tras el Nivel 2, y encajan sin redibujar nada.
+
+| Sitio | Dónde | Se llega |
+|---|---|---|
+| Taller 1 | En la Escuela de manejo | Desde el principio |
+| Nivel 3 y **tienda de items** | Primer circuito: el nivel en un lado y la tienda en el otro | Tras el Nivel 2 |
+| Taller 2 | En el tramo entre los dos circuitos | Tras el Nivel 3 |
+| Nivel 4 y **tienda de coches** | Segundo circuito, igual | Tras el Nivel 3 |
+
+- Las tiendas usan la casa de la escuela con otros colores y otro letrero (`pintor/casa.ts`). La isla de cada circuito mide unos 240 × 160 px: hay que medir si caben ahí.
+- Un nodo del mapa puede llevar un sitio (`lugar`) en vez de un nivel. La escuela lleva los dos, y se elige al entrar.
+- Las dos plazas grandes sin salida quedan libres para algo especial.
+
+## 5. Personajes y pantallas
+
+- **Quien vende habla** con las mismas burbujas y el mismo tono que el mecánico: frases cortas, sin dos puntos, español latinoamericano.
+- **El de los items** se preocupa por quien compra y no quiere que salga sin escudo. **La de los coches** es elegante, con mucho encanto, y le interesa más la cartera que quien la lleva; no se la sexualiza.
+- **Una sola pantalla de tienda** para las tres: quien vende, su frase, lo que ofrece y el dinero. Con teclado, ratón y dedo, y según D46, limpia.
+- **La de coches** enseña uno cada vez, grande, y cómo cambian sus números respecto al que se lleva.
+- **Marcador:** la coraza va junto a la energía, con otro dibujo. Con 6 y 6 tiene que caber en un celular de pie.
+
+## 6. Tareas
+
+Todo se ve solo con `?dev` hasta T13.2, con su propia partida (`partida:dev`). S = Sonnet 5.6, O = Opus 5.6.
+
+### Fase 10 — Reglas
+
+- [ ] **T10.1 Coraza, resistencias y tipos de daño.** *(O, high)* 3.1, en el núcleo y en el marcador.
+  Aceptación: pruebas de cada orden y de cada tipo; con el coche inicial, todas las partidas grabadas dan lo mismo que antes.
+- [ ] **T10.2 Coches y mejoras como datos.** *(O, medium)* 3.3 y 3.4, sin dibujos nuevos. Llantas y freno según el coche.
+  Aceptación: ningún coche con todas sus mejoras pasa de los topes; todos los niveles se pueden completar con cualquiera de ellos.
+- [ ] **T10.3 Maletero.** *(O, medium)* 3.2 y el aviso del analizador.
+  Aceptación: con el maletero lleno el item se queda en la pista; ningún nivel del juego pide más de 3 iguales.
+- [ ] **T10.4 Partida guardada.** *(O, high)* Coches, coraza, mejoras, piezas, existencias y lo que se deja en el taller.
+  Aceptación: una partida de la `0.2` se lee sin perder nada; un golpe solo gasta coraza de verdad al completar el nivel.
+- [ ] **T10.5 Reiniciar, salir y GAME OVER.** *(O, medium)* 3.7, con la grúa, y las llaves negras de E24.
+  Aceptación: el aviso lo dice antes; la grúa cobra lo que anuncia, y sin oro nada; en cada nivel se empieza sin llaves negras, y todos se pueden completar así; desde cualquier situación sin salida de un nivel se puede seguir jugando; en la escuela y en Mis niveles no cuesta nada.
+- [ ] **T10.6 Permiso de reciclaje.** *(O, high)* 3.8, en el núcleo y en el mapa.
+  Aceptación: con dos visitas a un nivel no se consigue más dinero ni más items de los que tiene; todos los niveles se pueden completar también reciclados, llevando un salto donde haga falta.
+
+### Fase 11 — Mapa
+
+- [ ] **T11.1 Sitios en el mapa.** *(O, medium)* Nodos con `lugar`, sus casas y sus letreros.
+  Aceptación: se llega y se entra con teclado, ratón y dedo; sin `?dev` el mapa es el de ahora.
+- [ ] **T11.2 Niveles 2, 3 y 4 provisionales.** *(S, medium)* Sencillos, con el dinero de 3.5 y una pieza en el 4.
+  Aceptación: el analizador no da avisos importantes, y se completan con el coche inicial.
+
+### Fase 12 — Tiendas
+
+- [ ] **T12.1 Pantalla de tienda y tienda de items.** *(O, high)* Con su vendedor.
+  Aceptación: visto bueno del autor; no se puede gastar lo que no se tiene ni pasar del maletero o de las existencias.
+- [ ] **T12.1.1 Existencias nuevas.** *(O, medium)* El reparto de 3.5, el aviso y la marca en el mapa.
+  Aceptación: la misma partida da siempre lo mismo; no llega nada a una tienda a la que aún no se puede ir.
+- [ ] **T12.2 Taller.** *(O, high)* Reparar, mejorar y cambiar de coche.
+  Aceptación: visto bueno del autor; cada precio se ve antes de pagar.
+- [ ] **T12.3 Los 4 coches, dibujados.** *(O, high)* En el nivel por los cuatro lados y saltando, en el mapa y en la tienda. Dibujos propios.
+  Aceptación: visto bueno del autor; se distinguen a primera vista a su tamaño en el nivel.
+- [ ] **T12.4 Tienda de coches.** *(O, high)* Con su vendedora, la lona, las piezas y las sombras.
+  Aceptación: visto bueno del autor; sin la pieza no se puede comprar aunque sobre dinero.
+
+### Fase 13 — Equilibrio
+
+- [ ] **T13.1 Las cuentas.** *(O, medium)* Una prueba que suma lo que reparten los niveles y lo compara con los precios.
+  Aceptación: falla si con todo el dinero posible no se llega al coche que se espera en cada tramo.
+- [ ] **T13.2 Jugarlo entero y publicarlo.** *(O, medium)* En computadora y en celular. Cuando los Niveles 2 a 4 sean de verdad, se quita `?dev`.
+  Aceptación: visto bueno del autor.
+
+### Después
+
+- **Trampas de fuego y de hielo.** Que quiten 2, para que resistir no sea siempre ser inmune. Propuesta: una llamarada que se enciende y se apaga, y una placa de hielo en la que se resbala hasta chocar, que además es un acertijo. Primero en un nivel de prueba.
+- **Puntuación (E25).** Del autor: se ganan puntos al recoger objetos en los niveles, pero no al comprarlos, al recoger oro y al descubrir secretos, entre otras cosas. Propuestas para cuando se explore:
+  - Cuenta al completar el nivel, como todo (regla 2). Así, reiniciar no sirve para sumar dos veces.
+  - Lo que resta un GAME OVER es una cantidad fija, 1,5 veces lo que da completar un nivel mediano. No baja de cero. La pantalla de la grúa habla del oro, pero no de los puntos.
+  - No da puntos por ir rápido (D44).
+  - Como nada se repite, hay una puntuación máxima posible. No se dice: que la descubra quien quiera.
+  - Solo el número, pequeño, con ceros delante y sin nombre. Hay que ver dónde cabe en un celular de pie.
+- El item que repara coraza (E20), los cinco coches que faltan y un coche cuyo escudo aguante dos golpes.
+
+## 7. Preguntas pendientes
+
+Ninguna. Las cinco que hubo las resolvió el autor el 31 de diciembre de 2026: el item raro (E17), el costo de reiniciar y salir (E21), las existencias (E13 y E22), el GAME OVER (E23) y las llaves (E24).
