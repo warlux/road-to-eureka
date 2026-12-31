@@ -139,10 +139,11 @@ export function jefeALaVista({ pistas, en }: Laberinto, { descubiertos, carro }:
   });
 }
 
-/** `true` si el carro está sobre un abismo, el agua o la nada: si muere ahí, es que ha caído. */
-export function sobreHueco(laberinto: Laberinto, { carro }: Pick<SoloLectura<EstadoSim>, 'carro'>): boolean {
+/** Dónde cae el carro si muere donde está, o `null` si está sobre una pista. Fuera del nivel es como un abismo. */
+export function huecoBajo(laberinto: Laberinto, { carro }: Pick<SoloLectura<EstadoSim>, 'carro'>): 'abismo' | 'agua' | null {
   const p = laberinto.pistas[pistaBajo(laberinto, carro) ?? -1];
-  return !p || esHueco(p);
+  if (!p) return 'abismo';
+  return p.tipo === 'abismo' || p.tipo === 'agua' ? p.tipo : null;
 }
 
 /** Casilla en la que acaba de morir, si el jugador la conoce: descubierta, o vista al caer en ella (5.9). */

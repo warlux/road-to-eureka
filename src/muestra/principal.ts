@@ -4,6 +4,7 @@ import textos from 'virtual:niveles/todos';
 import { indexar, leerNivel, tunelDe, type Nivel } from '../nucleo/nivel.ts';
 import { desdeModeloV1, LADOS, MODELOS_V1, type FormaPista, type Lado } from '../nucleo/pistas.ts';
 import { LARGO_TUNEL, pintarPista, pintarTablero, pintarTunel, uniforme, type EstadoBloque, type EstadoPista } from '../pintor/pintor.ts';
+import { pintarResto, RESTOS, VARIANTES } from '../pintor/restos.ts';
 
 const lado = Number(new URLSearchParams(location.search).get('lado')) || 60;
 const muestra = document.querySelector('#muestra')!;
@@ -102,4 +103,16 @@ function pintarNivel(donde: HTMLElement, nivel: Nivel, l: number): void {
 const montados = seccion('Niveles montados, también con tamaños no enteros: no debe haber cortes entre pistas');
 for (const texto of Object.values(textos)) {
   for (const l of [23.7, 41.3]) pintarNivel(montados, leerNivel(texto), l);
+}
+
+const restos = seccion('Lo que queda tras el golpe, sobre pista activa y apagada: tres aspectos de cada uno');
+for (const resto of RESTOS) {
+  for (const estado of ['activo', 'descubierto'] as const) {
+    const ctx = lienzo(restos, `${resto}, ${estado}`, VARIANTES * lado, lado);
+    for (let i = 0; i < VARIANTES; i++) {
+      const d = { x: i * lado, y: 0, lado };
+      pintarPista(ctx, { tipo: 'pista', brazos: ['E', 'O'], flechas: [] }, uniforme(estado), d);
+      pintarResto(ctx, resto, i, d);
+    }
+  }
 }

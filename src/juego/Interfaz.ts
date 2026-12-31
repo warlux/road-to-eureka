@@ -5,10 +5,12 @@ import { MUERTE_SALTABLE_MS, pasos, PISTA } from '../nucleo/constantes.ts';
 import { hayMecha } from '../nucleo/sim/proyectiles.ts';
 import { sierraActiva } from '../nucleo/sim/recoger.ts';
 import { Cambios, sonidosDe } from '../sonido/eventos.ts';
+import type { ItemId } from '../nucleo/items.ts';
 import type { Reproductor } from '../sonido/Reproductor.ts';
 import { escalaInterfaz, MUERTE } from './ajustes.ts';
 import { botonSuelto, elemento, marcarSilencio } from './dom.ts';
 import { CapaAvisos } from './CapaAvisos.ts';
+import { CapaBotin } from './CapaBotin.ts';
 import { CapaHallazgo } from './CapaHallazgo.ts';
 import { CapaMensajes } from './CapaMensajes.ts';
 import type { EscenaNivel, Fotograma } from './EscenaNivel.ts';
@@ -21,6 +23,7 @@ import { PanelJefe } from './PanelJefe.ts';
 import type { Rect } from './guia.ts';
 import { Menu, type DatosMenu, type Opcion } from './Menu.ts';
 import type { Opciones } from './Opciones.ts';
+import { botinDe, textoDelRobo } from './robo.ts';
 import { menuGameOver, pantallaSegun, siguientePantalla, type Aviso, type Pantalla } from './pantallas.ts';
 import type { Teclas } from './teclas.ts';
 
@@ -48,6 +51,7 @@ export class Interfaz {
   readonly #hud: Hud;
   readonly #menu: Menu;
   readonly #avisos: CapaAvisos;
+  readonly #botin: CapaBotin;
   readonly #mensajes = new CapaMensajes();
   readonly #viaje: ViajeMeta;
   /** El nivel se ha completado, y la fanfarria espera a que se vea el final. */
@@ -94,9 +98,10 @@ export class Interfaz {
     this.mostrarSilencio();
     this.#velo.hidden = true;
     this.#avisos = new CapaAvisos((item) => this.#hud.destino(item), (item) => this.#hud.iluminar(item));
+    this.#botin = new CapaBotin((item) => this.#hud.destino(item as ItemId), (item) => this.#hud.perder(item as ItemId));
     this.#saltar.append(elemento('kbd', '', 'Espacio'), ' seguir');
     this.#final = new FinalNivel((que) => this.#sonido.sonar(que, { deMenu: true }));
-    this.#capa.append(accesos, this.#avisos.raiz, this.#mensajes.raiz, this.#saltar, this.#velo);
+    this.#capa.append(accesos, this.#avisos.raiz, this.#mensajes.raiz, this.#botin.raiz, this.#saltar, this.#velo);
     this.#viaje = new ViajeMeta(sonido, () => opciones.sacude);
     this.#capa.prepend(this.#viaje.raiz, this.#jefe.raiz, this.#hallazgo.raiz); // su resplandor no tiñe los marcadores
     this.#menu = new Menu(this.#capa, (que) => this.#sonido.sonar(que, { deMenu: true }));
@@ -152,6 +157,7 @@ export class Interfaz {
     if (this.#sim !== escena.sim || estado.fin) {
       this.#avisos.limpiar();
       this.#mensajes.limpiar();
+      this.#botin.limpiar();
       this.#hallazgo.limpiar();
     }
     if (this.#sim !== escena.sim) this.#jefe.limpiar();
@@ -160,13 +166,16 @@ export class Interfaz {
     this.#hud.mostrar(estado);
     this.#saltar.hidden = estado.fin !== null || (pasosMuerto(estado) ?? 0) < pasos(MUERTE_SALTABLE_MS);
     for (const e of estado.fin ? [] : eventos) {
-      this.#mensajes.ocurre(e);
+      const botin = e.tipo === 'robado' ? botinDe(e) : null;
+      if (botin?.length) this.#botin.robado(botin);
+      this.#mensajes.ocurre(e, botin ? textoDelRobo(botin.length) : 0);
       if (e.tipo === 'secretoEncontrado') this.#hallazgo.encontrado();
       if (e.tipo === 'itemRecogido') this.#avisos.recogido(e.item, this.#enPagina(escena, { x: e.x / PISTA, y: e.y / PISTA }));
     }
     const carro = this.#enPagina(escena, escena.centroCarro);
     this.#avisos.pintar(delta, carro, escena.ladoEnPagina, this.#escala);
     this.#mensajes.pintar(delta, carro, escena.ladoEnPagina, this.#avisos.ocupa);
+    this.#botin.pintar(delta, escena.bocaLadron && this.#enPagina(escena, escena.bocaLadron), escena.ladoEnPagina, this.#escala);
     this.#final.avanzar(performance.now());
     this.#hallazgo.pintar(delta);
     this.#jefe.mostrar(
@@ -218,13 +227,14 @@ export class Interfaz {
   }
 
   /** Tras decidir la pantalla: en pausa y con el mapa no suena nada del juego; con un final, sí, que acaba de ocurrir. */
-  #sonar({ sim, sobreHueco, enRampa, centroCarro }: EscenaNivel, eventos: Fotograma['eventos'], otraPartida: boolean): void {
+  #sonar({ sim, hueco, enRampa, centroCarro, sonidos }: EscenaNivel, eventos: Fotograma['eventos'], otraPartida: boolean): void {
     if (otraPartida) {
       this.#cambios.olvidar();
       this.#sonido.callarJuego();
     }
     const parado = this.#pantalla === 'pausa' || this.#pantalla === 'mapa';
-    for (const { sonido, ...como } of parado ? [] : sonidosDe(eventos, { cae: sobreHueco, carro: centroCarro }, MUERTE.estallaMs)) this.#sonido.sonar(sonido, como);
+    for (const { sonido, ...como } of parado ? [] : sonidosDe(eventos, { cae: hueco, carro: centroCarro }, MUERTE.estallaMs)) this.#sonido.sonar(sonido, como);
+    if (!parado) for (const sonido of sonidos) this.#sonido.sonar(sonido);
     for (const sonido of this.#cambios.leer(sim.estado)) this.#sonido.sonar(sonido);
     this.#sonido.mantener('sierra', !this.enPausa && sierraActiva(sim.estado));
     this.#sonido.mantener('galones', !this.enPausa && enRampa);

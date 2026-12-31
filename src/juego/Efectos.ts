@@ -2,7 +2,7 @@
 // Las posiciones van en casillas y los tamaños de `explosion`, también. Todo se detiene con la pausa.
 import * as Phaser from 'phaser';
 import { OPUESTO, VECINO, type Lado } from '../nucleo/pistas.ts';
-import { DERROTA, DESTELLO, ESCUDO, ESTALLIDO, MANCHA_MS, OBSTACULO, SACUDIDA } from './ajustes.ts';
+import { DERROTA, DESTELLO, ESCUDO, ESTALLIDO, MANCHA_MS, OBSTACULO, PUAS, SACUDIDA } from './ajustes.ts';
 import type { DibujoItem } from './imagenesItems.ts';
 import { claveMancha, type Mancha } from './Sellos.ts';
 
@@ -290,12 +290,6 @@ export class Efectos {
     }));
   }
 
-  /** El dibujo sube y se desvanece. */
-  desvanecer(dibujo: DibujoItem, x: number, y: number): void {
-    const imagen = this.#item(dibujo, x, y);
-    this.#animar(imagen, { y: imagen.y - 0.35 * this.#lienzo.lado(), scale: 1.35, alpha: 0, ease: 'Quad.easeOut', duration: 350 });
-  }
-
   /** El escudo absorbe el golpe y revienta: un fogonazo, una onda y sus placas, que salen despedidas girando. */
   escudoRoto(x: number, y: number): void {
     const lado = this.#lienzo.lado();
@@ -333,10 +327,10 @@ export class Efectos {
     });
   }
 
-  /** Los clavos dan un salto y sueltan chispas. Siguen en su sitio, porque son permanentes. */
+  /** Las púas dan un salto y sueltan chispas. Después `CapaItems` las recoge. */
   #pinchar(x: number, y: number): void {
     const clavos = this.#item('clavos', x, y);
-    this.#animar(clavos, { scale: 1.4, yoyo: true, repeat: 1, ease: 'Quad.easeOut', duration: OBSTACULO.verMs * 0.75 }, { entero: true });
+    this.#animar(clavos, { scale: 1.4, yoyo: true, ease: 'Quad.easeOut', duration: PUAS.pinchanMs / 2 }, { entero: true });
     this.#chispas(x, y, 10, 0.5, [0xffffff, 0xd5dbe3, 0x8b949e]);
   }
 

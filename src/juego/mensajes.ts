@@ -43,7 +43,7 @@ export function textoDe(e: Evento): Texto | null {
 }
 
 export interface Mensaje extends Texto {
-  /** Ms que lleva. */
+  /** Ms que lleva, negativos mientras espera a salir. */
   t: number;
   /** Líneas que han salido después: lo empujan hacia arriba. */
   empuje: number;
@@ -52,15 +52,15 @@ export interface Mensaje extends Texto {
 export class Mensajes {
   lista: Mensaje[] = [];
 
-  /** Insistir en lo mismo no lo repite: el que ya está se queda un poco más. */
-  agregar(texto: Texto): void {
+  /** Insistir en lo mismo no lo repite: el que ya está se queda un poco más. `espera`: ms hasta que se vea. */
+  agregar(texto: Texto, espera = 0): void {
     const ultimo = this.lista.at(-1);
     if (ultimo && !texto.pierde && ultimo.lineas.join() === texto.lineas.join()) {
       ultimo.t = Math.min(ultimo.t, MENSAJE.entraMs);
       return;
     }
     for (const m of this.lista) m.empuje += texto.lineas.length;
-    this.lista.push({ ...texto, t: 0, empuje: 0 });
+    this.lista.push({ ...texto, t: -espera, empuje: 0 });
   }
 
   avanzar(delta: number): void {

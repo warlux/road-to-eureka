@@ -448,6 +448,17 @@ Pedidas por el autor tras jugar la fase 4. Dos ideas las ordenan: que el jugador
 - **No delata pistas ocultas.** El jefe y su llave solo se ven si tocan una pista descubierta, o si el jefe está a punto de tocar al carro. Un disparo se ve según lo lejos que esté de lo descubierto, igual sobre una pista oculta que sobre el césped.
 - **Detalles de la primera versión.** Los carros van por encima de las zonas y del jefe; los disparos, por encima de todo, también del techo de los túneles, que se aclara si hay debajo un jefe o algo a punto de estallar. Un disparo que ya ha dado se ve tenue. La cámara no se sacude con el mortero, porque las ráfagas son muchas.
 
+**Lo que queda tras el golpe (T5.7).** Es solo dibujo y sonido: ninguna regla cambia.
+
+- **Restos.** Todo lo que daña deja el suyo: las púas, sus agujeros; la bomba, una quemadura con esquirlas; los muros, cascotes, más si era grande; el peaje pagado, su cadena en el suelo entre los postes; el ladrón, su sombra morada y unos jirones. Lo que rompe la sierra deja otro: púas cortadas por el suelo, la bomba abierta con su pólvora, el peaje en trozos. Van planos, sin el contorno oscuro de los objetos vivos y con el centro más despejado.
+- **Salen del estado** (`restoDe`, en `juego/restos.ts`), así que no se pierden al alejarse, pausar, morir o cambiar el tamaño de la ventana, y en una zona sin descubrir no hay ninguno.
+- **Las púas usadas se recogen** tras pinchar. Al rearmarse su zona salen otra vez, primero las cercanas, y se oye. La cadena del peaje cae al pagar y vuelve a subir igual.
+- **La TNT deja una quemadura** que se queda, y también el jefe donde cae. Como mucho hay 5: las más viejas se borran. El mortero no, porque sus ráfagas llenarían la arena: su mancha se sigue borrando en 2,2 s. En un puente no queda, porque no se sabría a qué altura está.
+- **El ladrón** es su dibujo original separado en manto, ojos y boca. Espera respirando, parpadea y sigue al carro con los ojos. A 1,55 casillas, si su zona es la activa, despierta: se agita, sonríe, le brillan los ojos y asoma las manos. **Al robar** se abalanza sobre el carro y el juego se detiene 640 ms, como con una llave; lo robado sale de los marcadores con su cantidad y acaba en su boca; se ríe y huye por donde ha venido el carro. **Sin nada que robar**, 420 ms: rebusca, mira a los lados, se le cae la sonrisa y se hunde en el suelo. Los tiempos están en `ROBO` y `robo.ts`.
+- **El agua.** El carro cae al centro, salpica, flota medio segundo y se hunde girando entre ondas y burbujas. Dura lo mismo que cualquier muerte y se corta igual. El abismo sigue como estaba.
+- **Con movimiento reducido** el ladrón no ondea, ni parpadea, ni huye: crece un poco, se traga el botín y se desvanece. El carro se hunde sin cabecear, con dos ondas.
+- **Sonidos nuevos:** `puas`, `ladronAcecha`, `ladron`, `ladronNada` y `hundirse`.
+
 ### 5.10 Vista fija
 
 Todos los jugadores ven el mismo trozo de nivel, tengan la pantalla que tengan: **5,5 × 5 casillas**, la medida de la ventana del autor cuando lo dio por bueno. Enseñar más sería una ventaja y cambiaría el juego.
@@ -479,8 +490,8 @@ Pedido por el autor; se adelanta desde la fase 9. Efectos cortos con carácter d
 | Momento | Sonidos |
 |---|---|
 | Conseguir | moneda (en cadena, cada una un poco más aguda), diamante, item, llave, llave fantasma, secreto |
-| Chocar | bomba, muro, muro grande, clavos, y un toque muy leve al topar con una pared, solo al empezar a tocarla |
-| Perder | peaje, ladrón, golpe absorbido por el escudo, caer al abismo, estallar, GAME OVER |
+| Chocar | bomba, muro, muro grande, clavos y su vuelta a salir, y un toque muy leve al topar con una pared, solo al empezar a tocarla |
+| Perder | peaje, ladrón al acecho, al robar y sin nada que robar, golpe absorbido por el escudo, caer al abismo, hundirse en el agua, estallar, GAME OVER |
 | Usar | salto, rampa, salto largo, aterrizar, sierra mientras corta, romper con ella, escudo encendido y apagado, abrir un túnel, cambiar de item, usar algo sin tenerlo |
 | Modo jefe | empezar, volver a él, cambio de fase, la cuenta de un arma y su aparición, las compuertas al cerrarse y al abrirse, cortar al jefe y las chispas si no se le puede herir, lo que quedaba en el aire al apagarse |
 | Combate | láser, bola de fuego, mortero al avisar y al estallar, dejar una TNT, su mecha y su explosión, recibir un proyectil, chocar con el jefe, jefe herido y jefe derrotado |
@@ -568,7 +579,7 @@ Pedido por el autor tras jugar la fase 6. Un texto corto que sube desde el carro
 
 - **Llave sin uso.** Al usarla donde no abre nada: «Necesitas un túnel». Si ya está en la boca de uno pero mal colocado, «Entra en la boca del túnel»; si está abierto, «Ya está abierto». La llave no se gasta, y suena como usar algo vacío.
 - **Peaje.** Lo que ha cobrado de verdad, en rojo y con degradado: «−5.000 monedas». Sin dinero: «Sin monedas».
-- **Ladrón.** Igual, con el dinero perdido y los items que se lleva.
+- **Ladrón.** Igual, con el dinero perdido y los items que se lleva. Sale cuando ya se los ha tragado (T5.7).
 - **Detalles de la primera versión (T6.5).** El núcleo dice por qué no ha abierto (`llaveSinUso`) y lo que se han llevado (`cobrado` y `robado`). Duran 1,5 s y siguen al carro. Uno nuevo empuja al anterior hacia arriba; insistir con la misma tecla no los amontona. Si hay sobre el carro un aviso de lo recogido, salen por encima de él. Con solo la llave fantasma: «Esta llave no abre aquí». Un ladrón sin nada que llevarse: «Nada que robar».
 
 ### 5.18 Final del nivel
@@ -1041,10 +1052,11 @@ Objetivo: conservar lo bueno (rejilla, paleta, arrastrar y soltar, simple) y qui
 
 #### El juego, en la misma ronda
 
-- [ ] **T5.7 Lo que queda tras el golpe.** *(O, high)* Todo lo que daña deja su resto: las púas usadas se recogen y quedan sus agujeros; donde estalló una bomba queda la mancha; donde hubo un muro, cascotes. Al volver a activarse la zona, lo permanente sale otra vez, y se ve salir.
+- [x] **T5.7 Lo que queda tras el golpe.** *(O, high)* Todo lo que daña deja su resto: las púas usadas se recogen y quedan sus agujeros; donde estalló una bomba queda la mancha; donde hubo un muro, cascotes. Al volver a activarse la zona, lo permanente sale otra vez, y se ve salir.
   **El ladrón** tiene que asombrar: hoy es una imagen quieta. Vive mientras espera, reacciona cuando el carro se acerca y se lleva lo robado a la vista de todos.
   **El agua** no mata como el abismo: el carro cae, salpica y se hunde.
   Aceptación: una secuencia de capturas de cada uno; con movimiento reducido se entiende igual; ninguna regla cambia.
+  **Hecho.** Lo decidido está en 5.9. `src/nucleo` no se ha tocado.
 - [ ] **T5.8 Túneles verticales.** *(O, high)* De llave y EUREKA, también de norte a sur, en la simulación, el mapa, el validador, el dibujo, el viaje en 3D y el editor. Los horizontales no cambian ni un byte.
   Aceptación: las pruebas de túneles valen girándolas; partidas al azar con los dos sentidos.
 - [ ] **T6.7 Autoescuela.** *(O, high)* Un nivel del juego que enseña a jugar jugando, al principio del mapa y sin obligar a pasarlo. Sus instrucciones son **carteles**: un objeto con un texto corto que se lee al pasar, sin parar el carro. El editor los pone como cualquier otro objeto.

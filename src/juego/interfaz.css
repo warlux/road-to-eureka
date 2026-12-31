@@ -248,6 +248,14 @@ kbd {
 .llega {
   animation: llega 0.7s;
 }
+.roban {
+  animation: roban 0.45s;
+}
+@keyframes roban {
+  0%, 60% { background-color: rgb(150 20 150 / 0.85); box-shadow: 0 0 0.75rem 0.25rem #c80dba; }
+  15%, 45% { translate: -0.2rem 0; }
+  30%, 60% { translate: 0.2rem 0; }
+}
 @keyframes llega {
   15% {
     scale: 1.22;
@@ -313,6 +321,12 @@ kbd {
 }
 .aviso.especial .texto {
   color: #ffe27a;
+}
+
+/* Lo que se lleva el ladrón. */
+.aviso.botin .texto {
+  background: rgb(60 4 62 / 0.9);
+  color: #ffb3a6;
 }
 
 /* ---------- Mensajes que suben desde el carro ---------- */

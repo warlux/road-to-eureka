@@ -56,6 +56,12 @@ export class Hud {
     destello((donde.closest('.casilla') ?? donde.nextElementSibling) as HTMLElement, donde.closest('.casilla') ? 'llega' : 'sube');
   }
 
+  /** El ladrón arranca algo de su casilla. */
+  perder(item: ItemId): void {
+    const donde = this.destino(item);
+    destello((donde.closest('.casilla') ?? donde.closest('.fila')) as HTMLElement, 'roban');
+  }
+
   /** Empieza otra partida: lo que cambie respecto a la anterior no es una novedad. */
   olvidar(): void {
     this.#anterior = null;
@@ -147,7 +153,7 @@ function ayudas(r: ResumenHud, cantidad: number): HTMLElement[] {
 }
 
 function destello(donde: HTMLElement, clase: string): void {
-  donde.classList.remove('golpe', 'sube', 'baja', 'llega');
+  donde.classList.remove('golpe', 'sube', 'baja', 'llega', 'roban');
   void donde.offsetWidth; // para que la animación empiece otra vez
   donde.classList.add(clase);
 }

@@ -83,6 +83,10 @@ export const SACUDIDA = { ms: 260, golpe: 0.035, fuerte: 1.6, muerte: 2.6 } as c
 /** El carro parpadea en blanco y se tambalea. `tambaleo` en radianes. */
 export const DESTELLO = { ms: 320, parpadeoMs: 80, tambaleo: 0.3 } as const;
 
+// Lo que queda tras el golpe (T5.7).
+/** Las púas usadas se recogen y, al rearmarse su zona, salen otra vez, primero las cercanas: `porCasilla` ms más por cada una. También la cadena del peaje. */
+export const PUAS = { pinchanMs: 230, entra: 260, sale: 240, porCasilla: 45, esperaMax: 260, tamanos: 8 } as const;
+
 // Combate (T5.3). Las cajas, los tiempos y los daños son reglas: están en `constantes.ts` del núcleo. Medidas en px de mundo.
 /**
  * Sombra donde va a estallar algo: su opacidad al principio y al final, y cuántas veces mayor es la que se cierra sobre ella.
@@ -191,3 +195,14 @@ export const VIAJE = {
 } as const;
 /** Final del nivel (5.18). Lo encontrado empieza a salir cuando el carro ya ha cruzado el rótulo. */
 export const FINAL = { empiezaMs: 1150, cadaMs: 190, pausaMs: 220, cuentaMs: 850, ticMs: 55, confeti: 46 } as const;
+/**
+ * El ladrón (T5.7), en casillas y ms. `acecha`: a esa distancia despierta. Al robar, el juego se detiene `momentoMs` mientras se
+ * abalanza en `saltaMs` y se traga el botín: cada pieza sale de su marcador desde `botinMs`, una cada `cadaMs` y todas antes de
+ * `botinMaxMs`, y tarda `vuelaMs`. A los `huyeMs` sale corriendo. Sin nada que robar, el momento es más corto y a los `vacioMs` se hunde.
+ */
+export const ROBO = {
+  acecha: 1.55, despiertaMs: 170, saltaMs: 150, momentoMs: 640, momentoVacioMs: 420,
+  botinMs: 170, cadaMs: 60, botinMaxMs: 400, vuelaMs: 430, huyeMs: 1420, huidaMs: 420, vacioMs: 980, hundeMs: 520,
+} as const;
+/** Caer al agua (T5.7), en ms desde la muerte: cae, flota y se hunde. El círculo de `MUERTE` se cierra a la vez que en el abismo. */
+export const AGUA = { caeMs: 210, flotaMs: 760, hundeMs: 1500 } as const;

@@ -33,7 +33,7 @@ describe('cada evento tiene su sonido o es mudo a propósito', () => {
 });
 
 describe('qué suena', () => {
-  const de = (eventos: Evento[], cae = false) => sonidosDe(eventos, { cae, carro: { x: 5, y: 5 } }, 420);
+  const de = (eventos: Evento[], cae: 'abismo' | 'agua' | null = null) => sonidosDe(eventos, { cae, carro: { x: 5, y: 5 } }, 420);
   const recogido = (item: 'llaveFantasma' | 'muro'): Evento => ({ tipo: 'itemRecogido', item, x: 0, y: 0 });
   const secreto: Evento = { tipo: 'secretoEncontrado', de: 'pista', pista: 0, x: 0, y: 0 };
 
@@ -70,7 +70,8 @@ describe('qué suena', () => {
   });
 
   test('caer y estallar son distintos, y estallar espera al estallido', () => {
-    expect(de([{ tipo: 'muerte' }], true)).toEqual([{ sonido: 'caer', retraso: 0 }]);
+    expect(de([{ tipo: 'muerte' }], 'abismo')).toEqual([{ sonido: 'caer', retraso: 0 }]);
+    expect(de([{ tipo: 'muerte' }], 'agua')).toEqual([{ sonido: 'hundirse', retraso: 0 }]);
     expect(de([{ tipo: 'muerte' }])).toEqual([{ sonido: 'estallar', retraso: 420 }]);
   });
 

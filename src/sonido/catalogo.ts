@@ -93,6 +93,15 @@ const RECETAS = {
       { onda: 'ruido', tono: 1, vol: 0.2, desde: 60, dura: 380, filtro: { tipo: 'highpass', hz: [5200, 2200] } },
     ],
   },
+  puas: {
+    que: 'Las púas recogidas salen otra vez al volver a su zona',
+    varia: 0.05,
+    capas: [
+      { onda: 'ruido', tono: 1, vol: 0.13, dura: 90, desde: 40, filtro: { tipo: 'highpass', hz: [3000, 6500] } },
+      { onda: 'square', tono: [620, 2100], vol: 0.07, dura: 75, desde: 60 },
+      { onda: 'triangle', tono: [2600, 2450], vol: 0.09, dura: 190, desde: 120 },
+    ],
+  },
   tope: { que: 'Topar con una pared: apenas se nota', varia: 0.08, cadaMs: 300, capas: [{ onda: 'sine', tono: [130, 75], vol: 0.13, dura: 65 }] },
 
   // ---------- Perder ----------
@@ -100,7 +109,38 @@ const RECETAS = {
     que: 'Peaje: la caja cobra',
     capas: [{ onda: 'ruido', tono: 1, vol: 0.12, dura: 40, filtro: { tipo: 'highpass', hz: 4000 } }, ...notas([76, 72, 64], 90, 110, { onda: 'square', vol: 0.12 }, { desde: 40, ultima: 220 })],
   },
-  ladron: { que: 'Ladrón: se lo lleva todo', capas: notas([79, 76, 73, 70, 67, 61], 65, 85, { onda: 'sawtooth', vol: 0.15 }, { ultima: 300 }) },
+  ladronAcecha: {
+    que: 'El ladrón despierta al tenerte cerca: una risita por lo bajo',
+    varia: 0.05,
+    cadaMs: 1500,
+    capas: [
+      ...notas([52, 55, 51], 95, 85, { onda: 'sawtooth', vol: 0.15, vibrato: { hz: 26, cents: 70 } }, { ultima: 170 }),
+      { onda: 'ruido', tono: 0.7, vol: 0.09, dura: 330, ataque: 150, filtro: { tipo: 'bandpass', hz: [500, 1500], q: 2 } },
+    ],
+  },
+  ladron: {
+    que: 'Ladrón: se abalanza, se lo traga todo y se va riendo',
+    capas: [
+      // El susto.
+      { onda: 'sawtooth', tono: [170, 880], vol: 0.17, dura: 170 },
+      { onda: 'square', tono: [110, 46], vol: 0.24, desde: 130, dura: 240 },
+      estruendo(0.3, 260, 1700, 130),
+      // Un trago por cada cosa, cada vez más hondo.
+      ...notas([74, 70, 67, 63, 60, 56], 72, 80, { onda: 'sawtooth', vol: 0.12 }, { desde: 560, ultima: 130 }),
+      // La risa, alejándose.
+      ...notas([64, 60, 64, 60, 57], 98, 75, { onda: 'square', vol: 0.085, vibrato: { hz: 30, cents: 60 } }, { desde: 1130, ultima: 150 }),
+      { onda: 'ruido', tono: 1, vol: 0.11, desde: 1450, dura: 400, ataque: 60, filtro: { tipo: 'bandpass', hz: [700, 3600], q: 1.2 } },
+    ],
+  },
+  ladronNada: {
+    que: 'Ladrón: no llevabas nada, y se queda con las ganas',
+    capas: [
+      { onda: 'sawtooth', tono: [170, 620], vol: 0.13, dura: 150 },
+      { onda: 'square', tono: [120, 60], vol: 0.17, desde: 120, dura: 150 },
+      { onda: 'triangle', tono: [330, 262], vol: 0.2, desde: 460, dura: 230, aguanta: 0.4 },
+      { onda: 'triangle', tono: [262, 150], vol: 0.2, desde: 720, dura: 520, aguanta: 0.3, vibrato: { hz: 6, cents: 40 } },
+    ],
+  },
   escudoGolpe: {
     que: 'El escudo absorbe el golpe',
     capas: [
@@ -110,8 +150,20 @@ const RECETAS = {
     ],
   },
   caer: {
-    que: 'Caer al abismo o al agua',
+    que: 'Caer al abismo',
     capas: [{ onda: 'triangle', tono: [820, 70], vol: 0.2, dura: 1000, aguanta: 0.6, vibrato: { hz: 9, cents: 35 } }, { onda: 'sine', tono: [90, 38], vol: 0.26, desde: 1000, dura: 220 }],
+  },
+  hundirse: {
+    que: 'Caer al agua: el chapuzón, las burbujas y el último glu',
+    capas: [
+      { onda: 'triangle', tono: [700, 260], vol: 0.13, dura: 210, aguanta: 0.5 },
+      { onda: 'ruido', tono: [1, 0.35], vol: 0.42, desde: 200, dura: 430, ataque: 12, filtro: { tipo: 'bandpass', hz: [2600, 500], q: 0.6 } },
+      { onda: 'sine', tono: [210, 55], vol: 0.34, desde: 200, dura: 260 },
+      { onda: 'ruido', tono: 1, vol: 0.09, desde: 430, dura: 520, ataque: 90, filtro: { tipo: 'highpass', hz: [3800, 6500] } },
+      // Burbujas: cada una, un silbido corto que sube.
+      ...[[700, 300], [840, 380], [950, 270], [1080, 420], [1180, 330], [1310, 250], [1420, 390]].map(([desde, hz]): Capa => ({ onda: 'sine', tono: [hz!, hz! * 2.1], vol: 0.13, desde: desde!, dura: 85 })),
+      { onda: 'sine', tono: [170, 62], vol: 0.24, desde: 1480, dura: 300, ataque: 30 },
+    ],
   },
   estallar: {
     que: 'El carro estalla, sin energía',

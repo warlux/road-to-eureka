@@ -25,7 +25,7 @@ export const SONIDO_DE_ITEM: Readonly<Record<ItemId, Eleccion>> = {
   muroGrande: 'muroGrande',
   clavos: 'clavos',
   peaje: 'peaje',
-  robaObjetos: 'ladron',
+  robaObjetos: MUDO, // suena según lo que se lleve: `robado`
   // No se recogen.
   abismo: MUDO,
   tunel: MUDO,
@@ -42,8 +42,8 @@ const DESPEGUES = { salto: 'salto', rampa: 'rampa', rampaConSalto: 'saltoLargo' 
 export type TablaEventos = { readonly [T in Evento['tipo']]: Eleccion | ((e: Extract<Evento, { tipo: T }>, contexto: Contexto) => Eleccion) };
 
 export interface Contexto {
-  /** Ha muerto por caer, no por quedarse sin energía. */
-  readonly cae: boolean;
+  /** Dónde ha caído, si ha muerto por eso y no por quedarse sin energía. */
+  readonly cae: 'abismo' | 'agua' | null;
   /** Centro del carro, en casillas. */
   readonly carro: { readonly x: number; readonly y: number };
 }
@@ -55,8 +55,8 @@ export const SONIDO_DE_EVENTO: TablaEventos = {
   itemUsado: (e) => (e.item === 'tnt' ? 'tntPoner' : MUDO),
   usoVacio: 'vacio',
   llaveSinUso: 'vacio',
-  cobrado: MUDO, // ya suenan al tocarlos
-  robado: MUDO,
+  cobrado: MUDO, // ya suena al tocarlo
+  robado: (e) => (e.dinero || Object.keys(e.items).length ? 'ladron' : 'ladronNada'),
   despegue: (e) => DESPEGUES[e.vuelo],
   aterrizaje: 'aterrizar',
   puenteRoto: 'romperPuente',
@@ -82,7 +82,7 @@ export const SONIDO_DE_EVENTO: TablaEventos = {
   sierraChispas: 'chispas',
   jefeHerido: (e) => (e.con === 'sierra' ? 'corte' : 'jefeHerido'),
   jefeDerrotado: 'jefeDerrotado',
-  muerte: (_, { cae }) => (cae ? 'caer' : 'estallar'),
+  muerte: (_, { cae }) => (cae === 'agua' ? 'hundirse' : cae ? 'caer' : 'estallar'),
   reaparicion: 'reaparecer',
   gameOver: 'gameOver',
   nivelCompleto: MUDO, // antes está el viaje por el túnel: lo celebra la interfaz al llegar a la luz
