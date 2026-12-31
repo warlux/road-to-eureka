@@ -1009,6 +1009,33 @@ Objetivo: conservar lo bueno (rejilla, paleta, arrastrar y soltar, simple) y qui
   - Salir del editor normal con cambios pregunta si se guardan. Lo que quede a medias al cerrar la pestaña sale en la lista como «Sin guardar».
   - Al guardar por primera vez se pide al navegador que conserve los datos. Firefox lo pregunta.
 
+#### Tercera ronda, con el editor y Mis niveles probados por el autor
+
+- [ ] **T7.10 El editor, más claro de entender.** *(O, high)*
+  - **Inicio.** La primera pista de un nivel sin inicio lo pone, se coloque como se coloque: trazada, de la paleta o pegada. Se deshace a la vez que ella.
+  - **Zonas.** Lo que el código llama `bloque` se le llama **zona** al usuario (D34), y se explica en una línea: lo que se descubre de una vez. Todo lo suyo va junto: elegirla, pintarla, su número, la siguiente libre y los colores. La herramienta que se llamaba Zona pasa a **Selección múltiple**.
+  - **Límites con un clic.** Poner o quitar «solo se entra» y una compuerta en un brazo, sin teclas y sin leer nada: como piezas de la paleta que se ponen sobre un brazo, y con un mando en cada brazo de la pista elegida.
+  - **Avisos siempre al día y sin botones.** Desaparecen Validar, Ocultar y «Validar al editar». Una línea dice cómo está el nivel; al abrirla, la lista. A medio hacer no se riñe: se dice qué falta para poder jugarlo.
+  - **Coordenadas de persona.** Columnas con letras y filas con números desde 1, como en el ajedrez: `G20`. Junto al tablero, por fuera, arriba y a la izquierda, grandes; si ese borde no se ve, pegadas a la ventana. Igual en avisos, panel e «Ir a», que también entiende `6,19`. En los archivos nada cambia.
+  - **Panel.** Se puede volver al nivel, soltando lo elegido, con un botón a la vista.
+  - **Barra superior.** Sin el bordillo rojo y blanco, que se confunde con el del tablero; «Editor» no parece un botón.
+  - **Nombres.** En desarrollo también se guarda con un nombre libre: el del archivo sale de él, y se enseña.
+  - **Duplicar** sale de Mis niveles y pasa al editor.
+  Aceptación: poner una flecha y una compuerta con un clic cada una; leer la casilla de un aviso y encontrarla en el tablero sin «Ir a»; ni `bloque` ni `(6, 19)` aparecen en ningún texto para el usuario.
+- [ ] **T7.11 Aprender el editor.** *(O, medium)* Un tutorial corto que se hace, no que se lee: se construye un nivel mínimo y se juega. Se ofrece la primera vez, se salta cuando se quiera y se repite desde un botón de ayuda.
+  Aceptación: alguien que no lo conoce termina en menos de tres minutos con un nivel jugable; saltarlo no deja nada a medias ni toca otros niveles.
+
+#### El juego, en la misma ronda
+
+- [ ] **T5.7 Lo que queda tras el golpe.** *(O, high)* Todo lo que daña deja su resto: las púas usadas se recogen y quedan sus agujeros; donde estalló una bomba queda la mancha; donde hubo un muro, cascotes. Al volver a activarse la zona, lo permanente sale otra vez, y se ve salir.
+  **El ladrón** tiene que asombrar: hoy es una imagen quieta. Vive mientras espera, reacciona cuando el carro se acerca y se lleva lo robado a la vista de todos.
+  **El agua** no mata como el abismo: el carro cae, salpica y se hunde.
+  Aceptación: una secuencia de capturas de cada uno; con movimiento reducido se entiende igual; ninguna regla cambia.
+- [ ] **T5.8 Túneles verticales.** *(O, high)* De llave y EUREKA, también de norte a sur, en la simulación, el mapa, el validador, el dibujo, el viaje en 3D y el editor. Los horizontales no cambian ni un byte.
+  Aceptación: las pruebas de túneles valen girándolas; partidas al azar con los dos sentidos.
+- [ ] **T6.7 Autoescuela.** *(O, high)* Un nivel del juego que enseña a jugar jugando, al principio del mapa y sin obligar a pasarlo. Sus instrucciones son **carteles**: un objeto con un texto corto que se lee al pasar, sin parar el carro. El editor los pone como cualquier otro objeto.
+  Aceptación: enseña a moverse, las zonas y su puerta, los items, saltar, la llave y EUREKA; se completa en menos de dos minutos; un cartel con cualquier texto se ve como texto.
+
 ### Fase 8 — Arte
 
 Dirección en la sección 9.2.
@@ -1169,6 +1196,12 @@ Alternativa si el SVG no convence: paquetes CC0 de Kenney (carreras y tanques ce
 | D30 | El editor se rediseña: claro, para 1920 × 900, con selección por objeto, pista o bloque, y panel de propiedades | 9.1, T7.7, T7.8 |
 | D31 | «Mis niveles»: cada jugador crea y juega los suyos, fuera del mapa. El editor normal no enseña los del juego; con `?dev`, sí | 5.22, T7.9 |
 | D32 | La diversión es el criterio: lo que se añada tiene que causar asombro, sorpresa, desafío, curiosidad, ingenio o ganas de crear | 5.21 |
+| D33 | Las casillas se nombran como en el ajedrez, `G20`: letra de columna y número de fila desde 1 | T7.10 |
+| D34 | De cara al usuario, un `bloque` es una **zona**. Falta que el autor confirme la palabra; está en un solo sitio para poder cambiarla | T7.10 |
+| D35 | Los avisos del editor están siempre al día. No hay botones para validar ni para ocultarlos | T7.10 |
+| D36 | Lo que daña deja un resto en el suelo, y las púas usadas se ven apagadas | T5.7 |
+| D37 | Habrá túneles verticales, también EUREKA | T5.8 |
+| D38 | Dos tutoriales: uno en el editor y un nivel de autoescuela con carteles | T7.11, T6.7 |
 
 ### 10.2 Pendientes
 
