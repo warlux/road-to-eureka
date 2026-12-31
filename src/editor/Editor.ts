@@ -133,7 +133,7 @@ export class Editor {
   readonly #avisos = new PanelAvisos({
     validar: () => this.#validar(),
     ocultar: () => {
-      this.#validador.cancelar();
+      this.#noValidar();
       this.#actual.validacion = null;
       this.#ponerAvisos();
     },
@@ -707,7 +707,7 @@ export class Editor {
     this.#nombre = nombre;
     this.#seleccion = null;
     this.#resaltada = null;
-    this.#validador.cancelar();
+    this.#noValidar();
     this.#falloAlValidar = false;
     this.#lienzo.abrir(this.#doc.nivel, abierto.vista);
     this.#recordarEnDireccion();
@@ -725,9 +725,11 @@ export class Editor {
       return movida && dentro(nivel, movida) ? movida : null;
     };
     this.#resaltada = correr(this.#resaltada);
+    // Mientras se ven los avisos, se ponen al día solos: arreglado el problema, desaparece.
+    const alDia = this.#alEditar || this.#actual.validacion !== null;
     // Al correrse todo, las casillas de los avisos ya no serían las suyas.
     if (corrido.x || corrido.y) this.#actual.validacion = null;
-    if (this.#alEditar) {
+    if (alDia) {
       clearTimeout(this.#espera);
       this.#espera = setTimeout(() => this.#validar(), ESPERA_VALIDAR_MS);
     }
@@ -767,8 +769,16 @@ export class Editor {
 
   // ---------- Validar y probar ----------
 
+  /** Ni la que está en marcha ni la que está al caer. */
+  #noValidar(): void {
+    clearTimeout(this.#espera);
+    this.#espera = 0;
+    this.#validador.cancelar();
+  }
+
   #validar(): void {
     clearTimeout(this.#espera);
+    this.#espera = 0;
     const abierto = this.#actual;
     const { nivel, texto } = abierto.doc;
     this.#falloAlValidar = false;
@@ -786,7 +796,7 @@ export class Editor {
     const vieja = validacion !== null && validacion.texto !== doc.texto;
     // Al repetirla se sigue viendo la anterior: si no, la lista parpadearía a cada cambio.
     const estado: EstadoValidacion = respuesta
-      ? { tipo: 'hecha', avisos: respuesta.avisos, parcial: respuesta.parcial, vieja: vieja && !this.#validador.ocupado }
+      ? { tipo: 'hecha', avisos: respuesta.avisos, parcial: respuesta.parcial, vieja: vieja && !this.#espera && !this.#validador.ocupado }
       : { tipo: this.#validador.ocupado ? 'validando' : this.#falloAlValidar ? 'fallo' : 'nada' };
     this.#avisos.mostrar(estado, doc.nivel.desarrollo ?? false);
     const marcas = new Map<string, Casilla & { importante: boolean }>();
