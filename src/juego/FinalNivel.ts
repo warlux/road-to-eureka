@@ -1,9 +1,10 @@
-// Final del nivel (plan, 5.18): el premio. Lo encontrado aparece de uno en uno, el dinero sube contando y luego los secretos.
+// Final del nivel (plan, 5.18): el premio. Lo encontrado aparece de uno en uno, el dinero sube contando y luego los secretos. Al final, el
+// mecánico felicita.
 // Va dentro de un `Menu`, que pone el título y el botón. El guion de tiempos está en `final.ts`.
 import type { Sonido } from '../sonido/catalogo.ts';
 import { FINAL } from './ajustes.ts';
 import { elemento, icono } from './dom.ts';
-import { columnas, dineroEn, guion, listaHallados, type DatosFinal, type Guion } from './final.ts';
+import { columnas, dineroEn, elogio, guion, listaHallados, type DatosFinal, type Guion } from './final.ts';
 import { IMAGENES_ITEMS } from './imagenesItems.ts';
 import { NOMBRE_AVISO, textoDinero } from './resumenHud.ts';
 import { retratoMecanico } from './retrato.ts';
@@ -19,6 +20,8 @@ export class FinalNivel {
   #raiz!: HTMLElement;
   #rotulo: HTMLElement | null = null;
   #empezo = 0;
+  /** Lo último que ha dicho el mecánico. */
+  #dicho = '';
   #tic = 0;
 
   constructor(sonar: (que: Sonido) => void) {
@@ -64,9 +67,11 @@ export class FinalNivel {
       marcas.append(...Array.from({ length: total }, (_, i) => elemento('i', i < encontrados ? 'si' : '')));
       this.#pendientes.push({ que: cuenta(`Secretos: ${encontrados} de ${total}`, marcas), en: this.#guion.secretos, sonido: encontrados ? 'sello' : 'contar' });
     }
-    const nota = elemento('div', 'nota-final');
-    if (datos.nota) nota.append(retratoMecanico(), elemento('p', '', datos.nota));
-    this.#raiz.append(rotulo, ...(celdas.length ? [objetos] : []), cuentas, ...(datos.nota ? [nota] : []), confeti());
+    this.#dicho = elogio(datos, Math.random(), this.#dicho);
+    const mecanico = elemento('div', 'habla-final por-ver');
+    mecanico.append(retratoMecanico(), elemento('p', '', this.#dicho));
+    this.#pendientes.push({ que: mecanico, en: this.#guion.fin, sonido: 'cartel' });
+    this.#raiz.append(rotulo, ...(celdas.length ? [objetos] : []), cuentas, mecanico, confeti());
     return this.#raiz;
   }
 

@@ -462,23 +462,59 @@ kbd {
   translate: 0 -0.0625rem;
 }
 
-/* Debajo de lo encontrado, en un nivel de práctica. */
-.nota-final {
+/* Al final de un nivel, el mecánico felicita: su retrato y, a la derecha, su burbuja, como la del mapa. */
+.habla-final {
+  z-index: 1;
   display: flex;
   justify-content: center;
   align-items: flex-end;
-  gap: 0.75rem;
-  margin-top: 0.5rem;
+  gap: 1.125rem;
+  margin: 0.25rem 0 -0.5rem;
 }
-.menu.final .nota-final p {
-  max-width: 17rem;
-  margin: 0 0 0.75rem;
-  color: #ffe7b0;
-  text-align: left;
+.menu.final .habla-final p {
+  position: relative;
+  max-width: 16rem;
+  margin: 0 0 1.375rem;
+  padding: 0.5625rem 1rem 0.6875rem;
+  border: 0.1875rem solid #1a1208;
+  border-radius: 1rem;
+  background: #fffaf0;
+  color: #33240f;
+  font-size: max(12px, 1.125rem);
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
   text-wrap: balance;
 }
-.nota-final .mecanico {
-  height: 6rem;
+.habla-final p::before,
+.habla-final p::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: 100%;
+  width: 1.0625rem;
+  height: 1.375rem;
+  background: #1a1208;
+  clip-path: polygon(100% 0, 100% 100%, 0 62%);
+  translate: 0 -40%;
+}
+.habla-final p::after {
+  right: calc(100% - 0.25rem);
+  width: 0.875rem;
+  height: 0.9375rem;
+  background: #fffaf0;
+  translate: 0 -42%;
+}
+.habla-final .mecanico {
+  height: 6.5rem;
+  transform-origin: 50% 100%;
+}
+.habla-final.visto .mecanico {
+  animation: hablar 0.17s 9 alternate ease-in-out;
+}
+.habla-final.visto p {
+  transform-origin: 0 60%;
+  animation: brotar 0.32s cubic-bezier(0.2, 1.6, 0.4, 1);
 }
 
 /* ---------- Algo oculto que se acaba de encontrar ---------- */

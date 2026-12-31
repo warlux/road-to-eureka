@@ -439,6 +439,7 @@ export class Director {
       hallados: estado.hallados,
       dinero: estado.jugador.dinero,
       secretos: cuenta ? { encontrados, total: total ?? 0 } : recuentoSecretos(nivel.pistas, estado),
+      porPoco: estado.jugador.energia === 1,
       ...(practica && { nota: 'Lo que agarraste se queda aquí. Lo que aprendiste te lo llevas.' }),
     };
   }

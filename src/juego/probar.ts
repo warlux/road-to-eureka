@@ -54,7 +54,7 @@ async function empezar({ nivel, copia }: APrueba): Promise<void> {
     avisoSalida: () => '',
     final: () => {
       const { estado } = escena.sim;
-      return { hallados: estado.hallados, dinero: estado.jugador.dinero, secretos: recuentoSecretos(nivel.pistas, estado) };
+      return { hallados: estado.hallados, dinero: estado.jugador.dinero, secretos: recuentoSecretos(nivel.pistas, estado), porPoco: estado.jugador.energia === 1 };
     },
   });
   opciones.alCambiarSonido = () => interfaz.mostrarSilencio();
