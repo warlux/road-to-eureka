@@ -711,7 +711,7 @@ Pedido por el autor tras intentarlo en su celular. **Primera propuesta, a falta 
 - **A la derecha, un botón grande** con el objeto elegido, que lo usa, y las casillas, que se eligen al tocarlas. Los dos pulgares valen a la vez.
 - **El juego no sabe con qué se conduce:** los mandos escriben en `Teclas`, igual que el teclado. El núcleo no cambia.
 - **De pie,** el juego va arriba, y debajo quedan los objetos y los mandos, como en una consola portátil. **Tumbado,** los mandos van a los lados. Los mandos miden en px, porque un dedo es igual de grande en cualquier pantalla.
-- **En el mapa** se toca el nivel al que se quiere ir, y el nombre pasa a ser un botón verde para entrar.
+- **En el mapa** está la misma palanca (`juego/Volante.ts`), que va de nodo en nodo como las flechas: la pidió el autor tras probarlo en su celular. No tapa el mapa, que también se toca, para ir a un nivel, y se arrastra. El nombre del nivel pasa a ser un botón verde para entrar.
 - **Los carteles y la lista de controles** enseñan la palanca, el botón o el objeto donde el teclado enseña su tecla (`juego/signos.ts`). Los textos de los niveles no cambian.
 - **Se detecta solo:** empieza según el aparato, y cambia con lo que se use: un toque, una tecla o el ratón. Vale también en un portátil con pantalla táctil. Lo que solo tiene sentido con uno de los dos lleva `solo-dedo` o `solo-teclado`, y cambia aunque ya estuviera en pantalla. La primera versión solo volvía con una tecla, y «Teclas en pantalla» desaparecía de Opciones al usar el ratón tras un toque.
 - **Por ver:** si va fluido en un teléfono normal (T9.2), si la palanca se siente bien, y la pantalla completa.
@@ -1185,7 +1185,7 @@ Dirección en la sección 9.2.
   **Hecho y aprobado el 31 de diciembre de 2026.** Está en 5.26. Empieza en `0.1.0`.
 - [ ] **T8.7 Jugar con el dedo.** *(O, high)* Que se pueda jugar entero desde un celular (5.27).
   Aceptación: visto bueno del autor tras probarlo en el suyo; se completa la Escuela de manejo sin teclado, de pie y tumbado; con teclado no cambia nada.
-  **Primera propuesta publicada en la `0.2.0`, a falta de que la pruebe:** el autor prueba el celular en la web, no en la red de casa. Hasta entonces solo se ha visto en un teléfono emulado.
+  **Publicado en la `0.2.0`.** El autor lo ha probado en su celular, desde la web: «se ve bien». Pidió la palanca también en el mapa, y está en la `0.2.1`. Falta su visto bueno para cerrarla.
 
 ### Fase 9 — Cierre
 

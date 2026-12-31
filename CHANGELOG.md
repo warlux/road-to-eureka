@@ -2,6 +2,14 @@
 
 Lo que cambia en el juego, contado para quien lo juega. Lo más nuevo va arriba.
 
+## 0.2.1 · 31 de diciembre de 2026
+
+Un retoque para jugar con el dedo.
+
+### Lo más nuevo
+
+- La palanca también está en el mapa del mundo. Empuja hacia donde quieras ir, o toca el nivel como hasta ahora.
+
 ## 0.2.0 · 31 de diciembre de 2026
 
 Ya se puede jugar desde el celular. Es la primera versión con el dedo, así que se irá afinando.

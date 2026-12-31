@@ -13,6 +13,8 @@ import { IMAGENES_ITEMS } from './imagenesItems.ts';
 import { Menu } from './Menu.ts';
 import type { Opciones } from './Opciones.ts';
 import { NOMBRES, textoDinero } from './resumenHud.ts';
+import type { Teclas } from './teclas.ts';
+import { Volante } from './Volante.ts';
 
 export interface AccionesMundo {
   /** Se ha pulsado un nodo con el ratón. */
@@ -38,6 +40,7 @@ export class FichaMundo {
   readonly #acciones: AccionesMundo;
   readonly #lleva = elemento('div', 'lleva');
   readonly #donde: HTMLButtonElement;
+  readonly #volante: Volante;
   readonly #motivo = elemento('div', 'motivo');
   readonly #burbuja = elemento('div', 'burbuja');
   readonly #volver: HTMLButtonElement;
@@ -49,7 +52,7 @@ export class FichaMundo {
   #firma = '';
   #escena: EscenaMundo | null = null;
 
-  constructor(niveles: ReadonlyMap<string, Nivel>, opciones: Opciones, acciones: AccionesMundo) {
+  constructor(niveles: ReadonlyMap<string, Nivel>, teclas: Teclas, opciones: Opciones, acciones: AccionesMundo) {
     this.#niveles = niveles;
     this.#opciones = opciones;
     this.#acciones = acciones;
@@ -78,7 +81,11 @@ export class FichaMundo {
     this.#burbuja.hidden = true;
     const suelo = this.#crearSuelo(acciones.pulsarNodo);
     suelo.append(this.#burbuja); // mide desde la misma esquina que el canvas
-    this.raiz.append(suelo, barra, this.#donde, this.#motivo, this.#volver, this.#teclas);
+    // Con el dedo, la misma palanca que en un nivel: va de nodo en nodo, como las flechas.
+    this.#volante = new Volante(teclas);
+    const mandos = elemento('div', 'mandos');
+    mandos.append(this.#volante.raiz);
+    this.raiz.append(suelo, mandos, barra, this.#donde, this.#motivo, this.#volver, this.#teclas);
     this.#menu = new Menu(this.raiz, acciones.sonar);
   }
 
@@ -227,6 +234,7 @@ export class FichaMundo {
   }
 
   cerrar(): void {
+    this.#volante.soltar();
     this.#menu.cerrar();
     this.raiz.hidden = true;
     this.#escena = null;
