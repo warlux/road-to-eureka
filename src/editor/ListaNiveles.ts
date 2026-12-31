@@ -38,7 +38,7 @@ export function elegirNivel({ textos, abiertos, actual, nodos, borradores, image
       const mal = leido instanceof Error;
       const datos = mal ? 'No se puede leer' : `${leido.ancho} × ${leido.alto} · ${leido.pistas.length} pistas`;
       const notas = [...(nodo ? [nodo.nombre!] : []), ...(!mal && leido.desarrollo ? ['desarrollo'] : []), ...(abierto?.sinGuardar ? ['sin guardar'] : [])];
-      tarjeta.append(mal ? elemento('div', 'miniatura rota', '!') : miniatura(leido, imagenes), elemento('strong', '', id), elemento('span', mal ? 'mal' : '', datos), elemento('small', '', notas.join(' · ')));
+      tarjeta.append(mal ? elemento('div', 'miniatura rota', '!') : miniatura(leido, imagenes), elemento('strong', '', mal ? id : (leido.nombre ?? id)), elemento('span', mal ? 'mal' : '', !mal && leido.nombre ? `${id}.json · ${datos}` : datos), elemento('small', '', notas.join(' · ')));
       lista.append(tarjeta);
     }
     // Los nodos del mapa que aún no tienen nivel: basta con guardarlo con ese nombre.

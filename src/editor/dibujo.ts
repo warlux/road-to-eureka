@@ -305,6 +305,10 @@ export function pintarSello(ctx: Ctx, sello: Sello, imagenes: Imagenes, e: Encua
   const d = (dx: number, dy = 0): Destino => destino(e, { x: donde.x + dx, y: donde.y + dy });
   if (sello.clase === 'objeto') imagenes.pintar(ctx, sello.item, d(0));
   else if (sello.clase === 'inicio') imagenes.pintar(ctx, 'inicio', d(0));
+  else if (sello.clase === 'limite') {
+    pintarForma(ctx, { tipo: 'pista', brazos: ['N', 'S'], flechas: sello.cual === 'flechas' ? ['S'] : [] }, d(0));
+    if (sello.cual === 'compuertas') pintarCompuerta(ctx, 'S', d(0));
+  }
   else if (sello.clase === 'pieza') {
     sello.partes.forEach(({ forma }, i) => pintarForma(ctx, forma, d(i)));
     const [primera] = sello.partes;
@@ -312,6 +316,7 @@ export function pintarSello(ctx: Ctx, sello: Sello, imagenes: Imagenes, e: Encua
   } else {
     const plano = trazarPlano({ id: '', ancho: sello.ancho, alto: sello.alto, pistas: sello.pistas });
     for (const p of sello.pistas) pintarForma(ctx, p, d(p.x, p.y));
+    for (const p of sello.pistas) for (const l of p.compuertas ?? []) pintarCompuerta(ctx, l, d(p.x, p.y));
     for (const p of sello.pistas) for (const l of p.compuertas ?? []) pintarCompuerta(ctx, l, d(p.x, p.y));
     for (const p of sello.pistas) if (p.item) imagenes.pintar(ctx, p.item, d(p.x, p.y));
     for (const { pista } of plano.techos) pintarTunel(ctx, { meta: pista.item === 'tunelMeta', abierto: false }, d(pista.x, pista.y));

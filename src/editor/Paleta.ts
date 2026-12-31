@@ -30,6 +30,7 @@ export class Paleta {
   #arrastre: { readonly sello: Sello; readonly puntero: number; readonly x: number; readonly y: number; movido: boolean } | null = null;
   readonly #trazo = elemento('button', 'pieza trazo');
   #abrir: (cual: number) => void = () => {};
+  #pestanas: HTMLElement[] = [];
   /** El clic que llega al soltar un arrastre no elige la pieza. */
   #ignorarClic = false;
 
@@ -52,6 +53,7 @@ export class Paleta {
       botones.forEach((b, i) => b.setAttribute('aria-selected', String(i === cual)));
     };
     this.#abrir = abrir;
+    this.#pestanas = botones;
     paneles[0]!.prepend(this.#crearTrazo());
     lista.append(...botones);
     this.caja.setAttribute('aria-label', 'Piezas');
@@ -65,6 +67,13 @@ export class Paleta {
     this.#trazo.setAttribute('aria-pressed', String(sello === 'trazo'));
     if (sello === 'trazo') this.#abrir(0);
     for (const [s, boton] of this.#piezas) boton.setAttribute('aria-pressed', String(s === sello));
+  }
+
+  /** El botón de una pieza, y el de su pestaña si no está a la vista. Para señalarlas. */
+  boton(cual: 'trazo' | ((s: Sello) => boolean)): HTMLElement | undefined {
+    const pieza = cual === 'trazo' ? this.#trazo : [...this.#piezas].find(([s]) => cual(s))?.[1];
+    const panel = pieza?.closest<HTMLElement>('.piezas');
+    return panel?.hidden ? this.#pestanas[[...this.caja.querySelectorAll('.piezas')].indexOf(panel)] : pieza;
   }
 
   /** Hay una pieza en el aire. */
@@ -123,14 +132,17 @@ export class Paleta {
     const panel = elemento('div', 'piezas');
     panel.setAttribute('role', 'tabpanel');
     panel.setAttribute('aria-label', nombre);
-    panel.append(...piezas.map((p) => this.#crearPieza(p, nombre !== 'Pistas')));
+    // Los límites van en su propia fila: no son pistas, se ponen encima de ellas.
+    const limites = elemento('div', 'fila-limites');
+    for (const p of piezas) (p.sello.clase === 'limite' ? limites : panel).append(this.#crearPieza(p, nombre !== 'Pistas' || p.sello.clase === 'limite'));
+    if (limites.childElementCount) panel.append(limites);
     return panel;
   }
 
-  #crearPieza({ nombre, sello }: Pieza, conNombre: boolean): HTMLElement {
-    const boton = elemento('button', `pieza${medidas(sello).ancho > 1 ? ' larga' : ''}${sello.clase === 'objeto' ? (seGana(sello.item) ? ' premio' : ' peligrosa') : ''}`);
+  #crearPieza({ nombre, sello, ayuda }: Pieza, conNombre: boolean): HTMLElement {
+    const boton = elemento('button', `pieza${medidas(sello).ancho > 1 ? ' larga' : ''}${sello.clase === 'objeto' ? (seGana(sello.item) ? ' premio' : ' peligrosa') : sello.clase === 'limite' ? ' limite' : ''}`);
     boton.type = 'button';
-    boton.title = nombre;
+    boton.title = ayuda ? `${nombre}. ${ayuda}` : nombre;
     boton.setAttribute('aria-label', nombre);
     const muestra = elemento('canvas');
     const { ancho, alto } = medidas(sello);

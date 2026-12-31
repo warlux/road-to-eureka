@@ -4,7 +4,7 @@ import { esEntrada, type Casilla, type Nivel, type PistaNivel } from '../nucleo/
 import { esHueco, LADOS, OPUESTO, VECINO, type Lado } from '../nucleo/pistas.ts';
 import { NOMBRE_LADO } from '../nucleo/descripcion.ts';
 import { clave, dentro, type Comando } from './comandos.ts';
-import { borrar, type En, type QueBorrar } from './sellos.ts';
+import { borrar, type En, type Limite, type QueBorrar } from './sellos.ts';
 
 
 /** Añade al camino las casillas que pisa el cursor. Volver a la anterior desanda: así se corrige sin soltar. */
@@ -113,12 +113,25 @@ export function tocarBrazo(p: PistaNivel, lado: Lado, como: ComoToca): Toque | n
   // Por la salida de una rampa se vuela, y bajo el techo de un túnel no se vería.
   const boca = esEntrada(p.item) ? 'O' : p.item === 'tunelSalida' ? 'E' : null;
   if (esHueco(p) || p.rampa === lado || (p.tipo === 'tunel' && lado !== boca)) return null;
-  const [cual, nombre] = como === 'control' ? (['compuertas', 'compuerta'] as const) : (['flechas', 'flecha'] as const);
+  const [cual, nombre] = como === 'control' ? (['compuertas', 'la compuerta'] as const) : (['flechas', '«solo entrar»'] as const);
   const antes = p[cual] ?? [];
   return cambiar(`${antes.includes(lado) ? 'quitar' : 'poner'} ${nombre}`, antes.includes(lado), { [cual]: alternar(antes) });
 }
 
-/** Lo que se puede hacer donde está el cursor, para la barra: «Brazo norte: clic, poner flecha · Ctrl+clic, poner compuerta…». */
+/** Dónde caería un límite puesto con el cursor en ese punto: en el brazo más cercano que lo admita. `null` si no hay ninguno. */
+export function limiteBajo(en: En, punto: Casilla, cual: Limite): { readonly p: PistaNivel; readonly lado: Lado; readonly toque: Toque } | null {
+  const casilla = { x: Math.floor(punto.x), y: Math.floor(punto.y) };
+  const p = en(casilla);
+  if (!p) return null;
+  const [dx, dy] = [punto.x - casilla.x - 0.5, punto.y - casilla.y - 0.5];
+  const cerca = (l: Lado): number => VECINO[l][0] * dx + VECINO[l][1] * dy;
+  return [...p.brazos].sort((a, b) => cerca(b) - cerca(a)).flatMap((lado) => {
+    const toque = tocarBrazo(p, lado, cual === 'flechas' ? 'clic' : 'control');
+    return toque ? [{ p, lado, toque }] : [];
+  })[0] ?? null;
+}
+
+/** Lo que se puede hacer donde está el cursor, para la barra: «Brazo norte: clic, poner «solo entrar» · Ctrl+clic, poner la compuerta…». */
 export function ayudaBrazo(p: PistaNivel, lado: Lado): string {
   const opciones = ([['clic', 'clic'], ['control', 'Ctrl+clic'], ['mayusculas', 'Mayús+clic']] as const).flatMap(([como, tecla]) => {
     const toque = tocarBrazo(p, lado, como);

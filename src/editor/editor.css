@@ -121,16 +121,9 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  padding: 6px 14px 13px;
+  padding: 6px 14px 8px;
+  border-bottom: 3px solid #d99a00;
   background: linear-gradient(#ffd84d, #ffc21a);
-}
-/* Un bordillo de circuito, como el del mapa del mundo. */
-.barra::after {
-  content: '';
-  position: absolute;
-  inset: auto 0 0;
-  height: 7px;
-  background: repeating-linear-gradient(90deg, var(--rojo) 0 26px, #fff 26px 52px);
 }
 .barra i,
 .herramientas i {
@@ -143,7 +136,7 @@
 .titulo {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 8px;
   margin: 0 10px 0 0;
   font-size: 0;
 }
@@ -151,12 +144,9 @@
   image-rendering: pixelated;
 }
 .titulo span {
-  padding: 3px 12px 4px;
-  border-radius: 8px;
-  background: var(--tinta);
-  color: #ffd84d;
-  font: 800 17px system-ui, sans-serif;
-  letter-spacing: 0.04em;
+  color: var(--tinta);
+  font: 800 21px system-ui, sans-serif;
+  letter-spacing: 0.01em;
 }
 #editor .barra button {
   border-color: #b98600;
@@ -338,6 +328,22 @@
 .pieza span {
   padding: 0 2px 2px;
 }
+.fila-limites {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: 1fr 1fr;
+  gap: inherit;
+}
+#editor .pieza.limite {
+  flex-direction: row;
+  gap: 8px;
+  padding: 0 8px 0 0;
+  text-align: left;
+}
+#editor .pieza.limite canvas {
+  flex: none;
+  zoom: 0.68;
+}
 #editor .pieza.trazo {
   flex-direction: row;
   gap: 12px;
@@ -359,27 +365,43 @@
   font-size: 12.5px;
   font-weight: 600;
 }
-.bloque-nuevo {
+/* Todo lo de las zonas, junto. */
+.zonas {
   display: flex;
   flex: none;
-  align-items: center;
-  gap: 6px;
-  padding: 10px 12px;
+  flex-direction: column;
+  gap: 8px;
+  padding: 9px 12px 12px;
   border-top: 2px solid var(--linea);
   background: var(--crema);
-  font-weight: 650;
 }
-.bloque-nuevo span {
+.zonas .nota {
+  margin: 0;
+  color: var(--suave);
+  font-size: 13px;
+  line-height: 1.25;
+}
+.zonas .fila {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.zonas strong {
   flex: 1;
-  white-space: nowrap;
+  font-weight: 800;
 }
-#editor .bloque-nuevo input {
+#editor .zonas input {
   width: 46px;
   padding: 0 2px;
   text-align: center;
 }
-#editor .bloque-nuevo button {
+#editor .zonas button {
   padding: 0 9px;
+}
+#editor .zonas .con-icono {
+  flex: auto;
+  justify-content: center;
+  gap: 5px;
 }
 
 /* ---------- La rejilla ---------- */
@@ -658,19 +680,80 @@ kbd {
   display: block;
   font-weight: 400;
 }
-#editor .brazos {
+/* La pista en grande, con los mandos de cada lado donde está ese lado. */
+.limites {
   display: grid;
-  grid-template-columns: 1fr repeat(3, auto);
+  grid-template: 'a n b' auto 'o p e' auto 'c s d' auto / 1fr auto 1fr;
   align-items: center;
   justify-items: center;
-  gap: 6px 16px;
-  padding: 9px 12px;
+  gap: 6px;
+  padding: 9px 6px;
   border-radius: 12px;
   background: var(--crema);
 }
-.brazos span {
-  justify-self: start;
-  font-weight: 650;
+.limites canvas {
+  grid-area: p;
+  width: 96px;
+  height: 96px;
+  border-radius: 8px;
+  background: #7ccb62;
+}
+.limites .lado {
+  display: flex;
+  gap: 4px;
+  min-height: 28px;
+}
+.limites .N {
+  grid-area: n;
+}
+.limites .S {
+  grid-area: s;
+}
+.limites .E {
+  grid-area: e;
+}
+.limites .O {
+  grid-area: o;
+}
+.limites :is(.E, .O) {
+  flex-direction: column;
+}
+#editor .limites button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 28px;
+  padding: 0;
+  font-size: 17px;
+}
+/* Hacia dentro de la pista, desde cada lado. */
+.limites .S svg {
+  rotate: 180deg;
+}
+.limites .E svg {
+  rotate: 90deg;
+}
+.limites .O svg {
+  rotate: -90deg;
+}
+.clave {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  margin: 0;
+  color: var(--suave);
+  font-size: 13.5px;
+}
+.clave svg:not(:first-child) {
+  margin-left: 10px;
+}
+#editor .propiedades .volver {
+  flex: none;
+  height: 28px;
+  margin-right: 2px;
+  padding: 0 10px;
+  font-size: 13.5px;
 }
 .suyos {
   display: flex;
@@ -705,19 +788,58 @@ kbd {
   border-top: 2px solid var(--linea);
   background: var(--crema);
 }
-.avisos .fila {
+/* Una línea dice cómo está el nivel; al abrirla, la lista. */
+#editor .estado-nivel {
   display: flex;
-  gap: 7px;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: auto;
+  min-height: 42px;
+  padding: 7px 12px;
+  border-color: #cdbb8a;
+  text-align: left;
+  white-space: normal;
 }
-.avisos .fila button:first-child {
+#editor .estado-nivel:not(.con-lista) {
+  box-shadow: none;
+  cursor: default;
+  translate: none;
+}
+.estado-nivel i {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #cdbb8a;
+  color: #fff;
+  font: 800 16px/1 system-ui, sans-serif;
+}
+.estado-nivel span {
   flex: 1;
 }
-.avisos p {
-  margin: 0;
-  font-size: 14px;
+.estado-nivel.con-lista::after {
+  content: '▴';
+  color: var(--suave);
 }
-.avisos p:empty {
-  display: none;
+.estado-nivel[aria-expanded='true']::after {
+  content: '▾';
+}
+.estado-nivel[data-tono='bien'] {
+  border-color: #5cb870;
+  background: #e6f7e4;
+}
+.estado-nivel[data-tono='bien'] i {
+  background: var(--verde);
+}
+.estado-nivel[data-tono='falta'] i {
+  background: var(--azul);
+}
+.estado-nivel[data-tono='avisos'] i {
+  background: #f08a00;
 }
 .avisos ul {
   min-height: 60px;
@@ -728,9 +850,6 @@ kbd {
 }
 .avisos ul[hidden] {
   display: none;
-}
-.avisos ul.vieja {
-  opacity: 0.55;
 }
 #editor .avisos li button {
   width: 100%;
@@ -750,9 +869,8 @@ kbd {
 #editor .avisos li button:disabled {
   opacity: 1;
 }
-#editor .avisos li.importante button {
-  border-left-color: var(--rojo);
-  background: #ffe9e5;
+#editor .avisos li.falta button {
+  border-left-color: var(--azul);
 }
 #editor .avisos li.suyo button {
   box-shadow: 0 0 0 2px var(--azul);
@@ -1011,17 +1129,35 @@ kbd {
   .pestanas {
     padding: 8px 10px 0;
   }
-  .bloque-nuevo {
-    gap: 4px;
-    padding: 8px 9px;
+  .zonas {
+    gap: 6px;
+    padding: 7px 9px 9px;
     font-size: 13px;
   }
-  #editor .bloque-nuevo input {
+  .zonas .fila {
+    gap: 4px;
+  }
+  .zonas .nota {
+    font-size: 12px;
+  }
+  #editor .zonas input {
     width: 34px;
   }
-  #editor .bloque-nuevo button {
+  #editor .zonas button {
     padding: 0 6px;
     font-size: 13px;
+  }
+  #editor .zonas svg {
+    display: none;
+  }
+  #editor .pieza.limite {
+    gap: 4px;
+    padding: 0;
+    font-size: 11.5px;
+  }
+  .limites canvas {
+    width: 80px;
+    height: 80px;
   }
   .pieza.trazo canvas {
     zoom: 0.8;
@@ -1036,19 +1172,29 @@ kbd {
     font-size: 11.5px;
   }
   #editor .herramientas button {
-    padding: 0 9px;
+    padding: 0 10px;
     font-size: 14px;
+  }
+  #editor .herramientas svg {
+    display: none;
+  }
+  #editor .barra .nombre-nivel {
+    flex-basis: 180px;
+    width: 180px;
   }
   .pie .casilla {
     min-width: 232px;
   }
 }
 /* Sin sitio para los nombres, quedan los dibujos, que dicen el suyo al pasar por encima. */
-@media (max-width: 1660px) {
+@media (max-width: 1300px) {
   #editor .herramientas .con-icono {
     gap: 0;
     padding: 0 10px;
     font-size: 0;
+  }
+  #editor .herramientas svg {
+    display: block;
   }
 }
 @media (max-width: 1240px) {
@@ -1072,10 +1218,7 @@ kbd {
     font-size: 14px;
   }
   .barra {
-    padding: 3px 12px 9px;
-  }
-  .barra::after {
-    height: 5px;
+    padding: 3px 12px 5px;
   }
   .titulo canvas {
     zoom: 0.85;
@@ -1097,8 +1240,115 @@ kbd {
     font-size: 18px;
   }
 }
+/* Con poco alto, las piezas encogen para que se vean todas las pistas sin desplazar. */
+@media (max-height: 760px) {
+  .pieza:not(.trazo) canvas {
+    zoom: 0.64;
+  }
+  #editor .pieza.limite canvas {
+    zoom: 0.5;
+  }
+  .pieza.trazo canvas {
+    zoom: 0.62;
+  }
+  .piezas {
+    gap: 6px;
+    padding: 8px 10px;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   #editor button {
     transition: none;
+  }
+}
+.dialogo .segun {
+  min-height: 1.35em;
+  margin: 7px 0 0;
+  color: var(--suave);
+  font-size: 14px;
+}
+
+/* ---------- Tutorial ---------- */
+
+.tutor {
+  position: absolute;
+  bottom: 22px;
+  left: 18px;
+  box-sizing: border-box;
+  width: min(430px, calc(100% - 380px));
+  min-width: 300px;
+  padding: 13px 17px 14px;
+  border: 4px solid var(--azul);
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 8px 28px #0c330c77;
+}
+.tutor.nuevo {
+  animation: salto-tutor 0.4s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+@keyframes salto-tutor {
+  from {
+    scale: 0.92;
+    translate: 0 14px;
+  }
+}
+.tutor h3 {
+  margin: 6px 0 4px;
+  font-size: 20px;
+  font-weight: 800;
+}
+.tutor p {
+  margin: 0 0 10px;
+  font-size: 15.5px;
+}
+#editor .tutor button {
+  height: 28px;
+  padding: 0 10px;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--suave);
+  font-size: 13px;
+  text-decoration: underline;
+}
+.progreso {
+  display: flex;
+  gap: 5px;
+}
+.progreso i {
+  flex: 1;
+  height: 7px;
+  border-radius: 4px;
+  background: #dfe7ee;
+}
+.progreso .hecho {
+  background: var(--verde);
+}
+.progreso .ahora {
+  background: var(--azul);
+}
+.anillo-tutor {
+  position: fixed;
+  z-index: 5;
+  box-sizing: border-box;
+  border: 4px solid var(--azul);
+  border-radius: 15px;
+  box-shadow: 0 0 0 4px #fff, 0 0 22px 6px #1487ffaa;
+  pointer-events: none;
+  animation: late-tutor 1s ease-in-out infinite alternate;
+}
+.anillo-tutor[hidden] {
+  display: none;
+}
+@keyframes late-tutor {
+  to {
+    scale: 1.05;
+    box-shadow: 0 0 0 4px #fff, 0 0 30px 12px #1487ff66;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tutor.nuevo,
+  .anillo-tutor {
+    animation: none;
   }
 }

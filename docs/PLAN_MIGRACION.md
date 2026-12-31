@@ -621,7 +621,7 @@ Las ideas no están aprobadas. Se prueban de una en una, primero en un nivel de 
 
 Pedido por el autor. Cualquier jugador crea niveles y los juega, sin tocar los del juego.
 
-- La portada tiene **Mis niveles**: una lista con miniatura y nombre. De cada uno: Jugar, Editar, Duplicar, Exportar y Borrar, que pregunta. Arriba, Crear e Importar.
+- La portada tiene **Mis niveles**: una lista con miniatura y nombre. De cada uno: Jugar, Editar, Exportar y Borrar, que pregunta. Duplicar está en el editor (T7.10). Arriba, Crear e Importar.
 - Viven **en el navegador**, fuera del mapa del mundo. Cada uno tiene un nombre libre, con acentos y espacios, y recuerda si se ha completado.
 - Se juegan con la escena real, desde cero: 3 vidas y la bolsa vacía. **No tocan la partida.** Se pueden repetir siempre. Al terminar: otra vez, editar o volver a la lista.
 - **El editor tiene dos modos.** El **normal** solo ve Mis niveles. El de **desarrollo**, con `?dev`, ve los del juego y los guarda en el proyecto. La portada con `?dev` lleva al editor de desarrollo. Un nivel se puede copiar de un modo al otro.
@@ -1011,7 +1011,7 @@ Objetivo: conservar lo bueno (rejilla, paleta, arrastrar y soltar, simple) y qui
 
 #### Tercera ronda, con el editor y Mis niveles probados por el autor
 
-- [ ] **T7.10 El editor, más claro de entender.** *(O, high)*
+- [x] **T7.10 El editor, más claro de entender.** *(O, high)*
   - **Inicio.** La primera pista de un nivel sin inicio lo pone, se coloque como se coloque: trazada, de la paleta o pegada. Se deshace a la vez que ella.
   - **Zonas.** Lo que el código llama `bloque` se le llama **zona** al usuario (D34), y se explica en una línea: lo que se descubre de una vez. Todo lo suyo va junto: elegirla, pintarla, su número, la siguiente libre y los colores. La herramienta que se llamaba Zona pasa a **Selección múltiple**.
   - **Límites con un clic.** Poner o quitar «solo se entra» y una compuerta en un brazo, sin teclas y sin leer nada: como piezas de la paleta que se ponen sobre un brazo, y con un mando en cada brazo de la pista elegida.
@@ -1022,8 +1022,16 @@ Objetivo: conservar lo bueno (rejilla, paleta, arrastrar y soltar, simple) y qui
   - **Nombres.** En desarrollo también se guarda con un nombre libre: el del archivo sale de él, y se enseña.
   - **Duplicar** sale de Mis niveles y pasa al editor.
   Aceptación: poner una flecha y una compuerta con un clic cada una; leer la casilla de un aviso y encontrarla en el tablero sin «Ir a»; ni `bloque` ni `(6, 19)` aparecen en ningún texto para el usuario.
-- [ ] **T7.11 Aprender el editor.** *(O, medium)* Un tutorial corto que se hace, no que se lee: se construye un nivel mínimo y se juega. Se ofrece la primera vez, se salta cuando se quiera y se repite desde un botón de ayuda.
+  **Hecho.** Lo vigila `pruebas/claridad.test.ts`. Decisiones:
+  - **Límites: la pieza de la paleta y el panel, sin mandos sobre el tablero.** «Solo entrar» y «Compuerta» caen en el brazo más cercano al cursor, y se ve dónde antes de pulsar. Con la pista elegida, el panel la dibuja en grande con sus botones en cada lado. Sobre el propio tablero no cabían: a 64 px por casilla, un brazo mide 20 y taparían a las vecinas.
+  - **Las puntas se unen solas.** Una pieza puesta junto al final de un camino se une a él. Antes, un túnel junto al camino quedaba suelto y había que pasar el trazo por encima.
+  - **La línea de estado** (`estadoNivel.ts`): falta algo, se puede completar, o hay avisos. Mientras falte algo no se dan los demás avisos, y solo se marca un túnel a medias o un inicio sin pista. Se comprueba en otro hilo al parar de editar; con más de 4000 pistas se espera más.
+  - `faltaLlave` es un aviso distinto de `sinRuta`.
+  - **El inicio automático** no se pone en un abismo, en agua ni en un túnel.
+  - `Guardar como` y las copias van al panel del nivel. Un nivel nuevo se abre entero si sus casillas miden al menos 38 px.
+- [x] **T7.11 Aprender el editor.** *(O, medium)* Un tutorial corto que se hace, no que se lee: se construye un nivel mínimo y se juega. Se ofrece la primera vez, se salta cuando se quiera y se repite desde un botón de ayuda.
   Aceptación: alguien que no lo conoce termina en menos de tres minutos con un nivel jugable; saltarlo no deja nada a medias ni toca otros niveles.
+  **Hecho.** `tutorial.ts`, los pasos, sin DOM; `Tutor.ts`, la tarjeta. Siete pasos: trazar, probar, zona nueva, trazarla, EUREKA, la llave que pide el editor y llegar al final. El paso sale de cómo está el nivel, así que deshacer devuelve al anterior, y trazarlo todo de un tirón también vale: enseña a pintar. Mientras dura no se guarda nada, tampoco un borrador. Al terminar se conserva, se tira o se sigue.
 
 #### El juego, en la misma ronda
 
@@ -1124,7 +1132,7 @@ Fuentes: [elegir modelo](https://platform.claude.com/docs/en/about-claude/models
 
 - La paleta de 47 pistas se reduce a **trazar + clic para flechas**; quedan como piezas sueltas las rampas, puentes, túneles, abismo y agua.
 - Un solo color por bloque y el número en la esquina, como ahora.
-- **Coordenadas siempre a la vista:** números de columna arriba y de fila a la izquierda, fijos al desplazarse; en la barra inferior, la casilla bajo el cursor con su bloque, pieza e item, por ejemplo `(6, 19) · bloque 25 · rampa N`. Un campo «Ir a» centra y resalta una casilla. Los avisos y los mensajes usan ese mismo formato, `(columna, fila)`, empezando en 0.
+- **Coordenadas siempre a la vista:** números de columna arriba y de fila a la izquierda, fijos al desplazarse; en la barra inferior, la casilla bajo el cursor con su bloque, pieza e item, por ejemplo `G20 · zona 25 · rampa norte` (D33). Un campo «Ir a» centra y resalta una casilla. Los avisos y los mensajes usan ese mismo formato.
 - Tamaño de nivel por botones en los bordes, con aviso si se recortan pistas.
 - Atajos: `S` seleccionar, `B` bloque, `P` pintar, `T` trazar, `E` borrar, `Ctrl+Z`, `Ctrl+Y`, `Ctrl+S`, `F5` probar.
 
@@ -1197,7 +1205,7 @@ Alternativa si el SVG no convence: paquetes CC0 de Kenney (carreras y tanques ce
 | D31 | «Mis niveles»: cada jugador crea y juega los suyos, fuera del mapa. El editor normal no enseña los del juego; con `?dev`, sí | 5.22, T7.9 |
 | D32 | La diversión es el criterio: lo que se añada tiene que causar asombro, sorpresa, desafío, curiosidad, ingenio o ganas de crear | 5.21 |
 | D33 | Las casillas se nombran como en el ajedrez, `G20`: letra de columna y número de fila desde 1 | T7.10 |
-| D34 | De cara al usuario, un `bloque` es una **zona**. Falta que el autor confirme la palabra; está en un solo sitio para poder cambiarla | T7.10 |
+| D34 | De cara al usuario, un `bloque` es una **zona**, confirmado por el autor: «La más clara para cualquiera: al entrar en otra zona se cierra la puerta». La palabra está en un solo sitio, `nucleo/palabras.ts` | T7.10 |
 | D35 | Los avisos del editor están siempre al día. No hay botones para validar ni para ocultarlos | T7.10 |
 | D36 | Lo que daña deja un resto en el suelo, y las púas usadas se ven apagadas | T5.7 |
 | D37 | Habrá túneles verticales, también EUREKA | T5.8 |

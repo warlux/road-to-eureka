@@ -32,5 +32,8 @@ export const PARAMETRO_NOTA = 'nota';
 export const direccionMisNiveles = (id = '', nota?: Nota): string => `index.html?${vieneDeDev() ? 'dev&' : ''}${PARAMETRO_MIS_NIVELES}=${encodeURIComponent(id)}${nota ? `&${PARAMETRO_NOTA}=${nota}` : ''}`;
 /** Editor de los niveles propios. Sin `id`, uno nuevo. */
 export const direccionEditor = (id?: string): string => `editor.html${id === undefined ? '' : `?nivel=${encodeURIComponent(id)}`}`;
+/** Lo mismo, con el tutorial. */
+export const PARAMETRO_TUTORIAL = 'tutorial';
+export const DIRECCION_TUTORIAL = `editor.html?${PARAMETRO_TUTORIAL}`;
 export const DIRECCION_EDITOR_DEV = 'editor.html?dev';
 export const direccionJuego = (): string => `index.html${vieneDeDev() ? '?dev' : ''}`;

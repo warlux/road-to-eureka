@@ -140,12 +140,6 @@ export class Propios {
     return ficha;
   }
 
-  async duplicar(id: string): Promise<Ficha> {
-    const texto = await this.leer(id);
-    if (texto === null) throw new Error('ese nivel ya no está');
-    return this.agregar(leerNivel(texto));
-  }
-
   /** Deja de verse, pero durante un día se puede recuperar. */
   async borrar(id: string): Promise<void> {
     await this.#base.hacer('escribe', async (t) => {

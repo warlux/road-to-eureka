@@ -9,7 +9,9 @@ import { coloresDe } from './bloques.ts';
 import { nombreItem } from './catalogo.ts';
 import { esDeTunel, type CambiosPista, type Comando } from './comandos.ts';
 import { bloquesVecinos, comun, type Seleccion } from './seleccion.ts';
+import { icono, type Icono } from './iconos.ts';
 import { tocarBrazo, type ComoToca } from './trazo.ts';
+import { ZONA } from '../nucleo/palabras.ts';
 
 export interface OyentesPropiedades {
   /** A todas las pistas seleccionadas. */
@@ -18,6 +20,10 @@ export interface OyentesPropiedades {
   /** Todo lo seleccionado pasa a ese bloque. Si ya existe, se une a él. */
   readonly ponerBloque: (bloque: string) => void;
   readonly seleccionar: (s: Seleccion) => void;
+  /** Suelta lo elegido: vuelven los datos del nivel. */
+  readonly soltar: () => void;
+  /** Dibuja esa pista en grande. */
+  readonly pintar: (canvas: HTMLCanvasElement, p: PistaNivel) => void;
   readonly probarDesde: () => void;
   readonly borrar: () => void;
 }
@@ -33,7 +39,7 @@ export interface DatosPropiedades {
 /** Qué le pasa al carro con cada objeto, en pocas palabras. */
 function efecto(item: ItemId): string {
   const { efecto: e, permanente } = ITEMS[item];
-  const vuelve = permanente ? ' Reaparece al volver al bloque.' : '';
+  const vuelve = permanente ? ` Reaparece al volver ${ZONA.al}.` : '';
   switch (e.tipo) {
     case 'dinero': return `Da ${e.cantidad.toLocaleString('es')} de dinero.`;
     case 'sumarItem': return 'Va a la bolsa del jugador.';
@@ -41,7 +47,7 @@ function efecto(item: ItemId): string {
     case 'perderLlanta': return `Quita una llanta.${vuelve}`;
     case 'peaje': return `Cobra ${e.precio.toLocaleString('es')}.${vuelve}`;
     case 'robo': return 'Quita lo ganado en este nivel.';
-    case 'aparicionJefe': return 'Aquí aparece el jefe. Su bloque es la arena.';
+    case 'aparicionJefe': return `Aquí aparece el jefe. Su ${ZONA.uno} es la arena.`;
     default: return '';
   }
 }
@@ -86,7 +92,7 @@ export class PanelPropiedades {
       ]));
     } else {
       partes.push(this.#bloque(seleccion, pistas, nivel));
-      if (una && !esHueco(p)) partes.push(this.#brazos(p));
+      if (una && !esHueco(p)) partes.push(this.#limites(p));
       // De un túnel, solo la pista que se ha pulsado: si no, contaría tres.
       if (seleccion.clase === 'pista') partes.push(this.#secretoPista(pistas.filter(({ x, y }) => x === seleccion.casilla.x && y === seleccion.casilla.y)));
       else if (seleccion.clase === 'zona') partes.push(this.#secretoPista(pistas));
@@ -94,7 +100,7 @@ export class PanelPropiedades {
       else partes.push(...this.#objetos(pistas));
       partes.push(this.#botones([
         ...(seleccion.clase === 'pista' ? [['▶ Probar desde aquí', this.#oyentes.probarDesde] as const] : []),
-        ...(seleccion.clase === 'pista' ? [['Elegir su bloque', () => this.#oyentes.seleccionar({ clase: 'bloque', bloque: p.bloque })] as const] : []),
+        ...(seleccion.clase === 'pista' ? [[`Elegir su ${ZONA.uno}`, () => this.#oyentes.seleccionar({ clase: 'bloque', bloque: p.bloque })] as const] : []),
         ['Borrar', this.#oyentes.borrar, 'peligro'],
       ]));
     }
@@ -110,18 +116,20 @@ export class PanelPropiedades {
     const [p] = pistas as [PistaNivel];
     const [titulo, donde] = ((): [string, string] => {
       switch (s.clase) {
-        case 'objeto': return [nombreItem(p.item!), `Objeto en ${textoCasilla(p)}`];
-        case 'bloque': return [`Bloque ${s.bloque}`, cuantas(pistas.length)];
-        case 'zona': return ['Zona', `${s.zona.ancho} × ${s.zona.alto} casillas, ${cuantas(pistas.length)}`];
+        case 'objeto': return [nombreItem(p.item!), textoCasilla(p)];
+        case 'bloque': return [`${ZONA.Uno} ${s.bloque}`, cuantas(pistas.length)];
+        case 'zona': return ['Selección', `${s.zona.ancho} × ${s.zona.alto} casillas, ${cuantas(pistas.length)}`];
         case 'pista': {
           const extra = p.rampa ? ` ${NOMBRE_LADO[p.rampa]}` : p.tablero ? (p.tablero === 'H' ? ' horizontal' : ' vertical') : '';
           const cual = p.item === 'tunelMeta' ? ' EUREKA' : p.item === 'tunel' ? ' con llave' : '';
-          return [TIPOS[p.tipo] + extra + cual, pistas.length > 1 ? `De ${textoCasilla(p)} a ${textoCasilla(pistas.at(-1)!)}` : `En ${textoCasilla(p)}`];
+          return [TIPOS[p.tipo] + extra + cual, pistas.length > 1 ? `De ${textoCasilla(p)} a ${textoCasilla(pistas.at(-1)!)}` : textoCasilla(p)];
         }
       }
     })();
     const cabecera = elemento('header');
-    cabecera.append(elemento('h2', '', titulo), elemento('small', '', donde));
+    const volver = this.#boton('‹ Nivel', this.#oyentes.soltar, 'volver');
+    volver.title = 'Soltar lo elegido y volver a los datos del nivel (Esc)';
+    cabecera.append(volver, elemento('h2', '', titulo), elemento('small', '', donde));
     return cabecera;
   }
 
@@ -134,7 +142,7 @@ export class PanelPropiedades {
     const campo = elemento('input');
     campo.value = varios ? '' : actual;
     campo.placeholder = varios ? 'varios' : '';
-    campo.title = s.clase === 'bloque' ? 'Cambiar el número de todo el bloque. Si ya existe, se unen' : 'Pasar lo seleccionado a otro bloque';
+    campo.title = s.clase === 'bloque' ? `Cambiar el número de ${ZONA.el}. Si ya existe, se unen` : `Pasar lo elegido a ${ZONA.otro}`;
     campo.addEventListener('change', () => {
       const pedido = campo.value.trim();
       if (pedido && (varios || pedido !== actual)) this.#oyentes.ponerBloque(pedido);
@@ -146,7 +154,7 @@ export class PanelPropiedades {
     });
     const muestra = elemento('i', 'muestra');
     muestra.style.background = varios ? 'linear-gradient(135deg, #7fc8ff 50%, #ff9ec4 50%)' : colores.get(actual)!;
-    fila.append(muestra, 'Bloque', campo);
+    fila.append(muestra, ZONA.Uno, campo);
     caja.append(fila);
     if (s.clase === 'bloque') {
       const vecinos = bloquesVecinos(nivel, s.bloque);
@@ -154,7 +162,7 @@ export class PanelPropiedades {
         const fichas = elemento('div', 'fichas');
         for (const v of vecinos) {
           const ficha = this.#boton(v.bloque, () => this.#oyentes.ponerBloque(v.bloque));
-          ficha.title = `Unirlo al bloque ${v.bloque}, de ${cuantas(v.pistas)}`;
+          ficha.title = `Unir con ${ZONA.el} ${v.bloque}, de ${cuantas(v.pistas)}`;
           ficha.style.background = colores.get(v.bloque)!;
           fichas.append(ficha);
         }
@@ -164,25 +172,41 @@ export class PanelPropiedades {
     return caja;
   }
 
-  /** Cada lado de la pista: si tiene brazo, si solo se entra por él y si se cierra con el jefe. */
-  #brazos(p: PistaNivel): HTMLElement {
-    const tabla = elemento('div', 'grupo brazos');
-    tabla.append(...['', 'Brazo', 'Flecha', 'Compuerta'].map((t) => elemento('small', '', t)));
+  /** La pista en grande y, en cada lado, lo que se puede hacer con un clic: abrirlo o cerrarlo, «solo entrar» y la compuerta. */
+  #limites(p: PistaNivel): HTMLElement {
+    const caja = elemento('div', 'limites');
+    const dibujo = elemento('canvas');
+    this.#oyentes.pintar(dibujo, p);
+    caja.append(dibujo);
     for (const l of LADOS) {
-      tabla.append(elemento('span', '', `${NOMBRE_LADO[l][0]!.toUpperCase()}${NOMBRE_LADO[l].slice(1)}`));
       const hay = p.brazos.includes(l);
-      const celda = (puesto: boolean, como: ComoToca, nombre: string): void => {
+      const mandos = elemento('div', `lado ${l}`);
+      const mando = (cual: Icono | '+' | '×', como: ComoToca, puesto: boolean, que: string): void => {
         const toque = tocarBrazo(p, l, como);
-        const caja = this.#marca(puesto, () => toque && this.#oyentes.aplicar(toque.comando));
-        caja.disabled = !toque;
-        caja.setAttribute('aria-label', `${nombre} ${NOMBRE_LADO[l]}`);
-        tabla.append(caja);
+        if (!toque) return;
+        const b = this.#boton(cual === '+' || cual === '×' ? cual : '', () => this.#oyentes.aplicar(toque.comando));
+        if (cual !== '+' && cual !== '×') {
+          b.append(icono(cual));
+          b.setAttribute('aria-pressed', String(puesto));
+        }
+        b.title = que;
+        b.setAttribute('aria-label', que);
+        mandos.append(b);
       };
-      celda(hay, hay ? 'mayusculas' : 'clic', 'Brazo');
-      celda(p.flechas.includes(l), hay ? 'clic' : 'control', 'Flecha');
-      celda(p.compuertas?.includes(l) ?? false, 'control', 'Compuerta');
+      const lado = NOMBRE_LADO[l];
+      if (!hay) mando('+', 'clic', false, `Abrir el lado ${lado}`);
+      else {
+        mando('entrar', 'clic', p.flechas.includes(l), `Solo entrar por el ${lado}: por ahí no se sale`);
+        mando('compuerta', 'control', p.compuertas?.includes(l) ?? false, `Compuerta al ${lado}: se cierra mientras dura la pelea con el jefe`);
+        mando('×', 'mayusculas', false, `Cerrar el lado ${lado}`);
+      }
+      caja.append(mandos);
     }
-    return tabla;
+    const grupo = elemento('div', 'grupo');
+    const clave = elemento('p', 'clave');
+    clave.append(icono('entrar'), 'Solo entrar', icono('compuerta'), 'Compuerta');
+    grupo.append(caja, clave);
+    return grupo;
   }
 
   #secretoPista(pistas: readonly PistaNivel[]): HTMLElement {

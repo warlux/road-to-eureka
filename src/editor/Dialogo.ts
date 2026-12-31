@@ -44,8 +44,8 @@ export function preguntar<T>(titulo: string, lineas: readonly string[], respuest
   });
 }
 
-/** Pide un texto. `revisar` devuelve por qué no vale, o `''`. */
-export function pedirTexto(titulo: string, ayuda: string, inicial: string, aceptar: string, revisar: (texto: string) => string): Promise<string | null> {
+/** Pide un texto. `revisar` devuelve por qué no vale, o `''`. `segun`: lo que se dice debajo mientras se escribe. */
+export function pedirTexto(titulo: string, ayuda: string, inicial: string, aceptar: string, revisar: (texto: string) => string, segun?: (texto: string) => string): Promise<string | null> {
   return abrirVentana<string>(titulo, '', (cerrar) => {
     const formulario = elemento('form');
     const campo = elemento('input');
@@ -57,8 +57,14 @@ export function pedirTexto(titulo: string, ayuda: string, inicial: string, acept
     const botones = elemento('div', 'botones');
     const si = elemento('button', '', aceptar);
     botones.append(si, boton('Cancelar', () => cerrar(null)));
-    formulario.append(elemento('p', '', ayuda), campo, fallo, botones);
-    campo.addEventListener('input', () => (fallo.textContent = ''));
+    const nota = elemento('p', 'segun');
+    const anotar = (): void => void (nota.textContent = segun?.(campo.value.trim()) ?? '');
+    anotar();
+    formulario.append(elemento('p', '', ayuda), campo, ...(segun ? [nota] : []), fallo, botones);
+    campo.addEventListener('input', () => {
+      fallo.textContent = '';
+      anotar();
+    });
     formulario.addEventListener('submit', (e) => {
       e.preventDefault();
       const texto = campo.value.trim();

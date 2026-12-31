@@ -21,13 +21,15 @@ export class Prueba {
   readonly raiz = elemento('section', 'prueba');
   readonly #texto = elemento('p');
   readonly #alCerrar: () => void;
+  readonly #alCompletar: () => void;
   #marco: HTMLIFrameElement | null = null;
   #nivel: Nivel | null = null;
   /** Lo que se cambió en las opciones de la última prueba vale para la siguiente. */
   #copia: Copia | null = null;
 
-  constructor(alCerrar: () => void) {
+  constructor(alCerrar: () => void, alCompletar: () => void) {
     this.#alCerrar = alCerrar;
+    this.#alCompletar = alCompletar;
     this.raiz.hidden = true;
     this.raiz.setAttribute('aria-label', 'Prueba del nivel');
     const volver = elemento('button', '', 'Volver al editor · F5');
@@ -84,6 +86,9 @@ export class Prueba {
       case 'volver':
         this.#copia = mensaje.copia;
         this.cerrar();
+        break;
+      case 'completado':
+        this.#alCompletar();
         break;
       case 'fallo':
         this.#texto.className = 'fallo';

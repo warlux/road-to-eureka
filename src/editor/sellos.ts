@@ -1,6 +1,6 @@
 // Lo que se puede estampar en la rejilla: una pieza de la paleta o una parte copiada (plan, T7.2). Sin DOM.
 import { esEntrada, type Casilla, type Nivel, type PistaNivel } from '../nucleo/nivel.ts';
-import type { FormaPista } from '../nucleo/pistas.ts';
+import { LADOS, OPUESTO, VECINO, type FormaPista } from '../nucleo/pistas.ts';
 import { clave, dentro, esDeTunel, type Comando, type ItemNivel } from './comandos.ts';
 import { enZona, type Medidas, type Zona } from './vista.ts';
 
@@ -9,7 +9,11 @@ export type Sello =
   | { readonly clase: 'pieza'; readonly partes: readonly { readonly forma: FormaPista; readonly item?: ItemNivel | null }[] }
   | { readonly clase: 'objeto'; readonly item: ItemNivel }
   | { readonly clase: 'inicio' }
+  /** «Solo entrar» o una compuerta. Va en un brazo, no en una casilla: lo pone `limiteBajo` (trazo.ts). */
+  | { readonly clase: 'limite'; readonly cual: Limite }
   | Recorte;
+
+export type Limite = 'flechas' | 'compuertas';
 
 /** Parte de un nivel, con las casillas contadas desde su esquina. */
 export interface Recorte extends Medidas {
@@ -81,11 +85,27 @@ export function estampar(sello: Sello, donde: Casilla, bloque: string, en: En): 
       return [{ tipo: 'cambiar', casillas: [donde], cambios: { item: sello.item } }];
     case 'inicio':
       return [{ tipo: 'inicio', casilla: donde }];
+    case 'limite':
+      return [];
     case 'recorte': {
       const pistas = sello.pistas.map((p) => ({ ...p, x: donde.x + p.x, y: donde.y + p.y }));
       return [...restosDeTunel(en, pistas), { tipo: 'poner', pistas }];
     }
   }
+}
+
+/** Una pieza puesta junto a la punta de un camino se une a ella. Una punta es una pista normal con un solo brazo. */
+export function unirPuntas(sello: Sello, donde: Casilla, en: En): Comando[] {
+  if (sello.clase !== 'pieza') return [];
+  const suyas = new Set(sello.partes.map((_, i) => clave({ x: donde.x + i, y: donde.y })));
+  return sello.partes.flatMap(({ forma }, i) =>
+    LADOS.flatMap((l): Comando[] => {
+      const vecina = { x: donde.x + i + VECINO[l][0], y: donde.y + VECINO[l][1] };
+      const p = en(vecina);
+      if (!forma.brazos.includes(l) || suyas.has(clave(vecina)) || p?.tipo !== 'pista' || p.brazos.length !== 1 || p.brazos.includes(OPUESTO[l])) return [];
+      return [{ tipo: 'cambiar', casillas: [vecina], cambios: { brazos: [...p.brazos, OPUESTO[l]] } }];
+    }),
+  );
 }
 
 /** `null` si en la zona no hay ninguna pista. */

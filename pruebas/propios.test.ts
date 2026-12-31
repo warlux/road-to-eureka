@@ -144,7 +144,7 @@ describe('borrar, copiar y completar', () => {
   test('una copia es otro nivel, sin completar', async () => {
     const uno = await propios.agregar(conNombre('Uno'));
     await propios.completar(uno.id, (await propios.leer(uno.id))!);
-    const copia = await propios.duplicar(uno.id);
+    const copia = await propios.agregar(leerNivel(await propios.leer(uno.id)));
     expect(copia).toMatchObject({ nombre: 'Uno (2)', completado: false });
     expect(copia.id).not.toBe(uno.id);
     expect(leerNivel(await propios.leer(copia.id)).id).toBe(copia.id);

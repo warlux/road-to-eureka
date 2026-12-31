@@ -24,5 +24,5 @@ export const ZONA = {
   elDe: (nombre: string): string => `${f ? 'la' : 'el'} ${nombre}`,
   alDe: (nombre: string): string => `${f ? 'a la' : 'al'} ${nombre}`,
   /** Qué es, en una línea. */
-  que: `${f ? 'Una' : 'Un'} ${uno} es lo que se descubre de una vez, al entrar.`,
+  que: `${f ? 'Una' : 'Un'} ${uno} se descubre enter${f ? 'a' : 'o'} al entrar en ${f ? 'ella' : 'él'}.`,
 } as const;

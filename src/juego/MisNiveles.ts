@@ -251,21 +251,12 @@ export class MisNiveles {
       opciones: [
         { texto: 'Jugar', ...(ficha.jugable ? { accion: () => this.#acciones.jugar(ficha) } : { nota: 'falta el inicio' }) },
         { texto: 'Editar', accion: () => this.#acciones.editar(ficha.id) },
-        { texto: 'Duplicar', accion: () => void this.#duplicar(ficha) },
         { texto: 'Exportar', accion: () => void this.#exportar(ficha) },
         { texto: 'Borrar', accion: () => this.#confirmarBorrado(ficha) },
         this.#volver(),
       ],
       ...(elegida && { elegida }),
     });
-  }
-
-  #duplicar(ficha: Ficha): Promise<void> {
-    return this.#hacer(async () => {
-      const copia = await propios.duplicar(ficha.id);
-      this.#elegida = copia.id;
-      return copia;
-    }, (copia) => `Copiado como «${copia.nombre}».`);
   }
 
   #exportar(ficha: Ficha): Promise<void> {

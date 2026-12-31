@@ -43,6 +43,7 @@ async function empezar({ nivel, copia }: APrueba): Promise<void> {
     alDibujar: (e, fotograma) => {
       if (!jugando) alEditor({ tipo: 'jugando' });
       jugando = true;
+      if (fotograma.eventos.some(({ tipo }) => tipo === 'nivelCompleto')) alEditor({ tipo: 'completado' });
       interfaz.mostrar(e, fotograma);
     },
   });

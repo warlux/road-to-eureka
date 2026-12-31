@@ -26,6 +26,8 @@ const MARGEN = 52;
 const LADO_AJUSTADO_MAX = 100;
 /** Tamaño de una casilla al 100 %: pistas, flechas y números se leen de un vistazo. */
 export const LADO_NORMAL = 64;
+/** Desde este tamaño se lee todo: un nivel que cabe así se abre entero. */
+const LADO_LEGIBLE = 38;
 /** Separación mínima entre dos marcas de una regla. */
 const HUECO_NUMEROS = 26;
 
@@ -65,7 +67,7 @@ export function centrar(v: Vista, { x, y }: Casilla, lienzo: Medidas, ladoMin = 
 /** Al abrir un nivel: entero, si así se lee bien, o a tamaño normal alrededor de `foco`, sin enseñar de más por fuera. */
 export function alAbrir(nivel: Medidas, lienzo: Medidas, foco: Casilla): Vista {
   const entero = ajustar(nivel, lienzo);
-  if (entero.lado >= LADO_NORMAL) return entero;
+  if (entero.lado >= LADO_LEGIBLE) return entero;
   const v = centrar({ x: 0, y: 0, lado: LADO_NORMAL }, foco, lienzo);
   const eje = (desde: number, cuantas: number, px: number): number => {
     const caben = (px - REGLA - 2 * MARGEN) / LADO_NORMAL;

@@ -1,23 +1,15 @@
-// Panel de validación (plan, T7.5): lo pide, lista los avisos y lleva a sus casillas. Nunca impide nada.
+// Cómo está el nivel (plan, T7.10): una línea siempre al día y, al abrirla, la lista de avisos. Nunca impide nada.
 import { elemento } from '../juego/dom.ts';
 import type { Aviso } from '../nucleo/analisis.ts';
 import { textoCasilla } from '../nucleo/descripcion.ts';
 import type { Casilla } from '../nucleo/nivel.ts';
+import type { EstadoNivel } from './estadoNivel.ts';
 
 /** Casillas que se nombran en la lista; el resto se cuenta. */
 const NOMBRADAS = 4;
-
-export type EstadoValidacion =
-  | { readonly tipo: 'nada' }
-  | { readonly tipo: 'validando' }
-  | { readonly tipo: 'fallo' }
-  /** `vieja`: el nivel ha cambiado después. */
-  | { readonly tipo: 'hecha'; readonly avisos: readonly Aviso[]; readonly parcial: boolean; readonly vieja: boolean };
+const SIGNO: Readonly<Record<EstadoNivel['tono'], string>> = { bien: '✓', falta: '…', avisos: '!', mirando: '' };
 
 export interface OyentesAvisos {
-  readonly validar: () => void;
-  readonly ocultar: () => void;
-  readonly automatico: (si: boolean) => void;
   readonly desarrollo: (si: boolean) => void;
   readonly irA: (casilla: Casilla) => void;
 }
@@ -25,34 +17,41 @@ export interface OyentesAvisos {
 export class PanelAvisos {
   readonly caja = elemento('section', 'avisos');
   readonly #oyentes: OyentesAvisos;
-  readonly #validar = elemento('button', '', 'Validar nivel');
-  readonly #ocultar = elemento('button', 'ocultar', 'Ocultar');
-  readonly #resumen = elemento('p', 'resumen');
+  /** La línea que lo resume, y abre y cierra la lista. */
+  readonly linea = elemento('button', 'estado-nivel');
+  readonly #signo = elemento('i');
+  readonly #texto = elemento('span');
   readonly #lista = elemento('ul');
-  readonly #desarrollo = this.#casilla('Nivel de desarrollo', 'No está pensado para completarse: no se avisa de la meta ni se publica', (si) => this.#oyentes.desarrollo(si));
+  #desarrollo!: HTMLInputElement;
   readonly #nota = elemento('p', 'nota');
-  #avisos: readonly Aviso[] | null = null;
+  #avisos: readonly Aviso[] = [];
+  #abierta = false;
   readonly #filas = new Map<Aviso, HTMLElement>();
 
   constructor(oyentes: OyentesAvisos) {
     this.#oyentes = oyentes;
-    this.caja.setAttribute('aria-label', 'Avisos');
-    this.#validar.type = this.#ocultar.type = 'button';
-    this.#validar.title = 'Validar nivel (V)';
-    this.#ocultar.title = 'Quitar los avisos de la lista y del nivel';
-    for (const b of [this.#validar, this.#ocultar]) b.addEventListener('mousedown', (e) => e.preventDefault());
-    this.#validar.addEventListener('click', () => oyentes.validar());
-    this.#ocultar.addEventListener('click', () => oyentes.ocultar());
-    this.#resumen.setAttribute('role', 'status');
-    const botones = elemento('div', 'fila');
-    botones.append(this.#validar, this.#ocultar);
-    const automatico = this.#casilla('Validar al editar', 'Repetir la validación después de cada cambio', oyentes.automatico);
-    this.caja.append(botones, automatico.parentElement!, this.#resumen, this.#lista);
+    this.caja.setAttribute('aria-label', 'Cómo está el nivel');
+    this.linea.type = 'button';
+    this.linea.setAttribute('aria-live', 'polite');
+    this.linea.addEventListener('mousedown', (e) => e.preventDefault());
+    this.linea.addEventListener('click', () => this.alternar());
+    this.linea.append(this.#signo, this.#texto);
+    this.caja.append(this.linea, this.#lista);
+    this.#abrir(false);
   }
 
   /** Va con los datos del nivel. */
   get desarrollo(): HTMLElement {
-    return this.#desarrollo.parentElement!;
+    const etiqueta = elemento('label', 'interruptor');
+    this.#desarrollo = elemento('input');
+    this.#desarrollo.type = 'checkbox';
+    etiqueta.title = 'No está pensado para completarse: no se avisa de la meta ni se publica';
+    etiqueta.append(this.#desarrollo, 'Nivel de desarrollo');
+    this.#desarrollo.addEventListener('change', () => {
+      this.#oyentes.desarrollo(this.#desarrollo.checked);
+      this.#desarrollo.blur(); // Espacio y los atajos vuelven a la rejilla
+    });
+    return etiqueta;
   }
 
   /** Va en la barra de abajo. */
@@ -66,24 +65,41 @@ export class PanelAvisos {
     this.#nota.classList.toggle('mal', mal);
   }
 
-  mostrar(estado: EstadoValidacion, desarrollo: boolean): void {
-    this.#desarrollo.checked = desarrollo;
-    const hecha = estado.tipo === 'hecha' ? estado : null;
-    this.#ocultar.hidden = !hecha;
-    this.#resumen.textContent = hecha ? resumir(hecha) : { nada: '', validando: 'Validando…', fallo: 'No se ha podido validar. Vuelve a intentarlo.' }[estado.tipo as 'nada'];
-    this.#lista.classList.toggle('vieja', hecha?.vieja ?? false);
-    this.#lista.hidden = !hecha?.avisos.length;
-    if (this.#avisos === (hecha?.avisos ?? null)) return; // la lista no pierde el sitio por el que se iba
-    this.#avisos = hecha?.avisos ?? null;
+  /** Abre o cierra la lista. Sin nada que enseñar, no hace nada. */
+  alternar(): void {
+    this.#abrir(!this.#abierta);
+  }
+
+  #abrir(si: boolean): void {
+    this.#abierta = si;
+    const hay = this.#avisos.length > 0;
+    this.#lista.hidden = !si || !hay;
+    this.linea.classList.toggle('con-lista', hay);
+    if (hay) this.linea.setAttribute('aria-expanded', String(si));
+    else this.linea.removeAttribute('aria-expanded');
+    this.linea.title = hay ? `${si ? 'Cerrar' : 'Ver'} la lista (V)` : '';
+  }
+
+  mostrar({ tono, texto, avisos }: EstadoNivel, desarrollo: boolean): void {
+    if (this.#desarrollo) this.#desarrollo.checked = desarrollo;
+    this.linea.dataset.tono = tono;
+    this.#signo.textContent = SIGNO[tono];
+    if (this.#texto.textContent !== texto) this.#texto.textContent = texto;
+    if (this.#avisos === avisos || (!avisos.length && !this.#avisos.length)) return; // la lista no pierde el sitio por el que se iba
+    // Otro análisis con lo mismo: tampoco.
+    const igual = JSON.stringify(avisos) === JSON.stringify(this.#avisos);
+    if (igual) return;
+    this.#avisos = avisos;
     this.#filas.clear();
-    this.#lista.replaceChildren(...(this.#avisos ?? []).map((a) => this.#fila(a)));
+    this.#lista.replaceChildren(...avisos.map((a) => this.#fila(a, tono)));
     this.#lista.scrollTop = 0;
+    this.#abrir(this.#abierta);
   }
 
   /** Cada clic lleva a la siguiente de sus casillas. */
-  #fila(aviso: Aviso): HTMLElement {
-    const { importancia, mensaje, casillas } = aviso;
-    const fila = elemento('li', importancia);
+  #fila(aviso: Aviso, tono: EstadoNivel['tono']): HTMLElement {
+    const { mensaje, casillas } = aviso;
+    const fila = elemento('li', tono === 'falta' ? 'falta' : '');
     const boton = elemento('button', '', mensaje);
     boton.type = 'button';
     boton.addEventListener('mousedown', (e) => e.preventDefault());
@@ -93,7 +109,7 @@ export class PanelAvisos {
       const escribir = (): void => {
         const resto = casillas.length - NOMBRADAS;
         donde.textContent = i < 0
-          ? `${casillas.slice(0, NOMBRADAS).map(textoCasilla).join(' ')}${resto > 0 ? ` y ${resto} más` : ''}`
+          ? `${casillas.slice(0, NOMBRADAS).map(textoCasilla).join(', ')}${resto > 0 ? ` y ${resto} más` : ''}`
           : `${textoCasilla(casillas[i]!)}${casillas.length > 1 ? ` · ${i + 1} de ${casillas.length}, otro clic para la siguiente` : ''}`;
       };
       escribir();
@@ -112,32 +128,13 @@ export class PanelAvisos {
 
   /** Destaca los que le tocan a lo seleccionado, y enseña el primero. */
   destacar(avisos: readonly Aviso[]): void {
-    for (const [aviso, fila] of this.#filas) fila.classList.toggle('suyo', avisos.includes(aviso));
-    const primera = avisos[0] && this.#filas.get(avisos[0]);
+    const suyos = new Set(avisos.map((a) => a.mensaje));
+    let primera: HTMLElement | undefined;
+    for (const [aviso, fila] of this.#filas) {
+      const suyo = suyos.has(aviso.mensaje);
+      fila.classList.toggle('suyo', suyo);
+      if (suyo) primera ??= fila;
+    }
     if (primera) this.#lista.scrollTop = primera.offsetTop - this.#lista.offsetTop;
   }
-
-  #casilla(texto: string, ayuda: string, alCambiar: (si: boolean) => void): HTMLInputElement {
-    const etiqueta = elemento('label', 'interruptor');
-    const caja = elemento('input');
-    caja.type = 'checkbox';
-    etiqueta.title = ayuda;
-    etiqueta.append(caja, texto);
-    caja.addEventListener('change', () => {
-      alCambiar(caja.checked);
-      caja.blur(); // Espacio y los atajos vuelven a la rejilla
-    });
-    return caja;
-  }
-}
-
-function resumir({ avisos, parcial, vieja }: Extract<EstadoValidacion, { tipo: 'hecha' }>): string {
-  const importantes = avisos.filter((a) => a.importancia === 'importante').length;
-  const leves = avisos.length - importantes;
-  const partes = [...(importantes ? [`${importantes} ${importantes === 1 ? 'importante' : 'importantes'}`] : []), ...(leves ? [`${leves} ${leves === 1 ? 'leve' : 'leves'}`] : [])];
-  return [
-    partes.length ? `Avisos: ${partes.join(' y ')}.` : 'Sin avisos.',
-    ...(parcial ? ['Es demasiado grande para mirarlo entero: puede haber más.'] : []),
-    ...(vieja ? ['El nivel ha cambiado desde entonces.'] : []),
-  ].join(' ');
 }

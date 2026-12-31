@@ -123,6 +123,7 @@ export class Lienzo {
   /** Lo que se dice junto a una pista: sus avisos. */
   readonly #comentario = elemento('div', 'comentario');
   #comentada: Casilla | null = null;
+  #guia: readonly Casilla[] = [];
   #espacio = false;
   #aspecto: Aspecto = { colores: true, marcas: null };
   #latido = 0;
@@ -249,6 +250,13 @@ export class Lienzo {
     this.repintar();
   }
 
+  /** Señala casillas en las que hay algo que hacer: si son varias, arrastrando de la primera a la última. */
+  guiar(casillas: readonly Casilla[]): void {
+    if (JSON.stringify(casillas) === JSON.stringify(this.#guia)) return;
+    this.#guia = casillas;
+    this.refrescar();
+  }
+
   /** Mientras está pulsado, arrastrar mueve la vista. */
   set espacio(pulsado: boolean) {
     this.#espacio = pulsado;
@@ -267,9 +275,15 @@ export class Lienzo {
 
   /** Casilla bajo un punto de la página, o `null` si no cae en el lienzo. Puede estar fuera de la rejilla. */
   casillaBajo(clientX: number, clientY: number): Casilla | null {
+    const punto = this.puntoBajo(clientX, clientY);
+    return punto && casillaDe(punto);
+  }
+
+  /** Lo mismo, con decimales: dónde dentro de la casilla. */
+  puntoBajo(clientX: number, clientY: number): Casilla | null {
     const { px, py } = this.#local(clientX, clientY);
     const { ancho, alto } = this.#tamano;
-    return px >= 0 && py >= 0 && px < ancho && py < alto && !this.#enReglas(px, py) ? casillaDe(enRejilla(this.#vista, px, py)) : null;
+    return px >= 0 && py >= 0 && px < ancho && py < alto && !this.#enReglas(px, py) ? enRejilla(this.#vista, px, py) : null;
   }
 
   /** Rehace lo que va encima del nivel. */
@@ -567,6 +581,7 @@ export class Lienzo {
     const una = (c: Casilla): Zona => ({ x: c.x, y: c.y, ancho: 1, alto: 1 });
 
     this.#pintarDestellos(ctx, e);
+    this.#pintarGuia(ctx, e);
     if (senaladas.length) this.#rodear(ctx, e, senaladas, { color: COLOR.cursor, relleno: 0.28 });
     if (suBloque.length) this.#rodear(ctx, e, suBloque, { color: COLOR.bloque, grosor: 2, rayas: true });
     if (seleccion) {
@@ -621,6 +636,47 @@ export class Lienzo {
     }
     ctx.restore();
     this.refrescar();
+  }
+
+  /** Casillas que laten y, si son varias, un punto que las recorre: por ahí se arrastra. */
+  #pintarGuia(ctx: Ctx, e: Encuadre): void {
+    const [primera] = this.#guia;
+    if (!primera) return;
+    const ultima = this.#guia.at(-1)!;
+    const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const t = quieto ? 0.5 : (performance.now() % 1600) / 1600;
+    ctx.save();
+    ctx.globalAlpha = 0.45 + 0.35 * Math.sin(t * 2 * Math.PI);
+    ctx.fillStyle = '#ffffff';
+    const a = destino(e, primera);
+    const m = a.lado * 0.08;
+    const ancho = (ultima.x - primera.x + 1) * e.lado - 2 * m;
+    ctx.beginPath();
+    ctx.roundRect(a.x + m, a.y + m, ancho, a.lado - 2 * m, a.lado * 0.2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = COLOR.seleccion;
+    ctx.lineWidth = 4 * e.escala;
+    ctx.setLineDash([9 * e.escala, 6 * e.escala]);
+    ctx.stroke();
+    if (this.#guia.length > 1 && !this.#gesto) {
+      const avance = quieto ? 1 : Math.min(1, t * 1.35);
+      const [x, y] = [a.x + a.lado / 2 + avance * (ultima.x - primera.x) * e.lado, a.y + a.lado / 2];
+      ctx.setLineDash([]);
+      ctx.beginPath();
+      ctx.moveTo(a.x + a.lado / 2, y);
+      ctx.lineTo(x, y);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(x, y, 11 * e.escala, 0, 2 * Math.PI);
+      ctx.fillStyle = COLOR.seleccion;
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 3 * e.escala;
+      ctx.stroke();
+    }
+    ctx.restore();
+    if (!quieto) this.refrescar();
   }
 
   /** Un marco redondeado alrededor de un objeto. */

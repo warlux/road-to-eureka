@@ -9,6 +9,8 @@ export type AlEditor =
   | { readonly tipo: 'lista' }
   /** Se ha dibujado por primera vez. */
   | { readonly tipo: 'jugando' }
+  /** Se ha llegado a EUREKA. */
+  | { readonly tipo: 'completado' }
   /** Se quiere volver. `copia`: cómo han quedado las opciones de la prueba, para la siguiente. */
   | { readonly tipo: 'volver'; readonly copia: Copia }
   | { readonly tipo: 'fallo'; readonly mensaje: string };

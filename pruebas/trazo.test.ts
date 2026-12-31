@@ -193,7 +193,7 @@ describe('brazos', () => {
 
   test('la barra dice qué hará el clic', () => {
     const p = pista(1, 1, 'NS', { flechas: ['N'] });
-    expect(ayudaBrazo(p, 'N')).toBe('Brazo norte: clic, quitar flecha · Ctrl+clic, poner compuerta · Mayús+clic, quitar el brazo');
+    expect(ayudaBrazo(p, 'N')).toBe('Brazo norte: clic, quitar «solo entrar» · Ctrl+clic, poner la compuerta · Mayús+clic, quitar el brazo');
     expect(ayudaBrazo(p, 'E')).toBe('Lado este: clic, poner un brazo');
   });
 });
