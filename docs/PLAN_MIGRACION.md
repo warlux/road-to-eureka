@@ -1033,6 +1033,12 @@ Objetivo: conservar lo bueno (rejilla, paleta, arrastrar y soltar, simple) y qui
   Aceptación: alguien que no lo conoce termina en menos de tres minutos con un nivel jugable; saltarlo no deja nada a medias ni toca otros niveles.
   **Hecho.** `tutorial.ts`, los pasos, sin DOM; `Tutor.ts`, la tarjeta. Siete pasos: trazar, probar, zona nueva, trazarla, EUREKA, la llave que pide el editor y llegar al final. El paso sale de cómo está el nivel, así que deshacer devuelve al anterior, y trazarlo todo de un tirón también vale: enseña a pintar. Mientras dura no se guarda nada, tampoco un borrador. Al terminar se conserva, se tira o se sigue.
 
+- [ ] **T7.12 Modo de ayuda, y un tutorial que no espera.** *(O, medium)*
+  - **El tutorial** habla de Probar y lo señala, pero no depende de que se pruebe: sigue con lo siguiente. Al final, lo mismo.
+  - **El botón `?` pone el editor en modo de ayuda:** el puntero cambia y, al pulsar cualquier cosa, el editor dice para qué sirve en vez de hacerla: botones, piezas de la paleta, el panel, los avisos y también lo que hay en el tablero. Desde ahí se entra al tutorial. Se sale con `Esc`, con `?` o con su botón.
+  - Desaparece la ayuda que salía al dejar el ratón quieto.
+  Aceptación: con el modo puesto, nada de lo que se pulse cambia el nivel; no queda ningún mando sin explicación, y una prueba lo vigila.
+
 #### El juego, en la misma ronda
 
 - [ ] **T5.7 Lo que queda tras el golpe.** *(O, high)* Todo lo que daña deja su resto: las púas usadas se recogen y quedan sus agujeros; donde estalló una bomba queda la mancha; donde hubo un muro, cascotes. Al volver a activarse la zona, lo permanente sale otra vez, y se ve salir.
@@ -1210,6 +1216,7 @@ Alternativa si el SVG no convence: paquetes CC0 de Kenney (carreras y tanques ce
 | D36 | Lo que daña deja un resto en el suelo, y las púas usadas se ven apagadas | T5.7 |
 | D37 | Habrá túneles verticales, también EUREKA | T5.8 |
 | D38 | Dos tutoriales: uno en el editor y un nivel de autoescuela con carteles | T7.11, T6.7 |
+| D39 | La ayuda del editor es un modo que se enciende con `?`, no textos al dejar el ratón quieto | T7.12 |
 
 ### 10.2 Pendientes
 
