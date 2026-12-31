@@ -14,7 +14,7 @@ El dinero ya se recoge, pero no sirve para nada. Con esta etapa sirve para elegi
 **Dos reglas que no se rompen:**
 
 1. **Todo nivel se puede completar con el coche inicial y con lo que hay dentro.** Comprar ayuda, abre atajos y secretos, pero nunca hace falta. Como el dinero es limitado, sin esta regla alguien podría quedarse atascado.
-2. **Un nivel es un intento** (6.6 del otro plan). Lo que se gasta dentro, también la coraza, cuenta solo al completarlo.
+2. **Un nivel es un intento** (6.6 del otro plan). Lo que se gana o se gasta dentro, también la coraza, cuenta solo al completarlo. La única excepción son las vidas (3.7).
 
 ## 2. Decidido por el autor
 
@@ -32,14 +32,16 @@ El dinero ya se recoge, pero no sirve para nada. Con esta etapa sirve para elegi
 | E10 | Cada coche tiene sus propias mejoras, independientes entre sí, y **su número máximo de mejoras**. Cuestan más cuanto mejor es el coche |
 | E11 | El coche inicial no tiene coraza **ni puede comprarla** |
 | E12 | **Maletero:** cada coche lleva un número limitado de items |
-| E13 | La tienda de items vende saltos, sierras, TNT y escudos. **Nunca llaves.** Sus existencias son fijas |
+| E13 | La tienda de items vende saltos, sierras, TNT y escudos. **Nunca llaves.** Cada tienda trae sus existencias, que no se reponen |
 | E14 | Tres clases de sitio: tienda de items, tienda de coches y taller. Están en el mapa, y hay **varios talleres** para no ir y venir |
 | E15 | El taller lo lleva el mecánico. La tienda de items, un flaco moreno con gorra, diligente y preocupado. La de coches, una rubia glamurosa e interesada |
 | E16 | La primera tienda, después del Nivel 2. La de coches, después del 3 o del 4 |
-| E17 | **Los niveles no se repiten.** Puede haber un item muy raro relacionado con volver a empezar (P1) |
+| E17 | **Los niveles no se repiten,** salvo con un item raro, el **permiso de reciclaje**: deja volver a jugar un nivel ya pasado, donde ya no está lo que se recogió, salvo la llave para EUREKA |
 | E18 | Primera entrega: **4 coches nuevos**. Los demás salen como una sombra genérica, «Próximamente» |
 | E19 | Los niveles provisionales se ven solo con `?dev` |
 | E20 | Más adelante, un item que repara un par de piezas de coraza, sin pasar del máximo del coche |
+| E21 | **Reiniciar un nivel o salir de él a medias cuesta una vida** |
+| E22 | Cada nivel completado añade uno o varios items al azar a alguna tienda, y un mensaje avisa de que tiene existencias nuevas |
 
 ## 3. Reglas
 
@@ -108,7 +110,7 @@ Los niveles no se repiten, así que **el dinero de todo el juego es una cantidad
 
 Los tres coches cotidianos suman 510 000: tras el Nivel 4 se pueden tener los tres, con poco para items y mejoras, o menos coches mejor cuidados.
 
-**Tienda de items, primera del mapa.** Las existencias no se reponen.
+**Tienda de items, primera del mapa.** Lo que trae al principio:
 
 | Item | Precio | Existencias |
 |---|---|---|
@@ -117,11 +119,36 @@ Los tres coches cotidianos suman 510 000: tras el Nivel 4 se pueden tener los tr
 | Sierra | 30 000 | 1 |
 | TNT | 30 000 | 2 |
 
+**Existencias nuevas (E22).** Al completar un nivel por primera vez llegan 1 o 2 items a una tienda.
+
+- Solo a tiendas a las que ya se puede llegar. Si aún no hay ninguna, no llega nada ni se avisa.
+- Propuesta de reparto: salto 40 %, escudo 25 %, TNT 20 %, sierra 15 %. Muy de vez en cuando, en su lugar, un permiso de reciclaje.
+- Se decide y se guarda en el mismo instante en que se completa el nivel. Así, cerrar y abrir el juego no cambia lo que ha tocado.
+- **El aviso** sale al volver al mapa y lo da el vendedor de la gorra, preocupado como siempre, por ejemplo «Me acaba de llegar mercancía. Te aparté lo mejor, por si acaso». La tienda lleva una marca en el mapa hasta que se entra en ella.
+
 ### 3.6 Piezas únicas
 
 - Son secretos (5.11 del otro plan): se guardan al encontrarlas, aunque el nivel no se complete.
 - El coche se ve en la tienda tapado con una lona, con su precio, y la vendedora da una pista de dónde está la pieza. Al traerla, la lona se quita.
 - Las sombras de «Próximamente» son otra cosa: iguales todas, sin precio ni pista.
+- Quien complete un nivel sin encontrar su pieza puede volver por ella con un permiso de reciclaje (3.8).
+
+### 3.7 Reiniciar, salir y perder
+
+- **Reiniciar o salir a medias** quita una vida y lo demás vuelve a como estaba al entrar. El aviso lo dice antes de confirmar.
+- Con la última vida, es un GAME OVER (P4).
+- **Gratis:** la Escuela de manejo, Mis niveles y las pruebas del editor, que no tocan la partida.
+- **Cerrar la pestaña no quita vidas.** El celular cierra pestañas por su cuenta, y castigaría a quien solo contestó una llamada. Queda como una forma de saltarse la regla, y se acepta.
+
+### 3.8 Permiso de reciclaje
+
+- Es un papel del taller. Se usa **en el mapa**, sobre un nivel completado, y se gasta al entrar. No ocupa maletero ni sale entre los items del nivel.
+- **Se encuentra** en muy pocos niveles y, con suerte, en las existencias nuevas de una tienda.
+- **Lo que ya no está:** todo lo que se recogió, y también lo que se rompió o explotó la primera vez. Si volviera el muro pero no la sierra, el nivel no tendría salida. El núcleo ya lleva esa cuenta (`itemsGastados`): basta con guardarla.
+- **Lo que vuelve:** las llaves, con los túneles cerrados otra vez. La llave de EUREKA no se distingue de las demás, así que vuelven todas. Si la daba un jefe, él ya no está y la llave espera en su sitio.
+- **Lo que se dejó la primera vez** sigue ahí: monedas, items y secretos. Por eso el dinero de todo el juego no crece (3.5).
+- Los secretos y las piezas cuentan al encontrarlos; el dinero y los items, solo al completarlo. No trae existencias nuevas a las tiendas.
+- **Salir de un nivel reciclado no quita vida.** Puede faltar un salto que ya se gastó, y el permiso ya costó lo suyo.
 
 ## 4. En el mapa
 
@@ -160,8 +187,10 @@ Todo se ve solo con `?dev` hasta T13.2, con su propia partida (`partida:dev`). S
   Aceptación: con el maletero lleno el item se queda en la pista; ningún nivel del juego pide más de 3 iguales.
 - [ ] **T10.4 Partida guardada.** *(O, high)* Coches, coraza, mejoras, piezas, existencias y lo que se deja en el taller.
   Aceptación: una partida de la `0.2` se lee sin perder nada; un golpe solo gasta coraza de verdad al completar el nivel.
-- [ ] **T10.5 Volver a empezar.** *(O, medium)* Lo que salga de P1 y P2.
-  Aceptación: desde cualquier situación sin salida de un nivel se puede seguir jugando.
+- [ ] **T10.5 Reiniciar y salir cuestan una vida.** *(O, medium)* 3.7, P4 y P5.
+  Aceptación: el aviso lo dice antes; desde cualquier situación sin salida de un nivel se puede seguir jugando; en la escuela y en Mis niveles no cuesta nada.
+- [ ] **T10.6 Permiso de reciclaje.** *(O, high)* 3.8, en el núcleo y en el mapa.
+  Aceptación: con dos visitas a un nivel no se consigue más dinero ni más items de los que tiene; todos los niveles se pueden completar también reciclados, llevando un salto donde haga falta.
 
 ### Fase 11 — Mapa
 
@@ -174,6 +203,8 @@ Todo se ve solo con `?dev` hasta T13.2, con su propia partida (`partida:dev`). S
 
 - [ ] **T12.1 Pantalla de tienda y tienda de items.** *(O, high)* Con su vendedor.
   Aceptación: visto bueno del autor; no se puede gastar lo que no se tiene ni pasar del maletero o de las existencias.
+- [ ] **T12.1.1 Existencias nuevas.** *(O, medium)* El reparto de 3.5, el aviso y la marca en el mapa.
+  Aceptación: la misma partida da siempre lo mismo; no llega nada a una tienda a la que aún no se puede ir.
 - [ ] **T12.2 Taller.** *(O, high)* Reparar, mejorar y cambiar de coche.
   Aceptación: visto bueno del autor; cada precio se ve antes de pagar.
 - [ ] **T12.3 Los 4 coches, dibujados.** *(O, high)* En el nivel por los cuatro lados y saltando, en el mapa y en la tienda. Dibujos propios.
@@ -197,6 +228,7 @@ Todo se ve solo con `?dev` hasta T13.2, con su propia partida (`partida:dev`). S
 
 | # | Pregunta | Por qué importa | Propuesta | Antes de |
 |---|---|---|---|---|
-| P1 | ¿Qué hace el item raro? | Si los niveles no se repiten, quien termine uno sin encontrar su pieza pierde ese coche **para siempre** | Que permita volver a entrar en un nivel ya completado, solo para buscar secretos y piezas | T10.5 |
-| P2 | ¿Qué cuesta reiniciar o salir a medias? | Salir y volver a entrar es lo mismo que reiniciar: quitar solo el botón no cambia nada. Y no se puede quitar del todo, porque un nivel puede quedar sin salida si se gasta mal una llave | Que cueste una vida, las dos cosas por igual | T10.5 |
-| P3 | ¿Las existencias se reponen alguna vez? | Con existencias fijas, una tienda vacía ya no sirve | No se reponen, y las tiendas siguientes traen las suyas | T12.1 |
+| P4 | ¿Qué cuesta un GAME OVER? | Hoy devuelve las 3 vidas y no cuesta nada: con una sola vida, perderla **sale mejor** que conservarla, y la regla de reiniciar pierde su fuerza | Lo recoge la grúa del mecánico, que cobra 10 000, o lo que se tenga si es menos. Nunca se queda a deber | T10.5 |
+| P5 | ¿Las llaves salen del nivel? | Hoy la que sobra se guarda, y con ella se puede abrir el túnel del siguiente sin buscar la suya. Reciclar un nivel daría llaves gratis | Que no salgan: al completar un nivel, las llaves se quedan en él | T10.5 |
+
+Resueltas el 31 de diciembre de 2026: el item raro (E17), el costo de reiniciar y salir (E21) y las existencias (E13 y E22).
