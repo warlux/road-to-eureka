@@ -63,7 +63,7 @@ export class Opciones {
             nota: estilos.length > 1 ? '' : 'Por ahora, el único',
           },
         },
-        { texto: 'Volver', nota: 'Esc', vuelve: true, accion: volver },
+        { texto: 'Volver', icono: 'volver', nota: 'Esc', vuelve: true, accion: volver },
       ],
     };
   }

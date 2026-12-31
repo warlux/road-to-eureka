@@ -572,6 +572,8 @@ Visión del autor: un nivel puede tener un bloque con un jefe. Antes de llegar, 
 
 - **Logo.** Es el túnel de meta: su techo, sus letras y las banderas de cuadros del «EUREKA presenta» de v1. Un camino lo atraviesa; cada 9 s lo cruza el carro y las letras se encienden a su paso. Se dibuja por código (`pintor/logo.ts`).
 - **Fondo.** Un nivel pequeño, `src/datos/portada.json`, que se juega solo con la simulación de verdad: descubre bloques, recoge, salta una rampa, abre el túnel y vuelve a empezar. No suena.
+- **Aspecto de los menús (T8.5).** El mismo lenguaje que el editor, que es el que le gusta al autor: papel crema, barra amarilla con el bordillo del circuito, y botones con canto, icono y color propio. Lo destacado, que es seguir la partida o, sin ella, empezar una, va en verde, como Probar; lo que borra o pierde algo, en rojo. Vale para todos: portada, Opciones, Controles, pausa, avisos, Game over y los de Mis niveles. El final del nivel conserva su túnel.
+- **El cursor es el carro.** En el menú principal, a la izquierda, pasa una carretera con un brazo hacia cada opción, verde el de la elegida y amarillos los demás, como las zonas del juego. El carro va hasta la elegida en 230 ms, por lejos que esté, y gira hacia ella; con movimiento reducido aparece ya allí. En Opciones, el volumen también es una pista que recorre el carro.
 - **Menú.** Jugar, Continuar, Mis niveles, Opciones y Controles; con `?dev`, también Editor, el de los niveles del juego. Sale elegido Continuar si hay partida. Escape vuelve siempre un paso atrás: de un submenú al menú, y del mapa a la portada. En un nivel abre y cierra la pausa. Salir de un nivel a medias pide confirmación.
 - **Opciones.** El mismo submenú en la portada y en la pausa (`Opciones.ts`): volumen, sacudida de la cámara y estilo visual. Un valor no lleva fondo ni marco de botón. La sacudida ocurre solo si está encendida **y** el sistema no pide movimiento reducido; si lo pide, se avisa debajo.
 - **Desarrollo.** `?nivel=`, o cualquiera de sus ayudas, abre el nivel sin portada. Lo que pase en él no cuenta para la partida. Al salir se va al mapa.
@@ -1118,8 +1120,9 @@ Dirección en la sección 9.2.
 
 **Será de lo próximo, pero no empezar hasta que el autor lo diga.** La pantalla de título y los menús le parecen de «un diseño muy pobre y poco llamativo».
 
-- [ ] **T8.5 Portada y menús nuevos.** *(O, high)* Rediseñar la pantalla de título y todos los menús (5.16): el principal, Opciones, Controles, la pausa y la confirmación de empezar de cero. Tienen que llamar la atención y parecer parte del juego. Primero, dos o tres propuestas para que el autor elija; hasta entonces no se cambia nada.
-  Aceptación: elección expresa del autor; se manejan igual que ahora, con teclado y con ratón; el texto se lee a 1280×720 y en la ventana más pequeña (5.19); con movimiento reducido no hay animaciones.
+- [ ] **T8.5 Menús nuevos.** *(O, high)* Rediseñar todos los menús (5.16): el principal, Opciones, Controles, la pausa y los avisos. **La pantalla de título se queda como está:** lo que no le gusta al autor es el menú, «poco original, muy común, no tiene personalidad», y pone de ejemplo el cambio de aspecto del editor. Las tres portadas nuevas que se le propusieron no eran lo que pedía.
+  Aceptación: visto bueno del autor; se manejan igual que antes, con teclado y con ratón; el texto se lee a 1280×720 y en la ventana más pequeña (5.19); con movimiento reducido no hay animaciones.
+  **Hecho, a falta de que lo apruebe.** Está en 5.16.
 - [ ] **T8.6 Versión, cambios y autor.** *(O, medium)* Va con la anterior, porque ocupa sitio en la portada.
   - **Versión** a la vista en la portada. Sale de un solo sitio, el de `package.json`, que hoy dice `0.0.0` (P6).
   - **Registro de cambios** en `CHANGELOG.md`, escrito para quien juega y no para quien programa: qué hay nuevo, qué cambia y qué se ha arreglado. Desde entonces, lo que entra en `main` y se nota al jugar lleva su línea.

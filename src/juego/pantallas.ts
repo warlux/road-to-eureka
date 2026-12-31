@@ -31,5 +31,5 @@ export const menuGameOver = (avisos: readonly string[], { reintentar, volverAlMe
   titulo: 'GAME OVER',
   clase: 'game-over',
   lineas: ['No quedan vidas.', ...avisos],
-  opciones: [{ texto: 'Reintentar', accion: reintentar }, { texto: salida, accion: volverAlMenu }],
+  opciones: [{ texto: 'Reintentar', icono: 'reiniciar', tono: 'principal', accion: reintentar }, { texto: salida, icono: 'volver', accion: volverAlMenu }],
 });

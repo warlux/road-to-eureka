@@ -313,7 +313,7 @@ export class Interfaz {
         titulo: '¿Salir al mapa?',
         clase: 'confirmar',
         lineas: this.#acciones.avisoSalida(),
-        opciones: [{ texto: 'Seguir jugando', nota: 'Esc', vuelve: true, accion: () => this.#atras!() }, { texto: 'Salir al mapa', accion: () => this.#salir(this.#acciones.salirAlMapa) }],
+        opciones: [{ texto: 'Seguir jugando', icono: 'jugar', nota: 'Esc', vuelve: true, accion: () => this.#atras!() }, { texto: 'Salir al mapa', icono: 'mapa', tono: 'peligro', accion: () => this.#salir(this.#acciones.salirAlMapa) }],
       },
       'Salir al mapa',
     );
@@ -337,10 +337,10 @@ export class Interfaz {
           titulo: 'Pausa',
           clase: 'pausa',
           opciones: [
-            { texto: 'Continuar', nota: 'Esc', accion: () => this.#ir('juego') },
-            { texto: 'Reiniciar nivel', accion: this.#reiniciar },
-            { texto: 'Opciones', accion: () => this.#enSuLugar(this.#opciones.datos(() => this.#atras!()), 'Opciones') },
-            this.#acciones.salida ? { texto: this.#acciones.salida, accion: () => this.#salir(this.#acciones.salirAlMapa) } : { texto: 'Salir al mapa', accion: () => this.#confirmarSalida() },
+            { texto: 'Continuar', icono: 'jugar', tono: 'principal', nota: 'Esc', accion: () => this.#ir('juego') },
+            { texto: 'Reiniciar nivel', icono: 'reiniciar', accion: this.#reiniciar },
+            { texto: 'Opciones', icono: 'opciones', accion: () => this.#enSuLugar(this.#opciones.datos(() => this.#atras!()), 'Opciones') },
+            this.#acciones.salida ? { texto: this.#acciones.salida, icono: 'volver', accion: () => this.#salir(this.#acciones.salirAlMapa) } : { texto: 'Salir al mapa', icono: 'mapa', accion: () => this.#confirmarSalida() },
           ],
         };
       case 'gameOver':

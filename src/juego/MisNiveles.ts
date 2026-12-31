@@ -175,8 +175,8 @@ export class MisNiveles {
       clase: 'nivel-propio',
       lineas: ['Quedó sin guardar.'],
       opciones: [
-        { texto: 'Seguir con él', accion: () => this.#acciones.editar(b.nombre) },
-        { texto: 'Descartarlo', accion: () => void this.#hacer(() => propios.quitarBorrador(b.clave), () => `«${nombre}» descartado.`) },
+        { texto: 'Seguir con él', icono: 'editar', tono: 'principal', accion: () => this.#acciones.editar(b.nombre) },
+        { texto: 'Descartarlo', icono: 'borrar', tono: 'peligro', accion: () => void this.#hacer(() => propios.quitarBorrador(b.clave), () => `«${nombre}» descartado.`) },
         this.#volver(),
       ],
     }));
@@ -228,7 +228,7 @@ export class MisNiveles {
   // ---------- Un nivel ----------
 
   #volver(): Opcion {
-    return { texto: 'Volver', nota: 'Esc', vuelve: true, accion: () => this.#atras!() };
+    return { texto: 'Volver', icono: 'volver', nota: 'Esc', vuelve: true, accion: () => this.#atras!() };
   }
 
   #abrirMenu(datos: DatosMenu, atras = (): void => this.#aLaLista()): void {
@@ -249,10 +249,10 @@ export class MisNiveles {
       clase: 'nivel-propio',
       lineas: [`${ficha.ancho} × ${ficha.alto} · ${cuantas(ficha.pistas)}${ficha.completado ? ' · ★ Completado' : ''}`],
       opciones: [
-        { texto: 'Jugar', ...(ficha.jugable ? { accion: () => this.#acciones.jugar(ficha) } : { nota: 'falta el inicio' }) },
-        { texto: 'Editar', accion: () => this.#acciones.editar(ficha.id) },
-        { texto: 'Exportar', accion: () => void this.#exportar(ficha) },
-        { texto: 'Borrar', accion: () => this.#confirmarBorrado(ficha) },
+        { texto: 'Jugar', icono: 'jugar', ...(ficha.jugable ? { tono: 'principal' as const, accion: () => this.#acciones.jugar(ficha) } : { detalle: 'falta el inicio' }) },
+        { texto: 'Editar', icono: 'editar', accion: () => this.#acciones.editar(ficha.id) },
+        { texto: 'Exportar', icono: 'exportar', accion: () => void this.#exportar(ficha) },
+        { texto: 'Borrar', icono: 'borrar', tono: 'peligro', accion: () => this.#confirmarBorrado(ficha) },
         this.#volver(),
       ],
       ...(elegida && { elegida }),
@@ -273,8 +273,8 @@ export class MisNiveles {
       clase: 'confirmar',
       lineas: [`«${ficha.nombre}»`, 'Durante un día podrás deshacerlo.'],
       opciones: [
-        { texto: 'No, volver', nota: 'Esc', vuelve: true, accion: () => this.#atras!() },
-        { texto: 'Borrar', accion: () => void this.#hacer(() => propios.borrar(ficha.id), () => `«${ficha.nombre}» borrado. Arriba lo puedes recuperar.`) },
+        { texto: 'No, volver', icono: 'volver', nota: 'Esc', vuelve: true, accion: () => this.#atras!() },
+        { texto: 'Borrar', icono: 'borrar', tono: 'peligro', accion: () => void this.#hacer(() => propios.borrar(ficha.id), () => `«${ficha.nombre}» borrado. Arriba lo puedes recuperar.`) },
       ],
     }, () => this.#verNivel(ficha, 'Borrar'));
   }

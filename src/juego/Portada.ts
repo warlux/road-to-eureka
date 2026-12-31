@@ -48,6 +48,12 @@ function listaDeTeclas(): HTMLElement {
   return lista;
 }
 
+/** Lo primero y lo último de un resumen, los niveles y las vidas, en pocas palabras. */
+function extremos(resumen: string): string {
+  const partes = resumen.split(' · ');
+  return [...new Set([partes[0]!.replace(/ completados?$/, ''), partes.at(-1)])].join(' · ');
+}
+
 export class Portada {
   readonly raiz = elemento('div', 'portada');
   readonly sonido: HTMLButtonElement;
@@ -118,17 +124,24 @@ export class Portada {
   #principal(elegida?: string): void {
     this.#atras = null;
     const { resumen, nota } = this.#partida();
-    const continuar: Opcion = { texto: 'Continuar', ...(resumen !== null ? { accion: this.#acciones.continuar } : { nota: nota ?? 'sin partida' }) };
+    const hay = resumen !== null;
+    // Lo destacado es lo normal: seguir la partida o, sin ella, empezar una.
+    const continuar: Opcion = {
+      texto: 'Continuar',
+      icono: 'continuar',
+      ...(hay ? { accion: this.#acciones.continuar, tono: 'principal', detalle: extremos(resumen) } : { detalle: nota ?? 'sin partida' }),
+    };
     this.#menu.abrir({
       titulo: 'Road to Eureka',
       clase: 'principal',
+      carretera: true,
       opciones: [
-        { texto: 'Jugar', accion: () => (resumen === null ? this.#acciones.jugar() : this.#confirmar(resumen)) },
+        { texto: 'Jugar', icono: 'jugar', ...(!hay && { tono: 'principal' }), accion: () => (resumen === null ? this.#acciones.jugar() : this.#confirmar(resumen)) },
         continuar,
-        { texto: 'Mis niveles', accion: this.#acciones.misNiveles },
-        ...(this.#acciones.editor ? [{ texto: 'Editor', nota: 'dev', accion: this.#acciones.editor }] : []),
-        { texto: 'Opciones', accion: () => this.#ir(this.#opciones.datos(() => this.#atras!()), 'Opciones') },
-        { texto: 'Controles', accion: () => this.#ir(this.#controles(), 'Controles') },
+        { texto: 'Mis niveles', icono: 'niveles', accion: this.#acciones.misNiveles },
+        ...(this.#acciones.editor ? [{ texto: 'Editor', icono: 'editor' as const, nota: 'dev', accion: this.#acciones.editor }] : []),
+        { texto: 'Opciones', icono: 'opciones', accion: () => this.#ir(this.#opciones.datos(() => this.#atras!()), 'Opciones') },
+        { texto: 'Controles', icono: 'controles', accion: () => this.#ir(this.#controles(), 'Controles') },
       ],
       // Con una partida empezada, lo normal es seguirla.
       elegida: elegida ?? (resumen === null ? 'Jugar' : 'Continuar'),
@@ -148,8 +161,8 @@ export class Portada {
         clase: 'confirmar',
         lineas: ['Se borra tu partida:', resumen],
         opciones: [
-          { texto: 'No, volver', nota: 'Esc', vuelve: true, accion: () => this.#atras!() },
-          { texto: 'Borrar y empezar', accion: this.#acciones.jugar },
+          { texto: 'No, volver', icono: 'volver', nota: 'Esc', vuelve: true, accion: () => this.#atras!() },
+          { texto: 'Borrar y empezar', icono: 'borrar', tono: 'peligro', accion: this.#acciones.jugar },
         ],
       },
       'Jugar',
@@ -157,6 +170,6 @@ export class Portada {
   }
 
   #controles(): DatosMenu {
-    return { titulo: 'Controles', clase: 'controles', contenido: listaDeTeclas(), opciones: [{ texto: 'Volver', nota: 'Esc', vuelve: true, accion: () => this.#atras!() }] };
+    return { titulo: 'Controles', clase: 'controles', contenido: listaDeTeclas(), opciones: [{ texto: 'Volver', icono: 'volver', nota: 'Esc', vuelve: true, accion: () => this.#atras!() }] };
   }
 }

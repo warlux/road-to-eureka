@@ -1,5 +1,7 @@
 // Ventana con botones encima del juego. Se maneja con el ratón o con el teclado (plan, T4.4).
 import { elemento } from './dom.ts';
+import imagenCarro from './imagenes/carro.png';
+import { iconoMenu, type IconoMenu } from './iconosMenu.ts';
 
 export interface Barra {
   readonly texto: () => string;
@@ -30,6 +32,11 @@ export interface Opcion {
   readonly accion?: () => void;
   /** Aclaración junto al texto. */
   readonly nota?: string;
+  /** Otra línea, más pequeña, debajo del texto. */
+  readonly detalle?: string;
+  readonly icono?: IconoMenu;
+  /** `principal`: lo que casi todos querrán. `peligro`: se pierde algo. */
+  readonly tono?: 'principal' | 'peligro';
   /** Barra que se arrastra, o se mueve con izquierda y derecha. No es un botón: aceptar no hace nada en ella. */
   readonly barra?: Barra;
   /** Sí o no. Tampoco es un botón: cambia con aceptar, con izquierda y derecha o con un clic. */
@@ -48,7 +55,12 @@ export interface DatosMenu {
   readonly opciones: readonly Opcion[];
   /** Texto de la opción que sale elegida. Sin él, la primera. */
   readonly elegida?: string;
+  /** A la izquierda pasa una carretera, con un brazo hacia cada opción, y un carro va hasta la elegida. */
+  readonly carretera?: boolean;
 }
+
+/** Lo que tarda el carro de una opción a otra, en ms, por lejos que esté. */
+const VIAJE_MS = 230;
 
 /** Al abrirse no atiende la tecla de aceptar: quien estaba usando un item no elige una opción sin querer. */
 const ESPERA_MS = 400;
@@ -61,6 +73,12 @@ export class Menu {
   #botones: HTMLElement[] = [];
   readonly #valores = new Map<HTMLElement, { readonly mover: (pasos: -1 | 1) => void; readonly mostrar: () => void }>();
   #abierto = 0;
+  /** El carro de la carretera y la opción a la que va. */
+  #carro: HTMLElement | null = null;
+  #destino: HTMLElement | null = null;
+  readonly #movimientoReducido = window.matchMedia('(prefers-reduced-motion: reduce)');
+  /** Al cambiar de tamaño, el carro sigue en su opción. */
+  readonly #medidas = new ResizeObserver(() => this.#llevar(false));
   readonly #alSonar: (que: Sonidos) => void;
 
   /** `alSonar`: se llama al pasar de una opción a otra, al aceptar y al volver. */
@@ -69,19 +87,28 @@ export class Menu {
     this.#velo.hidden = true;
     donde.append(this.#velo);
     window.addEventListener('keydown', (e) => this.#tecla(e));
+    this.#velo.addEventListener('focusin', (e) => {
+      if (!this.#carro || !(e.target instanceof HTMLButtonElement)) return;
+      const antes = this.#destino;
+      this.#destino = e.target;
+      this.#llevar(antes !== null && antes !== e.target);
+    });
   }
 
-  abrir({ titulo, clase, lineas = [], contenido, opciones, elegida }: DatosMenu): void {
+  abrir({ titulo, clase, lineas = [], contenido, opciones, elegida, carretera = false }: DatosMenu): void {
     const ventana = elemento('div', `menu ${clase}`);
     ventana.setAttribute('role', 'dialog');
     ventana.setAttribute('aria-label', titulo);
     this.#valores.clear();
-    const botones = opciones.map(({ texto, accion, nota, barra, interruptor, eleccion, vuelve }) => {
+    const botones = opciones.map(({ texto, accion, nota, detalle, icono, tono, barra, interruptor, eleccion, vuelve }) => {
       if (barra) return this.#crearBarra(texto, barra);
       if (interruptor) return this.#crearInterruptor(texto, interruptor);
       if (eleccion) return this.#crearEleccion(texto, eleccion);
-      const boton = elemento('button', '', texto);
+      const boton = elemento('button', tono ?? '');
+      const rotulo = elemento('span', 'texto-boton', texto);
+      if (detalle) rotulo.append(elemento('em', '', detalle));
       boton.type = 'button';
+      boton.append(...(icono ? [iconoMenu(icono)] : []), rotulo);
       if (nota) boton.append(elemento('small', '', nota));
       if (accion) {
         boton.addEventListener('click', () => {
@@ -96,12 +123,43 @@ export class Menu {
       });
       return boton;
     });
-    ventana.append(elemento('h1', '', titulo), ...lineas.map((l) => elemento('p', '', l)), ...(contenido ? [contenido] : []), ...botones);
+    const cabecera = elemento('h1');
+    cabecera.append(elemento('span', '', titulo));
+    ventana.append(cabecera, ...lineas.map((l) => elemento('p', '', l)), ...(contenido ? [contenido] : []), ...botones);
+    this.#medidas.disconnect();
+    this.#destino = this.#carro = null;
+    if (carretera) {
+      const via = elemento('div', 'via');
+      this.#carro = elemento('i', 'carro-menu');
+      this.#carro.style.backgroundImage = `url("${imagenCarro}")`;
+      ventana.classList.add('con-via');
+      ventana.prepend(via, this.#carro);
+    }
     this.#velo.replaceChildren(ventana);
     this.#velo.hidden = false;
     this.#botones = botones.filter((b) => !(b instanceof HTMLButtonElement && b.disabled));
-    this.#botones[Math.max(0, opciones.filter((o) => o.accion ?? o.barra ?? o.interruptor ?? o.eleccion).findIndex((o) => o.texto === elegida))]?.focus();
+    const primero = this.#botones[Math.max(0, opciones.filter((o) => o.accion ?? o.barra ?? o.interruptor ?? o.eleccion).findIndex((o) => o.texto === elegida))];
+    // Sin esperar al aviso del foco, que no llega si la ventana del navegador no está delante.
+    this.#destino = primero ?? null;
+    primero?.focus();
     this.#abierto = performance.now();
+    if (carretera) this.#medidas.observe(ventana);
+  }
+
+  /** Pone el carro ante su opción. Conduciendo, va por la carretera mirando hacia donde va y, al llegar, gira hacia ella. */
+  #llevar(conduciendo: boolean): void {
+    const [carro, destino] = [this.#carro, this.#destino];
+    if (!carro || !destino) return;
+    const desde = Number.parseFloat(carro.style.top) + new DOMMatrix(getComputedStyle(carro).transform).m42;
+    const hasta = destino.offsetTop + destino.offsetHeight / 2;
+    carro.getAnimations().forEach((a) => a.cancel());
+    carro.style.top = `${hasta}px`;
+    if (!conduciendo || this.#movimientoReducido.matches) return;
+    const falta = desde - hasta;
+    const mira = falta > 0 ? 0 : 180;
+    // En reposo asoma por el brazo; para moverse, vuelve primero al centro de la carretera.
+    const paso = (y: number, x: string, giro: number): Keyframe => ({ transform: `translateY(${y}px) translateX(${x}) rotate(${giro}deg)` });
+    carro.animate([{ ...paso(falta, '-0.6875rem', mira) }, { ...paso(0, '-0.6875rem', mira), offset: 0.72 }, { ...paso(0, '0rem', 90) }], { duration: VIAJE_MS, easing: 'ease-out' });
   }
 
   get abierto(): boolean {
@@ -111,6 +169,8 @@ export class Menu {
   cerrar(): void {
     this.#velo.hidden = true;
     this.#velo.replaceChildren();
+    this.#medidas.disconnect();
+    this.#destino = this.#carro = null;
     this.#botones = [];
   }
 

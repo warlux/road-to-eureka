@@ -567,85 +567,291 @@ kbd {
 @keyframes aparecer {
   from { opacity: 0; }
 }
+/* Los menús hablan como el editor: papel crema, barra amarilla, tinta marrón y botones con canto, que se hunden al pulsarlos. */
 .menu {
+  --papel: #fffaf0;
+  --crema: #fff1cf;
+  --canto: #d8c48f;
+  --tinta: #33240f;
+  --suave: #75623f;
+  --bronce: #b98600;
+  --verde: #2aa745;
+  --verde-canto: #14702a;
+  /* Aire de dentro: la barra de arriba lo salta para llegar a los bordes. */
+  --lado: 1.25rem;
+  --alto: 1.25rem;
+
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 0.625rem;
+  gap: 0.6875rem;
   box-sizing: border-box;
-  width: min(21.25rem, 94%);
-  padding: 1.375rem 1.625rem 1.625rem;
-  border: 3px solid #ffd21f;
-  border-radius: 0.875rem;
-  background: #16201b;
-  box-shadow: 0 0.625rem 2.5rem #000a;
+  width: min(22rem, 94%);
+  padding: var(--alto) var(--lado) 1.5rem;
+  border: 3px solid var(--bronce);
+  border-radius: 1.125rem;
+  background: var(--papel);
+  box-shadow: 0 0.375rem 0 #7a5800, 0 1rem 2.5rem #000b;
+  color: var(--tinta);
+}
+/* La barra de arriba, con el bordillo del circuito debajo. */
+.menu:not(.final) h1 {
+  position: relative;
+  margin: calc(-1 * var(--alto)) calc(-1 * var(--lado)) 1rem;
+  padding: 0.75rem var(--lado);
+  border-bottom: 2px solid var(--bronce);
+  border-radius: 0.9375rem 0.9375rem 0 0;
+  background: linear-gradient(#ffd84d, #ffc21a);
+  font-size: 1.625rem;
+  font-weight: 800;
   text-align: center;
 }
-.menu h1 {
-  margin: 0 0 0.375rem;
-  font-size: 1.875rem;
+.menu:not(.final) h1::after,
+.menu.principal::before {
+  content: '';
+  position: absolute;
+  right: 0;
+  left: 0;
+  height: 0.5rem;
+  border-bottom: 2px solid #33240f40;
+  background: repeating-linear-gradient(90deg, #e3342b 0 1.25rem, #fff 1.25rem 2.5rem);
+}
+.menu:not(.final) h1::after {
+  top: calc(100% + 2px);
 }
 .menu p {
   margin: 0;
-  color: #d5ddd8;
+  color: var(--suave);
   font-size: max(11px, 1.0625rem);
   line-height: 1.35;
+  text-align: center;
   text-wrap: balance; /* ninguna palabra se queda sola en su línea */
 }
 .menu p + button {
   margin-top: 0.625rem;
 }
-.menu.game-over {
-  border-color: #ff5a45;
-}
-.menu.game-over h1 {
-  color: #ff7a68;
-}
-/* Todo comparte el eje de la ventana: el título, los textos y los botones. La nota va aparte, a la derecha. */
 .menu button {
   position: relative;
-  padding: 0.6875rem 1rem;
-  border: 2px solid #ffffff33;
-  border-radius: 0.5625rem;
-  background: #26332c;
-  color: #fff;
-  font: 600 max(11px, 1.125rem) system-ui, sans-serif;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 3.125rem;
+  padding: 0.375rem 0.75rem;
+  border: 2px solid var(--canto);
+  border-radius: 0.75rem;
+  background: #fff;
+  box-shadow: 0 0.25rem 0 var(--canto);
+  color: var(--tinta);
+  font: 750 max(12px, 1.1875rem)/1.15 system-ui, sans-serif;
+  text-align: left;
   cursor: pointer;
+  transition: translate 0.08s, box-shadow 0.08s, background 0.12s;
+}
+.menu .texto-boton {
+  flex: 1;
+}
+.menu .texto-boton em {
+  display: block;
+  margin-top: 0.125rem;
+  font-size: max(11px, 0.8125rem);
+  font-style: normal;
+  font-weight: 600;
+  opacity: 0.85;
 }
 .menu button small {
+  flex: none;
+  color: var(--suave);
+  font-size: max(11px, 0.8125rem);
+  font-weight: 600;
+}
+.dibujo {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.125rem;
+  height: 2.125rem;
+  border-radius: 0.5rem;
+  background: var(--crema);
+  color: #8a5a00;
+}
+.dibujo svg {
+  width: 1.4375rem;
+  height: 1.4375rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* Cada una, de su color: se encuentran sin leer. */
+.dibujo:is([data-icono='niveles'], [data-icono='editar'], [data-icono='mapa']) { background: #dceeff; color: #0f5fb5; }
+.dibujo:is([data-icono='controles'], [data-icono='jugar'], [data-icono='exportar']) { background: #dcf5d8; color: #1b7a34; }
+.dibujo:is([data-icono='borrar'], [data-icono='editor']) { background: #ffe1dc; color: #b3231b; }
+.menu button:focus {
+  border-color: var(--bronce);
+  outline: none;
+  background: #ffe27a;
+  box-shadow: 0 0.25rem 0 var(--bronce);
+}
+.menu button:focus small {
+  color: #5e4708;
+}
+.menu button:active:not(:disabled) {
+  box-shadow: 0 0 0 var(--bronce);
+  translate: 0 0.25rem;
+}
+/* Lo que casi todos querrán: grande y verde, como Probar en el editor. */
+.menu .principal {
+  min-height: 3.75rem;
+  border-color: var(--verde-canto);
+  background: var(--verde);
+  box-shadow: 0 0.3125rem 0 var(--verde-canto);
+  color: #fff;
+  font-size: max(13px, 1.4375rem);
+  font-weight: 800;
+}
+.menu .principal .dibujo {
+  background: #ffffff30;
+  color: #fff;
+}
+.menu .principal small {
+  color: #e2ffe5;
+}
+.menu .principal:focus {
+  border-color: #0e5520;
+  outline: 3px solid #ffd21f;
+  background: #35bd52;
+  box-shadow: 0 0.3125rem 0 #0e5520;
+}
+.menu .principal:focus small {
+  color: #fff;
+}
+.menu .peligro {
+  border-color: #efa39c;
+  box-shadow: 0 0.25rem 0 #efa39c;
+  color: #b3231b;
+}
+.menu .peligro:focus {
+  border-color: #8f1a13;
+  background: #e3342b;
+  box-shadow: 0 0.25rem 0 #8f1a13;
+  color: #fff;
+}
+.menu button:disabled {
+  border-style: dashed;
+  background: none;
+  box-shadow: none;
+  color: #a08e68;
+  cursor: default;
+}
+.menu button:disabled .dibujo {
+  background: #f3e8cc;
+  color: #b8a679;
+}
+.menu.game-over {
+  border-color: #8f1a13;
+  box-shadow: 0 0.375rem 0 #5f0f0a, 0 1rem 2.5rem #000b;
+}
+.menu.game-over h1 {
+  border-color: #8f1a13;
+  background: linear-gradient(#f0564c, #d92b22);
+  color: #fff;
+}
+
+/* La carretera del menú principal. Sigue la regla del juego: verde donde estás, amarillo lo que ya conoces. */
+.con-via {
+  --via: 2.25rem;
+  --lado: 1.125rem;
+
+  padding-left: 5.25rem;
+}
+.via {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 1.125rem;
+  box-sizing: border-box;
+  width: var(--via);
+  border: solid #000;
+  border-width: 0 3px;
+  background: #11fe00;
+}
+.con-via button::before {
+  content: '';
   position: absolute;
   top: 50%;
-  right: 0.75rem;
+  right: calc(100% + 2px);
+  box-sizing: border-box;
+  /* Del borde de la carretera al del botón. */
+  width: calc(5.25rem - 1.125rem - var(--via) + 3px);
+  height: 1.875rem;
+  border: solid #000;
+  border-width: 3px 0;
+  background: #fef200;
   translate: 0 -50%;
-  color: #aab5ad;
-  font-size: max(11px, 0.75rem);
-  font-weight: 400;
 }
-/* Una barra no se pulsa: no lleva fondo ni marco de botón, y al elegirla solo se resalta el carril. */
-.barra-menu {
+.con-via button:disabled::before {
+  content: none;
+}
+.con-via button:focus::before {
+  background: #11fe00;
+}
+/* El botón se hunde, pero su brazo no se mueve de la carretera. */
+.con-via button:active:not(:disabled)::before {
+  margin-top: -0.25rem;
+}
+.carro-menu {
+  position: absolute;
+  z-index: 1;
+  left: 1.75rem;
+  width: 2.375rem;
+  height: 2.375rem;
+  margin-top: -1.1875rem;
+  background: center / contain no-repeat;
+  image-rendering: pixelated;
+  transform: rotate(90deg);
+  pointer-events: none;
+}
+
+/* Una barra no se pulsa: no lleva marco de botón. Es una pista, y el que la recorre es el carro. */
+.barra-menu,
+.ajuste {
   display: grid;
   grid-template-columns: 1fr auto;
-  gap: 0.625rem 0.75rem;
-  padding: 0.5rem 0.25rem 0.75rem;
-  font: 600 max(11px, 1.125rem) system-ui, sans-serif;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  padding: 0.5625rem 0.75rem;
+  border-radius: 0.75rem;
+  font: 750 max(12px, 1.125rem) system-ui, sans-serif;
   text-align: left;
 }
-.barra-menu:focus {
-  outline: none;
+.barra-menu {
+  gap: 0.625rem 0.75rem;
+  padding-bottom: 0.75rem;
 }
-.barra-menu .cifra {
-  color: #aab5ad;
+.barra-menu:focus,
+.ajuste:focus {
+  outline: 2px solid var(--bronce);
+  background: #ffe9a6;
+}
+.barra-menu .cifra,
+.ajuste .cifra {
+  color: var(--suave);
   font-variant-numeric: tabular-nums;
 }
-.barra-menu:focus .cifra {
-  color: #ffd21f;
+.barra-menu:focus .cifra,
+.ajuste:focus .cifra {
+  color: var(--tinta);
 }
 .carril {
   position: relative;
   grid-column: 1 / -1;
-  height: 0.625rem;
-  border-radius: 0.3125rem;
-  background: #0007;
-  box-shadow: 0 0 0 1px #ffffff40;
+  box-sizing: border-box;
+  height: 1.5rem;
+  border: solid #000;
+  border-width: 3px 2px;
+  border-radius: 0.25rem;
+  background: #fef200;
   cursor: pointer;
   touch-action: none;
 }
@@ -658,71 +864,33 @@ kbd {
 .lleno {
   position: relative;
   height: 100%;
-  border-radius: 0.3125rem;
-  background: #8fa397;
+  background: #11fe00;
 }
 .lleno::after {
   content: '';
   position: absolute;
   top: 50%;
-  right: -0.5625rem;
-  width: 1.125rem;
-  height: 1.125rem;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 1px 0.25rem #000a;
-  transform: translateY(-50%);
+  right: -0.875rem;
+  width: 1.75rem;
+  height: 1.75rem;
+  background: url('./imagenes/carro.png') center / contain no-repeat;
+  image-rendering: pixelated;
+  transform: translateY(-50%) rotate(90deg);
 }
-.barra-menu:focus .lleno {
-  background: #ffd21f;
-}
-.menu button:focus {
-  border-color: #ffd21f;
-  outline: none;
-  background: #ffd21f;
-  color: #171300;
-}
-.menu button:focus small {
-  color: #4a3f08;
-}
-.menu button:disabled {
-  background: none;
-  color: #7f8b84;
-  cursor: default;
-}
-
-/* Un valor que se cambia: como la barra, sin fondo ni marco de botón. Elegido, se resalta su valor. */
-.ajuste {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: center;
-  gap: 0.25rem 0.75rem;
-  padding: 0.5rem 0.25rem;
-  font: 600 max(11px, 1.125rem) system-ui, sans-serif;
-  text-align: left;
-}
+/* Un valor que se cambia: como la barra, sin marco de botón. */
 .ajuste[role='switch'] {
   cursor: pointer;
 }
-.ajuste:focus {
-  outline: none;
-}
 .ajuste small {
   grid-column: 1 / -1;
-  color: #aab5ad;
+  color: var(--suave);
   font-size: max(11px, 0.8125rem);
-  font-weight: 400;
+  font-weight: 500;
 }
 .valor-ajuste {
   display: flex;
   align-items: center;
   gap: 0.5625rem;
-}
-.ajuste .cifra {
-  color: #aab5ad;
-}
-.ajuste:focus .cifra {
-  color: #ffd21f;
 }
 .flecha-ajuste {
   padding: 0 0.375rem;
@@ -730,36 +898,33 @@ kbd {
 }
 .palanca {
   position: relative;
-  width: 2.625rem;
-  height: 1.375rem;
-  border-radius: 0.6875rem;
-  background: #0007;
-  box-shadow: 0 0 0 1px #ffffff40;
+  box-sizing: border-box;
+  width: 2.875rem;
+  height: 1.625rem;
+  border: 2px solid #b7a578;
+  border-radius: 0.8125rem;
+  background: #e8dcbb;
   transition: background 0.15s;
 }
 .palanca::after {
   content: '';
   position: absolute;
-  top: 2px;
+  top: 50%;
   left: 2px;
-  width: 1.125rem;
-  height: 1.125rem;
+  width: 1.0625rem;
+  height: 1.0625rem;
   border-radius: 50%;
   background: #fff;
-  box-shadow: 0 1px 0.25rem #000a;
+  box-shadow: 0 0 0 1px #0003;
+  transform: translateY(-50%);
   transition: translate 0.15s;
 }
 [aria-checked='true'] .palanca {
-  background: #8fa397;
+  border-color: var(--verde-canto);
+  background: var(--verde);
 }
 [aria-checked='true'] .palanca::after {
-  translate: 1.25rem 0;
-}
-.ajuste:focus .palanca {
-  box-shadow: 0 0 0 2px #ffd21f;
-}
-.ajuste:focus[aria-checked='true'] .palanca {
-  background: #ffd21f;
+  translate: 1.3125rem 0;
 }
 
 /* ---------- Mapa ---------- */
@@ -1399,17 +1564,25 @@ kbd {
   padding: 0 7% 9% 0;
   background: none;
 }
-.portada .menu {
-  width: 20.625rem;
+/* El primero no lleva título: lo dice el logo. En su lugar, solo el bordillo. */
+.menu.principal {
+  padding-top: 1.625rem;
 }
+.menu.principal::before {
+  z-index: 1;
+  top: 0;
+  border-radius: 0.9375rem 0.9375rem 0 0;
+}
+
 .portada .menu.controles {
-  width: 25rem;
+  width: 26rem;
 }
 .menu.principal h1 {
-  display: none; /* lo dice el logo */
+  display: none;
 }
 .menu.confirmar p + p {
-  color: #ffe27a;
+  color: #b3231b;
+  font-weight: 700;
 }
 .portada .accesos {
   top: 0.75rem;
@@ -1421,7 +1594,7 @@ kbd {
   position: absolute;
   bottom: 0.75rem;
   right: 7%;
-  width: 20.625rem;
+  width: 22rem;
   margin: 0;
   color: #d5ddd8;
   font-size: max(11px, 0.8125rem);
@@ -1438,6 +1611,7 @@ kbd {
   text-align: left;
 }
 .teclas dt {
+  color: var(--suave);
   display: flex;
   gap: 3px;
   align-items: center;
@@ -1488,11 +1662,26 @@ kbd {
   font-size: max(11px, 0.8125rem);
 }
 
+.menu kbd {
+  display: inline-block;
+  min-width: 1.1em;
+  padding: 0.0625rem 0.375rem;
+  border: 1.5px solid var(--canto);
+  border-radius: 0.375rem;
+  background: #fff;
+  box-shadow: 0 0.1875rem 0 var(--canto);
+  color: var(--tinta);
+  font-weight: 700;
+  text-align: center;
+}
+
 /* ---------- Final del nivel ---------- */
 
 /* La ventana es el túnel de meta: su techo, su borde y su rótulo, que el carro acaba de cruzar. */
 .menu.final {
   position: relative;
+  color: #fff;
+  text-align: center;
   gap: 0.875rem;
   width: min(31.25rem, 94%);
   padding: 0 2.125rem 1.625rem;
@@ -1519,6 +1708,9 @@ kbd {
   margin: -1.625rem -12.5rem 0;
   translate: none;
   animation: none;
+}
+.menu.final p {
+  color: #d5ddd8;
 }
 .menu.final h1 {
   z-index: 1;
@@ -1653,10 +1845,15 @@ li.visto {
   z-index: 1;
   border-color: #000;
   background: #b97a57;
+  box-shadow: 0 0.25rem 0 #000;
+  color: #fff;
+  text-align: center;
 }
 .menu.final button:focus {
   border-color: #000;
   background: #ffdf6b;
+  box-shadow: 0 0.25rem 0 #000;
+  color: #171300;
 }
 /* Cae por delante del juego y por detrás de todo lo que se lee. */
 .confeti {
@@ -1746,11 +1943,6 @@ li.visto {
 .compacto .hallados li span:last-child {
   display: none;
 }
-/* Sin sitio a la derecha, la nota sigue al texto. */
-.compacto .menu button:disabled small {
-  position: static;
-  margin-left: 0.6rem;
-}
 
 /* ---------- Viaje por el túnel de meta ---------- */
 
@@ -1815,7 +2007,7 @@ li.visto {
   align-items: center;
   gap: 0.625rem;
 }
-.mis-niveles h1 {
+.mis-niveles header h1 {
   flex: 1;
   min-width: 0;
   margin: 0;
@@ -1982,12 +2174,17 @@ li.visto {
 .mis-niveles .menu p {
   overflow-wrap: anywhere;
 }
-.nivel-propio h1 {
+.menu.nivel-propio h1 {
   flex-shrink: 0;
-  max-height: 2.6em;
-  overflow: hidden;
   font-size: 1.5rem;
   line-height: 1.3;
+}
+/* Dos líneas como mucho. Se recorta el texto y no la barra, de la que cuelga el bordillo. */
+.nivel-propio h1 span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 .menu.fallos {
   width: min(28rem, 94%);
@@ -2015,17 +2212,18 @@ li.visto {
   height: 6.5rem;
 }
 .compacto .mis-niveles .menu {
-  gap: 0.375rem;
-  padding: 0.875rem 1.25rem 1rem;
+  gap: 0.5rem;
+  padding-bottom: 1rem;
 }
 .compacto .mis-niveles .menu button {
-  padding: 0.4375rem 0.75rem;
+  min-height: 2.75rem;
 }
 /* Con el editor de desarrollo son seis opciones, y no deben tapar el logo. */
 .compacto .menu.principal:has(button:nth-of-type(6)) {
-  gap: 0.35rem;
-  padding: 0.75rem 1.25rem;
+  gap: 0.5rem;
+  padding-top: 1.25rem;
+  padding-bottom: 1rem;
 }
 .compacto .menu.principal:has(button:nth-of-type(6)) button {
-  padding: 0.4375rem 1rem;
+  min-height: 2.625rem;
 }
