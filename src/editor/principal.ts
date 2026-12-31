@@ -1,21 +1,15 @@
+// El editor tiene dos modos (plan, 5.22). Normal: los niveles del jugador, que están en su navegador. Con `?dev`: los del juego, en sus archivos.
+import { PIDE_DEV, recordarModo } from '../juego/modo.ts';
 import './editor.css';
 import { Editor } from './Editor.ts';
+import { abrirSesion, sesionesVivas } from './sesiones.ts';
 
-const sesion = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
-const CERROJO = 'editor:sesion:';
-
-/** Páginas del editor abiertas ahora mismo. Cada una mantiene un cerrojo, que el navegador suelta al cerrarla, también si se cuelga. */
-async function sesionesVivas(): Promise<ReadonlySet<string>> {
-  if (!('locks' in navigator)) return new Set(); // sin ellos, se ofrecería también lo de otra pestaña abierta
-  void navigator.locks.request(CERROJO + sesion, () => new Promise(() => {}));
-  const { held = [] } = await navigator.locks.query();
-  return new Set(held.flatMap(({ name }) => (name?.startsWith(CERROJO) ? [name.slice(CERROJO.length)] : [])));
-}
-
-const editor = new Editor(document.querySelector<HTMLElement>('#editor')!, sesion);
+if (PIDE_DEV) recordarModo(true);
+const editor = new Editor(document.querySelector<HTMLElement>('#editor')!, abrirSesion(), !PIDE_DEV);
 // Solo al desarrollar: `editor.nivel` en la consola enseña el nivel que se está editando.
 if (import.meta.env.DEV) Object.assign(window, { editor });
 
 const vivas = await sesionesVivas();
-await editor.empezar(new URLSearchParams(location.search).get('nivel') ?? 'n1');
-editor.ofrecer(vivas);
+const pedido = new URLSearchParams(location.search).get('nivel');
+if (PIDE_DEV) await editor.empezar(pedido ?? 'n1');
+if (PIDE_DEV || (await editor.empezarPropio(pedido, vivas))) await editor.ofrecer(vivas);

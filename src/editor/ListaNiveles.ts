@@ -4,7 +4,8 @@ import { ErrorNivel, leerNivel, type Nivel } from '../nucleo/nivel.ts';
 import type { NodoMundo } from '../nucleo/overworld.ts';
 import { cuandoFue, type Borrador } from './borradores.ts';
 import { abrirVentana, boton } from './Dialogo.ts';
-import { pintarNivel, trazarPlano, type Imagenes } from './dibujo.ts';
+import type { Imagenes } from './dibujo.ts';
+import { pintarMiniatura } from './miniatura.ts';
 
 export type Eleccion =
   | { readonly tipo: 'abrir' | 'crear'; readonly nombre: string }
@@ -72,17 +73,8 @@ function leer(texto: string): Nivel | Error {
   }
 }
 
-/** El nivel recortado a sus pistas, como en el juego. */
 function miniatura(nivel: Nivel, imagenes: Imagenes): HTMLCanvasElement {
   const canvas = elemento('canvas', 'miniatura');
-  const escala = window.devicePixelRatio || 1;
-  const [ancho, alto] = [MINIATURA.ancho * escala, MINIATURA.alto * escala];
-  Object.assign(canvas, { width: ancho, height: alto });
-  const casillas = nivel.pistas.length ? nivel.pistas : [{ x: 0, y: 0 }, { x: nivel.ancho - 1, y: nivel.alto - 1 }];
-  let [x0, y0, x1, y1] = [Infinity, Infinity, 0, 0];
-  for (const { x, y } of casillas) [x0, y0, x1, y1] = [Math.min(x0, x), Math.min(y0, y), Math.max(x1, x + 1), Math.max(y1, y + 1)];
-  const lado = Math.min(ancho / (x1 - x0 + 0.6), alto / (y1 - y0 + 0.6), 26 * escala);
-  const encuadre = { x: Math.round(ancho / 2 - ((x0 + x1) / 2) * lado), y: Math.round(alto / 2 - ((y0 + y1) / 2) * lado), lado, escala };
-  pintarNivel(canvas.getContext('2d')!, trazarPlano(nivel), imagenes, encuadre, { ancho, alto }, { colores: false, marcas: null, sinRejilla: true });
+  pintarMiniatura(canvas, nivel, imagenes, MINIATURA);
   return canvas;
 }

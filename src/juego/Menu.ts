@@ -104,6 +104,10 @@ export class Menu {
     this.#abierto = performance.now();
   }
 
+  get abierto(): boolean {
+    return !this.#velo.hidden;
+  }
+
   cerrar(): void {
     this.#velo.hidden = true;
     this.#velo.replaceChildren();

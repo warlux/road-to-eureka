@@ -170,6 +170,20 @@
   font-weight: 800;
   text-overflow: ellipsis;
 }
+#editor .barra .nombre-nivel {
+  width: 250px;
+  min-width: 120px;
+  flex: 0 1 250px;
+  border-color: #b98600;
+  font-size: 17px;
+  font-weight: 800;
+  text-overflow: ellipsis;
+}
+/* Sin guardar: un punto, como en la pestaña. */
+#editor .barra .nombre-nivel.con-cambios {
+  background: #fffaf0 radial-gradient(circle at 5px 5px, var(--rojo) 0 4px, #0000 5px) no-repeat 3px 50% / 10px 10px;
+  padding-left: 18px;
+}
 #editor .barra .probar {
   height: 42px;
   padding: 0 24px 0 18px;

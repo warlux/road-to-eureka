@@ -9,8 +9,9 @@ export interface AccionesPortada {
   readonly jugar: () => void;
   readonly continuar: () => void;
   readonly silenciar: () => void;
-  /** Abre el editor de niveles, que es otra página. */
-  readonly editor: () => void;
+  readonly misNiveles: () => void;
+  /** Abre el editor de los niveles del juego, que es otra página. Solo en desarrollo. */
+  readonly editor?: () => void;
 }
 
 /** Partida guardada, si la hay. */
@@ -78,9 +79,10 @@ export class Portada {
     this.#menu = new Menu(this.raiz, (que) => reproductor.sonar(que, { deMenu: true }));
   }
 
-  abrir(): void {
+  /** `elegida`: la opción de la que se vuelve. */
+  abrir(elegida?: string): void {
     this.raiz.hidden = false;
-    this.#principal();
+    this.#principal(elegida);
   }
 
   cerrar(): void {
@@ -123,8 +125,9 @@ export class Portada {
       opciones: [
         { texto: 'Jugar', accion: () => (resumen === null ? this.#acciones.jugar() : this.#confirmar(resumen)) },
         continuar,
+        { texto: 'Mis niveles', accion: this.#acciones.misNiveles },
+        ...(this.#acciones.editor ? [{ texto: 'Editor', nota: 'dev', accion: this.#acciones.editor }] : []),
         { texto: 'Opciones', accion: () => this.#ir(this.#opciones.datos(() => this.#atras!()), 'Opciones') },
-        { texto: 'Editor', accion: this.#acciones.editor },
         { texto: 'Controles', accion: () => this.#ir(this.#controles(), 'Controles') },
       ],
       // Con una partida empezada, lo normal es seguirla.

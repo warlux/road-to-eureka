@@ -2,11 +2,13 @@
 // lo que pasa en ellos; las reglas de qué se conserva están en `nucleo/partida.ts`.
 import type * as Phaser from 'phaser';
 import portada from '../datos/portada.json';
-import { leerNivel, type Nivel } from '../nucleo/nivel.ts';
+import { leerNivel, sePuedeEmpezar, type Nivel } from '../nucleo/nivel.ts';
 import { empezarViaje, sePuedeEntrar, type NodoMundo, type Overworld } from '../nucleo/overworld.ts';
 import { anotarSecretos, completar, estaCompletado, jugadorDe, partidaNueva, secretosDe, trasGameOver, type Partida } from '../nucleo/partida.ts';
 import { jugadorInicial, type Jugador } from '../nucleo/sim/estado.ts';
 import { recuentoSecretos } from '../nucleo/sim/secretos.ts';
+import { propios } from '../propios/navegador.ts';
+import { porQueNo, type Ficha } from '../propios/Propios.ts';
 import type { Reproductor } from '../sonido/Reproductor.ts';
 import type { Ayudas } from './desarrollo.ts';
 import { AVISO_GUARDADO_MS, PORTADA } from './ajustes.ts';
@@ -17,6 +19,8 @@ import { FichaMundo } from './FichaMundo.ts';
 import { CLAVE_PARTIDA, CLAVE_PARTIDA_DEV, Guardado } from './guardado.ts';
 import type { DatosFinal } from './final.ts';
 import { Interfaz } from './Interfaz.ts';
+import { MisNiveles } from './MisNiveles.ts';
+import { DIRECCION_EDITOR_DEV, direccionEditor, PARAMETRO_MIS_NIVELES, PARAMETRO_NOTA } from './modo.ts';
 import { MUNDO, MUNDO_DEV, NIVELES } from './niveles.ts';
 import { Opciones } from './Opciones.ts';
 import { Piloto } from './piloto.ts';
@@ -30,6 +34,8 @@ interface EnNivel {
   readonly nivel: Nivel;
   /** Lo que pase en él cuenta para la partida. Si no, es una prueba de desarrollo. */
   readonly cuenta: boolean;
+  /** Es uno de Mis niveles. `texto`: el que se está jugando, por si entretanto se cambia. */
+  readonly propio?: { readonly id: string; readonly texto: string };
 }
 
 export class Director {
@@ -40,6 +46,7 @@ export class Director {
   readonly #interfaz: Interfaz;
   readonly #ficha: FichaMundo;
   readonly #portada: Portada;
+  readonly #misNiveles: MisNiveles;
   readonly #opciones: Opciones;
   readonly #transicion: Transicion;
   #area = { x: 0, y: 0, ancho: 0, alto: 0 };
@@ -65,9 +72,17 @@ export class Director {
     this.#ayudas = ayudas;
     this.#opciones = new Opciones(sonido);
     this.#opciones.alCambiarSonido = () => this.#mostrarSilencio();
+    const propio = (): EnNivel['propio'] => this.#enNivel?.propio;
     this.#interfaz = new Interfaz(contenedor, teclas, sonido, this.#opciones, {
-      salirAlMapa: () => void this.#salirAlMapa(),
-      volverAlMenu: () => void this.#irAPortada(),
+      get salida() {
+        return propio() && 'Mis niveles';
+      },
+      get editar() {
+        const en = propio();
+        return en && (() => location.assign(direccionEditor(en.id)));
+      },
+      salirAlMapa: () => void (propio() ? this.#volverAMisNiveles() : this.#salirAlMapa()),
+      volverAlMenu: () => void (propio() ? this.#volverAMisNiveles() : this.#irAPortada()),
       avisoSalida: () => this.#avisoSalida(),
       avisoGameOver: () => this.#avisoGameOver(),
       final: () => this.#final(),
@@ -87,13 +102,32 @@ export class Director {
       },
       continuar: () => void this.#irAlMapa(),
       silenciar: () => this.#silenciar(),
-      editor: () => {
-        if (!this.#transicion.enMarcha) location.assign('editor.html');
+      misNiveles: () => {
+        if (this.#transicion.enMarcha) return;
+        this.#portada.cerrar();
+        void this.#misNiveles.abrir();
       },
+      ...(dev && {
+        editor: () => {
+          if (!this.#transicion.enMarcha) location.assign(DIRECCION_EDITOR_DEV);
+        },
+      }),
+    });
+    this.#misNiveles = new MisNiveles(sonido, {
+      jugar: (ficha) => void this.#jugarPropio(ficha),
+      editar: (id) => {
+        if (!this.#transicion.enMarcha) location.assign(direccionEditor(id));
+      },
+      salir: () => {
+        if (this.#transicion.enMarcha) return;
+        this.#misNiveles.cerrar();
+        this.#portada.abrir('Mis niveles');
+      },
+      silenciar: () => this.#silenciar(),
     });
     this.#avisoGuardado.hidden = true;
     this.#avisoGuardado.setAttribute('role', 'status');
-    contenedor.append(this.#ficha.raiz, this.#portada.raiz, this.#avisoGuardado);
+    contenedor.append(this.#ficha.raiz, this.#portada.raiz, this.#misNiveles.raiz, this.#avisoGuardado);
     this.#transicion = new Transicion(contenedor);
     // Conduciendo con WASD, cambiar de item con Control puede acabar en Control + W, que el juego no puede impedir.
     window.addEventListener('beforeunload', (e) => {
@@ -141,22 +175,37 @@ export class Director {
     this.#area = area;
     this.#interfaz.encuadrar(area);
     this.#portada.encuadrar(area.ancho);
+    this.#misNiveles.encuadrar();
   }
 
   async empezar(): Promise<void> {
     if (this.#ayudas?.directo) await this.#abrirNivel(this.#ayudas.directo.nivel, this.#ayudas.directo.jugador, false);
-    else await this.#abrirPortada();
+    else {
+      const direccion = new URL(location.href);
+      const elegido = direccion.searchParams.get(PARAMETRO_MIS_NIVELES);
+      const nota = direccion.searchParams.get(PARAMETRO_NOTA);
+      if (elegido !== null) {
+        // Al recargar se empieza por la portada, como siempre.
+        for (const p of [PARAMETRO_MIS_NIVELES, PARAMETRO_NOTA]) direccion.searchParams.delete(p);
+        history.replaceState(null, '', direccion.href.replace(/dev=(?=&|$)/, 'dev'));
+      }
+      await this.#abrirPortada(elegido, nota === null ? '' : 'Ese nivel no es uno de los tuyos, o ya no está en este navegador. Aquí tienes los que hay.' + (import.meta.env.DEV ? ' Los del juego se editan entrando con ?dev.' : ''));
+    }
   }
 
   // ---------- Portada ----------
 
-  /** Detrás, un nivel que se juega solo hasta EUREKA, y vuelta a empezar. */
-  async #abrirPortada(): Promise<Punto> {
+  /** Detrás, un nivel que se juega solo hasta EUREKA, y vuelta a empezar. `propio`: abre Mis niveles, con ese elegido. */
+  async #abrirPortada(propio: string | null = null, aviso = ''): Promise<Punto> {
+    this.#enNivel = null;
     const nivel = leerNivel(portada);
     const piloto = new Piloto(nivel);
     /** Ms desde que llegó a la meta. */
     let fin: number | null = null;
-    await this.#poner('nivel', () => this.#portada.cerrar(), (lista) => new EscenaNivel({
+    await this.#poner('nivel', () => {
+      this.#portada.cerrar();
+      this.#misNiveles.cerrar();
+    }, (lista) => new EscenaNivel({
       nivel,
       jugador: jugadorInicial,
       leerEntrada: () => piloto.leer((this.#escena as EscenaNivel).sim.estado),
@@ -177,7 +226,8 @@ export class Director {
       },
     }));
     this.#mostrarSilencio();
-    this.#portada.abrir();
+    if (propio === null) this.#portada.abrir();
+    else await this.#misNiveles.abrir(propio, aviso);
     return this.#centro();
   }
 
@@ -186,7 +236,7 @@ export class Director {
     for (const orden of this.#teclas.leerOrdenes()) {
       if (this.#transicion.enMarcha) continue;
       if (orden === 'silencio') this.#silenciar();
-      if (orden === 'pausa') this.#portada.atras();
+      if (orden === 'pausa') (this.#misNiveles.raiz.hidden ? this.#portada : this.#misNiveles).atras();
     }
   }
 
@@ -289,8 +339,38 @@ export class Director {
 
   // ---------- Niveles ----------
 
-  async #abrirNivel(nivel: Nivel, jugador: () => Jugador, cuenta: boolean): Promise<Punto> {
-    this.#enNivel = { nivel, cuenta };
+  /** Desde cero y con la bolsa vacía, sin que la partida se entere. */
+  async #jugarPropio({ id, nombre }: Ficha): Promise<void> {
+    if (this.#transicion.enMarcha) return;
+    let texto: string | null;
+    let nivel: Nivel;
+    try {
+      texto = await propios.leer(id);
+      if (texto === null) return this.#misNiveles.fallo(`«${nombre}» ya no está: se ha borrado en otra pestaña.`);
+    } catch (error) {
+      return this.#misNiveles.fallo(`No se puede jugar: ${porQueNo(error)}.`);
+    }
+    try {
+      nivel = leerNivel(texto);
+    } catch {
+      return this.#misNiveles.fallo(`«${nombre}» está estropeado y no se puede leer.`);
+    }
+    if (!sePuedeEmpezar(nivel)) return this.#misNiveles.fallo(`A «${nombre}» le falta el inicio. Ponlo en el editor.`);
+    if (this.#transicion.enMarcha) return;
+    this.#sonido.sonar('entrarNivel', { deMenu: true });
+    await this.#transicion.pasar(this.#centro(), () => this.#abrirNivel(nivel, jugadorInicial, false, { id, texto: texto! }), nombre);
+  }
+
+  async #volverAMisNiveles(): Promise<void> {
+    if (this.#transicion.enMarcha) return;
+    const { id } = this.#enNivel!.propio!;
+    this.#sonido.callarJuego();
+    this.#sonido.sonar('salirNivel', { deMenu: true });
+    await this.#transicion.pasar(this.#centroCarro(this.#escena as EscenaNivel), () => this.#abrirPortada(id));
+  }
+
+  async #abrirNivel(nivel: Nivel, jugador: () => Jugador, cuenta: boolean, propio?: EnNivel['propio']): Promise<Punto> {
+    this.#enNivel = { nivel, cuenta, ...(propio && { propio }) };
     const cerrar = (): void => {
       this.#interfaz.cerrar();
       this.#ayudas?.alCerrar();
@@ -313,6 +393,9 @@ export class Director {
 
   #alDibujarNivel(escena: EscenaNivel, fotograma: Fotograma): void {
     if (this.#enNivel?.cuenta) this.#anotar(this.#enNivel, escena, fotograma);
+    const propio = this.#enNivel?.propio;
+    // Si no se puede apuntar, el nivel se ha jugado igual.
+    if (propio && fotograma.eventos.some((e) => e.tipo === 'nivelCompleto')) void propios.completar(propio.id, propio.texto).catch(() => {});
     this.#interfaz.mostrar(escena, fotograma);
     this.#ayudas?.alDibujar(escena);
   }
@@ -366,7 +449,7 @@ export class Director {
   }
 
   #mostrarSilencio(): void {
-    for (const { sonido } of [this.#ficha, this.#portada]) marcarSilencio(sonido, this.#sonido.opciones.silencio);
+    for (const { sonido } of [this.#ficha, this.#portada, this.#misNiveles]) marcarSilencio(sonido, this.#sonido.opciones.silencio);
     this.#interfaz.mostrarSilencio();
     this.#portada.refrescar();
   }

@@ -558,7 +558,7 @@ Visión del autor: un nivel puede tener un bloque con un jefe. Antes de llegar, 
 
 - **Logo.** Es el túnel de meta: su techo, sus letras y las banderas de cuadros del «EUREKA presenta» de v1. Un camino lo atraviesa; cada 9 s lo cruza el carro y las letras se encienden a su paso. Se dibuja por código (`pintor/logo.ts`).
 - **Fondo.** Un nivel pequeño, `src/datos/portada.json`, que se juega solo con la simulación de verdad: descubre bloques, recoge, salta una rampa, abre el túnel y vuelve a empezar. No suena.
-- **Menú.** Jugar, Continuar, Opciones, Editor y Controles. Sale elegido Continuar si hay partida. Escape vuelve siempre un paso atrás: de un submenú al menú, y del mapa a la portada. En un nivel abre y cierra la pausa. Salir de un nivel a medias pide confirmación.
+- **Menú.** Jugar, Continuar, Mis niveles, Opciones y Controles; con `?dev`, también Editor, el de los niveles del juego. Sale elegido Continuar si hay partida. Escape vuelve siempre un paso atrás: de un submenú al menú, y del mapa a la portada. En un nivel abre y cierra la pausa. Salir de un nivel a medias pide confirmación.
 - **Opciones.** El mismo submenú en la portada y en la pausa (`Opciones.ts`): volumen, sacudida de la cámara y estilo visual. Un valor no lleva fondo ni marco de botón. La sacudida ocurre solo si está encendida **y** el sistema no pide movimiento reducido; si lo pide, se avisa debajo.
 - **Desarrollo.** `?nivel=`, o cualquiera de sus ayudas, abre el nivel sin portada. Lo que pase en él no cuenta para la partida. Al salir se va al mapa.
 
@@ -626,6 +626,14 @@ Pedido por el autor. Cualquier jugador crea niveles y los juega, sin tocar los d
 - Se juegan con la escena real, desde cero: 3 vidas y la bolsa vacía. **No tocan la partida.** Se pueden repetir siempre. Al terminar: otra vez, editar o volver a la lista.
 - **El editor tiene dos modos.** El **normal** solo ve Mis niveles. El de **desarrollo**, con `?dev`, ve los del juego y los guarda en el proyecto. La portada con `?dev` lleva al editor de desarrollo. Un nivel se puede copiar de un modo al otro.
 - Funciona igual en la versión publicada.
+- **Dónde se guardan (T7.9).** En IndexedDB, base `road-to-eureka`: tiene su propio sitio, mucho mayor que los cerca de 5 MB de `localStorage`, así que los niveles no pueden dejar sin sitio a la partida. Lo que queda sin guardar va también ahí. Los borradores de los niveles del juego siguen en `localStorage`, y no se apuntan si no dejan un hueco libre para la partida.
+- **Si no se puede guardar.** Lleno: se vacía la papelera y se prueba otra vez; si aun así no cabe, se dice, y el nivel sigue abierto para exportarlo. Bloqueado: Mis niveles y el editor lo avisan al abrir, y se puede crear, probar y exportar. En una ventana privada depende del navegador: o se bloquea, o se pierde todo al cerrarla.
+- **Nombre.** Va en el archivo como `nombre` (6.5). El id lo pone el juego, `p-…`, y no se enseña.
+- **Completado** vale para el nivel tal como está: cambiarle el recorrido lo quita; cambiarle el nombre, no.
+- **Borrar** pregunta y, durante un día, se puede deshacer.
+- **Importar** entra siempre como un nivel nuevo. Un archivo roto, de más de 8 MB, de más de 200 casillas por lado o con algo que el formato no conoce se rechaza con el motivo.
+- **Varias pestañas.** Guardar compara con lo que se abrió, como en los del juego. Si ha cambiado, ofrece guardar el propio aparte; si lo han borrado, guardarlo de nuevo.
+- **Los modos.** `editor.html` es el normal y `editor.html?dev`, el de desarrollo. Pedir en el normal un nivel que no es propio lleva a Mis niveles, que lo explica. Haber entrado con `?dev` se recuerda en la pestaña hasta abrir el juego sin él.
 
 ---
 
@@ -749,6 +757,7 @@ Un archivo por nivel en `src/datos/niveles/<id>.json`:
 ```
 
 - Coordenadas en casillas, no en píxeles. `x` e `y` son columna y fila. El ejemplo es un fragmento real de n1. El carro empieza en (+40, +40) dentro de la casilla de inicio.
+- `"nombre"`, opcional y tras el `id`, es el que le da el jugador a un nivel propio (5.22): texto libre de hasta 60 caracteres, sin saltos de línea ni caracteres que no se ven. Los del juego no lo llevan.
 - `"desarrollo": true`, opcional y a nivel de archivo, marca un nivel que no está pensado para completarse. El analizador omite entonces los avisos sobre la meta, y el nivel no se incluye en la versión publicada.
 - `tipo` se omite si es `pista`. Otros: `rampa`, `puente`, `tunel`, `abismo`, `agua`.
 - `secreto` dice qué es secreto en la casilla (5.11), y se omite si nada lo es. `true` conserva lo que valía antes de haber dos clases: el objeto, si se gana, y si no, la pista. Para lo demás, `"pista"` cuando hay un objeto que se gana y no es él, y `"ambos"`. Así, ningún archivo anterior cambia, ni al leerlo ni al volver a guardarlo. `"item"` también se entiende.
@@ -990,8 +999,14 @@ Objetivo: conservar lo bueno (rejilla, paleta, arrastrar y soltar, simple) y qui
   - Lo que se pone o se traza destella un instante. **Sin sonidos:** no se han podido escuchar para juzgar si molestan.
   - Por debajo de 1660 px de ancho las herramientas quedan en iconos con su nombre al pasar el ratón, y por debajo de 760 px de alto todo se compacta. Eso cubre 1366 × 650 y el zoom del navegador al 125 %.
   - **Para T7.9:** la lista de niveles es una sola ventana, donde se separarán «Mis niveles» y, solo con `?dev`, los del juego. Hoy se ven todos.
-- [ ] **T7.9 Mis niveles.** *(O, high)* 5.22 y los dos modos del editor.
+- [x] **T7.9 Mis niveles.** *(O, high)* 5.22 y los dos modos del editor.
   Aceptación: en una ventana sin `?dev` no aparece ningún nivel del juego; crear, jugar, completar, editar, exportar, borrar e importar uno, y que la partida no cambie ni un byte; lo mismo en la versión compilada.
+  **Hecho.** `src/propios` (la base y sus reglas, sin DOM), `juego/MisNiveles.ts` y `juego/modo.ts`. Lo que se decidió está en 5.22. Además:
+  - **La lista es una pantalla del juego**, encima del fondo de la portada, con tarjetas que se recorren con las flechas. Enter abre las acciones del nivel, con Jugar ya elegido. El editor normal no tiene lista: edita un nivel y vuelve a ella.
+  - **La portada sin `?dev` no tiene botón Editor:** se entra por Mis niveles.
+  - **El primer camino de un nivel propio pone el inicio** donde empieza. Con un trazo ya se puede probar.
+  - Salir del editor normal con cambios pregunta si se guardan. Lo que quede a medias al cerrar la pestaña sale en la lista como «Sin guardar».
+  - Al guardar por primera vez se pide al navegador que conserve los datos. Firefox lo pregunta.
 
 ### Fase 8 — Arte
 

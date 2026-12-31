@@ -11,7 +11,7 @@ Requiere Node 26 (sirven también 24 y 22.12+).
 | Comando | Qué hace |
 |---|---|
 | `npm install` | Descarga las dependencias (una vez, y cuando cambien) |
-| `npm run dev` | Servidor local en http://localhost:5173 (juego) y `/editor.html` |
+| `npm run dev` | Servidor local en http://localhost:5173 (juego). Con `?dev`, `http://localhost:5173/?dev`, el editor de los niveles del juego |
 | `npm test` | Ejecuta las pruebas |
 | `npm run tipos` | Revisa los tipos sin generar archivos |
 | `npm run verificar` | Tipos, pruebas y compilación |
@@ -31,9 +31,29 @@ Requiere Node 26 (sirven también 24 y 22.12+).
 
 ## Editor de niveles
 
-Con `npm run dev`, en el botón **Editor** de la portada o en http://localhost:5173/editor.html. `?nivel=n0` abre uno directamente.
+El editor tiene dos modos. Se maneja igual en los dos:
 
-### Hacer un nivel y ponerlo en el mapa
+| Modo | Cómo se entra | Qué edita | Dónde se guarda |
+|---|---|---|---|
+| **Normal**, para cualquier jugador | Portada → **Mis niveles** | Los que hace el jugador | En su navegador |
+| **Desarrollo** | http://localhost:5173/?dev → **Editor**, o directamente http://localhost:5173/editor.html?dev&nivel=n1 | Los del juego | En `src/datos/niveles` |
+
+Sin `?dev` no se ve ningún nivel del juego. Quien entró con `?dev` pasa de un modo a otro, y copia niveles entre ellos, con los botones del panel **Nivel**, a la derecha, cuando no hay nada elegido.
+
+### Mis niveles
+
+1. **Crear nivel**, y arrastra para trazar: el carro empieza donde empiece el primer camino.
+2. Pon el **Túnel EUREKA**, en Especiales, y pasa el trazo desde el camino hasta él para unirlos. Pon también una **Llave**, en Objetos.
+3. `F5` lo prueba. El nombre se cambia arriba, y `Ctrl + S` guarda.
+4. **Mis niveles**, arriba a la izquierda, vuelve a la lista. Ahí cada nivel se puede jugar, editar, duplicar, exportar y borrar. Un borrado se puede deshacer durante un día.
+
+Se juegan con 3 vidas y la bolsa vacía, y no tocan la partida. **Completado** vale para el nivel tal como estaba: si se cambia, hay que volver a llegar a EUREKA.
+
+Los niveles son de **ese navegador y esa dirección**: en `localhost` y en `[::1]` son listas distintas, y borrar los datos del sitio los borra. **Exportar** los guarda en un archivo, que se puede importar en cualquier otro.
+
+### Hacer un nivel del juego y ponerlo en el mapa
+
+Con `?dev`:
 
 1. **Crear.** Pulsa el nombre del nivel, arriba (o `O`), y elige **Nuevo**. Si vas a hacer el del siguiente nodo del mapa, elige su tarjeta, por ejemplo **n2, Crearlo**.
 2. **Dibujar.** Elige **Trazo libre**, la primera pieza, y arrastra. Pon el **Inicio** y el **Túnel EUREKA**, que están en Especiales, y una **Llave** para abrirlo.
@@ -81,7 +101,7 @@ El panel de la derecha enseña lo elegido y deja cambiarlo: número de bloque, b
 | Botón central, o Espacio y arrastrar | Mover la vista. También las flechas |
 | V | Validar: lista los avisos, y al pulsar uno se va a su casilla. Nunca impiden nada |
 | F5, Mayús + F5 | Probar el nivel desde el inicio, o desde la pista seleccionada. F5 otra vez vuelve |
-| O | Niveles: abrir, crear, importar, exportar y recuperar |
+| O | Volver a Mis niveles. En desarrollo, la lista de niveles: abrir, crear, importar, exportar y recuperar |
 | Ctrl + S, Ctrl + Mayús + S | Guardar, y guardar con otro nombre |
 | 0, 1, +, − | Ver el nivel entero, al 100 %, acercar, alejar |
 | G | Ir a una casilla, por ejemplo `6,19` |

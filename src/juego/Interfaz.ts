@@ -19,7 +19,7 @@ import { Hud } from './Hud.ts';
 import { Mapa } from './Mapa.ts';
 import { PanelJefe } from './PanelJefe.ts';
 import type { Rect } from './guia.ts';
-import { Menu, type DatosMenu } from './Menu.ts';
+import { Menu, type DatosMenu, type Opcion } from './Menu.ts';
 import type { Opciones } from './Opciones.ts';
 import { menuGameOver, pantallaSegun, siguientePantalla, type Aviso, type Pantalla } from './pantallas.ts';
 import type { Teclas } from './teclas.ts';
@@ -29,8 +29,10 @@ const PARTE_ROTULO = 0.62;
 
 /** Lo que no depende del nivel, sino de la partida: lo resuelve `Director`. */
 export interface AccionesNivel {
-  /** Cómo se llama salir cuando no se va al mapa: en una prueba desde el editor. Se sale sin confirmar, porque no se pierde nada. */
-  readonly salida?: string;
+  /** Cómo se llama salir cuando no se va al mapa: en una prueba desde el editor o en un nivel propio. Se sale sin confirmar, porque no se pierde nada. */
+  readonly salida?: string | undefined;
+  /** Al completarlo se puede jugar otra vez y, en un nivel propio, editarlo. */
+  readonly editar?: (() => void) | undefined;
   readonly salirAlMapa: () => void;
   readonly volverAlMenu: () => void;
   /** Qué se pierde si se sale sin terminar. */
@@ -331,15 +333,32 @@ export class Interfaz {
           titulo: '¡Nivel completo!',
           clase: 'final',
           contenido: this.#final.abrir(this.#acciones.final(), this.#area.ancho * PARTE_ROTULO, performance.now()),
-          opciones: [{ texto: this.#acciones.salida ?? 'Continuar', accion: () => this.#continuar() }],
+          opciones: this.#opcionesFinal(),
         };
     }
   }
 
-  /** Con el final a medias, lo enseña entero; si no, al mapa. */
-  #continuar(): void {
+  #opcionesFinal(): Opcion[] {
+    const { salida, editar, salirAlMapa } = this.#acciones;
+    const salir: Opcion = { texto: salida ?? 'Continuar', accion: () => this.#trasElFinal(() => this.#salir(salirAlMapa)) };
+    if (!editar) return [salir];
+    return [
+      { texto: 'Otra vez', accion: () => this.#trasElFinal(() => this.#repetir()) },
+      { texto: 'Editar', accion: () => this.#trasElFinal(editar) },
+      salir,
+    ];
+  }
+
+  /** Con el final a medias, lo enseña entero; si no, hace lo que se ha pedido. */
+  #trasElFinal(hacer: () => void): void {
     const ahora = performance.now();
-    if (this.#final.terminado(ahora)) this.#salir(this.#acciones.salirAlMapa);
+    if (this.#final.terminado(ahora)) hacer();
     else this.#final.completar(ahora);
+  }
+
+  #repetir(): void {
+    this.#final.cerrar();
+    this.#viaje.cerrar();
+    this.#reiniciar();
   }
 }
