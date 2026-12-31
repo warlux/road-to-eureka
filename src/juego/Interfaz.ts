@@ -17,6 +17,7 @@ import { CapaHallazgo } from './CapaHallazgo.ts';
 import { CapaMensajes } from './CapaMensajes.ts';
 import type { EscenaNivel, Fotograma } from './EscenaNivel.ts';
 import type { DatosFinal } from './final.ts';
+import { animo } from './frases.ts';
 import { FinalNivel } from './FinalNivel.ts';
 import { ViajeMeta } from './ViajeMeta.ts';
 import { Hud } from './Hud.ts';
@@ -27,6 +28,7 @@ import { Menu, type DatosMenu, type Opcion } from './Menu.ts';
 import type { Opciones } from './Opciones.ts';
 import { botinDe, textoDelRobo } from './robo.ts';
 import { menuGameOver, pantallaSegun, siguientePantalla, type Aviso, type Pantalla } from './pantallas.ts';
+import { mecanicoDice } from './retrato.ts';
 import type { Teclas } from './teclas.ts';
 
 /** Lo que ocupa el rótulo del final a lo ancho del área de juego. Su camino sobresale de la ventana. */
@@ -57,6 +59,8 @@ export class Interfaz {
   /** El nivel se ha completado, y la fanfarria espera a que se vea el final. */
   #celebra = false;
   readonly #final: FinalNivel;
+  /** Con lo que animó el mecánico la última vez. */
+  #dicho = '';
   readonly #hallazgo = new CapaHallazgo();
   readonly #cartel = new CapaCartel();
   readonly #jefe = new PanelJefe();
@@ -354,7 +358,9 @@ export class Interfaz {
           ],
         };
       case 'gameOver':
-        return menuGameOver({ reintentar: this.#reiniciar, volverAlMenu: () => this.#salir(this.#acciones.volverAlMenu) }, this.#acciones.salida);
+        // Con un jefe despierto, es él quien le ha ganado.
+        this.#dicho = animo(this.#escena!.sim.estado.jefes.some((j) => j.vivo && j.modo !== 'dormido'), Math.random(), this.#dicho);
+        return menuGameOver({ reintentar: this.#reiniciar, volverAlMenu: () => this.#salir(this.#acciones.volverAlMenu) }, this.#acciones.salida, mecanicoDice(this.#dicho));
       case 'nivelCompleto':
         return {
           titulo: '¡Nivel completo!',

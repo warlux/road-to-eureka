@@ -26,9 +26,10 @@ export function pantallaSegun(actual: Pantalla, fin: Fin | null): Pantalla {
   return actual === 'gameOver' || actual === 'nivelCompleto' ? 'juego' : actual;
 }
 
-/** Tras la última vida nunca se queda sin salida (corrige L4). */
-export const menuGameOver = ({ reintentar, volverAlMenu }: { readonly reintentar: () => void; readonly volverAlMenu: () => void }, salida = 'Volver al menú'): DatosMenu => ({
+/** Tras la última vida nunca se queda sin salida (corrige L4). `contenido`: quien anima a volver a intentarlo. */
+export const menuGameOver = ({ reintentar, volverAlMenu }: { readonly reintentar: () => void; readonly volverAlMenu: () => void }, salida = 'Volver al menú', contenido?: HTMLElement): DatosMenu => ({
   titulo: 'GAME OVER',
   clase: 'game-over',
+  ...(contenido && { contenido }),
   opciones: [{ texto: 'Reintentar', icono: 'reiniciar', tono: 'principal', accion: reintentar }, { texto: salida, icono: 'volver', accion: volverAlMenu }],
 });

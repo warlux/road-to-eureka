@@ -1,7 +1,8 @@
 // Mensajes sobre el carro (plan, 5.17) y final del nivel (5.18).
 import { describe, expect, test } from 'vitest';
 import { FINAL, MENSAJE } from '../src/juego/ajustes.ts';
-import { columnas, dineroEn, elogio, ELOGIOS, guion, listaHallados, type DatosFinal } from '../src/juego/final.ts';
+import { columnas, dineroEn, guion, listaHallados, type DatosFinal } from '../src/juego/final.ts';
+import { animo, ANIMOS, BIENVENIDA, DESPEDIDA, elogio, ELOGIOS, REPASO } from '../src/juego/frases.ts';
 import { Mensajes, textoDe } from '../src/juego/mensajes.ts';
 import type { ItemId } from '../src/nucleo/items.ts';
 import type { PistaNivel } from '../src/nucleo/nivel.ts';
@@ -154,11 +155,11 @@ describe('final del nivel', () => {
   });
 });
 
-describe('lo que dice el mecánico al completar un nivel', () => {
+describe('lo que dice el mecánico', () => {
   const con = (cambios: Partial<DatosFinal> = {}): DatosFinal => ({ hallados: {}, dinero: 0, secretos: { encontrados: 1, total: 2 }, ...cambios });
-  const todas = Object.values(ELOGIOS).flat();
+  const todas = [...Object.values(ELOGIOS).flat(), ...Object.values(ANIMOS).flat()];
 
-  test('siempre anima, y según cómo haya ido', () => {
+  test('al completar un nivel felicita, y según cómo haya ido', () => {
     for (const suerte of [0, 0.3, 0.7, 0.999, 1]) {
       expect(ELOGIOS.bien).toContain(elogio(con(), suerte));
       expect(ELOGIOS.porPoco).toContain(elogio(con({ porPoco: true }), suerte));
@@ -168,18 +169,25 @@ describe('lo que dice el mecánico al completar un nivel', () => {
     }
   });
 
+  test('al perder anima a volver a intentarlo, y con un jefe habla de él', () => {
+    for (const suerte of [0, 0.4, 0.999, 1]) {
+      expect(ANIMOS.otraVez).toContain(animo(false, suerte));
+      expect(ANIMOS.jefe).toContain(animo(true, suerte));
+    }
+  });
+
   test('no dice dos veces seguidas lo mismo, y en la escuela tiene su propia despedida', () => {
     for (const anterior of todas) for (const suerte of [0, 0.5, 1]) {
       expect(elogio(con(), suerte, anterior)).not.toBe(anterior);
       expect(elogio(con({ porPoco: true }), suerte, anterior)).not.toBe(anterior);
+      expect(animo(false, suerte, anterior)).not.toBe(anterior);
+      expect(animo(true, suerte, anterior)).not.toBe(anterior);
     }
     expect(elogio(con({ nota: 'Adiós' }), 0)).toBe('Adiós');
   });
 
   test('habla como una persona: frases cortas y sin dos puntos', () => {
-    for (const t of todas) {
-      expect(t).not.toContain(':');
-      expect(t.length).toBeLessThan(65);
-    }
+    for (const t of [...todas, BIENVENIDA, REPASO, DESPEDIDA]) expect(t).not.toContain(':');
+    for (const t of todas) expect(t.length).toBeLessThan(65);
   });
 });

@@ -6,6 +6,7 @@ import type { EstadoNodo, NodoMundo } from '../nucleo/overworld.ts';
 import type { Nivel } from '../nucleo/nivel.ts';
 import { botonSuelto, elemento, icono } from './dom.ts';
 import type { EscenaMundo } from './EscenaMundo.ts';
+import { BIENVENIDA, REPASO } from './frases.ts';
 import { iconoMenu } from './iconosMenu.ts';
 import imagenCarro from './imagenes/carro.png';
 import { IMAGENES_ITEMS } from './imagenesItems.ts';
@@ -26,9 +27,6 @@ export interface AccionesMundo {
 
 /** Lo que hay que mover el ratón, en px, para que sea arrastrar y no pulsar. */
 const ARRASTRE = 5;
-/** Lo que dice el mecánico cuando el carro llega a su escuela, y cuando vuelve después de haberla terminado. */
-const BIENVENIDA = '¡Bienvenido!\n¿Estás listo para aprender lo básico para tu aventura?';
-const REPASO = '¿Vienes a repasar? Adelante.';
 /** Lo que se lee por qué no se puede. */
 const MOTIVO_MS = 2600;
 

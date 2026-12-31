@@ -4,10 +4,11 @@
 import type { Sonido } from '../sonido/catalogo.ts';
 import { FINAL } from './ajustes.ts';
 import { elemento, icono } from './dom.ts';
-import { columnas, dineroEn, elogio, guion, listaHallados, type DatosFinal, type Guion } from './final.ts';
+import { columnas, dineroEn, guion, listaHallados, type DatosFinal, type Guion } from './final.ts';
+import { elogio } from './frases.ts';
 import { IMAGENES_ITEMS } from './imagenesItems.ts';
 import { NOMBRE_AVISO, textoDinero } from './resumenHud.ts';
-import { retratoMecanico } from './retrato.ts';
+import { mecanicoDice } from './retrato.ts';
 import { montarRotulo } from './Rotulo.ts';
 
 export class FinalNivel {
@@ -68,8 +69,7 @@ export class FinalNivel {
       this.#pendientes.push({ que: cuenta(`Secretos: ${encontrados} de ${total}`, marcas), en: this.#guion.secretos, sonido: encontrados ? 'sello' : 'contar' });
     }
     this.#dicho = elogio(datos, Math.random(), this.#dicho);
-    const mecanico = elemento('div', 'habla-final por-ver');
-    mecanico.append(retratoMecanico(), elemento('p', '', this.#dicho));
+    const mecanico = mecanicoDice(this.#dicho, 'por-ver');
     this.#pendientes.push({ que: mecanico, en: this.#guion.fin, sonido: 'cartel' });
     this.#raiz.append(rotulo, ...(celdas.length ? [objetos] : []), cuentas, mecanico, confeti());
     return this.#raiz;

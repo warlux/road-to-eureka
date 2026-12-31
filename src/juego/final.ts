@@ -8,30 +8,8 @@ export interface DatosFinal {
   readonly secretos: { readonly encontrados: number; readonly total: number };
   /** Ha llegado con la última unidad de energía. */
   readonly porPoco?: boolean;
-  /** Lo que dice el mecánico de este final. Sin ella, felicita: `elogio`. */
+  /** Lo que dice el mecánico de este final. Sin ella, felicita: `frases.ts`. */
   readonly nota?: string;
-}
-
-/** Lo que dice el mecánico al completar un nivel (5.25), según cómo haya ido. Nunca reprocha nada, y no dice qué ha faltado. */
-export const ELOGIOS = {
-  bien: [
-    '¡Bien hecho! Sabía que podías.',
-    '¡Lo has hecho excelente!',
-    '¡Eso es manejar! Sigue así.',
-    'Así se hace. Vas por muy buen camino.',
-    'Ese laberinto no pudo contigo.',
-    'Cada vez manejas mejor.',
-  ],
-  porPoco: ['¡Uf, por poquito! Pero lo lograste.', 'Llegaste con el coche en las últimas. ¡Qué valiente!'],
-  todosLosSecretos: ['¡Excelente! No se te escapó ni un secreto.', '¡Impresionante! Encontraste hasta lo que estaba escondido.'],
-} as const;
-
-/** `suerte`, de 0 a 1, elige una frase. No repite la de la vez anterior. */
-export function elogio({ secretos: { encontrados, total }, porPoco, nota }: DatosFinal, suerte: number, anterior = ''): string {
-  if (nota) return nota;
-  const lista: readonly string[] = ELOGIOS[total > 0 && encontrados === total ? 'todosLosSecretos' : porPoco ? 'porPoco' : 'bien'];
-  const quedan = lista.filter((t) => t !== anterior);
-  return quedan[Math.min(quedan.length - 1, Math.floor(suerte * quedan.length))]!;
 }
 
 const ORDEN = ['diamante', 'moneda', 'salto', 'escudo', 'sierra', 'tnt', 'llanta', 'llaveN', 'llaveFantasma'] as const satisfies readonly ItemId[];

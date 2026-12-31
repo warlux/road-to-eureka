@@ -18,6 +18,7 @@ import { EscenaNivel, type Fotograma } from './EscenaNivel.ts';
 import { FichaMundo } from './FichaMundo.ts';
 import { CLAVE_PARTIDA, CLAVE_PARTIDA_DEV, Guardado } from './guardado.ts';
 import type { DatosFinal } from './final.ts';
+import { DESPEDIDA } from './frases.ts';
 import { Interfaz } from './Interfaz.ts';
 import { MisNiveles } from './MisNiveles.ts';
 import { DIRECCION_EDITOR_DEV, direccionEditor, PARAMETRO_MIS_NIVELES, PARAMETRO_NOTA } from './modo.ts';
@@ -440,7 +441,7 @@ export class Director {
       dinero: estado.jugador.dinero,
       secretos: cuenta ? { encontrados, total: total ?? 0 } : recuentoSecretos(nivel.pistas, estado),
       porPoco: estado.jugador.energia === 1,
-      ...(practica && { nota: 'Lo que agarraste se queda aquí. Lo que aprendiste te lo llevas.' }),
+      ...(practica && { nota: DESPEDIDA }),
     };
   }
 

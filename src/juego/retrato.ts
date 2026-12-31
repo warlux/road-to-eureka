@@ -24,3 +24,10 @@ export function retratoMecanico(): HTMLElement {
   retrato.style.backgroundImage = imagen;
   return retrato;
 }
+
+/** El mecánico y, a su derecha, una burbuja con lo que dice. */
+export function mecanicoDice(frase: string, clase = ''): HTMLElement {
+  const habla = elemento('div', `habla ${clase}`.trim());
+  habla.append(retratoMecanico(), elemento('p', 'bocadillo', frase));
+  return habla;
+}
