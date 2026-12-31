@@ -1,7 +1,7 @@
 {
   "version": 2,
   "id": "n1",
-  "ancho": 21, "alto": 40,
+  "ancho": 21, "alto": 39,
   "inicio": { "x": 5, "y": 37 },
   "pistas": [
     { "x": 6, "y": 10, "bloque": "28", "brazos": "SE" },
@@ -61,10 +61,11 @@
     { "x": 13, "y": 18, "bloque": "34", "brazos": "NSE", "flechas": "N" },
     { "x": 14, "y": 18, "bloque": "34", "brazos": "EO" },
     { "x": 15, "y": 18, "bloque": "40", "brazos": "SEO" },
-    { "x": 16, "y": 18, "bloque": "36", "tipo": "tunel", "brazos": "EO", "item": "tunelMeta" },
-    { "x": 17, "y": 18, "bloque": "36", "tipo": "tunel", "brazos": "EO", "item": "pasarNivel" },
-    { "x": 18, "y": 18, "bloque": "36", "tipo": "tunel", "brazos": "EO", "item": "tunelSalida" },
+    { "x": 16, "y": 18, "bloque": "36", "brazos": "SEO" },
+    { "x": 17, "y": 18, "bloque": "36", "tipo": "tunel", "brazos": "EO", "item": "tunelMeta" },
+    { "x": 18, "y": 18, "bloque": "36", "tipo": "tunel", "brazos": "EO", "item": "pasarNivel" },
     { "x": 19, "y": 18, "bloque": "36", "tipo": "tunel", "brazos": "EO", "item": "tunelSalida" },
+    { "x": 20, "y": 18, "bloque": "36", "tipo": "tunel", "brazos": "EO", "item": "tunelSalida" },
     { "x": 5, "y": 19, "bloque": "23", "brazos": "NS" },
     { "x": 6, "y": 19, "bloque": "25", "tipo": "rampa", "brazos": "NS", "rampa": "N" },
     { "x": 9, "y": 19, "bloque": "23", "brazos": "NE" },
@@ -73,6 +74,8 @@
     { "x": 12, "y": 19, "bloque": "34", "brazos": "EO" },
     { "x": 13, "y": 19, "bloque": "34", "brazos": "NO" },
     { "x": 15, "y": 19, "bloque": "40", "brazos": "NS" },
+    { "x": 16, "y": 19, "bloque": "36", "brazos": "NE" },
+    { "x": 17, "y": 19, "bloque": "36", "tipo": "abismo", "brazos": "NSEO" },
     { "x": 5, "y": 20, "bloque": "23", "brazos": "NS" },
     { "x": 6, "y": 20, "bloque": "25", "brazos": "NSE", "flechas": "S" },
     { "x": 7, "y": 20, "bloque": "25", "brazos": "SO" },
@@ -162,7 +165,7 @@
     { "x": 5, "y": 32, "bloque": "4", "brazos": "NE" },
     { "x": 6, "y": 32, "bloque": "4", "brazos": "SEO" },
     { "x": 7, "y": 32, "bloque": "4", "brazos": "NO" },
-    { "x": 13, "y": 32, "bloque": "0", "tipo": "abismo", "brazos": "NSEO" },
+    { "x": 13, "y": 32, "bloque": "41", "tipo": "abismo", "brazos": "NSEO" },
     { "x": 15, "y": 32, "bloque": "16", "brazos": "NE" },
     { "x": 16, "y": 32, "bloque": "16", "brazos": "EO", "item": "muro" },
     { "x": 17, "y": 32, "bloque": "16", "brazos": "EO" },
@@ -205,7 +208,6 @@
     { "x": 4, "y": 36, "bloque": "1", "brazos": "NE" },
     { "x": 5, "y": 36, "bloque": "1", "brazos": "SEO" },
     { "x": 6, "y": 36, "bloque": "1", "brazos": "NO" },
-    { "x": 5, "y": 37, "bloque": "1", "brazos": "NS" },
-    { "x": 5, "y": 38, "bloque": "0", "tipo": "rampa", "brazos": "NS", "rampa": "N" }
+    { "x": 5, "y": 37, "bloque": "1", "brazos": "NS" }
   ]
 }
