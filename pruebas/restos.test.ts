@@ -119,7 +119,7 @@ describe('púas que se recogen y vuelven a salir', () => {
 
 describe('ladrón', () => {
   const robado = (dinero: number, items: Robado['items'] = {}): Robado => ({ tipo: 'robado', dinero, items });
-  const todo = robado(1_230_000, { salto: 5, escudo: 4, sierra: 3, tnt: 9, llanta: 2, llaveFantasma: 1 });
+  const todo = robado(1_230_000, { salto: 5, escudo: 4, sierra: 3, tnt: 9, llaveFantasma: 1 });
 
   test('de cada cosa que se lleva dice cuánto, una vez', () => {
     expect(botinDe(robado(20_000, { salto: 2 }))).toEqual([
@@ -127,8 +127,8 @@ describe('ladrón', () => {
       { item: 'salto', texto: '−2' }, { item: 'salto', texto: '' },
     ]);
     const textos = botinDe(todo).filter((p) => p.texto);
-    expect(textos.map((p) => p.item)).toEqual(['moneda', 'salto', 'escudo', 'sierra', 'tnt', 'llanta', 'llaveFantasma']);
-    expect(textos.map((p) => p.texto)).toEqual(['−1.230.000', '−5', '−4', '−3', '−9', '−2', '−1']);
+    expect(textos.map((p) => p.item)).toEqual(['moneda', 'salto', 'escudo', 'sierra', 'tnt', 'llaveFantasma']);
+    expect(textos.map((p) => p.texto)).toEqual(['−1.230.000', '−5', '−4', '−3', '−9', '−1']);
     expect(botinDe(todo).length).toBeLessThanOrEqual(9);
     expect(botinDe(robado(0))).toEqual([]);
   });

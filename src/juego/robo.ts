@@ -26,7 +26,7 @@ export function botinDe({ dinero, items }: Robado): Pieza[] {
     clases.push(Array.from({ length: Math.min(COPIAS_MAX, cuantas) }, (_, n) => ({ item, texto: n ? '' : texto })));
   };
   if (dinero) agregar('moneda', COPIAS_MAX, `−${textoDinero(dinero)}`);
-  const orden: readonly ItemContable[] = [...SELECTOR, 'llanta', 'llaveFantasma'];
+  const orden: readonly ItemContable[] = [...SELECTOR, 'llaveFantasma'];
   for (const item of orden) if (items[item]) agregar(item, items[item], `−${items[item]}`);
   // Si no caben todas, sobran copias: de cada clase sale siempre la que dice cuánto.
   for (let sobran = clases.flat().length - PIEZAS_MAX; sobran > 0; sobran--) {

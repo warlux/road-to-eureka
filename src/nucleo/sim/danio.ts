@@ -76,7 +76,6 @@ function reaparecer(mundo: Mundo): void {
   jugador.vidas--;
   jugador.energia = jugador.vehiculo.energiaMax;
   jugador.bolsa.llanta = LLANTAS_INICIALES;
-  estado.ganado.llanta = 0; // las que ganó ya las perdió al morir
   estado.reapareceEn = null;
   const { x, y } = posicionInicial(laberinto);
   Object.assign(carro, { x, y, previa: { x, y }, mira: 'N' });

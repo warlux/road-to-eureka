@@ -156,7 +156,7 @@ export const OBJETOS: Readonly<Record<ItemNivel, string>> = {
   muroGrande: 'Como el muro, pero duele el doble.',
   clavos: `Pinchan una llanta, y con cada una de menos el carro va más lento. Vuelven a salir cada vez que se entra en su ${Z.uno}.`,
   peaje: `Cobra por pasar, y otra vez al volver a su ${Z.uno}. Si no alcanza el dinero, se lleva lo que haya.`,
-  robaObjetos: 'Se lleva todo lo ganado en este nivel, menos la llave normal. Mejor dar un rodeo.',
+  robaObjetos: 'Se lleva todo lo ganado en este nivel, menos la llave normal y las llantas. Mejor dar un rodeo.',
   jefe1: `Aquí duerme el jefe, y su ${Z.uno} es la arena de la pelea. Deja cerca alguna TNT o una sierra: solo así se le vence.`,
   cartel: 'Dice algo al pasar por su casilla, sin parar el carro ni gastarse. Al ponerlo, escribe a la derecha qué dice.',
   tunel: TUNEL_LLAVE,

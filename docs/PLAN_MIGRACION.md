@@ -712,7 +712,7 @@ Zona de contacto: el centro de la pista (30–70). «Permanente» = se rearma al
 | `muroGrande` | −2 de energía. Los dos muros cruzan la pista y se tocan solo en su grosor: 24 px el normal y 32 el grande (D42) | no | sí |
 | `clavos` | −1 llanta, mínimo 0. Por debajo de 4, cada una que falta quita un 10 % de velocidad: con 0, el 60 % | sí | sí |
 | `peaje` | Cobra 5.000; si no alcanza, cobra todo lo que haya y deja pasar. Cambia al dibujo de pagado | sí | sí |
-| `robaObjetos` | Quita lo ganado **en este nivel**, contador por contador, mínimo 0 (corrige L2). No quita la llave normal, como en v1: podría dejar el nivel sin salida | no | no |
+| `robaObjetos` | Quita lo ganado **en este nivel**, contador por contador, mínimo 0 (corrige L2). No quita la llave normal, como en v1: podría dejar el nivel sin salida. Tampoco las llantas, a petición del autor | no | no |
 | `abismo` | Muerte. El escudo no protege | sí | no |
 | `tunel`, `tunelMeta`, `tunelSalida` | Ver 5.5 | sí | no |
 | `pasarNivel` | Completa el nivel | sí | no |

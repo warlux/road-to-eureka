@@ -232,13 +232,13 @@ function ganar(estado: EstadoSim, que: Ganable, cantidad: number): void {
 
 /**
  * Quita lo ganado en el nivel. Lo que ya se usó no se descuenta: por eso puede llegar a 0 (6.2).
- * La llave normal no la toca, como en v1: sin ella el nivel podría quedarse sin salida.
+ * La llave normal no la toca, como en v1: sin ella el nivel podría quedarse sin salida. Las llantas tampoco: van puestas en el carro.
  */
 function robar({ estado, eventos }: Mundo): void {
   const { jugador } = estado;
   const antes = { dinero: jugador.dinero, bolsa: { ...jugador.bolsa } };
   for (const que of Object.keys(estado.ganado) as Ganable[]) {
-    if (que === 'llaveN') continue;
+    if (que === 'llaveN' || que === 'llanta') continue;
     sumar(estado, que, -estado.ganado[que]);
     estado.ganado[que] = 0;
   }

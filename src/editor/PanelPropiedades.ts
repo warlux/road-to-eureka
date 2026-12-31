@@ -51,7 +51,7 @@ function efecto(item: ItemId): string {
     case 'danio': return `Quita ${e.unidades} de energía.`;
     case 'perderLlanta': return `Quita una llanta, y eso frena.${vuelve}`;
     case 'peaje': return `Cobra ${e.precio.toLocaleString('es')}.${vuelve}`;
-    case 'robo': return 'Quita lo ganado en este nivel.';
+    case 'robo': return 'Quita lo ganado en este nivel, menos la llave normal y las llantas.';
     case 'aparicionJefe': return `Aquí aparece el jefe. Su ${ZONA.uno} es la arena.`;
     case 'cartel': return 'Se lee al pasar. No frena ni se gasta.';
     default: return '';

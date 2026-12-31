@@ -64,15 +64,15 @@ describe('tabla de items', () => {
     expect(jugadorTras('peaje', { dinero: antes })).toEqual({ ...inicial, dinero: despues });
   });
 
-  test('robaObjetos quita solo lo ganado en el nivel, contador por contador, menos la llave normal', () => {
+  test('robaObjetos quita solo lo ganado en el nivel, contador por contador, menos la llave normal y las llantas', () => {
     const antes = { dinero: 700, bolsa: { salto: 2, escudo: 1, sierra: 3, tnt: 4, llaveN: 1, llaveFantasma: 2 } };
     const c = conductor(
       recta('moneda', 'salto', 'escudo', 'sierra', 'tnt', 'llanta', 'llaveN', 'llaveFantasma', 'robaObjetos'),
       antes,
     );
 
-    // Sin la llave, el nivel podría quedarse sin salida.
-    const bolsa = { ...inicial.bolsa, ...antes.bolsa, llaveN: 2 };
+    // Sin la llave, el nivel podría quedarse sin salida. Las llantas van puestas en el carro.
+    const bolsa = { ...inicial.bolsa, ...antes.bolsa, llaveN: 2, llanta: 5 };
     expect(cruzar(c).estado.jugador).toEqual({ ...inicial, dinero: 700, bolsa });
   });
 
@@ -348,14 +348,17 @@ describe('muerte y reaparición (6.3)', () => {
     expect(c.estado.escudoActivo).toBe(true);
   });
 
-  test('las llantas ganadas se pierden al morir: robaObjetos no las quita otra vez', () => {
+  test('al morir se vuelve con cuatro llantas, y robaObjetos no quita ninguna: ni las ganadas ni las que arreglan un pinchazo', () => {
     const c = conductor(recta('llanta', 'muroGrande', 'muro', 'robaObjetos'));
     morir(c);
     expect(c.estado.jugador.bolsa.llanta).toBe(5);
     esperar(c);
     cruzar(c);
-
     expect(c.estado.jugador.bolsa.llanta).toBe(4);
+
+    const arreglado = cruzar(conductor(recta('clavos', 'llanta', 'moneda', 'robaObjetos')));
+    expect(arreglado.estado.jugador).toMatchObject({ dinero: 0, bolsa: { llanta: 4 } });
+    expect(arreglado.eventos.find((e) => e.tipo === 'robado')).toEqual({ tipo: 'robado', dinero: 10_000, items: {} });
   });
 
   test('el abismo en el que cae queda visto, aunque su bloque siga sin descubrir', () => {
