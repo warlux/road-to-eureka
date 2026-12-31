@@ -12,7 +12,7 @@ Archivos compañeros: la maqueta [`minimapa-n1.svg`](minimapa-n1.svg) y el proto
 
 ## 0. Cómo usar este plan
 
-Una sesión nueva por cada grupo de la tabla de la sección 8, en ese orden, con un commit por tarea. Si un criterio de aceptación falla y no se resuelve, la sesión para ahí y no sigue con la tarea siguiente. Prompt sugerido:
+Una sesión nueva por cada grupo de la tabla de la sección 8, en ese orden, **en su propia rama** (D43) y con un commit por tarea. Si un criterio de aceptación falla y no se resuelve, la sesión para ahí y no sigue con la tarea siguiente. Prompt sugerido:
 
 ```text
 Lee docs/PLAN_MIGRACION.md: secciones 0, 4, 5 y 6, y las tareas T3.1 a T3.3.
@@ -23,7 +23,7 @@ commit ejecuta sus criterios de aceptación y marca su casilla en el plan.
 Reglas para quien ejecute:
 
 1. El repositorio Java (`JuegoWarlux`) es **solo lectura**: es la referencia. Todo lo nuevo va en el repositorio `road-to-eureka`.
-2. Nada de mecánicas nuevas antes del hito de paridad (fin de la fase 6), con las excepciones pedidas por el autor: el minimapa (T4.5) y lo que describen 5.9 a 5.19 (T4.6 a T4.9, T9.1, T5.4 a T5.6, T6.5 y T6.6). La visión de cada item está en la sección 11 y se implementa en la etapa 2.
+2. El hito de paridad está cerrado (D26) y congelado en la rama `paridad-java` (D43). Las mecánicas nuevas se hacen solo cuando el autor aprueba cada una, de una en una (5.21 y 11.4). La visión de cada item está en la sección 11 y se implementa en la etapa 2.
 3. `src/nucleo` no importa Phaser ni usa el DOM, `Date`, `performance`, `Math.random`, `setTimeout` ni `setInterval`. Hay una prueba que lo vigila (T0.4).
 4. Una tarea termina cuando `npm run verificar` pasa y sus criterios se cumplen. Si algo no se pudo comprobar, se dice.
 5. Identificadores del dominio en español, como en el código original (`pista`, `bloque`, `puerta`).
@@ -627,7 +627,7 @@ Visión del autor: la diversión se define por características concretas. Todo 
 |---|---|---|
 | **Asombro** | El viaje por el túnel, la llegada del jefe | Bloques a oscuras, que solo se ven con los faros |
 | **Sorpresa** | Secretos, la zona del salto desde la rampa | Muros falsos que se atraviesan, con una pista sutil que los delata |
-| **Desafío** | Jefe por fases, saltos, llaves que se gastan | El fantasma de tu mejor carrera, y medallas por no perder vidas o encontrarlo todo |
+| **Desafío** | Jefe por fases, saltos, llaves que se gastan | Obstáculos con vida propia, más débiles que un jefe (11.4), y medallas por no perder vidas o encontrarlo todo |
 | **Curiosidad** | Mapa que se descubre, llave fantasma | Qué abre la llave fantasma |
 | **Ingenio** | Elegir en qué túnel se gasta la llave, romper un puente | Interruptores que abren unos caminos y cierran otros |
 | **Creación** | El editor | «Mis niveles» (5.22), y compartirlos |
@@ -1271,6 +1271,8 @@ Alternativa si el SVG no convence: paquetes CC0 de Kenney (carreras y tanques ce
 | D40 | El salto se alarga lo necesario para no caer sobre un objeto dañino | 5.6 |
 | D41 | Pinchar frena: un 10 % menos de velocidad por cada llanta que falte de las 4. Las de más son repuestos, y al entrar en un nivel se sale con 4. Adelantado de la etapa 2 a petición del autor | 4.4, 6.2, 6.6 |
 | D42 | Los muros se ven perpendiculares a su pista y más estrechos, y se choca justo donde se ven. Antes el carro se metía unos 15 px en el dibujo. Donde el camino gira o se cruza son un bloque que lo ocupa entero. El grande lleva un segundo piso. Pedido por el autor | 6.2, `muros.ts`, `pintor/muro.ts` |
+| D43 | **La versión de paridad se congela** en la rama `paridad-java`, con lo que había en `main` el 31 de diciembre de 2026 (`ac1d382`): ahí no se añade nada. Desde entonces, todo se hace en ramas que se fusionan con `main` | 0, `CLAUDE.md` |
+| D44 | **No es un juego de velocidad.** Lo principal es resolver los niveles y avanzar por el mapa | 11.4 |
 
 ### 10.2 Pendientes
 
@@ -1279,6 +1281,7 @@ Alternativa si el SVG no convence: paquetes CC0 de Kenney (carreras y tanques ce
 | P2 | ¿El túnel queda abierto tras gastar la llave, o se gasta una por cada cruce? | Queda abierto (así se hizo en T2.3) | T2.3 |
 | P3 | ¿Repositorio público o privado? | Público | T0.2 |
 | P4 | ¿Publicar el juego en GitHub Pages? | No, hasta que se diga | T9.3 |
+| P5 | ¿Qué busca el juego? El autor aún lo está pensando | Pasar los niveles, hasta uno último con un jefe muy difícil (11.4) | Hacer más niveles del mapa |
 
 ### 10.3 Diferencias a propósito con v1
 
@@ -1387,6 +1390,21 @@ Orden sugerido: coraza y estabilizador → sierra y TNT → llave fantasma → t
 - Al completar un nivel, enseñar el mapa con «descubierto 51 de 200». Contar solo casillas alcanzables, según el analizador: así el 100 % es posible.
 - Flechas en rectas, curvas y cruces: el formato v2 ya lo admite.
 - Invulnerabilidad breve al recibir daño, más jefes, controles táctiles y mando.
+
+### 11.4 Hacia dónde va el juego
+
+Ideas del autor, del 31 de diciembre de 2026. **Son para después y hay que refinarlas**: ninguna está aprobada para hacerse.
+
+**La idea principal.** Resolver los niveles e ir avanzando por el mapa hasta el último, que tiene un jefe muy difícil. Al vencerlo, el juego termina. No se trata de quién pasa más rápido un nivel. Qué busca exactamente el juego sigue abierto (P5): podría ser, sin más, pasar los niveles.
+
+| Idea | Qué es | Por resolver |
+|---|---|---|
+| **Obstáculos menores que un jefe** | Algo que se mueva o reaccione en las pistas, y que cuente la habilidad para sortearlo | Cuáles, cómo se avisan y cómo se sortean. Hoy, fuera de un jefe, los obstáculos están quietos |
+| **Último nivel** | Un jefe muy difícil y, después, el final del juego | Qué lo hace más difícil sin ser injusto, y cómo se celebra el final |
+| **Jugar niveles de otras personas** | Crear niveles y jugar los de los demás. Va en paralelo al mapa | Hoy un nivel se pasa a mano, con Exportar e Importar. Para encontrarlos dentro del juego hace falta un sitio donde guardarlos y decidir quién los revisa |
+| **El fantasma de tu mejor carrera** | Al repetir un nivel, un coche transparente hace el recorrido de tu mejor vez | Tal como se propuso mide el tiempo, y el juego no va de eso. Hay que encontrarle otro sentido o dejarlo |
+
+Al elegir una, primero se prueba en un nivel de desarrollo y se decide jugando (5.21).
 
 ---
 

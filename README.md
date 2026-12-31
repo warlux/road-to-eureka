@@ -128,4 +128,14 @@ El panel de la derecha enseña lo elegido y deja cambiarlo. **‹ Nivel** lo sue
 - http://localhost:5173/sonidos.html tiene un botón por cada sonido del juego.
 - http://localhost:5173/muestra.html enseña todas las pistas; `?lado=100` cambia su tamaño.
 
+## Ramas
+
+| Rama | Qué es |
+|---|---|
+| `main` | La versión buena, con lo último que se ha dado por terminado |
+| `paridad-java` | Congelada: el juego tal como quedó al igualar la versión Java. No cambia |
+| Las demás | Un cambio en marcha cada una. Al terminar se fusiona con `main` y se borra |
+
+Para jugar a la congelada: `git switch paridad-java`, y `git switch main` para volver.
+
 El plan de trabajo está en [docs/PLAN_MIGRACION.md](docs/PLAN_MIGRACION.md).
