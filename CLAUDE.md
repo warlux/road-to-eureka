@@ -11,10 +11,19 @@ son normativas: si el código Java y el plan difieren, manda el plan.
 - Una sesión = un grupo de tareas de la tabla de la sección 8. Leer las secciones 0, 4, 5 y 6 y sus tareas.
 - Por cada tarea: cumplir sus criterios de aceptación, marcar su casilla en el plan y hacer un commit.
 
+### Ramas
+
+- **`main`** es la versión buena: siempre pasa `npm run verificar`. No se trabaja directamente en ella.
+- **`paridad-java`** está **congelada**: es el juego tal como quedó al igualar la versión Java. Ni commits ni fusiones.
+- **Cada cambio va en su rama**, que sale de `main` y tiene un nombre corto en español (`arte-nuevo`, `mas-mapa`). Se sube a GitHub con sus commits.
+- **Para llevarla a `main`**: el autor la ha probado y está de acuerdo, y `npm run verificar` pasa. Se fusiona con `git merge --no-ff`, para que se vea qué entró junto, y se borra la rama.
+- Todas las sesiones comparten esta carpeta: **una sola rama en marcha a la vez**, y no se cambia de rama si otra sesión está trabajando.
+- Los cambios sin guardar que haya en `src/datos/niveles` son del autor: no se tocan, ni entran en un commit sin que lo pida.
+
 ## Reglas
 
 1. El repositorio Java `../JuegoWarlux` es **solo lectura**: es la referencia. Todo lo nuevo va aquí.
-2. Nada de mecánicas nuevas antes del hito de paridad (fin de la fase 6), salvo el minimapa y lo de 5.9 a 5.19 (T4.5 a T4.9, T5.4 a T5.6, T6.5, T6.6 y T9.1).
+2. El hito de paridad está cerrado. Una mecánica nueva se hace solo si el autor la ha aprobado, y de una en una. Lo que hay en 5.21 y 11.4 del plan son ideas, no encargos.
 3. `src/nucleo` es TypeScript puro y determinista: no importa Phaser ni usa `window`, `document`,
    `Date`, `performance`, `Math.random`, `setTimeout` ni `setInterval`. Lo vigila `pruebas/pureza.test.ts`.
 4. Una tarea termina cuando `npm run verificar` pasa y se cumplen sus criterios.
