@@ -635,7 +635,8 @@ export class Lienzo {
     if (sello) {
       ctx.save();
       ctx.globalAlpha = sello.vale ? 0.75 : 0.35;
-      pintarSello(ctx, sello.sello, this.#imagenes, e, sello.donde);
+      const { donde } = sello;
+      pintarSello(ctx, sello.sello, this.#imagenes, e, donde, this.#plano.nivel.pistas.find((p) => p.x === donde.x && p.y === donde.y));
       ctx.restore();
       const color = sello.vale ? COLOR.aqui : COLOR.no;
       if (corrida && seleccion && !seleccion.objeto) this.#rodear(ctx, e, seleccion.casillas.map((c) => ({ x: c.x + corrida.x, y: c.y + corrida.y })), { color, grosor: 3 });

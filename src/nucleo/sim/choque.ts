@@ -1,11 +1,11 @@
 // Aturdimiento y rebote al chocar con un obstáculo (plan, 5.9).
-import { ATURDIDO_JEFE_MS, ATURDIDO_MS, CARRO, MARGEN_ENTRADA, PISTA, RAMPA_ZONA, REBOTE_MS, REBOTE_PX, ZONA_CENTRAL, pasos } from '../constantes.ts';
-import { moverEje } from '../geometria.ts';
-import type { Casilla } from '../nivel.ts';
+import { ATURDIDO_JEFE_MS, ATURDIDO_MS, CARRO, MARGEN_ENTRADA, PISTA, RAMPA_ZONA, REBOTE_MS, REBOTE_PX, pasos } from '../constantes.ts';
+import { moverEje, type Caja } from '../geometria.ts';
+import { cajaItem } from '../muros.ts';
 import { OPUESTO, VECINO, type Lado } from '../pistas.ts';
 import { muerto } from './danio.ts';
 import type { Carro, EstadoSim, Mundo, SoloLectura } from './estado.ts';
-import { enMundo, murosCerca } from './laberinto.ts';
+import { enMundo, itemEn, murosCerca } from './laberinto.ts';
 import { franja } from './vuelo.ts';
 
 /** Mientras dura, el carro no obedece a la dirección ni usa items. */
@@ -15,7 +15,8 @@ export const aturdido = (estado: SoloLectura<EstadoSim>): boolean => estado.paso
 export function aturdir({ laberinto, estado }: Mundo): void {
   if (estado.fin || muerto(estado)) return;
   detener(estado, ATURDIDO_MS);
-  empujar(estado, ladoDeLlegada(laberinto.pistas[estado.actual]!, estado.carro));
+  const p = laberinto.pistas[estado.actual]!;
+  empujar(estado, ladoDeLlegada(enMundo(p, cajaItem(p, itemEn(laberinto, estado, estado.actual))), estado.carro));
 }
 
 /** Choca con un jefe: rebota hacia `lado`, pero se recupera antes que de un obstáculo. */
@@ -41,14 +42,13 @@ export function empujar(estado: EstadoSim, lado: Lado): void {
 export const rebotando = ({ rebote, reboteDesde, paso }: SoloLectura<EstadoSim>): boolean =>
   rebote !== null && paso >= reboteDesde && paso < reboteDesde + pasos(REBOTE_MS);
 
-/** Lado del centro por el que lo ha tocado. Si ya estaba encima, como al aterrizar, se va hacia atrás. */
-function ladoDeLlegada(p: Casilla, { previa, mira }: Carro): Lado {
-  const centro = enMundo(p, ZONA_CENTRAL);
+/** Lado del objeto por el que lo ha tocado. Si ya estaba encima, como al aterrizar, se va hacia atrás. */
+function ladoDeLlegada(objeto: Caja, { previa, mira }: Carro): Lado {
   const holgura = 1e-3;
-  if (previa.x + CARRO <= centro.x + holgura) return 'O';
-  if (previa.x >= centro.x + centro.w - holgura) return 'E';
-  if (previa.y + CARRO <= centro.y + holgura) return 'N';
-  if (previa.y >= centro.y + centro.h - holgura) return 'S';
+  if (previa.x + CARRO <= objeto.x + holgura) return 'O';
+  if (previa.x >= objeto.x + objeto.w - holgura) return 'E';
+  if (previa.y + CARRO <= objeto.y + holgura) return 'N';
+  if (previa.y >= objeto.y + objeto.h - holgura) return 'S';
   return OPUESTO[mira];
 }
 

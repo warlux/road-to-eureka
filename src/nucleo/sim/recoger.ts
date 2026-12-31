@@ -2,6 +2,7 @@
 import { PISTA, pasos, SIERRA_CAJA, SIERRA_DESPLAZAMIENTO, SIERRA_MS, ZONA_CENTRAL } from '../constantes.ts';
 import { contiene, intersecta, type Caja } from '../geometria.ts';
 import { ITEMS, seGana, SELECTOR, type ItemContable, type ItemId } from '../items.ts';
+import { cajaItem } from '../muros.ts';
 import { ejeTunel, interiorDe, type Casilla } from '../nivel.ts';
 import { esHueco, VECINO } from '../pistas.ts';
 import { aturdido, aturdir } from './choque.ts';
@@ -113,7 +114,7 @@ export function golpearFrente(mundo: Mundo): void {
     estado.sierraHasta = 0;
     eventos.push({ tipo: 'puenteRoto', pista: actual });
     caerDelTablero(mundo);
-  } else if (item && !itemsGastados[actual] && ITEMS[item].sierraLoDestruye && intersecta(centro, sierra)) {
+  } else if (item && !itemsGastados[actual] && ITEMS[item].sierraLoDestruye && intersecta(enMundo(p, cajaItem(p, item)), sierra)) {
     itemsGastados[actual] = 'destruido';
     estado.sierraHasta = 0;
     eventos.push({ tipo: 'itemDestruido', item, ...centroDe(p) });
@@ -143,14 +144,14 @@ function enLaMeta({ laberinto, estado }: Mundo): boolean {
 }
 const HOLGURA = 1e-6;
 
-/** El abismo, el agua y los items actúan al tocar el centro de su pista. Aturdido, solo se cae. */
+/** El abismo, el agua y los items actúan al tocar el centro de su pista; un muro, al tocarlo a él. Aturdido, solo se cae. */
 export function tocarCentro(mundo: Mundo): void {
   if (enLaMeta(mundo)) return terminar(mundo, 'nivelCompleto');
   const { laberinto, estado } = mundo;
   const { actual, itemsGastados } = estado;
   const p = laberinto.pistas[actual]!;
   const item = itemEn(laberinto, estado, actual);
-  if (!intersecta(enMundo(p, ZONA_CENTRAL), estado.carro)) return;
+  if (!intersecta(enMundo(p, cajaItem(p, item)), estado.carro)) return;
   if (esHueco(p)) caerEnHueco(mundo, actual);
   else if (aturdido(estado)) return; // el choque con un jefe puede empujarlo hasta un item: lo coge al recuperarse
   else if (item === 'pasarNivel') terminar(mundo, 'nivelCompleto');

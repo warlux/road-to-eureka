@@ -1,5 +1,6 @@
 // Piezas de la paleta, en sus tres pestañas (plan, 9.1). Sin DOM.
 import type { DibujoItem } from '../juego/imagenesItems.ts';
+import type { Muralla } from '../nucleo/muros.ts';
 import type { ItemId } from '../nucleo/items.ts';
 import { desdeModeloV1, type FormaPista, type Tablero } from '../nucleo/pistas.ts';
 import type { ItemNivel } from './comandos.ts';
@@ -16,7 +17,7 @@ export interface Pestana {
 }
 
 const forma = (nombre: string, modelo: string): Pieza => ({ nombre, sello: { clase: 'pieza', partes: [{ forma: desdeModeloV1(modelo) }] } });
-const objeto = (nombre: string, item: ItemNivel & DibujoItem | 'jefe1'): Pieza => ({ nombre, sello: { clase: 'objeto', item } });
+const objeto = (nombre: string, item: ItemNivel & (DibujoItem | Muralla) | 'jefe1'): Pieza => ({ nombre, sello: { clase: 'objeto', item } });
 const TRAMO: Readonly<Record<Tablero, FormaPista>> = { H: desdeModeloV1('pRectaTunel'), V: { tipo: 'tunel', brazos: ['N', 'S'], flechas: [] } };
 const tunel = (nombre: string, eje: Tablero, items: readonly (ItemNivel | null)[]): Pieza => ({
   nombre,

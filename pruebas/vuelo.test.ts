@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { esDanino, ITEMS, type ItemId } from '../src/nucleo/items.ts';
+import { cajaItem } from '../src/nucleo/muros.ts';
 import type { Nivel, PistaNivel } from '../src/nucleo/nivel.ts';
 import { OPUESTO, VECINO, type Lado } from '../src/nucleo/pistas.ts';
 import { jugadorInicial, type Jugador } from '../src/nucleo/sim/estado.ts';
@@ -304,12 +305,14 @@ describe('el salto se alarga para librar un objeto', () => {
     const [dx, dy] = VECINO[lado];
     const pistas = Array.from({ length: n }, (_, i) => pista(3 + dx * (i - 2), 3 + dy * (i - 2), lado + OPUESTO[lado], i === 2 ? { item, ...medio } : {}));
     const c = conductor(pistas, { salto: 3 }, { inicio: { x: 3 - 2 * dx, y: 3 - 2 * dy } });
-    return c.hasta(lado, () => restan(c.estado.carro, lado) <= falta);
+    return c.hasta(lado, () => restan(c.estado.carro, lado, item) <= falta);
   };
-  /** Px que le quedan al morro para tocar el objeto de (3, 3). Negativo: ya lo ha tocado; menos de -60, lo ha dejado atrás. */
-  const restan = ({ x, y }: { x: number; y: number }, lado: Lado): number => {
+  /** Medio objeto, en el sentido del camino. */
+  const medio = (item: ItemId): number => cajaItem({ brazos: ['E', 'O'] }, item).w / 2;
+  /** Px que le quedan al morro para tocar el objeto de (3, 3). Negativo: ya lo ha tocado. */
+  const restan = ({ x, y }: { x: number; y: number }, lado: Lado, item: ItemId): number => {
     const [dx, dy] = VECINO[lado];
-    return dx * (350 - x - 10) + dy * (350 - y - 10) - 30;
+    return dx * (350 - x - 10) + dy * (350 - y - 10) - 10 - medio(item);
   };
   const danos = (Object.keys(ITEMS) as ItemId[]).filter(esDanino);
   const tocado = (c: Conductor): boolean => c.tipos().includes('itemRecogido');
@@ -318,12 +321,12 @@ describe('el salto se alarga para librar un objeto', () => {
     for (const item of danos) {
       for (const falta of [69, 50, 30, 12, 4]) {
         const c = ante(item, falta, lado);
-        const antes = restan(c.estado.carro, lado);
+        const antes = restan(c.estado.carro, lado, item);
         c.usarItem('salto', lado);
         expect(c.aterrizar()).toBe(45); // dura lo de siempre
         // O el salto de siempre ya lo libraba, o cae justo detrás.
-        expect(restan(c.estado.carro, lado)).toBeCloseTo(Math.min(antes - 70, -62));
-        c.hasta(lado, () => restan(c.estado.carro, lado) < -100);
+        expect(restan(c.estado.carro, lado, item)).toBeCloseTo(Math.min(antes - 70, -(2 * medio(item) + 22)));
+        c.hasta(lado, () => restan(c.estado.carro, lado, item) < -100);
         expect(tocado(c), `${item} a ${falta}`).toBe(false);
       }
     }

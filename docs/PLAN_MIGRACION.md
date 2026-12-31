@@ -709,7 +709,7 @@ Zona de contacto: el centro de la pista (30–70). «Permanente» = se rearma al
 | `llaveFantasma` | +1 (corrige L1) | no | no |
 | `bomba` | −1 de energía | no | sí |
 | `muro` | −1 de energía | no | sí |
-| `muroGrande` | −2 de energía | no | sí |
+| `muroGrande` | −2 de energía. Los dos muros cruzan la pista y se tocan solo en su grosor: 24 px el normal y 32 el grande (D42) | no | sí |
 | `clavos` | −1 llanta, mínimo 0. Por debajo de 4, cada una que falta quita un 10 % de velocidad: con 0, el 60 % | sí | sí |
 | `peaje` | Cobra 5.000; si no alcanza, cobra todo lo que haya y deja pasar. Cambia al dibujo de pagado | sí | sí |
 | `robaObjetos` | Quita lo ganado **en este nivel**, contador por contador, mínimo 0 (corrige L2). No quita la llave normal, como en v1: podría dejar el nivel sin salida | no | no |
@@ -1217,7 +1217,7 @@ Reglas para los niveles:
 - El carro es el mismo en ambos mundos. Carro y jefe son **un solo dibujo que se rota**, no cuatro imágenes. Giro suavizado solo visual; la caja no rota.
 - SVG como fuente para poder exportar a cualquier resolución.
 
-Objetos (tamaño lógico): carro 20×20, sierra 20×20, jefe 40×40 (chasis y torreta separados, la torreta apunta al jugador), láser 70×12, bola de fuego 30×30, TNT 40×40, diana de mortero 40×40; y en cuadro de 40×40: bomba, clavos, escudo, diamante, llanta, llaveN, llaveFantasma, moneda, salto, sierra, TNT, ladrón, peaje, peaje pagado; muro 71×47, muro grande 79×55, tablero de puente 46×46, túnel y túnel meta 175×72 sobre 3 pistas, con variantes cerrada y abierta.
+Objetos (tamaño lógico): carro 20×20, sierra 20×20, jefe 40×40 (chasis y torreta separados, la torreta apunta al jugador), láser 70×12, bola de fuego 30×30, TNT 40×40, diana de mortero 40×40; y en cuadro de 40×40: bomba, clavos, escudo, diamante, llanta, llaveN, llaveFantasma, moneda, salto, sierra, TNT, ladrón, peaje, peaje pagado; muro 24×48 y muro grande 32×56, atravesados en la pista (D42; en v1, 71×47 y 79×55), tablero de puente 46×46, túnel y túnel meta 175×72 sobre 3 pistas, con variantes cerrada y abierta.
 
 Alternativa si el SVG no convence: paquetes CC0 de Kenney (carreras y tanques cenitales), comprobando la licencia al descargarlos.
 
@@ -1270,6 +1270,7 @@ Alternativa si el SVG no convence: paquetes CC0 de Kenney (carreras y tanques ce
 | D39 | La ayuda del editor es un modo que se enciende con `?`, no textos al dejar el ratón quieto | T7.12 |
 | D40 | El salto se alarga lo necesario para no caer sobre un objeto dañino | 5.6 |
 | D41 | Pinchar frena: un 10 % menos de velocidad por cada llanta que falte de las 4. Las de más son repuestos, y al entrar en un nivel se sale con 4. Adelantado de la etapa 2 a petición del autor | 4.4, 6.2, 6.6 |
+| D42 | Los muros se ven perpendiculares a su pista y más estrechos, y se choca justo donde se ven. Antes el carro se metía unos 15 px en el dibujo. Donde el camino gira o se cruza son un bloque que lo ocupa entero. El grande lleva un segundo piso. Pedido por el autor | 6.2, `muros.ts`, `pintor/muro.ts` |
 
 ### 10.2 Pendientes
 

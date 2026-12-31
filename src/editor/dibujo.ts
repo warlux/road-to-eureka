@@ -7,10 +7,12 @@ import { IMAGENES_ITEMS } from '../juego/imagenesItems.ts';
 import { brazosSinSalida } from '../juego/vision.ts';
 import { PISTA } from '../nucleo/constantes.ts';
 import type { ItemId } from '../nucleo/items.ts';
+import { ejeDelCamino, esMuralla, type Muralla } from '../nucleo/muros.ts';
 import { alLargo, ejeTunel, indexar, trasLaMeta, tunelDe, type Casilla, type Nivel, type PistaNivel } from '../nucleo/nivel.ts';
 import { COMPUERTA, type FormaPista, type Lado } from '../nucleo/pistas.ts';
 import { LARGO_TUNEL, pintarPista, pintarTablero, pintarTunel, uniforme, type Destino } from '../pintor/pintor.ts';
 import { ESTILO_V1, type Estilo } from '../pintor/estilo.ts';
+import { pintarMuro } from '../pintor/muro.ts';
 import { coloresDe } from './bloques.ts';
 import { clave, esDeTunel } from './comandos.ts';
 import { casillasDe, type Sello } from './sellos.ts';
@@ -37,9 +39,13 @@ const LADO_CON_BLOQUE = 40;
 /** El dibujo del jefe mide esto, en px de mundo. */
 const JEFE = 40;
 
+/** Donde se ve un objeto que aún no está en ninguna pista. */
+const RECTA: Pick<FormaPista, 'brazos'> = { brazos: ['E', 'O'] };
+
 /** Dibujos sueltos. Llegan más tarde que la página: `alCargar` avisa con cada uno. */
 export class Imagenes {
   readonly #todas = new Map<string, HTMLImageElement>();
+  readonly #muros = new Map<string, HTMLCanvasElement>();
 
   constructor(alCargar: () => void) {
     for (const [nombre, ruta] of Object.entries({ ...IMAGENES_ITEMS, inicio: imagenInicio, jefe1: imagenJefe })) {
@@ -50,8 +56,27 @@ export class Imagenes {
     }
   }
 
-  /** Dibuja el objeto en su casilla. `false` si no tiene dibujo propio. */
-  pintar(ctx: Ctx, nombre: ItemId | 'inicio', { x, y, lado }: Destino): boolean {
+  /** El muro, como queda en `pista`. */
+  #muro(item: Muralla, pista: Pick<FormaPista, 'brazos'>): HTMLCanvasElement {
+    const camino = ejeDelCamino(pista);
+    const clave = `${item}${camino}`;
+    let lienzo = this.#muros.get(clave);
+    if (!lienzo) {
+      lienzo = document.createElement('canvas');
+      lienzo.width = lienzo.height = PISTA;
+      pintarMuro(lienzo.getContext('2d')!, item, camino);
+      this.#muros.set(clave, lienzo);
+    }
+    return lienzo;
+  }
+
+  /** Dibuja el objeto en su casilla. `false` si no tiene dibujo propio. `pista`: en la que está, que un muro cruza. */
+  pintar(ctx: Ctx, nombre: ItemId | 'inicio', { x, y, lado }: Destino, pista: Pick<FormaPista, 'brazos'> = RECTA): boolean {
+    if (nombre !== 'inicio' && esMuralla(nombre)) {
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(this.#muro(nombre, pista), x, y, lado, lado);
+      return true;
+    }
     const imagen = this.#todas.get(nombre);
     if (!imagen) return false;
     if (!imagen.complete || !imagen.naturalWidth) return true;
@@ -232,7 +257,7 @@ export function pintarNivel(ctx: Ctx, plano: Plano, imagenes: Imagenes, e: Encua
   for (const p of pistas) for (const l of p.compuertas ?? []) pintarCompuerta(ctx, l, destino(e, p));
   // Como en v1, el inicio se ve en su casilla aunque aún no tenga pista. Va debajo de los objetos.
   if (nivel.inicio) imagenes.pintar(ctx, 'inicio', destino(e, nivel.inicio));
-  for (const p of pistas) if (p.item) imagenes.pintar(ctx, p.item, destino(e, p));
+  for (const p of pistas) if (p.item) imagenes.pintar(ctx, p.item, destino(e, p), p);
   for (const p of pistas) if (p.item === 'cartel') pintarTextoCartel(ctx, p.texto, destino(e, p), e.escala);
   for (const p of plano.sueltas) if (seVe(p)) rotular(ctx, NOMBRE_SUELTA[p.item ?? 'moneda'] ?? 'túnel', destino(e, p), e.escala);
   for (const { pista, ciego } of plano.techos) {
@@ -241,7 +266,7 @@ export function pintarNivel(ctx: Ctx, plano: Plano, imagenes: Imagenes, e: Encua
   // Lo que hay dentro de un túnel, el juego no lo enseña; el editor sí, a media tinta.
   ctx.globalAlpha = 0.7;
   const centros = new Set(plano.techos.map(({ pista }) => clave(alLargo(pista, 1))));
-  for (const p of pistas) if (p.item && centros.has(clave(p))) imagenes.pintar(ctx, p.item, destino(e, p));
+  for (const p of pistas) if (p.item && centros.has(clave(p))) imagenes.pintar(ctx, p.item, destino(e, p), p);
   ctx.globalAlpha = 1;
   if (e.lado / e.escala >= LADO_CON_BLOQUE) for (const p of pistas) pintarBloque(ctx, p, destino(e, p), e.escala);
   if (!sinRejilla) for (const p of pistas) {
@@ -329,10 +354,10 @@ function pintarBloque(ctx: Ctx, { bloque, tipo }: PistaNivel, { x, y, lado }: De
   ctx.fillText(bloque, x + 3 * escala, y + 3 * escala, lado * 0.26);
 }
 
-/** Dibuja un sello con su esquina en la casilla `donde`. También hace las muestras de la paleta. */
-export function pintarSello(ctx: Ctx, sello: Sello, imagenes: Imagenes, e: Encuadre, donde: Casilla): void {
+/** Dibuja un sello con su esquina en la casilla `donde`. También hace las muestras de la paleta. `debajo`: la pista que hay ahí. */
+export function pintarSello(ctx: Ctx, sello: Sello, imagenes: Imagenes, e: Encuadre, donde: Casilla, debajo?: PistaNivel): void {
   const d = (dx: number, dy = 0): Destino => destino(e, { x: donde.x + dx, y: donde.y + dy });
-  if (sello.clase === 'objeto') imagenes.pintar(ctx, sello.item, d(0));
+  if (sello.clase === 'objeto') imagenes.pintar(ctx, sello.item, d(0), debajo);
   else if (sello.clase === 'inicio') imagenes.pintar(ctx, 'inicio', d(0));
   else if (sello.clase === 'limite') {
     pintarForma(ctx, { tipo: 'pista', brazos: ['N', 'S'], flechas: sello.cual === 'flechas' ? ['S'] : [] }, d(0));
@@ -347,7 +372,7 @@ export function pintarSello(ctx: Ctx, sello: Sello, imagenes: Imagenes, e: Encua
     for (const p of sello.pistas) pintarForma(ctx, p, d(p.x, p.y));
     for (const p of sello.pistas) for (const l of p.compuertas ?? []) pintarCompuerta(ctx, l, d(p.x, p.y));
     for (const p of sello.pistas) for (const l of p.compuertas ?? []) pintarCompuerta(ctx, l, d(p.x, p.y));
-    for (const p of sello.pistas) if (p.item) imagenes.pintar(ctx, p.item, d(p.x, p.y));
+    for (const p of sello.pistas) if (p.item) imagenes.pintar(ctx, p.item, d(p.x, p.y), p);
     for (const { pista } of plano.techos) pintarTunel(ctx, { meta: pista.item === 'tunelMeta', abierto: false, eje: ejeTunel(pista) }, d(pista.x, pista.y));
   }
 }

@@ -1,9 +1,11 @@
 // Efectos de choques y destrucción (plan, T4.7 y 5.9). No sabe de reglas: la escena le dice qué ha pasado y dónde.
 // Las posiciones van en casillas y los tamaños de `explosion`, también. Todo se detiene con la pausa.
 import * as Phaser from 'phaser';
+import { PISTA } from '../nucleo/constantes.ts';
 import { OPUESTO, VECINO, type Lado } from '../nucleo/pistas.ts';
-import { DERROTA, DESTELLO, ESCUDO, ESTALLIDO, MANCHA_MS, OBSTACULO, PUAS, SACUDIDA } from './ajustes.ts';
-import type { DibujoItem } from './imagenesItems.ts';
+import { medidasMuro } from '../pintor/muro.ts';
+import { CONTORNO_ITEM, DERROTA, DESTELLO, ESCUDO, ESTALLIDO, MANCHA_MS, OBSTACULO, PUAS, SACUDIDA } from './ajustes.ts';
+import { muroDe, type DibujoPista } from './imagenesItems.ts';
 import { claveMancha, type Mancha } from './Sellos.ts';
 
 /** Lo que necesita de la escena. */
@@ -13,7 +15,7 @@ export interface Lienzo {
   /** Tamaño actual de una casilla, en px. */
   readonly lado: () => number;
   /** Imagen de un item del tamaño de una casilla. */
-  readonly imagen: (dibujo: DibujoItem) => Phaser.GameObjects.Image;
+  readonly imagen: (dibujo: DibujoPista) => Phaser.GameObjects.Image;
   /** Para lo que va por encima del carro. */
   readonly capa: () => number;
   /** Para los estallidos del combate: por debajo del velo de la muerte. */
@@ -26,6 +28,14 @@ export interface Lienzo {
 
 /** Parte de la casilla que ocupa el dibujo de cualquier obstáculo. */
 const DIBUJO = { x: 0.1, y: 0.2, w: 0.8, h: 0.6 } as const;
+/** Lo que ocupa un dibujo en su casilla, de 0 a 1, con su contorno. */
+function zonaDe(dibujo: DibujoPista): { readonly x: number; readonly y: number; readonly w: number; readonly h: number } {
+  const muro = muroDe(dibujo);
+  if (!muro) return DIBUJO;
+  const { w, h } = medidasMuro(muro.item, muro.camino);
+  const borde = 2 * CONTORNO_ITEM.grosor;
+  return { x: (PISTA - w - borde) / 2 / PISTA, y: (PISTA - h - borde) / 2 / PISTA, w: (w + borde) / PISTA, h: (h + borde) / PISTA };
+}
 
 const entre = (a: number, b: number): number => a + Math.random() * (b - a);
 
@@ -97,7 +107,7 @@ export class Efectos {
    * Reacción de un obstáculo a que el carro choque con él. `empuje`: hacia dónde ha rebotado el carro. Con `null` no lo
    * ha frenado, y el muro cae ya para dejarlo a la vista.
    */
-  obstaculo(dibujo: DibujoItem, x: number, y: number, empuje: Lado | null): void {
+  obstaculo(dibujo: DibujoPista, x: number, y: number, empuje: Lado | null): void {
     if (dibujo === 'bomba') this.#estallar(x, y);
     else if (dibujo === 'clavos') this.#pinchar(x, y);
     else this.#derrumbar(dibujo, x, y, empuje);
@@ -284,7 +294,7 @@ export class Efectos {
   }
 
   /** El dibujo salta en pedazos. Es lo que hace la sierra. */
-  romper(dibujo: DibujoItem, x: number, y: number): void {
+  romper(dibujo: DibujoPista, x: number, y: number): void {
     this.#pedazos(dibujo, x, y, 5, 4, (cx, cy) => ({
       x: cx * 1.2, y: cy * 1.2, rotation: entre(-1.5, 1.5), alpha: 0, ease: 'Quad.easeOut', duration: OBSTACULO.romperMs,
     }));
@@ -335,7 +345,7 @@ export class Efectos {
   }
 
   /** El muro aguanta un momento, se agrieta y cae en ladrillos hacia el lado contrario al carro. */
-  #derrumbar(dibujo: DibujoItem, x: number, y: number, empuje: Lado | null): void {
+  #derrumbar(dibujo: DibujoPista, x: number, y: number, empuje: Lado | null): void {
     const [ex, ey] = empuje ? VECINO[OPUESTO[empuje]] : [0, 0];
     const caer = (): void => {
       this.#pedazos(dibujo, x, y, 7, 5, (cx, cy) => ({
@@ -350,17 +360,19 @@ export class Efectos {
     if (!empuje) return caer();
     const lado = this.#lienzo.lado();
     const muro = this.#item(dibujo, x, y);
+    const zona = zonaDe(dibujo);
+    const [mx, my] = [zona.w / 2, zona.h / 2];
     const grietas = this.#escena.add.graphics({ x: x * lado, y: y * lado });
     grietas.lineStyle(0.018 * lado, 0x1a0505);
     // Parten del lado del golpe y cruzan el muro.
     for (let i = 0; i < 5; i++) {
-      const inicio = { x: -ex * 0.3 * lado, y: -ey * 0.2 * lado };
+      const inicio = { x: -ex * mx * lado, y: -ey * my * lado };
       let { x: gx, y: gy } = inicio;
       const dentro = (v: number, max: number): number => Math.min(Math.max(v, -max), max);
-      const [fx, fy] = [dentro(ex * 0.25 + entre(-0.35, 0.35), 0.3), dentro(ey * 0.15 + entre(-0.25, 0.25), 0.17)];
+      const [fx, fy] = [dentro(ex * mx + entre(-0.35, 0.35), mx), dentro(ey * my + entre(-0.35, 0.35), my)];
       for (let n = 1; n <= 4; n++) {
-        const x1 = inicio.x + ((fx * lado - inicio.x) * n) / 4 + entre(-0.04, 0.04) * lado;
-        const y1 = inicio.y + ((fy * lado - inicio.y) * n) / 4 + entre(-0.04, 0.04) * lado;
+        const x1 = dentro((inicio.x + ((fx * lado - inicio.x) * n) / 4) / lado + entre(-0.04, 0.04), mx) * lado;
+        const y1 = dentro((inicio.y + ((fy * lado - inicio.y) * n) / 4) / lado + entre(-0.04, 0.04), my) * lado;
         grietas.lineBetween(gx, gy, x1, y1);
         [gx, gy] = [x1, y1];
       }
@@ -394,16 +406,19 @@ export class Efectos {
   }
 
   /** Trocea el dibujo. `mover` recibe el centro del pedazo respecto al del dibujo y da su desplazamiento, en casillas. */
-  #pedazos(dibujo: DibujoItem, x: number, y: number, columnas: number, filas: number, mover: (cx: number, cy: number) => Animacion): void {
+  #pedazos(dibujo: DibujoPista, x: number, y: number, columnas: number, filas: number, mover: (cx: number, cy: number) => Animacion): void {
     const lado = this.#lienzo.lado();
-    const [w, h] = [DIBUJO.w / columnas, DIBUJO.h / filas];
+    const zona = zonaDe(dibujo);
+    // Un muro de norte a sur se parte al revés que uno de este a oeste.
+    if (zona.h > zona.w) [columnas, filas] = [filas, columnas];
+    const [w, h] = [zona.w / columnas, zona.h / filas];
     const aPx = (v: unknown): unknown => {
       if (typeof v === 'number') return `+=${v * lado}`;
       return { ...(v as { value: number }), value: `+=${(v as { value: number }).value * lado}` };
     };
     for (let f = 0; f < filas; f++) {
       for (let c = 0; c < columnas; c++) {
-        const [px, py] = [DIBUJO.x + (c + 0.5) * w, DIBUJO.y + (f + 0.5) * h];
+        const [px, py] = [zona.x + (c + 0.5) * w, zona.y + (f + 0.5) * h];
         // Con el origen en el centro del pedazo, gira sobre sí mismo.
         const pedazo = this.#item(dibujo, x + px - 0.5, y + py - 0.5).setOrigin(px, py);
         pedazo.setCrop((px - w / 2) * lado, (py - h / 2) * lado, w * lado, h * lado);
@@ -413,7 +428,7 @@ export class Efectos {
     }
   }
 
-  #item(dibujo: DibujoItem, x: number, y: number): Phaser.GameObjects.Image {
+  #item(dibujo: DibujoPista, x: number, y: number): Phaser.GameObjects.Image {
     const lado = this.#lienzo.lado();
     return this.#lienzo.imagen(dibujo).setPosition(x * lado, y * lado);
   }

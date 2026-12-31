@@ -19,6 +19,8 @@ export const MARGEN_PASILLO = (PISTA - PASILLO) / 2;
 export const ZONA_CENTRAL = { x: MARGEN_PASILLO, y: MARGEN_PASILLO, w: PASILLO, h: PASILLO } as const;
 /** El carro pasa a la pista nueva cuando está entero dentro y a esta distancia de sus bordes. */
 export const MARGEN_ENTRADA = 3;
+/** Lo que ocupa un muro en el sentido del camino. Es también el grosor de su dibujo. */
+export const GROSOR_MURO = { muro: 24, muroGrande: 32 } as const;
 export const GROSOR_PUERTA = 2;
 export const GROSOR_COMPUERTA = 6;
 /** Tope en el extremo de una rampa. */

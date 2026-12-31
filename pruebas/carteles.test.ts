@@ -196,7 +196,7 @@ describe('en el editor', () => {
     const { en } = abrir();
     expect(loQueHay(en, { x: 1.85, y: 0.15 }).clase).toBe('objeto');
     expect(loQueHay(en, { x: 1.5, y: 0.5 }).clase).toBe('pista');
-    const { x, w } = cajaObjeto('cartel');
+    const { x, w } = cajaObjeto('cartel', { brazos: ['E', 'O'] });
     expect(x + w).toBeLessThanOrEqual(100);
     expect(nombreItem('cartel')).toBe('Cartel');
     expect(ayudaCasilla(de(1), en(de(1)))).toMatchObject({ nombre: 'Cartel', ademas: [{ texto: '«Hola»' }, {}] });

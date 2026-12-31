@@ -18,7 +18,8 @@ describe('qué hay bajo el cursor', () => {
 
   test('dentro del dibujo, el objeto; fuera, su pista', () => {
     expect([que(2.5, 2.5), que(2.3, 2.7), que(2.1, 2.5), que(2.5, 2.05), que(2.75, 2.5)]).toEqual(['objeto', 'objeto', 'pista', 'pista', 'pista']);
-    expect([que(3.15, 2.5), que(3.05, 2.5)]).toEqual(['objeto', 'pista']); // un muro es más ancho
+    // Un muro cruza el camino: es más alto que ancho en una pista de este a oeste.
+    expect([que(3.5, 2.25), que(3.5, 2.75), que(3.2, 2.5), que(3.5, 2.15)]).toEqual(['objeto', 'objeto', 'pista', 'pista']);
   });
 
   test('sin objeto, la pista; un túnel no lleva objetos; sin pista, un hueco', () => {
@@ -27,8 +28,10 @@ describe('qué hay bajo el cursor', () => {
 
   test('siempre queda pista alrededor de un objeto para poder elegirla', () => {
     for (const item of ['moneda', 'muro', 'muroGrande', 'peaje', 'jefe1'] as const) {
-      const { x, y } = cajaObjeto(item);
-      expect(Math.min(x, y)).toBeGreaterThanOrEqual(10);
+      for (const brazos of [['E', 'O'], ['N', 'S'], ['N', 'E']] as const) {
+        const { x, y } = cajaObjeto(item, { brazos });
+        expect(Math.min(x, y)).toBeGreaterThanOrEqual(10);
+      }
     }
   });
 });

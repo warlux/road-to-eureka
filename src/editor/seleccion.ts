@@ -1,6 +1,8 @@
 // Qué se puede seleccionar y qué abarca (plan, 9.1 y T7.7). Sin DOM.
 import type { ItemId } from '../nucleo/items.ts';
+import { ejeDelCamino, esMuralla } from '../nucleo/muros.ts';
 import type { Casilla, Nivel, PistaNivel } from '../nucleo/nivel.ts';
+import { medidasMuro } from '../pintor/muro.ts';
 import { clave, dentro, esDeTunel, type Comando } from './comandos.ts';
 import { sinPartirTuneles, tunelEntero, type En } from './sellos.ts';
 import { enZona, zonaEntre, type Zona } from './vista.ts';
@@ -10,16 +12,17 @@ export type Seleccion =
   | { readonly clase: 'bloque'; readonly bloque: string }
   | { readonly clase: 'zona'; readonly zona: Zona };
 
-/** Lo que mide cada dibujo dentro de su casilla de 100: ahí dentro se pulsa el objeto, y fuera, su pista. */
-const GRANDES: Partial<Record<ItemId, readonly [number, number]>> = { muro: [71, 47], muroGrande: [79, 55] };
+/** Lo que mide un dibujo dentro de su casilla de 100: ahí dentro se pulsa el objeto, y fuera, su pista. */
 const NORMAL = [44, 44] as const;
 
 /** El cartel está plantado en una esquina, fuera del camino. */
 const CARTEL = { x: 66, y: 0, w: 34, h: 32 } as const;
 
-export function cajaObjeto(item: ItemId): { readonly x: number; readonly y: number; readonly w: number; readonly h: number } {
+export function cajaObjeto(item: ItemId, p: Pick<PistaNivel, 'brazos'>): { readonly x: number; readonly y: number; readonly w: number; readonly h: number } {
   if (item === 'cartel') return CARTEL;
-  const [w, h] = GRANDES[item] ?? NORMAL;
+  const muro = esMuralla(item) && medidasMuro(item, ejeDelCamino(p));
+  // Un muro es estrecho: se deja algo de aire para acertar.
+  const [w, h] = muro ? [Math.max(muro.w, NORMAL[0]), Math.max(muro.h, NORMAL[1])] : NORMAL;
   return { x: (100 - w) / 2, y: (100 - h) / 2, w, h };
 }
 
@@ -29,7 +32,7 @@ export function loQueHay(en: En, punto: Casilla): { readonly clase: 'objeto' | '
   const p = en(casilla);
   if (!p) return { clase: 'hueco', casilla };
   if (!p.item || esDeTunel(p.item)) return { clase: 'pista', casilla };
-  const { x, y, w, h } = cajaObjeto(p.item);
+  const { x, y, w, h } = cajaObjeto(p.item, p);
   const [dx, dy] = [(punto.x - casilla.x) * 100, (punto.y - casilla.y) * 100];
   return { clase: dx >= x && dx <= x + w && dy >= y && dy <= y + h ? 'objeto' : 'pista', casilla };
 }

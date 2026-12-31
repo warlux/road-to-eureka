@@ -47,7 +47,7 @@ import { CapaNiebla } from './CapaNiebla.ts';
 import { CapaRestos } from './CapaRestos.ts';
 import { CapaSenales } from './CapaSenales.ts';
 import { Efectos } from './Efectos.ts';
-import { IMAGENES_ITEMS, type DibujoItem } from './imagenesItems.ts';
+import { dibujoEn } from './imagenesItems.ts';
 import imagenCarro from './imagenes/carro.png';
 import imagenCesped from './imagenes/cesped.png';
 import imagenSierra from './imagenes/sierra.png';
@@ -432,10 +432,11 @@ export class EscenaNivel extends Phaser.Scene {
       this.#efectos.corte((x + e.x / PISTA) / 2, (y + e.y / PISTA) / 2, Math.atan2(e.y / PISTA - y, e.x / PISTA - x));
     }
     if (e.tipo !== 'itemRecogido' && e.tipo !== 'itemDestruido') return;
-    if (!(e.item in IMAGENES_ITEMS)) return;
     const suya = this.#en(Math.floor(e.x / PISTA), Math.floor(e.y / PISTA));
+    const dibujo = dibujoEn(this.nivel.pistas[suya ?? -1] ?? { brazos: [] }, e.item);
+    if (!dibujo) return;
     if (suya !== undefined && e.item !== 'robaObjetos') this.#restos.nacer(suya, this.sim.estado);
-    const [dibujo, x, y] = [e.item as DibujoItem, e.x / PISTA, e.y / PISTA];
+    const [x, y] = [e.x / PISTA, e.y / PISTA];
     if (e.tipo === 'itemDestruido') return this.#efectos.romper(dibujo, x, y);
     const { estado } = this.sim;
     /** Hacia dónde ha salido despedido el carro. `null` si el escudo lo ha dejado pasar. */

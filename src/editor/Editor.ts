@@ -1394,7 +1394,7 @@ export class Editor {
     const donde = moviendo ? { x: moviendo.donde.x + this.#corrida!.x, y: moviendo.donde.y + this.#corrida!.y } : sello && this.#cursor && sitio(sello, doc.nivel, this.#cursor);
     const eligiendo = (this.#herramienta.clase === 'seleccionar' || this.#herramienta.clase === 'bloque') && !sello && !this.#borrandoConDerecho;
     const hay = eligiendo && !this.#teclas.mayusculas ? this.#bajo() : null;
-    const marca = (casilla: Casilla): MarcaObjeto => ({ casilla, caja: cajaObjeto(this.#en(casilla)!.item!) });
+    const marca = (casilla: Casilla): MarcaObjeto => ({ casilla, caja: cajaObjeto(this.#en(casilla)!.item!, this.#en(casilla)!) });
     const elegida = this.#elegida();
     const brazo = this.#trazo ? null : this.#brazo();
     const toque = brazo && this.#toque();

@@ -19,6 +19,7 @@ import {
 } from '../constantes.ts';
 import { contiene, intersecta, moverEje, type Caja } from '../geometria.ts';
 import { esDanino } from '../items.ts';
+import { cajaItem } from '../muros.ts';
 import type { Casilla } from '../nivel.ts';
 import { BRAZO, esHueco, VECINO, type Lado } from '../pistas.ts';
 import { tapaElVuelo } from './compuertas.ts';
@@ -94,11 +95,12 @@ function librar(mundo: Mundo, distancia: number): number {
   for (const { x, y } of casillasEn(caida)) {
     const i = laberinto.en(x, y);
     const item = i === undefined ? undefined : itemEn(laberinto, estado, i);
-    const centro = enMundo({ x, y }, ZONA_CENTRAL);
-    if (i === undefined || !item || !esDanino(item) || estado.itemsGastados[i] || !intersecta(centro, caida)) continue;
+    if (i === undefined || !item || !esDanino(item) || estado.itemsGastados[i]) continue;
+    const objeto = enMundo({ x, y }, cajaItem(laberinto.pistas[i]!, item));
+    if (!intersecta(objeto, caida)) continue;
     // De centro a centro, y lo que falta para que el carro lo deje entero detrás.
-    const entre = dx * (centro.x + centro.w / 2 - carro.x - carro.w / 2) + dy * (centro.y + centro.h / 2 - carro.y - carro.h / 2);
-    const hace = entre + (PASILLO + CARRO) / 2 + SALTO_HOLGURA;
+    const entre = dx * (objeto.x + objeto.w / 2 - carro.x - carro.w / 2) + dy * (objeto.y + objeto.h / 2 - carro.y - carro.h / 2);
+    const hace = entre + ((dx ? objeto.w : objeto.h) + CARRO) / 2 + SALTO_HOLGURA;
     return alcance(mundo, hace) < hace ? distancia : hace;
   }
   return distancia;

@@ -1,5 +1,8 @@
 // Dibujos originales de los items: 100×100 px, la casilla entera. Los sustituye la fase 8. El cartel no es de v1: va en la esquina
 // de arriba a la derecha, donde ninguna pista tiene camino.
+import type { ItemId } from '../nucleo/items.ts';
+import { ejeDelCamino, esMuralla, type Muralla } from '../nucleo/muros.ts';
+import type { FormaPista, Tablero } from '../nucleo/pistas.ts';
 import bomba from './imagenes/items/bomba.png';
 import cartel from './imagenes/items/cartel.png';
 import clavos from './imagenes/items/clavos.png';
@@ -9,8 +12,6 @@ import llanta from './imagenes/items/llanta.png';
 import llaveFantasma from './imagenes/items/llaveFantasma.png';
 import llaveN from './imagenes/items/llaveN.png';
 import moneda from './imagenes/items/moneda.png';
-import muro from './imagenes/items/muro.png';
-import muroGrande from './imagenes/items/muroGrande.png';
 import peaje from './imagenes/items/peaje.png';
 import peajePagado from './imagenes/items/peajePagado.png';
 import robaObjetos from './imagenes/items/robaObjetos.png';
@@ -18,7 +19,7 @@ import salto from './imagenes/items/salto.png';
 import sierra from './imagenes/items/sierra.png';
 import tnt from './imagenes/items/tnt.png';
 
-/** Los túneles los dibuja el pintor y `jefe1` no se ve: solo marca dónde aparece (fase 5). */
+/** Los túneles y los muros los dibuja el pintor, y `jefe1` no se ve: solo marca dónde aparece (fase 5). */
 export const IMAGENES_ITEMS = {
   bomba,
   cartel,
@@ -29,8 +30,6 @@ export const IMAGENES_ITEMS = {
   llaveFantasma,
   llaveN,
   moneda,
-  muro,
-  muroGrande,
   peaje,
   peajePagado,
   robaObjetos,
@@ -40,3 +39,20 @@ export const IMAGENES_ITEMS = {
 } as const;
 
 export type DibujoItem = keyof typeof IMAGENES_ITEMS;
+
+/** Un muro tal como queda en su pista: `X` es donde el camino gira o se cruza. */
+export type DibujoMuro = `${Muralla}-${Tablero | 'X'}`;
+/** Todo lo que se ve en el centro de una pista. */
+export type DibujoPista = DibujoItem | DibujoMuro;
+
+/** Con qué se dibuja un objeto en su pista, o `null` si no tiene dibujo aquí. */
+export function dibujoEn(p: Pick<FormaPista, 'brazos'>, item: ItemId): DibujoPista | null {
+  if (esMuralla(item)) return `${item}-${ejeDelCamino(p) ?? 'X'}`;
+  return item in IMAGENES_ITEMS ? (item as DibujoItem) : null;
+}
+
+/** El muro y el eje de su pista, o `null` si es otro dibujo. */
+export function muroDe(dibujo: DibujoPista): { readonly item: Muralla; readonly camino: Tablero | null } | null {
+  const [item, eje] = dibujo.split('-') as [ItemId, Tablero | 'X' | undefined];
+  return eje && esMuralla(item) ? { item, camino: eje === 'X' ? null : eje } : null;
+}

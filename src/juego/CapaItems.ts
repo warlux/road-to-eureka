@@ -4,7 +4,8 @@ import { CARRO, PISTA } from '../nucleo/constantes.ts';
 import type { PistaNivel } from '../nucleo/nivel.ts';
 import type { EstadoSim, SoloLectura } from '../nucleo/sim/estado.ts';
 import { CONTORNO_ITEM, DESCUBRIR_MS, ITEM_APAGADO, PUAS } from './ajustes.ts';
-import { IMAGENES_ITEMS, type DibujoItem } from './imagenesItems.ts';
+import { dibujoEn, IMAGENES_ITEMS, muroDe, type DibujoItem, type DibujoPista } from './imagenesItems.ts';
+import { pintarMuro } from '../pintor/muro.ts';
 import type { Destino } from '../pintor/pintor.ts';
 import { pintarPeaje, pintarPuas } from '../pintor/restos.ts';
 import { Asomo } from './restos.ts';
@@ -13,20 +14,20 @@ import { estadoBloque } from './vision.ts';
 /** Da la clave de una textura de una casilla, creándola con `pintar` si no existe. */
 export type Texturas = (clave: string, casillas: number, pintar: (ctx: CanvasRenderingContext2D, d: Destino) => void) => string;
 
-export const claveImagen = (dibujo: DibujoItem): string => `item-${dibujo}`;
+export const claveImagen = (dibujo: DibujoPista): string => `item-${dibujo}`;
 
 /** Distancia hasta la que se ve algo en el área de juego, en casillas. */
 const A_LA_VISTA = 3;
 
 /** Dibujo que corresponde a la pista `i`, o `null` si no hay nada que ver en ella. */
-export function dibujoDe(pistas: readonly PistaNivel[], estado: SoloLectura<EstadoSim>, i: number): DibujoItem | null {
+export function dibujoDe(pistas: readonly PistaNivel[], estado: SoloLectura<EstadoSim>, i: number): DibujoPista | null {
   const { bloque } = pistas[i]!;
   const item = estado.repuestos[i] ?? pistas[i]!.item;
   const gastado = estado.itemsGastados[i];
   if (!item || gastado === 'destruido' || estadoBloque(estado, bloque) === 'oculto') return null;
   if (item === 'peaje' && gastado) return 'peajePagado';
   if (gastado) return null; // queda su resto: `restos.ts`
-  return item in IMAGENES_ITEMS ? (item as DibujoItem) : null;
+  return dibujoEn(pistas[i]!, item);
 }
 
 /** Imagen ampliada con un contorno oscuro: así se distingue sobre el verde y sobre el amarillo. `lado`: el total, con su `margen`, en px de mundo. */
@@ -77,7 +78,7 @@ export class CapaItems {
     this.#texturas = texturas;
     this.#capa = capa;
     pistas.forEach((p, i) => {
-      if (p.item && p.item in IMAGENES_ITEMS && p.item !== 'robaObjetos') this.#imagenes.set(i, this.#nueva(capa).setVisible(false));
+      if (p.item && dibujoEn(p, p.item) && p.item !== 'robaObjetos') this.#imagenes.set(i, this.#nueva(capa).setVisible(false));
     });
   }
 
@@ -157,11 +158,11 @@ export class CapaItems {
   }
 
   /** Una imagen suelta de un item, del tamaño de una casilla. */
-  imagen(dibujo: DibujoItem): Phaser.GameObjects.Image {
+  imagen(dibujo: DibujoPista): Phaser.GameObjects.Image {
     return this.#nueva(this.#capa, dibujo);
   }
 
-  #nueva(capa: number, dibujo?: DibujoItem): Phaser.GameObjects.Image {
+  #nueva(capa: number, dibujo?: DibujoPista): Phaser.GameObjects.Image {
     return this.#escena.add.image(0, 0, dibujo ? this.#textura(dibujo) : '__DEFAULT').setDepth(capa);
   }
 
@@ -169,8 +170,15 @@ export class CapaItems {
     return this.#escena.textures.get(claveImagen(dibujo)).getSourceImage() as HTMLImageElement;
   }
 
-  #textura(dibujo: DibujoItem): string {
-    return this.#conContorno(claveImagen(dibujo), () => this.#original(dibujo));
+  #textura(dibujo: DibujoPista): string {
+    const muro = muroDe(dibujo);
+    return this.#conContorno(claveImagen(dibujo), () => {
+      if (!muro) return this.#original(dibujo as DibujoItem);
+      const lienzo = document.createElement('canvas');
+      lienzo.width = lienzo.height = PISTA;
+      pintarMuro(lienzo.getContext('2d')!, muro.item, muro.camino);
+      return lienzo;
+    });
   }
 
   /** Unas púas o un peaje a medio salir. */
