@@ -2,7 +2,7 @@
 
 Sigue a `PLAN_MIGRACION.md`, cuyas reglas de trabajo valen aquí igual. Desarrolla sus secciones 11.1 y 11.2; donde digan otra cosa, vale esto.
 
-**Estado:** escrito el 31 de diciembre de 2026, a falta del visto bueno del autor. Nada está programado.
+**Estado:** escrito y aprobado por el autor el 31 de diciembre de 2026. En marcha, por la fase 10.
 
 - «Decidido» es del autor. «Propuesta» es una sugerencia para arrancar, que se confirma o se cambia jugando.
 - Los números son para empezar: están en datos, no repartidos por el código.
