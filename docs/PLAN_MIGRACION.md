@@ -1433,7 +1433,9 @@ Lista única, para que el autor diga si está de acuerdo con todas. Las marcadas
 
 ## 11. Etapa 2: la visión completa
 
-No empezar hasta cerrar la fase 9. Cada fila será una o dos tareas, con su propio diseño corto antes de programar.
+Cada fila será una o dos tareas, con su propio diseño corto antes de programar.
+
+**Coches, coraza, tiendas y talleres tienen ya su plan: `PLAN_ETAPA_2.md`.** Donde esta sección diga otra cosa, vale aquel. En particular, la coraza y el estabilizador son lo mismo, y la coraza no resta daño: se gasta y se repara.
 
 ### 11.1 Items y atributos
 
