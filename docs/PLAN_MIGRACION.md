@@ -1047,11 +1047,16 @@ Objetivo: conservar lo bueno (rejilla, paleta, arrastrar y soltar, simple) y qui
   Aceptación: alguien que no lo conoce termina en menos de tres minutos con un nivel jugable; saltarlo no deja nada a medias ni toca otros niveles.
   **Hecho.** `tutorial.ts`, los pasos, sin DOM; `Tutor.ts`, la tarjeta. Siete pasos: trazar, probar, zona nueva, trazarla, EUREKA, la llave que pide el editor y llegar al final. El paso sale de cómo está el nivel, así que deshacer devuelve al anterior, y trazarlo todo de un tirón también vale: enseña a pintar. Mientras dura no se guarda nada, tampoco un borrador. Al terminar se conserva, se tira o se sigue.
 
-- [ ] **T7.12 Modo de ayuda, y un tutorial que no espera.** *(O, medium)*
+- [x] **T7.12 Modo de ayuda, y un tutorial que no espera.** *(O, medium)*
   - **El tutorial** habla de Probar y lo señala, pero no depende de que se pruebe: sigue con lo siguiente. Al final, lo mismo.
   - **El botón `?` pone el editor en modo de ayuda:** el puntero cambia y, al pulsar cualquier cosa, el editor dice para qué sirve en vez de hacerla: botones, piezas de la paleta, el panel, los avisos y también lo que hay en el tablero. Desde ahí se entra al tutorial. Se sale con `Esc`, con `?` o con su botón.
   - Desaparece la ayuda que salía al dejar el ratón quieto.
   Aceptación: con el modo puesto, nada de lo que se pulse cambia el nivel; no queda ningún mando sin explicación, y una prueba lo vigila.
+  **Hecho.** `editor/ModoAyuda.ts`, y los textos en `editor/ayuda.ts`, para retocarlos sin tocar nada más. Decisiones:
+  - Con la ayuda puesta, las pestañas de piezas se abren y la rueda mueve el tablero: si no, no se llegaría a lo que queda tapado. Al quitarla vuelven la pestaña y la vista que había.
+  - En el tablero explica lo que hay en la casilla. De la llave fantasma solo dice que es un misterio.
+  - El tutorial termina en cuanto el nivel se puede completar. Si se prueba desde su ventana final, al volver pregunta otra vez qué hacer con él.
+  - Por debajo de 1420 px de ancho se oculta la palabra «Editor» junto al logo, para que quepan los nombres de los botones.
 
 #### El juego, en la misma ronda
 
