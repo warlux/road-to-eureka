@@ -161,7 +161,7 @@ export class Director {
   /** Discreto y pasajero: el juego sigue igual. */
   #avisarFallo(): void {
     this.#avisoGuardado.hidden = false;
-    this.#avisoGuardado.textContent = 'No se puede guardar: el progreso se perderá al cerrar';
+    this.#avisoGuardado.textContent = 'No se puede guardar, así que el progreso se perderá al cerrar';
     const animacion = this.#avisoGuardado.animate([{ opacity: 0 }, { opacity: 1, offset: 0.05 }, { opacity: 1, offset: 0.93 }, { opacity: 0 }], AVISO_GUARDADO_MS);
     animacion.onfinish = () => (this.#avisoGuardado.hidden = true);
   }
@@ -328,13 +328,13 @@ export class Director {
   }
 
   #negarCamino(tras: string): void {
-    this.#negar(`Camino cerrado: completa ${this.#mundo.nodos.find((n) => n.nivel === tras)!.nombre}`);
+    this.#negar(`Primero hay que completar ${this.#mundo.nodos.find((n) => n.nivel === tras)!.nombre}`);
   }
 
   #pulsarNodo(nodo: NodoMundo): void {
     if (!(this.#escena instanceof EscenaMundo) || this.#transicion.enMarcha) return;
     if (this.#escena.parada === nodo) return this.#intentarEntrar();
-    if (!this.#escena.irA(nodo)) this.#negar(`${nodo.nombre}: camino cerrado`);
+    if (!this.#escena.irA(nodo)) this.#negar(`Todavía no se puede llegar a ${nodo.nombre}`);
   }
 
   #intentarEntrar(): void {
@@ -360,7 +360,7 @@ export class Director {
     let nivel: Nivel;
     try {
       texto = await propios.leer(id);
-      if (texto === null) return this.#misNiveles.fallo(`«${nombre}» ya no está: se ha borrado en otra pestaña.`);
+      if (texto === null) return this.#misNiveles.fallo(`«${nombre}» ya no está porque se borró en otra pestaña.`);
     } catch (error) {
       return this.#misNiveles.fallo(`No se puede jugar: ${porQueNo(error)}.`);
     }

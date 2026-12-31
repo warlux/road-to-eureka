@@ -101,7 +101,7 @@ export class Opciones {
           interruptor: {
             encendido: () => this.#preferencias.sacudida,
             cambiar: () => this.#cambiar({ sacudida: !this.#preferencias.sacudida }),
-            nota: this.#movimientoReducido.matches ? 'Tu sistema pide menos movimiento: no se sacude' : '',
+            nota: this.#movimientoReducido.matches ? 'Tu sistema pide menos movimiento, así que no se sacude' : '',
           },
         },
         { texto: 'Teclas en pantalla', interruptor: { encendido: () => this.#preferencias.ayudas, cambiar: () => this.#cambiar({ ayudas: !this.#preferencias.ayudas }) } },

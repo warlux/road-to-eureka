@@ -9,6 +9,7 @@ import { VECINO, type Lado } from '../nucleo/pistas.ts';
 import { CARRO_MUNDO, pintarCarroMundo } from '../pintor/carroMundo.ts';
 import { CASA_RUSTICA, pintarCasaRustica } from '../pintor/casaRustica.ts';
 import { ESCUELA, pintarEscuela } from '../pintor/escuela.ts';
+import { MUJER, NINO, pintarMujer, pintarNino } from '../pintor/familia.ts';
 import { MECANICO, pintarMecanico } from '../pintor/mecanico.ts';
 import { GIRO } from '../pintor/pintor.ts';
 import { MUNDO_VISTA } from './ajustes.ts';
@@ -46,8 +47,12 @@ const CENTRO = NODO / 2;
 const DETALLE = 2;
 /** Lo que mide el mecánico respecto a su dibujo. */
 const TALLA_MECANICO = 0.55;
-/** De la carretera, hasta dónde llega por la izquierda desde el centro de un nodo: ahí acaba el camino de la casa. */
-const BORDE_CARRETERA = 27;
+/** Del centro de la carretera al final del sendero de la casa, que no llega a tocarla. */
+const HASTA_LA_CASA = 54;
+/** La casa es paisaje: así no se confunde con un sitio al que se pueda ir. */
+const OPACIDAD_CASA = 0.62;
+/** La familia, respecto a su dibujo y al de la casa. Saluda al llegar el carro, `veces` con el brazo arriba. */
+const FAMILIA = { talla: 0.5, opacidad: 0.88, mujer: { x: 199, y: 167 }, nino: { x: 224, y: 169 }, saludoMs: 260, veces: 5 } as const;
 
 type Imagen = Phaser.GameObjects.Image;
 
@@ -59,6 +64,10 @@ export class EscenaMundo extends Phaser.Scene {
   /** Lo que hay junto a la carretera: la escuela de manejo, su mecánico y la casa de la que se sale. */
   #decorados: { readonly imagen: Imagen; readonly x: number; readonly y: number; readonly escala: number }[] = [];
   #mecanico: Imagen | null = null;
+  /** Quienes despiden al que se va, con los dos dibujos de cada uno. */
+  #familia: { readonly imagen: Imagen; readonly quieto: string; readonly saluda: string }[] = [];
+  /** Ms que lleva el carro parado en el inicio. */
+  #enCasa = 0;
   #humo!: Phaser.GameObjects.Graphics;
   /** La boca de la chimenea, en px del mapa. */
   #chimenea: { readonly x: number; readonly y: number } | null = null;
@@ -113,8 +122,13 @@ export class EscenaMundo extends Phaser.Scene {
     // Una partida empieza a la puerta de casa.
     const inicio = nodoDe(this.#opciones.mundo, this.#opciones.mundo.inicio);
     if (!inicio.nivel) {
-      const [x, y] = [inicio.x + CENTRO - BORDE_CARRETERA - CASA_RUSTICA.ancho, inicio.y + CENTRO - CASA_RUSTICA.y];
-      this.#decorar(this.#dibujo('casa-rustica', CASA_RUSTICA.ancho, CASA_RUSTICA.alto, pintarCasaRustica).setOrigin(0).setDepth(CAPA.decorado), x, y);
+      const [x, y] = [inicio.x + CENTRO - HASTA_LA_CASA - CASA_RUSTICA.ancho, inicio.y + CENTRO - CASA_RUSTICA.y];
+      this.#decorar(this.#dibujo('casa-rustica', CASA_RUSTICA.ancho, CASA_RUSTICA.alto, pintarCasaRustica).setOrigin(0).setDepth(CAPA.decorado).setAlpha(OPACIDAD_CASA), x, y);
+      this.#familia = [this.#persona('mujer', MUJER, pintarMujer), this.#persona('nino', NINO, pintarNino)];
+      this.#familia.forEach(({ imagen }, i) => {
+        const sitio = i ? FAMILIA.nino : FAMILIA.mujer;
+        this.#decorar(imagen, x + sitio.x, y + sitio.y, FAMILIA.talla);
+      });
       this.#chimenea = { x: x + CASA_RUSTICA.humo.x, y: y + CASA_RUSTICA.humo.y };
     }
     const capa = (depth: number) => this.add.graphics().setDepth(depth);
@@ -138,12 +152,33 @@ export class EscenaMundo extends Phaser.Scene {
     return this.add.image(0, 0, clave);
   }
 
+  /** Alguien de pie, con sus dos dibujos: quieto y saludando. */
+  #persona(clave: string, { x, alto }: { readonly x: number; readonly alto: number }, pintar: (ctx: CanvasRenderingContext2D, saluda: boolean) => void): { imagen: Imagen; quieto: string; saluda: string } {
+    const de = (nombre: string, saluda: boolean): Imagen =>
+      this.#dibujo(nombre, 2 * x, alto, (ctx) => {
+        ctx.translate(x, alto);
+        pintar(ctx, saluda);
+      });
+    const saluda = `${clave}-saluda`;
+    de(saluda, true).destroy(); // solo hace falta su textura
+    return { imagen: de(clave, false).setOrigin(0.5, 1).setDepth(CAPA.mecanico).setAlpha(FAMILIA.opacidad), quieto: clave, saluda };
+  }
+
   #decorar(imagen: Imagen, x: number, y: number, escala = 1): void {
     this.#decorados.push({ imagen, x, y, escala: escala / DETALLE });
   }
 
   get viaje(): Readonly<Viaje> {
     return this.#opciones.viaje;
+  }
+
+  /** La gorra del mecánico, en px de la página respecto a la esquina del canvas: de ahí sale lo que dice. */
+  get mecanicoEnPagina(): { x: number; y: number } | null {
+    if (!this.#mecanico) return null;
+    const { x, y, displayHeight } = this.#mecanico;
+    const { scrollX, scrollY } = this.cameras.main;
+    const { zoom } = this.scale;
+    return { x: (x - scrollX) * zoom, y: (y - displayHeight - scrollY) * zoom };
   }
 
   /** Mientras no se ha visto abrirse, el camino sigue pareciendo cerrado. */
@@ -277,6 +312,7 @@ export class EscenaMundo extends Phaser.Scene {
     const e = (this.#escala = height / MUNDO_VISTA.alto);
     this.#fondo.setScale(e);
     for (const { imagen, x, y, escala } of this.#decorados) imagen.setPosition(x * e, y * e).setScale(escala * e);
+    this.#saludar(delta);
     this.#animarDecorado(e);
 
     const carro = posicionViaje(mundo, viaje);
@@ -298,6 +334,17 @@ export class EscenaMundo extends Phaser.Scene {
     this.#dibujarBarreras(e);
   }
 
+  /** Al llegar el carro al inicio, su familia lo saluda un momento. */
+  #saludar(delta: number): void {
+    const { mundo, viaje } = this.#opciones;
+    this.#enCasa = viaje.nodo === mundo.inicio && !viaje.hacia ? this.#enCasa + delta : 0;
+    const n = Math.floor(this.#enCasa / FAMILIA.saludoMs);
+    this.#familia.forEach(({ imagen, quieto, saluda }, i) => {
+      const arriba = this.#enCasa > 0 && n < 2 * FAMILIA.veces && (this.#movimientoReducido.matches || (n + i) % 2 === 0);
+      imagen.setTexture(arriba ? saluda : quieto);
+    });
+  }
+
   /** El mecánico respira hondo, y de la chimenea sale humo. */
   #animarDecorado(e: number): void {
     const g = this.#humo.clear();
@@ -308,7 +355,7 @@ export class EscenaMundo extends Phaser.Scene {
     const NUBES = 4;
     for (let i = 0; i < NUBES; i++) {
       const p = (this.#t / 3600 + i / NUBES) % 1;
-      const alfa = 0.55 * Math.min(1, p * 6) * (1 - p);
+      const alfa = 0.35 * Math.min(1, p * 6) * (1 - p);
       g.fillStyle(COLOR.blanco, alfa).fillCircle((x + 9 * Math.sin(p * 5 + i) + 16 * p) * e, (y - 58 * p) * e, (4 + 9 * p) * e);
     }
   }

@@ -684,10 +684,13 @@ Pedido por el autor: «a veces menos es más», con los juegos clásicos como ej
 Pedido por el autor, para darle más esencia al juego.
 
 - **Quién es.** El maestro de la Escuela de manejo: un mecánico gordo, de overol, con una llave en la mano, un bigote blanco grueso y largo, y una gorra tan calada que no se le ven los ojos. Dibujo propio, en `pintor/mecanico.ts`. Todavía no tiene nombre.
+- **Recibe.** Al llegar a la escuela en el mapa le sale una burbuja: «¡Bienvenido! ¿Estás listo para aprender lo básico para tu aventura?». Si ya se terminó, pregunta si se viene a repasar.
 - **Qué hace.** Dice todos los carteles (5.23), también los de los niveles propios: asoma por delante de la tabla y se mueve un momento, como quien habla. Se despide al final de un nivel de práctica. En el mapa espera a la puerta de la escuela.
-- **Cómo habla.** Corto, llano y con guasa. Enseña una cosa cada vez y deja que se descubra lo demás. Los textos del juego evitan «coger», que en buena parte de América suena mal.
+- **Cómo habla.** Como una persona: frases enteras, **sin dos puntos** ni listas de instrucciones, que suenan a máquina (una prueba lo vigila en la escuela). Corto, llano y con algo de guasa. Enseña una cosa cada vez. Los textos del juego evitan «coger», que en buena parte de América suena mal.
+- **El ladrón** es un fantasma perdido en los laberintos, que ansía lo que nunca encontró. Lo cuenta el mecánico tras el robo. Puede tirarse de ese hilo más adelante.
+- **La casa de la que se sale** es paisaje: medio transparente, sin contorno oscuro y con un sendero que no llega a la carretera, para que nadie intente ir. Junto a ella, como guiño, una mujer pelirroja y un niño de rizos (`pintor/familia.ts`), que saludan un momento cuando el carro se para en el inicio.
 - **El coche del mapa** es el del nivel visto de cerca: rojo, modesto y antiguo, con las cuatro ruedas al aire, faros redondos y una maleta atada detrás (`pintor/carroMundo.ts`). El letrero de la escuela es ese mismo coche, de frente y con birrete, sin cara.
-- **Lo que se mueve** es poco: el humo de la chimenea y la respiración del mecánico. Con movimiento reducido, nada.
+- **Lo que se mueve** es poco: el humo, la respiración del mecánico, su burbuja y el saludo. Con movimiento reducido, nada.
 
 ---
 
@@ -1118,13 +1121,13 @@ Objetivo: conservar lo bueno (rejilla, paleta, arrastrar y soltar, simple) y qui
   - **La paleta no crece:** los dos horizontales van uno sobre otro y los verticales, de pie a su lado, en el sitio que ya ocupaban. Estos no llevan nombre debajo; el modo de ayuda dice cuál es cada uno.
   - `Compuerta` y `Solo entrar` tienen ahora más de 20 px de aire a la derecha de su nombre a 1920 × 900.
 - [x] **T6.7 Autoescuela.** *(O, high)* Un nivel del juego que enseña a jugar jugando, al principio del mapa y sin obligar a pasarlo. Sus instrucciones son **carteles**: un objeto con un texto corto que se lee al pasar, sin parar el carro. El editor los pone como cualquier otro objeto.
-  Aceptación: enseña a moverse, las zonas y su puerta, los items, saltar, la llave y EUREKA; se completa en menos de dos minutos; un cartel con cualquier texto se ve como texto.
-  **Hecho.** Los carteles están en 5.23 y su formato, en 6.5. El nivel es `src/datos/niveles/autoescuela.json`: 80 pistas, 5 zonas y 15 carteles. Se edita con `?dev`.
+  Aceptación: enseña a moverse, las zonas y su puerta, los items, saltar, la llave y EUREKA; se completa en unos dos minutos; un cartel con cualquier texto se ve como texto.
+  **Hecho.** Los carteles están en 5.23 y su formato, en 6.5. El nivel es `src/datos/niveles/autoescuela.json`: 80 pistas, 5 zonas y 16 carteles. Se edita con `?dev`.
   - **Está en el primer nodo del mapa, `p0`,** donde ya empezaba una partida nueva, y que antes se pasaba de largo. Una partida ya empezada sigue donde estaba. Desde T8.5, la partida nueva empieza a su lado, en el `cruce` (6.4).
   - **Es un nivel de práctica:** ni da ni quita nada (6.6).
   - **No se puede morir ni quedar atascado.** Todo el daño que hay suma 2 y se empieza con 3 de energía. Lo prueban 300 conductores torpes: desde donde acabe cada uno, siempre queda un camino hasta EUREKA.
   - **Equivocarse tiene premio.** La trampa del ladrón lleva al único secreto: un diamante, y su disculpa en un cartel.
-  - **Pinchar se nota.** El cartel tras las primeras púas dice que cada llanta de menos frena, y tras las segundas hay dos de repuesto: quien haya pinchado siente cómo recupera la velocidad.
+  - **Pinchar se nota, y pasa siempre (T8.5).** Antes de las primeras púas no hay ningún salto, así que se pisan y se siente el frenazo. El cartel siguiente lo explica, y el primer «mecanismo de salto» sale justo antes de las segundas. Después hay dos llantas, por si tampoco se salvan esas.
   - **El diamante de la rampa es un acertijo.** Los carteles aseguran que hay un modo de cogerlo y dan una pista, pero no dicen cuál: lo pidió el usuario, para que descubrirlo sea suyo.
   - **Tiempo.** Un piloto que hace todo lo que se enseña y se para a leer cada cartel tarda menos de dos minutos. Con una persona no se ha medido.
   - **De paso:** el nombre de un nivel completado salía estirado en el mapa del mundo desde T7.9, por un estilo de Mis niveles que se colaba. Corregido.

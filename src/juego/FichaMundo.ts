@@ -26,6 +26,9 @@ export interface AccionesMundo {
 
 /** Lo que hay que mover el ratón, en px, para que sea arrastrar y no pulsar. */
 const ARRASTRE = 5;
+/** Lo que dice el mecánico cuando el carro llega a su escuela, y cuando vuelve después de haberla terminado. */
+const BIENVENIDA = '¡Bienvenido!\n¿Estás listo para aprender lo básico para tu aventura?';
+const REPASO = '¿Vienes a repasar? Adelante.';
 /** Lo que se lee por qué no se puede. */
 const MOTIVO_MS = 2600;
 
@@ -38,6 +41,7 @@ export class FichaMundo {
   readonly #lleva = elemento('div', 'lleva');
   readonly #donde: HTMLButtonElement;
   readonly #motivo = elemento('div', 'motivo');
+  readonly #burbuja = elemento('div', 'burbuja');
   readonly #volver: HTMLButtonElement;
   readonly #teclas = elemento('div', 'accesos teclas solo-ayuda');
   readonly #teclaEntrar: HTMLButtonElement;
@@ -72,7 +76,11 @@ export class FichaMundo {
     this.#motivo.setAttribute('role', 'status');
     this.#volver = botonSuelto('Volver al coche', acciones.explorar, { clase: 'volver-coche', tecla: 'Esc' });
     this.#volver.hidden = true;
-    this.raiz.append(this.#crearSuelo(acciones.pulsarNodo), barra, this.#donde, this.#motivo, this.#volver, this.#teclas);
+    this.#burbuja.setAttribute('role', 'status');
+    this.#burbuja.hidden = true;
+    const suelo = this.#crearSuelo(acciones.pulsarNodo);
+    suelo.append(this.#burbuja); // mide desde la misma esquina que el canvas
+    this.raiz.append(suelo, barra, this.#donde, this.#motivo, this.#volver, this.#teclas);
     this.#menu = new Menu(this.raiz, acciones.sonar);
   }
 
@@ -166,10 +174,22 @@ export class FichaMundo {
       this.#mostrarLoQueLleva(partida);
       this.#mostrarDonde(partida, parada, parada && escena.estadoDe(parada));
     }
+    this.#hablar(escena, partida, parada);
     this.#volver.hidden = !escena.explorando;
     // Mientras se explora, Escape vuelve al coche: lo dice ese botón.
     this.#teclas.hidden = escena.explorando;
     this.#teclaEntrar.hidden = !parada;
+  }
+
+  /** El mecánico recibe a quien llega a su escuela. Sale de él, y lo sigue si se mueve el mapa. */
+  #hablar(escena: EscenaMundo, { completados }: Partida, parada: NodoMundo | null): void {
+    const de = parada?.practica ? escena.mecanicoEnPagina : null;
+    this.#burbuja.hidden = !de;
+    if (!de) return;
+    const texto = completados.includes(parada!.nivel!) ? REPASO : BIENVENIDA;
+    if (this.#burbuja.textContent !== texto) this.#burbuja.replaceChildren(elemento('p', '', texto));
+    this.#burbuja.style.left = `${de.x}px`;
+    this.#burbuja.style.top = `${de.y}px`;
   }
 
   /** Vidas, dinero y, solo si se tiene algo más, eso. La energía no: al entrar en un nivel está llena. */
@@ -213,6 +233,7 @@ export class FichaMundo {
     this.#escena = null;
     this.#firma = '';
     this.#volver.hidden = true;
+    this.#burbuja.hidden = true;
     // Durante un nivel, nada en la página menciona sus secretos (5.11).
     this.#donde.replaceChildren();
     this.#motivo.classList.remove('visto');

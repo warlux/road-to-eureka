@@ -1,53 +1,40 @@
-// La casa de la que se sale (plan, 6.4): una cabaña de troncos junto al inicio del mapa del mundo. Es decorado. En px del mapa.
-import { caja, disco, TINTA, type Ctx } from './casa.ts';
+// La casa de la que se sale (plan, 6.4): una cabaña de troncos junto al inicio del mapa del mundo. En px del mapa.
+//
+// Es decorado: contorno suave, y el mapa la enseña medio transparente. Lo que se puede tocar lleva el contorno oscuro.
+import { caja as cajaCon, disco, type Ctx } from './casa.ts';
 import { azar, claro, TIERRA } from './tierra.ts';
 
-/** Lo que ocupa el dibujo. `y`: la altura del camino que sale de su puerta, por la derecha. `humo`: la boca de la chimenea. */
-export const CASA_RUSTICA = { ancho: 262, alto: 206, y: 160, humo: { x: 47, y: 22 } } as const;
+/** Lo que ocupa el dibujo. `y`: la altura de su sendero. `humo`: la boca de la chimenea. */
+export const CASA_RUSTICA = { ancho: 262, alto: 184, y: 160, humo: { x: 47, y: 22 } } as const;
+
+const LINEA = '#5e452c';
+const caja = (ctx: Ctx, x: number, y: number, w: number, h: number, color: string, borde = 0): void => cajaCon(ctx, x, y, w, h, color, borde * 0.8, LINEA);
 
 const TRONCO = { base: '#a8713f', luz: '#c58d56', sombra: '#7d4f28' } as const;
 const PAJA = { base: '#d3a94c', luz: '#ecca74', sombra: '#a87f30' } as const;
 
+/** Un sendero estrecho, de la puerta a la valla: no es una carretera, y no debe parecerlo. */
 function suelo(ctx: Ctx): void {
   const { ancho, y } = CASA_RUSTICA;
   const contorno = (crece: number): void => {
     ctx.beginPath();
-    claro(ctx, 104, y + 4, 88 + crece, 27 + crece, 700);
-    const medio = 21 + crece;
+    claro(ctx, 100, y, 70 + crece, 16 + crece, 700);
+    const medio = 10 + crece;
     for (let i = 0; i <= 12; i++) {
-      const p = [130 + i * 10.6, y - medio + (azar(i + 600) - 0.5) * 5] as const;
+      const p = [130 + i * 10, y - medio + (azar(i + 600) - 0.5) * 5] as const;
       if (i) ctx.lineTo(...p);
       else ctx.moveTo(...p);
     }
-    for (let i = 1; i < 8; i++) ctx.lineTo(ancho - 5 - 7 * azar(i + 640), y - medio + (i * 2 * medio) / 8);
-    for (let i = 12; i >= 0; i--) ctx.lineTo(130 + i * 10.6, y + medio + (azar(i + 660) - 0.5) * 5);
+    ctx.quadraticCurveTo(ancho - 1, y, 250, y + medio);
+    for (let i = 12; i >= 0; i--) ctx.lineTo(130 + i * 10, y + medio + (azar(i + 660) - 0.5) * 5);
     ctx.closePath();
   };
-  contorno(4);
+  contorno(3);
   ctx.fillStyle = TIERRA.borde;
   ctx.fill();
   contorno(0);
   ctx.fillStyle = TIERRA.base;
   ctx.fill();
-  ctx.save();
-  ctx.clip();
-  ctx.fillStyle = TIERRA.clara;
-  for (let i = 0; i < 20; i++) {
-    ctx.beginPath();
-    ctx.ellipse(20 + azar(i + 710) * 230, y + (azar(i + 730) - 0.5) * 56, 8 + 12 * azar(i + 750), 3 + 4 * azar(i + 770), 0, 0, 2 * Math.PI);
-    ctx.fill();
-  }
-  // Las rodadas con las que ha salido el coche.
-  ctx.strokeStyle = TIERRA.rodada;
-  ctx.lineWidth = 5;
-  ctx.setLineDash([9, 4]);
-  for (const s of [-1, 1]) {
-    ctx.beginPath();
-    ctx.moveTo(118, y + 4 + s * 9);
-    ctx.lineTo(ancho, y + s * 9);
-    ctx.stroke();
-  }
-  ctx.restore();
 }
 
 function cabana(ctx: Ctx): void {
@@ -66,7 +53,7 @@ function cabana(ctx: Ctx): void {
     caja(ctx, x, y, w, 3, TRONCO.luz);
     caja(ctx, x, y + 9, w, 2.6, TRONCO.sombra);
     for (const ex of [x, x + w]) {
-      disco(ctx, ex, y + 5.8, 6.8, TINTA);
+      disco(ctx, ex, y + 5.8, 6.8, LINEA);
       disco(ctx, ex, y + 5.8, 4.6, '#dfb27a');
       disco(ctx, ex, y + 5.8, 2, TRONCO.sombra);
     }
@@ -77,8 +64,8 @@ function cabana(ctx: Ctx): void {
   disco(ctx, 107, 126, 2.4, '#ffd21f');
   caja(ctx, 80, 145, 36, 6, '#b8b2a7', 2.4);
   caja(ctx, 44, 107, 24, 20, '#ffdf7a', 3);
-  caja(ctx, 55, 107, 2.4, 20, TINTA);
-  caja(ctx, 44, 116, 24, 2.4, TINTA);
+  caja(ctx, 55, 107, 2.4, 20, LINEA);
+  caja(ctx, 44, 116, 24, 2.4, LINEA);
   // Un farol junto a la puerta.
   caja(ctx, 126, 106, 9, 12, '#ffdf7a', 2.4);
   // Tejado de paja, con el alero desigual.
@@ -91,7 +78,7 @@ function cabana(ctx: Ctx): void {
   ctx.closePath();
   ctx.fillStyle = PAJA.base;
   ctx.fill();
-  ctx.strokeStyle = TINTA;
+  ctx.strokeStyle = LINEA;
   ctx.lineWidth = 3.2;
   ctx.stroke();
   ctx.save();
@@ -112,7 +99,7 @@ function cabana(ctx: Ctx): void {
 /** Leña cortada, contra la pared. */
 function lenera(ctx: Ctx, x: number, y: number): void {
   for (const [dx, dy] of [[0, 0], [13, 0], [26, 0], [6.5, -11], [19.5, -11]] as const) {
-    disco(ctx, x + dx, y + dy, 7.6, TINTA);
+    disco(ctx, x + dx, y + dy, 7.6, LINEA);
     disco(ctx, x + dx, y + dy, 5.4, '#dfb27a');
     disco(ctx, x + dx, y + dy, 2.6, '#c08d52');
   }

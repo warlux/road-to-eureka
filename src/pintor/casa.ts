@@ -19,9 +19,9 @@ export const CASA = { ancho: 164, alto: 94 } as const;
 export const LETRERO = { radio: 34, asoma: 42 } as const;
 export const TINTA = '#1a1208';
 
-export function caja(ctx: Ctx, x: number, y: number, w: number, h: number, color: string, borde = 0): void {
+export function caja(ctx: Ctx, x: number, y: number, w: number, h: number, color: string, borde = 0, linea: string = TINTA): void {
   if (borde) {
-    ctx.fillStyle = TINTA;
+    ctx.fillStyle = linea;
     ctx.fillRect(x - borde, y - borde, w + 2 * borde, h + 2 * borde);
   }
   ctx.fillStyle = color;
