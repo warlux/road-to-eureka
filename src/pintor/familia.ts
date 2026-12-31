@@ -6,6 +6,8 @@ export const MUJER = { x: 34, alto: 112 } as const;
 export const NINO = { x: 26, alto: 76 } as const;
 
 const LINEA = '#3a2a22';
+/** La misma para los dos. */
+const PIEL = '#f6cfb0';
 
 type Trazo = () => void;
 
@@ -42,7 +44,7 @@ function pinceles(ctx: Ctx) {
 
 export function pintarMujer(ctx: Ctx, saluda: boolean): void {
   const { forma, oval, linea, brazo } = pinceles(ctx);
-  const [piel, pelo, negro, blanco] = ['#f6cfb0', '#d8342a', '#2b2a33', '#f7f4ee'];
+  const [piel, pelo, negro, blanco] = [PIEL, '#d8342a', '#2b2a33', '#f7f4ee'];
   // El pelo de atrás, hasta los hombros.
   forma(pelo, () => {
     ctx.moveTo(-22, -88);
@@ -103,7 +105,7 @@ export function pintarMujer(ctx: Ctx, saluda: boolean): void {
 
 export function pintarNino(ctx: Ctx, saluda: boolean): void {
   const { forma, oval, linea, brazo } = pinceles(ctx);
-  const [piel, pelo, jersey, pantalon] = ['#d79c70', '#2f211c', '#9aa3a8', '#3f5f86'];
+  const [piel, pelo, brillo, jersey, pantalon] = [PIEL, '#35241c', '#6e4f3d', '#9aa3a8', '#3f5f86'];
   for (const s of [-1, 1]) {
     brazo(pantalon, 5, s * 4.5, -20, s * 4.5, -6);
     forma('#c8493c', () => ctx.ellipse(s * 5.5, -3, 5.5, 3.2, 0, 0, 2 * Math.PI), 1.8);
@@ -119,12 +121,13 @@ export function pintarNino(ctx: Ctx, saluda: boolean): void {
     ctx.moveTo(-6, -21.5);
     ctx.lineTo(6, -21.5);
   });
-  // Rizos por detrás, la cara y rizos por encima.
-  const rizos = (lista: readonly (readonly [number, number, number])[]): void => {
-    for (const [x, y, r] of lista) oval(LINEA, x, y, r + 1.6, r + 1.6, 0);
-    for (const [x, y, r] of lista) oval(pelo, x, y, r, r, 0);
-  };
-  rizos([[-13.5, -56, 4.6], [13.5, -56, 4.6], [-13.5, -48.5, 3.8], [13.5, -48.5, 3.8], [-12, -42.5, 3], [12, -42.5, 3]]);
+  /** Un mechón fino y ondulado, de un solo trazo: baja de (x, y) haciendo eses de `onda` px hacia cada lado. */
+  const mechon = (color: string, x: number, y: number, largo: number, onda: number, ancho: number): void => linea(color, ancho, () => {
+    ctx.moveTo(x, y);
+    for (let k = 0; k < 3; k++) ctx.quadraticCurveTo(x + (k % 2 ? -onda : onda), y + ((k + 0.5) * largo) / 3, x, y + ((k + 1) * largo) / 3);
+  });
+  // Los que caen por detrás de las orejas.
+  for (const s of [-1, 1]) for (const [x, y, largo] of [[13.8, -55, 14], [12, -54, 15.5]] as const) mechon(pelo, s * x, y, largo, s * 2.4, 1.9);
   oval(piel, 0, -50, 13.5, 13);
   for (const s of [-1, 1]) {
     oval(LINEA, s * 5, -50, 2, 2.8, 0);
@@ -136,6 +139,27 @@ export function pintarNino(ctx: Ctx, saluda: boolean): void {
     ctx.quadraticCurveTo(0, -37, 6, -45.5);
     ctx.closePath();
   }, 1.6);
-  rizos([[-10.5, -60.5, 4.6], [-4.5, -63.5, 5], [3.5, -64, 5], [10, -60.5, 4.6], [-6.5, -58, 3.2], [-1, -59.5, 3], [3.5, -57.5, 3], [8.5, -57.5, 2.8]]);
-  for (const [x, y] of [[-9.5, -62], [-3.5, -65], [4.5, -65.5], [10, -62]] as const) linea('#5b4238', 1.3, () => ctx.arc(x, y, 2.4, 1.1 * Math.PI, 1.8 * Math.PI));
+  // Pelo fino, pegado a la cabeza: el contorno son ondas pequeñas, y la frente, mechones que se separan.
+  forma(pelo, () => {
+    const borde = 13;
+    for (let k = 0; k <= borde; k++) {
+      const en = (n: number, r: number): [number, number] => {
+        const a = Math.PI * (0.97 + (1.06 * n) / borde);
+        return [Math.cos(a) * (14 + r), -51.5 + Math.sin(a) * (13.6 + r)];
+      };
+      if (k) ctx.quadraticCurveTo(...en(k - 0.5, 3.4), ...en(k, 0.6));
+      else ctx.moveTo(...en(0, 0.6));
+    }
+    ctx.quadraticCurveTo(12.4, -55, 9, -57.4);
+    ctx.quadraticCurveTo(8.6, -54.6, 6.4, -53.4);
+    ctx.quadraticCurveTo(6, -57, 3, -58.4);
+    ctx.quadraticCurveTo(1.6, -55.2, -1.6, -54.2);
+    ctx.quadraticCurveTo(-0.8, -57.4, -3.4, -58.6);
+    ctx.quadraticCurveTo(-5.4, -55.4, -8.2, -54.4);
+    ctx.quadraticCurveTo(-7.6, -57, -9.6, -57.6);
+    ctx.quadraticCurveTo(-12.6, -55, -14.2, -50);
+    ctx.closePath();
+  }, 0);
+  // Las ondas por dentro, apenas más claras.
+  for (const [x, y, largo, onda] of [[-10.4, -61, 6.5, -1.7], [-6.4, -64, 7.5, -1.9], [-2, -65, 7.5, -1.7], [2.4, -65, 7.5, 1.7], [6.8, -63.6, 7.5, 1.9], [10.6, -60.8, 6.5, 1.7]] as const) mechon(brillo, x, y, largo, onda, 0.9);
 }
