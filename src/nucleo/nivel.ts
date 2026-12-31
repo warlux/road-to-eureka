@@ -45,15 +45,34 @@ export function indexar(pistas: readonly PistaNivel[]): Buscar {
 /** `true` si el item marca la primera pista de un túnel. */
 export const esEntrada = (item: ItemId | undefined): boolean => item === 'tunel' || item === 'tunelMeta';
 
-/** Índice de la entrada del túnel al que da la boca `p`. Una salida suelta no es boca de ninguno (5.5). */
+/** Pistas que ocupa un túnel. */
+export const LARGO_TUNEL = 3;
+
+/** Lo que dice hacia dónde corre un túnel: sus brazos. */
+type ConBrazos = Pick<FormaPista, 'brazos'>;
+
+/** Un túnel va de norte a sur si sus pistas solo dan a esos lados. De cualquier otra forma, también suelta o mal hecha, va de oeste a este. */
+export const ejeTunel = ({ brazos }: ConBrazos): Tablero => (brazos.some((l) => l === 'N' || l === 'S') && !brazos.some((l) => l === 'E' || l === 'O') ? 'V' : 'H');
+
+/** Casilla que está `n` pistas más allá en el sentido del túnel: hacia el este, o hacia el sur si es vertical. */
+export const alLargo = (p: Casilla & ConBrazos, n: number): Casilla => (ejeTunel(p) === 'V' ? { x: p.x, y: p.y + n } : { x: p.x + n, y: p.y });
+
+/**
+ * Índice de la entrada del túnel al que da la boca `p`. Una salida suelta no es boca de ninguno (5.5), y dos bocas de distinto eje
+ * no son del mismo.
+ */
 export function tunelDe(pistas: readonly PistaNivel[], en: Buscar, p: PistaNivel): number | undefined {
   if (p.item !== 'tunelSalida' && !esEntrada(p.item)) return undefined;
-  const entrada = en(p.item === 'tunelSalida' ? p.x - 2 : p.x, p.y);
-  return entrada !== undefined && esEntrada(pistas[entrada]!.item) ? entrada : undefined;
+  const { x, y } = alLargo(p, p.item === 'tunelSalida' ? 1 - LARGO_TUNEL : 0);
+  const entrada = en(x, y);
+  return entrada !== undefined && esEntrada(pistas[entrada]!.item) && ejeTunel(pistas[entrada]!) === ejeTunel(p) ? entrada : undefined;
 }
 
-/** Lado por el que una boca lleva al interior de su túnel. */
-export const interiorDe = (boca: PistaNivel): Lado => (boca.item === 'tunelSalida' ? 'O' : 'E');
+/** Lado por el que una boca lleva al interior de su túnel. La entrada es la del oeste, o la del norte si es vertical. */
+export function interiorDe(boca: Pick<PistaNivel, 'item' | 'brazos'>): Lado {
+  const salida = boca.item === 'tunelSalida';
+  return ejeTunel(boca) === 'V' ? (salida ? 'N' : 'S') : salida ? 'O' : 'E';
+}
 
 /** El inicio tiene una pista en la que el carro se sostiene. Sin ella no hay partida que empezar; lo demás son inconsistencias. */
 export function sePuedeEmpezar({ inicio, pistas }: Nivel): boolean {
@@ -89,7 +108,11 @@ export function trasLaMeta(pistas: readonly PistaNivel[], en: Buscar, inicio: nu
     if (j !== undefined && !vistas.has(j) && !esMeta(j)) detras.add(j);
   };
   pistas.forEach((p, i) => {
-    if (esMeta(i) && vistas.has(i)) for (const dx of [-1, 1]) agregar(en(p.x + dx, p.y));
+    if (!esMeta(i) || !vistas.has(i)) return;
+    for (const n of [-1, 1]) {
+      const { x, y } = alLargo(p, n);
+      agregar(en(x, y));
+    }
   });
   for (const i of detras) for (const j of enlaces[i]!) agregar(j);
   return detras;

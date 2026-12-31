@@ -5,9 +5,9 @@
 import * as Phaser from 'phaser';
 import { CARRO, PASO_MS, PISTA } from '../nucleo/constantes.ts';
 import { intersecta, tocaCirculo } from '../nucleo/geometria.ts';
-import { esEntrada, interiorDe, type Buscar, type Casilla, type Nivel } from '../nucleo/nivel.ts';
+import { alLargo, ejeTunel, esEntrada, interiorDe, type Buscar, type Casilla, type Nivel } from '../nucleo/nivel.ts';
 import { ITEMS } from '../nucleo/items.ts';
-import { LADOS, OPUESTO, PUERTA } from '../nucleo/pistas.ts';
+import { LADOS, OPUESTO, PUERTA, VECINO } from '../nucleo/pistas.ts';
 import { muerto, pasosMuerto } from '../nucleo/sim/danio.ts';
 import type { Entrada, Evento, Jugador } from '../nucleo/sim/estado.ts';
 import { aturdido } from '../nucleo/sim/choque.ts';
@@ -17,7 +17,7 @@ import { crearLaberinto, type Laberinto } from '../nucleo/sim/laberinto.ts';
 import { Simulacion } from '../nucleo/sim/Simulacion.ts';
 import type { Sonido } from '../sonido/catalogo.ts';
 import { ESTILO_V1 } from '../pintor/estilo.ts';
-import { GIRO, LARGO_TUNEL, pintarPista, pintarTablero, pintarTunel, type Destino } from '../pintor/pintor.ts';
+import { GIRO, LARGO_TUNEL, pintarPista, pintarTablero, pintarTunel, type AspectoTunel, type Destino } from '../pintor/pintor.ts';
 import {
   DESCUBRIR_MS,
   EN_PRUEBA,
@@ -54,7 +54,7 @@ import imagenSierra from './imagenes/sierra.png';
 import { bordesDelCamino } from './relieve.ts';
 import { botinDe, momentoDelRobo, restoDelRobo } from './robo.ts';
 import type { Escenario, Suelo } from './Viaje3D.ts';
-import type { Salida } from './viaje.ts';
+import { girarCaja, GIRO_VIAJE, type Giro, type Salida } from './viaje.ts';
 import { brazosSinSalida, casillaDeMuerte, estadoBloque, estadoPista, rampaPisada, fundidosDe, salidasConNiebla, huecoBajo } from './vision.ts';
 
 export interface OpcionesNivel {
@@ -83,6 +83,18 @@ export interface Fotograma {
 const CAPA = { cesped: 0, niebla: 0.5, pista: 1, senal: 1.5, nieblaEncima: 1.6, puerta: 2, compuerta: 2.2, jefeBajoPuente: 2.5, tablero: 3, mancha: 3.5, resto: 3.7, item: 4, zona: 4.3, jefe: 4.8, tope: 4.9, carro: 5, efecto: 6, tableroEncima: 7, jefeSobreTablero: 7.1, techo: 8, disparo: 8.4, combate: 8.6, sombraVuelo: 9, carroVuelo: 10, ladron: 10.6, velo: 11, carroMuerto: 12, efectoMuerte: 13, iris: 14 };
 
 type Imagen = Phaser.GameObjects.Image;
+/** La imagen, girada como pide el viaje. */
+function girarImagen(imagen: HTMLCanvasElement, { cuartos }: Giro): HTMLCanvasElement {
+  if (!cuartos) return imagen;
+  const lienzo = document.createElement('canvas');
+  Object.assign(lienzo, { width: imagen.height, height: imagen.width });
+  const ctx = lienzo.getContext('2d')!;
+  ctx.translate(lienzo.width / 2, lienzo.height / 2);
+  ctx.rotate((cuartos * Math.PI) / 2);
+  ctx.drawImage(imagen, -imagen.width / 2, -imagen.height / 2);
+  return lienzo;
+}
+
 /** Aumento de la foto que da el paisaje de alrededor. */
 const DE_LEJOS = 0.36;
 
@@ -260,8 +272,10 @@ export class EscenaNivel extends Phaser.Scene {
     const escala = this.#lado / PISTA;
     const { width, height } = this.scale;
     const boca = pistas[estado.actual]!;
-    const este = interiorDe(boca) === 'E';
-    const origen = { x: (boca.x + (este ? 0.7 : 0.3)) * PISTA, y: (boca.y + 0.5) * PISTA };
+    const lado = interiorDe(boca);
+    const [dx, dy] = VECINO[lado];
+    const giro = GIRO_VIAJE[lado];
+    const origen = { x: (boca.x + 0.5 + 0.2 * dx) * PISTA, y: (boca.y + 0.5 + 0.2 * dy) * PISTA };
     const { scrollX, scrollY } = this.cameras.main;
     const centro = { x: (scrollX + width / 2) / escala - origen.x, y: (scrollY + height / 2) / escala - origen.y };
     const suelos: Suelo[] = [];
@@ -272,15 +286,16 @@ export class EscenaNivel extends Phaser.Scene {
       Object.assign(imagen, { width, height });
       imagen.getContext('2d')!.drawImage(this.game.canvas, 0, 0);
       const [ancho, alto] = [width / escala / this.#posa!, height / escala / this.#posa!];
-      suelos.push({ imagen, x: centro.x - ancho / 2, y: centro.y - alto / 2, ancho, alto });
+      const suelo = girarCaja(giro, { x: centro.x - ancho / 2, y: centro.y - alto / 2, w: ancho, h: alto });
+      suelos.push({ imagen: girarImagen(imagen, giro), x: suelo.x, y: suelo.y, ancho: suelo.w, alto: suelo.h });
       this.#posa = suelos.length === 1 ? DE_LEJOS : null;
       if (this.#posa) return;
       this.#firma = ''; // que vuelva el techo quitado para la foto: detrás del final se ve el nivel
       this.game.events.off(Phaser.Core.Events.POST_RENDER, foto);
       this.cameras.main.setZoom(1);
-      const bordillos = bordesDelCamino(this.#laberinto, estado, { x: origen.x + centro.x, y: origen.y + centro.y }, 900).map((b) => ({ ...b, x: b.x - origen.x, y: b.y - origen.y }));
-      const salida: Salida = { rumbo: este ? 1 : -1, carro: centro, alto: height / escala };
-      listo({ rumbo: salida.rumbo, cerca: suelos[0]!, lejos: suelos[1]!, bordillos, techo: this.#techoSuelto(este ? boca.x : boca.x - LARGO_TUNEL + 1, boca.y), carro: this.textures.get('carro').getSourceImage() as HTMLImageElement }, salida);
+      const bordillos = bordesDelCamino(this.#laberinto, estado, { x: origen.x + centro.x, y: origen.y + centro.y }, 900).map((b) => girarCaja(giro, { ...b, x: b.x - origen.x, y: b.y - origen.y }));
+      const salida: Salida = { rumbo: giro.rumbo, guinada: giro.guinada, carro: giro.punto(centro), alto: height / escala };
+      listo({ rumbo: salida.rumbo, cerca: suelos[0]!, lejos: suelos[1]!, bordillos, techo: girarImagen(this.#techoSuelto(this.#laberinto.tuneles[estado.actual]!), giro), carro: this.textures.get('carro').getSourceImage() as HTMLImageElement }, salida);
     };
     this.game.events.on(Phaser.Core.Events.POST_RENDER, foto);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.game.events.off(Phaser.Core.Events.POST_RENDER, foto));
@@ -294,14 +309,31 @@ export class EscenaNivel extends Phaser.Scene {
     this.cameras.main.setZoom(this.#posa);
   }
 
-  /** El techo del túnel que empieza en esa casilla, abierto y recortado a su rectángulo. */
-  #techoSuelto(x: number, y: number): HTMLCanvasElement {
+  /** Índice de la otra boca del túnel que empieza en la pista `i`, o `undefined` si no hay nada ahí. */
+  #salidaDe(i: number): number | undefined {
+    const { x, y } = alLargo(this.nivel.pistas[i]!, LARGO_TUNEL - 1);
+    return this.#en(x, y);
+  }
+
+  /** Cómo se ve el techo del túnel que empieza en la pista `i`. */
+  #aspectoTunel(i: number): Required<AspectoTunel> {
     const { trasMeta } = this.#laberinto;
-    const ciego = trasMeta.has(this.#en(x, y) ?? -1) ? 'O' : trasMeta.has(this.#en(x + LARGO_TUNEL - 1, y) ?? -1) ? 'E' : null;
+    const p = this.nivel.pistas[i]!;
+    const eje = ejeTunel(p);
+    const [primero, ultimo] = eje === 'V' ? (['N', 'S'] as const) : (['O', 'E'] as const);
+    const ciego = trasMeta.has(i) ? primero : trasMeta.has(this.#salidaDe(i) ?? -1) ? ultimo : null;
+    return { meta: p.item === 'tunelMeta', abierto: this.sim.estado.tunelesAbiertos.includes(i), ciego, eje };
+  }
+
+  /** El techo de ese túnel, recortado a su rectángulo. */
+  #techoSuelto(i: number): HTMLCanvasElement {
+    const aspecto = this.#aspectoTunel(i);
     const lado = 400;
     const lienzo = document.createElement('canvas');
-    Object.assign(lienzo, { width: 1.6 * lado, height: 0.64 * lado });
-    pintarTunel(lienzo.getContext('2d')!, { meta: true, abierto: true, ciego }, { x: -0.7 * lado, y: -0.18 * lado, lado });
+    const [largo, ancho] = [1.6 * lado, 0.64 * lado];
+    const vertical = aspecto.eje === 'V';
+    Object.assign(lienzo, vertical ? { width: ancho, height: largo } : { width: largo, height: ancho });
+    pintarTunel(lienzo.getContext('2d')!, aspecto, { x: (vertical ? -0.18 : -0.7) * lado, y: (vertical ? -0.7 : -0.18) * lado, lado });
     return lienzo;
   }
 
@@ -446,11 +478,11 @@ export class EscenaNivel extends Phaser.Scene {
   }
 
   /** Textura de una combinación, dibujada una sola vez para cada tamaño. */
-  #textura(clave: string, casillas: number, pintar: (ctx: CanvasRenderingContext2D, d: Destino) => void): string {
+  #textura(clave: string, casillas: number, pintar: (ctx: CanvasRenderingContext2D, d: Destino) => void, alto = 1): string {
     const lado = this.#lado;
     const completa = `${lado}:${clave}`;
     if (!this.textures.exists(completa)) {
-      const textura = this.textures.createCanvas(completa, casillas * lado, lado)!;
+      const textura = this.textures.createCanvas(completa, casillas * lado, alto * lado)!;
       pintar(textura.getContext(), { x: 0, y: 0, lado });
       textura.refresh();
       textura.setFilter(Phaser.Textures.FilterMode.NEAREST);
@@ -504,12 +536,12 @@ export class EscenaNivel extends Phaser.Scene {
     this.#niebla.actualizar(estado);
     for (const [i, techo] of this.#techos) {
       const p = pistas[i]!;
-      const { trasMeta } = this.#laberinto;
-      const j = this.#en(p.x + LARGO_TUNEL - 1, p.y) ?? -1;
-      const aspecto = { meta: p.item === 'tunelMeta', abierto: tunelesAbiertos.includes(i), ciego: trasMeta.has(i) ? 'O' : trasMeta.has(j) ? 'E' : null } as const;
-      const clave = `tunel:${aspecto.meta}:${aspecto.abierto}:${aspecto.ciego}`;
+      const j = this.#salidaDe(i) ?? -1;
+      const aspecto = this.#aspectoTunel(i);
+      const [ancho, alto] = aspecto.eje === 'V' ? [1, LARGO_TUNEL] : [LARGO_TUNEL, 1];
+      const clave = `tunel:${aspecto.eje}:${aspecto.meta}:${aspecto.abierto}:${aspecto.ciego}`;
       techo
-        .setTexture(this.#textura(clave, LARGO_TUNEL, (ctx, d) => pintarTunel(ctx, aspecto, d)))
+        .setTexture(this.#textura(clave, ancho, (ctx, d) => pintarTunel(ctx, aspecto, d), alto))
         .setPosition(p.x * lado, p.y * lado)
         .setVisible([p, pistas[j]].some((boca) => boca && estadoBloque(estado, boca.bloque) !== 'oculto'));
     }
@@ -609,7 +641,10 @@ export class EscenaNivel extends Phaser.Scene {
     for (const [i, techo] of this.#techos) {
       const p = this.#opciones.nivel.pistas[i]!;
       // Asomar menos de 1 px no cuenta: es lo que ocurre al apoyarse en una boca cerrada.
-      const interior = { x: (p.x + 0.7) * PISTA + 1, y: p.y * PISTA, w: (LARGO_TUNEL - 1.4) * PISTA - 2, h: PISTA };
+      const largo = (LARGO_TUNEL - 1.4) * PISTA - 2;
+      const interior = ejeTunel(p) === 'V'
+        ? { x: p.x * PISTA, y: (p.y + 0.7) * PISTA + 1, w: PISTA, h: largo }
+        : { x: (p.x + 0.7) * PISTA + 1, y: p.y * PISTA, w: largo, h: PISTA };
       const dentro = bajoTecho.some((c) => intersecta(interior, c)) || cargas.some((c) => tocaCirculo(c, interior));
       techo.setAlpha(dentro ? 0.6 : 1);
     }

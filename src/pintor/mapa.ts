@@ -60,11 +60,15 @@ export function pintarMapa(ctx: CanvasRenderingContext2D, mapa: ResumenMapa, ori
   // Cada boca dibuja su mitad del techo. Cerrado es macizo y con reja; abierto deja ver el paso.
   for (const { x, y, interior, meta, abierto, ciega } of mapa.bocas) {
     const color = meta ? ESTILO_MAPA.meta : ESTILO_MAPA.tunel;
-    const [desde, hasta] = interior === 'E' ? [x + 0.7, x + 1.5] : [x - 0.5, x + 0.3];
-    caja({ x: desde, y: y + 0.12, w: hasta - desde, h: 0.76 }, color);
+    /** `a`: a lo largo del túnel. `b`: a lo ancho. */
+    const tira = (a: number, largo: number, b: number, ancho: number, c: string): void =>
+      caja(interior === 'N' || interior === 'S' ? { x: x + b, y: y + a, w: ancho, h: largo } : { x: x + a, y: y + b, w: largo, h: ancho }, c);
+    const entrada = interior === 'E' || interior === 'S';
+    const desde = entrada ? 0.7 : -0.5;
+    tira(desde, 0.8, 0.12, 0.76, color);
     if (ciega) continue;
-    if (abierto) caja({ x: desde, y: y + 0.32, w: hasta - desde, h: 0.36 }, ESTILO_MAPA.hueco);
-    else caja({ x: interior === 'E' ? desde : hasta - 0.16, y: y + 0.12, w: 0.16, h: 0.76 }, ESTILO_MAPA.reja);
+    if (abierto) tira(desde, 0.8, 0.32, 0.36, ESTILO_MAPA.hueco);
+    else tira(entrada ? desde : 0.14, 0.16, 0.12, 0.76, ESTILO_MAPA.reja);
   }
 
   if (mapa.inicio) pintarInicio(ctx, (mapa.inicio.x + 0.5 - origen.x) * lado, (mapa.inicio.y + 0.5 - origen.y) * lado, 0.4 * lado);

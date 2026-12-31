@@ -2,8 +2,8 @@ import { describe, expect, test } from 'vitest';
 import { indexar, trasLaMeta, type Nivel, type PistaNivel } from '../src/nucleo/nivel.ts';
 import { jugadorInicial, type Jugador } from '../src/nucleo/sim/estado.ts';
 import { cajaSierra, sierraActiva } from '../src/nucleo/sim/recoger.ts';
-import { Conductor, murosMoviles } from './conductor.ts';
-import { eureka, nivel, original, pista, tunel } from './niveles.ts';
+import { Conductor, Girado, murosMoviles } from './conductor.ts';
+import { eureka, nivel, original, pista, traspuesto, tunel } from './niveles.ts';
 
 const V = 188 / 60;
 
@@ -277,7 +277,12 @@ const TUNEL = [pista(0, 0, 'E'), tunel(1, 0, 'tunel'), tunel(2, 0), tunel(3, 0, 
 const ENTRADA = 1;
 const llaves = (c: Conductor): number => c.estado.jugador.bolsa.llaveN;
 
-describe('túneles', () => {
+describe.each(['de oeste a este', 'de norte a sur'])('túneles %s', (sentido) => {
+  /** De norte a sur se juega el nivel traspuesto, y todo lo demás se dice igual. */
+  const vertical = sentido === 'de norte a sur';
+  const jugar = (n: Nivel, bolsa: Partial<Jugador['bolsa']> = {}): Conductor => new (vertical ? Girado : Conductor)(n, jugadorInicial(bolsa));
+  const conductor = (pistas: PistaNivel[], bolsa: Partial<Jugador['bolsa']> = {}, extra: Partial<Nivel> = {}): Conductor => jugar(nivel(pistas, extra), bolsa);
+
   test('cerrado no deja pasar por ninguna de las dos bocas', () => {
     const este = conductor(TUNEL).mover('E', 200);
     expect(este.local(1, 0).x).toBe(50);
@@ -353,7 +358,7 @@ describe('túneles', () => {
   });
 
   test('n1: la salida suelta (19,18) no estorba para entrar por el este', () => {
-    const c = new Conductor({ ...original('n1'), inicio: { x: 19, y: 18 } }).mover('O', 60);
+    const c = jugar({ ...original('n1'), inicio: { x: 19, y: 18 } }).mover('O', 60);
 
     expect(c.casilla).toEqual([18, 18]);
     expect(c.local(18, 18).x).toBe(30); // esta sí es la boca cerrada
@@ -382,7 +387,10 @@ describe('túneles', () => {
   });
 
   test('lo que hay solo detrás de la meta no se enseña; si se llega por otro camino, sí', () => {
-    const detras = (pistas: PistaNivel[], inicio = 0): string[] => [...trasLaMeta(pistas, indexar(pistas), inicio)].map((i) => `${pistas[i]!.x},${pistas[i]!.y}`).sort();
+    const detras = (pistas: PistaNivel[], inicio = 0): string[] => {
+      const suyas = vertical ? traspuesto(nivel(pistas)).pistas : pistas;
+      return [...trasLaMeta(suyas, indexar(suyas), inicio)].map((i) => `${pistas[i]!.x},${pistas[i]!.y}`).sort();
+    };
     const alFinal = [pista(0, 0, 'E'), ...eureka(1, 0), pista(4, 0, 'EO'), pista(5, 0, 'O')];
     expect(detras(alFinal)).toEqual(['3,0', '4,0', '5,0']);
     expect(detras(alFinal, 5)).toEqual(['0,0', '1,0']);
@@ -407,7 +415,7 @@ describe('túneles', () => {
       pista(1, 0, 'NS'),
       ...TUNEL.slice(1).map((p) => ({ ...p, x: p.x + 1 })),
     ];
-    const c = conductor(pistas, { salto: 1 }).hasta('E', (c) => c.estado.carro.x >= 65);
+    const c = conductor(pistas, { salto: 1 }).hasta('E', (c) => c.local(0, 0).x >= 65);
     c.usarItem('salto');
     c.aterrizar();
 

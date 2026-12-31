@@ -2,6 +2,7 @@
 //
 // Medidas en px de mundo. El origen está en el suelo, en el centro de la boca: `x` al este, `y` al sur y `z` hacia arriba. `s` es
 // lo que se ha entrado: `x` si el túnel va al este, `-x` si va al oeste.
+import type { Lado } from '../nucleo/pistas.ts';
 import { VIAJE } from './ajustes.ts';
 
 export type Punto3 = readonly [number, number, number];
@@ -9,6 +10,8 @@ export type Punto3 = readonly [number, number, number];
 export interface Salida {
   /** Hacia dónde se entra: 1 al este, -1 al oeste. */
   readonly rumbo: 1 | -1;
+  /** Guiñada de la cámara del juego, en radianes: hacia dónde queda arriba en la pantalla. 0 es el norte. */
+  readonly guinada: number;
   /** Centro del carro al entrar: ahí mira la cámara del juego. */
   readonly carro: { readonly x: number; readonly y: number };
   /** Px de mundo que se ven de alto en el juego. */
@@ -35,6 +38,35 @@ export interface Toma {
   readonly luz: number;
   /** Opacidad del blanco sobre toda la imagen. */
   readonly blanco: number;
+}
+
+/**
+ * Un túnel vertical se recorre como si fuera uno que va al este: se gira el escenario entero, con la cámara, y así el resto del
+ * viaje no tiene que saber de ejes. Los de oeste a este se quedan como están.
+ */
+export interface Giro {
+  readonly rumbo: Salida['rumbo'];
+  readonly guinada: number;
+  /** Cuartos de vuelta, en el sentido de las agujas del reloj, que hay que dar a las imágenes. */
+  readonly cuartos: 0 | 1 | -1;
+  readonly punto: (p: { readonly x: number; readonly y: number }) => { readonly x: number; readonly y: number };
+}
+
+const IGUAL = { guinada: 0, cuartos: 0, punto: (p) => p } as const satisfies Omit<Giro, 'rumbo'>;
+
+export const GIRO_VIAJE: Readonly<Record<Lado, Giro>> = {
+  E: { rumbo: 1, ...IGUAL },
+  O: { rumbo: -1, ...IGUAL },
+  // El sur pasa a ser el este: el norte, que en la pantalla está arriba, queda al oeste, y la cámara da media vuelta.
+  S: { rumbo: 1, guinada: -Math.PI / 2, cuartos: -1, punto: ({ x, y }) => ({ x: y, y: -x }) },
+  // El norte pasa a ser el este: la cámara ya mira hacia donde se va.
+  N: { rumbo: 1, guinada: Math.PI / 2, cuartos: 1, punto: ({ x, y }) => ({ x: -y, y: x }) },
+};
+
+/** Un rectángulo, girado: `x`, `y` vuelven a ser su esquina de menores coordenadas. */
+export function girarCaja({ punto }: Giro, { x, y, w, h }: { readonly x: number; readonly y: number; readonly w: number; readonly h: number }): { x: number; y: number; w: number; h: number } {
+  const [a, b] = [punto({ x, y }), punto({ x: x + w, y: y + h })];
+  return { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(b.x - a.x), h: Math.abs(b.y - a.y) };
 }
 
 const { alzaMs, entraMs, tunelMs, luzMs, largo, letras: LETRAS, ojoZ } = VIAJE;
@@ -87,7 +119,7 @@ function avance(t: number): { s: number; v: number } {
   return { s: ENTRADA.s + ENTRADA.v * t + (a * t * t) / 2, v: ENTRADA.v + a * t };
 }
 
-export function tomaEn(ms: number, { rumbo, carro, alto }: Salida): Toma {
+export function tomaEn(ms: number, { rumbo, guinada: inicial, carro, alto }: Salida): Toma {
   const s0 = carro.x * rumbo;
   const [k1, k2] = [tramo(ms, 0, alzaMs), tramo(ms, alzaMs, alzaMs + entraMs)];
   const t = Math.max(0, Math.min(ms, alzaMs + entraMs + tunelMs) - alzaMs - entraMs) / 1000;
@@ -95,7 +127,7 @@ export function tomaEn(ms: number, { rumbo, carro, alto }: Salida): Toma {
   // La cámara gira alrededor de un punto que va del carro a la boca, acercándose mientras baja.
   const e = suave(k1);
   const altura = alto / 2 / Math.tan(CAMPO_INICIAL / 2);
-  const guinada = rumbo * 90 * G * suave(tramo(k1, 0, 0.9));
+  const guinada = mezcla(inicial, rumbo * 90 * G, suave(tramo(k1, 0, 0.9)));
   const cabeceo = mezcla(-90 * G, DETRAS.cabeceo, suave(tramo(k1, 0.08, 1)));
   const distancia = altura ** (1 - e) * DETRAS.distancia ** e;
   const [blancoS, blancoZ] = DETRAS.blanco;

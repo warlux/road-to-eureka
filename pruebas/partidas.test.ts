@@ -6,7 +6,7 @@ import { siguienteAzar } from '../src/nucleo/azar.ts';
 import { contiene, intersecta, type Caja } from '../src/nucleo/geometria.ts';
 import { ITEMS, seGana, SELECTOR, type ItemId } from '../src/nucleo/items.ts';
 import { limites, resumenMapa, ventanaMapa, type Limites } from '../src/nucleo/mapa.ts';
-import type { Nivel, PistaNivel } from '../src/nucleo/nivel.ts';
+import { ejeTunel, type Nivel, type PistaNivel } from '../src/nucleo/nivel.ts';
 import { LADOS, OPUESTO, solidosFijos, VECINO, type Lado } from '../src/nucleo/pistas.ts';
 import { MUERTE_MS, MUERTE_SALTABLE_MS, pasos as enPasos, PISTA, REBOTE_PX } from '../src/nucleo/constantes.ts';
 import { aturdido, rebotando } from '../src/nucleo/sim/choque.ts';
@@ -14,7 +14,7 @@ import { sierraActiva } from '../src/nucleo/sim/recoger.ts';
 import { muerto, pasosMuerto } from '../src/nucleo/sim/danio.ts';
 import { jugadorInicial, type Entrada, type Evento, type Origen } from '../src/nucleo/sim/estado.ts';
 import { aVelocidad, Conductor, murosMoviles, seguirRuta } from './conductor.ts';
-import { nivel, original, pista, sinJefes } from './niveles.ts';
+import { conTuneles, nivel, original, pista, sinJefes, traspuesto } from './niveles.ts';
 
 const VELOCIDADES = [188, 600, 1500];
 
@@ -446,6 +446,19 @@ function vigilar(c: Conductor, entrada: Partial<Entrada>, nuevos: readonly Event
   if (estado.fase === 'activo' && !estado.descubiertos.includes(estado.bloqueActivo)) fallo('Bloque activo sin descubrir');
 }
 
+/** Ni el carro ni un jefe están nunca dentro de un túnel sin abrir. Vale si han empezado fuera de todos. */
+function vigilarTuneles({ nivel, laberinto, estado }: Conductor, fallo: (motivo: string) => never): void {
+  const quienes = [...(estado.vuelo || muerto(estado) ? [] : [estado.carro]), ...estado.jefes];
+  nivel.pistas.forEach((p, i) => {
+    if (laberinto.tuneles[i] !== i || estado.tunelesAbiertos.includes(i)) return;
+    const [largo, x, y] = [160, p.x * 100, p.y * 100];
+    // Al jefe lo frena el centro de la boca, y es más grande: asoma un poco bajo el techo.
+    const [margen, dentro] = [21, ejeTunel(p) === 'V' ? { x, y: y + 70, w: 100, h: largo } : { x: x + 70, y, w: largo, h: 100 }];
+    const hondo = ejeTunel(p) === 'V' ? { ...dentro, y: dentro.y + margen, h: largo - 2 * margen } : { ...dentro, x: dentro.x + margen, w: largo - 2 * margen };
+    if (quienes.some((q) => intersecta(q === estado.carro ? dentro : hondo, q))) fallo('Dentro de un túnel cerrado');
+  });
+}
+
 /** Un salto está en el aire 750 ms o más, avance o no, y mientras tanto nada lo toca. */
 function vigilarVuelo({ estado }: Conductor, nuevos: readonly Evento[], fallo: (motivo: string) => never): void {
   const { vuelo } = estado;
@@ -523,8 +536,7 @@ function vigilarHallados({ nivel, estado, eventos }: Conductor): void {
  * de una pista cualquiera, para que no todas recorran los mismos bloques. De esas, la mitad empieza
  * en una rampa, un puente o un túnel, que es donde hay más reglas.
  */
-function jugarAlAzar(id: string, pasos: number, velocidad: number, semilla: number, revisar = vigilar) {
-  const base = original(id);
+function jugarAlAzar(id: string, pasos: number, velocidad: number, semilla: number, revisar = vigilar, base = original(id)) {
   const serie: Azar = { azar: semilla };
   const pisables = base.pistas.filter((p) => p.tipo !== 'abismo' && p.tipo !== 'agua');
   const especiales = pisables.filter((p) => p.tipo !== 'pista');
@@ -680,6 +692,33 @@ describe('partidas al azar', () => {
       jugarAlAzar(id, 20_000, velocidad, 11);
     });
   }
+
+  test.each(['n1', 'prueba'])('%s traspuesto: 30.000 pasos sin incumplir nada', (id) => {
+    const { cuenta } = jugarAlAzar(id, 30_000, 188, 13, vigilar, traspuesto(original(id)));
+    expect(Object.keys(cuenta)).toEqual(expect.arrayContaining(['tunelAbierto', 'nivelCompleto', 'puertaCerrada']));
+  });
+
+  test('túneles en los dos ejes, en niveles distintos: 60.000 pasos sin incumplir nada', () => {
+    const serie: Azar = { azar: 2026 };
+    const teclas = pulsaciones(serie);
+    const cuenta: Record<string, number> = {};
+    for (let i = 0; i < 80; i++) {
+      const c = new Conductor(conTuneles(serie, i % 4 === 0), { ...jugadorInicial({ llaveN: i % 5, salto: 9, sierra: 3 }), dinero: 20_000 }, i);
+      for (let n = 0; n < 750 && !c.estado.fin; n++) {
+        const entrada = { ...teclas.next().value, ...(i % 2 && { elegir: 'llaveN' as const }) };
+        const nuevos = c.paso(entrada);
+        vigilar(c, entrada, nuevos);
+        vigilarTuneles(c, (motivo) => {
+          throw new Error(`${motivo} en el paso ${n} del nivel ${i}: ${JSON.stringify(c.estado.carro)}`);
+        });
+        for (const e of nuevos) {
+          const clave = e.tipo === 'tunelAbierto' ? `tunelAbierto:${ejeTunel(c.nivel.pistas[e.pista]!)}` : e.tipo;
+          cuenta[clave] = (cuenta[clave] ?? 0) + 1;
+        }
+      }
+    }
+    for (const suceso of ['tunelAbierto:H', 'tunelAbierto:V', 'nivelCompleto', 'llaveSinUso']) expect(cuenta[suceso], suceso).toBeGreaterThan(3);
+  });
 
   test('las mismas entradas y la misma semilla dan el mismo estado', () => {
     for (const id of ['n0', 'n1', 'prueba']) {

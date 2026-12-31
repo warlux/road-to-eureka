@@ -1,6 +1,7 @@
 // Dibuja pistas en un canvas 2D. No depende de Phaser: lo usan el juego, la página de muestra y el editor.
 import { MARGEN_PASILLO, PISTA } from '../nucleo/constantes.ts';
 import type { Caja } from '../nucleo/geometria.ts';
+import { LARGO_TUNEL } from '../nucleo/nivel.ts';
 import { BRAZO, type FormaPista, type Lado, type Tablero } from '../nucleo/pistas.ts';
 import { ESTILO_V1, type Estilo } from './estilo.ts';
 
@@ -263,11 +264,12 @@ export interface AspectoTunel {
   readonly meta: boolean;
   readonly abierto: boolean;
   /** Por ese lado no hay nada: acaba en un muro, sin boca. */
-  readonly ciego?: 'E' | 'O' | null;
+  readonly ciego?: Lado | null;
+  /** `H`, de oeste a este, si no se dice. */
+  readonly eje?: Tablero;
 }
 
-/** Casillas que ocupa el techo de un túnel. */
-export const LARGO_TUNEL = 3;
+export { LARGO_TUNEL };
 
 /** Letras del rótulo, de 4 × 7 puntos. Las que no están en EUREKA son para el logo (`logo.ts`). */
 export const GLIFOS: Readonly<Record<string, readonly string[]>> = {
@@ -282,8 +284,9 @@ export const GLIFOS: Readonly<Record<string, readonly string[]>> = {
 };
 const LETRAS = [...'EUREKA'].map((l) => GLIFOS[l]!);
 
-/** Techo de las tres pistas de un túnel, desde el centro de la primera al de la tercera. `d` es la primera. */
-export function pintarTunel(ctx: Ctx, { meta, abierto, ciego = null }: AspectoTunel, d: Destino, estilo: Estilo = ESTILO_V1): void {
+/** Techo de las tres pistas de un túnel, desde el centro de la primera al de la tercera. `d` es la primera: la del oeste o la del norte. */
+export function pintarTunel(ctx: Ctx, { meta, abierto, ciego = null, eje = 'H' }: AspectoTunel, d: Destino, estilo: Estilo = ESTILO_V1): void {
+  if (eje === 'V') return pintarTunelVertical(ctx, { meta, abierto, ciego }, d, estilo);
   const p = new Pincel(ctx, d);
   const { techo, luz, borde, boca, reja, rotulo } = estilo.tunel;
   const [x0, x1] = [F, (LARGO_TUNEL - 1) * PISTA + M];
@@ -308,6 +311,47 @@ export function pintarTunel(ctx: Ctx, { meta, abierto, ciego = null }: AspectoTu
     filas.forEach((fila, j) =>
       [...fila].forEach((punto, k) => {
         if (punto === '#') p.caja({ x: inicio + (i * 5 + k) * w, y: 35 + j * h, w, h }, rotulo);
+      }),
+    ),
+  );
+}
+
+/** Los puntos de una letra, en px de mundo. */
+interface Letra {
+  readonly w: number;
+  readonly h: number;
+  /** Lo que ocupa cada una, con su hueco. */
+  readonly paso: number;
+}
+
+/**
+ * De norte a sur: el mismo techo, girado. Su rótulo no se gira, para leerse sin torcer la cabeza: va letra a letra, de arriba abajo,
+ * como el neón de un hotel.
+ */
+function pintarTunelVertical(ctx: Ctx, { meta, abierto, ciego }: AspectoTunel, d: Destino, estilo: Estilo): void {
+  const p = new Pincel(ctx, d);
+  const { techo, luz, borde, boca, reja, rotulo } = estilo.tunel;
+  const [y0, y1] = [F, (LARGO_TUNEL - 1) * PISTA + M];
+  const [x0, x1] = [18, PISTA - 18];
+  const largo = y1 - y0;
+  p.caja({ x: x0, y: y0, w: x1 - x0, h: largo }, borde);
+  p.caja({ x: x0 + 2, y: y0 + 2, w: x1 - x0 - 4, h: largo - 4 }, techo);
+  p.caja({ x: x0 + 2, y: y0 + 2, w: 7, h: largo - 4 }, luz);
+  const BOCA = 10;
+  for (const y of [...(ciego === 'N' ? [] : [y0]), ...(ciego === 'S' ? [] : [y1 - BOCA])]) {
+    p.caja({ x: M - 3, y, w: F - M + 6, h: BOCA }, borde);
+    p.caja({ x: M, y, w: F - M, h: BOCA }, boca);
+    if (abierto) continue;
+    for (let x = M + 3; x < F; x += 8) p.caja({ x, y, w: 3, h: BOCA }, reja);
+    p.caja({ x: M, y: y + BOCA / 2 - 1.5, w: F - M, h: 3 }, reja);
+  }
+  if (!meta) return;
+  const { w, h, paso }: Letra = { w: 6.5, h: 2.8, paso: 22 };
+  const inicio = (y0 + y1) / 2 - ((LETRAS.length - 1) * paso + 7 * h) / 2;
+  LETRAS.forEach((filas, i) =>
+    filas.forEach((fila, j) =>
+      [...fila].forEach((punto, k) => {
+        if (punto === '#') p.caja({ x: C - 2 * w + k * w, y: inicio + i * paso + j * h, w, h }, rotulo);
       }),
     ),
   );

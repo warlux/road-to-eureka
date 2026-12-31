@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { desdeModeloV1 } from '../src/nucleo/pistas.ts';
 import { ESTILO_V1 } from '../src/pintor/estilo.ts';
-import { pintarPista, uniforme, type EstadoPista } from '../src/pintor/pintor.ts';
+import { pintarPista, pintarTunel, uniforme, type EstadoPista } from '../src/pintor/pintor.ts';
 
 /** Canvas de mentira: guarda los rectángulos, que es con lo que se pintan pasillos y bordes. */
 function lienzo() {
@@ -63,5 +63,34 @@ describe('brazo con flecha de otro bloque', () => {
     expect(pintar('activo', 'oculto')).toEqual({ activo: 3, descubierto: 0 });
     expect(pintar('oculto', 'descubierto')).toEqual({ activo: 0, descubierto: 1 });
     expect(pintar('oculto', 'oculto')).toEqual({ activo: 0, descubierto: 0 });
+  });
+});
+
+describe('túnel vertical', () => {
+  const { rotulo, boca, reja } = ESTILO_V1.tunel;
+  const pintar = (eje: 'H' | 'V', aspecto = {}) => {
+    const l = lienzo();
+    pintarTunel(l.ctx, { meta: true, abierto: false, ...aspecto, eje }, { x: 0, y: 0, lado: 100 });
+    return l;
+  };
+  const girada = ({ x, y, w, h, ...resto }: { x: number; y: number; w: number; h: number }) => ({ x: y, y: x, w: h, h: w, ...resto });
+
+  test('es el mismo techo girado: mismas bocas y rejas', () => {
+    for (const color of Object.values(ESTILO_V1.tunel).filter((c) => c !== rotulo)) expect(pintar('V').del(color)).toEqual(pintar('H').del(color).map(girada));
+    expect(pintar('V', { abierto: true }).del(reja)).toEqual([]);
+    expect(pintar('V', { ciego: 'S' }).del(boca)).toHaveLength(1);
+    expect(pintar('V', { ciego: 'N' }).del(boca)[0]!.y).toBe(220);
+  });
+
+  test('EUREKA se lee derecho, de arriba abajo: seis letras una bajo otra, entre las dos bocas', () => {
+    const puntos = pintar('V').del(rotulo);
+    const filas = [...new Set(puntos.map((p) => p.y))].sort((a, b) => a - b);
+    expect(filas).toHaveLength(6 * 7);
+    expect(filas[0]).toBeGreaterThan(80);
+    expect(Math.max(...puntos.map((p) => p.y + p.h))).toBeLessThan(220);
+    // La primera fila de la primera letra es la de la E: cuatro puntos seguidos. La última, las dos patas de la A.
+    expect(puntos.filter((p) => p.y === filas[0])).toHaveLength(4);
+    expect(puntos.filter((p) => p.y === filas.at(-1))).toHaveLength(2);
+    expect(Math.min(...puntos.map((p) => p.x))).toBe(100 - Math.max(...puntos.map((p) => p.x + p.w)));
   });
 });

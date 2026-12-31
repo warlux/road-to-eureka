@@ -1,7 +1,7 @@
 // Página de muestra del pintor: http://localhost:5173/muestra.html?lado=100
 // Solo existe en desarrollo: no es una entrada de la compilación (vite.config.ts).
 import textos from 'virtual:niveles/todos';
-import { indexar, leerNivel, tunelDe, type Nivel } from '../nucleo/nivel.ts';
+import { ejeTunel, indexar, leerNivel, tunelDe, type Nivel } from '../nucleo/nivel.ts';
 import { desdeModeloV1, LADOS, MODELOS_V1, type FormaPista, type Lado } from '../nucleo/pistas.ts';
 import { LARGO_TUNEL, pintarPista, pintarTablero, pintarTunel, uniforme, type EstadoBloque, type EstadoPista } from '../pintor/pintor.ts';
 import { pintarResto, RESTOS, VARIANTES } from '../pintor/restos.ts';
@@ -88,6 +88,22 @@ for (const meta of [false, true]) {
   }
 }
 
+const verticales = seccion('Túneles verticales. Los dos últimos son la alternativa descartada: el rótulo horizontal, girado');
+for (const meta of [false, true]) {
+  for (const abierto of [false, true]) {
+    const ctx = lienzo(verticales, `${meta ? 'meta' : 'normal'}, ${abierto ? 'abierto' : 'cerrado'}`, lado, lado * LARGO_TUNEL);
+    for (let i = 0; i < LARGO_TUNEL; i++) pintarPista(ctx, { tipo: 'tunel', brazos: ['N', 'S'], flechas: [] }, uniforme('activo'), { x: 0, y: i * lado, lado });
+    pintarTunel(ctx, { meta, abierto, eje: 'V' }, { x: 0, y: 0, lado });
+  }
+}
+for (const giro of [1, -1]) {
+  const ctx = lienzo(verticales, giro > 0 ? 'girado, de arriba abajo' : 'girado, de abajo arriba', lado, lado * LARGO_TUNEL);
+  ctx.translate(giro > 0 ? lado : 0, giro > 0 ? 0 : LARGO_TUNEL * lado);
+  ctx.rotate((giro * Math.PI) / 2);
+  for (let i = 0; i < LARGO_TUNEL; i++) pintarPista(ctx, desdeModeloV1('pRectaTunel'), uniforme('activo'), { x: i * lado, y: 0, lado });
+  pintarTunel(ctx, { meta: true, abierto: false }, { x: 0, y: 0, lado });
+}
+
 function pintarNivel(donde: HTMLElement, nivel: Nivel, l: number): void {
   const ctx = lienzo(donde, `${nivel.id}, pista de ${l} px`, nivel.ancho * l, nivel.alto * l);
   const en = indexar(nivel.pistas);
@@ -97,7 +113,7 @@ function pintarNivel(donde: HTMLElement, nivel: Nivel, l: number): void {
     if (p.tablero) pintarTablero(ctx, p.tablero, false, Number(p.bloque) % 2 ? 'activo' : 'descubierto', destino(p));
   }
   nivel.pistas.forEach((p, i) => {
-    if (tunelDe(nivel.pistas, en, p) === i) pintarTunel(ctx, { meta: p.item === 'tunelMeta', abierto: false }, destino(p));
+    if (tunelDe(nivel.pistas, en, p) === i) pintarTunel(ctx, { meta: p.item === 'tunelMeta', abierto: false, eje: ejeTunel(p) }, destino(p));
   });
 }
 const montados = seccion('Niveles montados, también con tamaños no enteros: no debe haber cortes entre pistas');

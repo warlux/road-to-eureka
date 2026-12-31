@@ -1,6 +1,6 @@
 // Texto que describe una casilla, igual en el juego y en el editor (plan, 9.1).
 import type { ItemId } from './items.ts';
-import type { Casilla, PistaNivel } from './nivel.ts';
+import { ejeTunel, type Casilla, type PistaNivel } from './nivel.ts';
 import { ZONA } from './palabras.ts';
 import type { Lado } from './pistas.ts';
 
@@ -30,8 +30,9 @@ export function leerCasilla(texto: string): Casilla | null {
 
 const lados = (cuales: readonly Lado[]): string => cuales.map((l) => NOMBRE_LADO[l]).join(' y ');
 
-function pieza({ tipo, flechas, compuertas = [], rampa, tablero }: PistaNivel): string[] {
-  const que = rampa ? `rampa ${NOMBRE_LADO[rampa]}` : tablero ? `puente ${tablero === 'H' ? 'horizontal' : 'vertical'}` : tipo === 'tunel' ? 'túnel' : tipo;
+function pieza(p: PistaNivel): string[] {
+  const { tipo, flechas, compuertas = [], rampa, tablero } = p;
+  const que = rampa ? `rampa ${NOMBRE_LADO[rampa]}` : tablero ? `puente ${tablero === 'H' ? 'horizontal' : 'vertical'}` : tipo === 'tunel' ? (ejeTunel(p) === 'V' ? 'túnel vertical' : 'túnel') : tipo;
   return [que, ...(flechas.length ? [`solo entrar: ${lados(flechas)}`] : []), ...(compuertas.length ? [`compuerta: ${lados(compuertas)}`] : [])];
 }
 

@@ -12,7 +12,7 @@
 // Como el prototipo, simplifica las reglas de 5.4: en un puente sigue siempre de frente y no lo rompe
 // con la sierra.
 import { esArma, type ItemId } from './items.ts';
-import { esEntrada, indexar, interiorDe, tunelDe, type Buscar, type Casilla, type Nivel, type PistaNivel } from './nivel.ts';
+import { alLargo, ejeTunel, esEntrada, indexar, interiorDe, tunelDe, type Buscar, type Casilla, type Nivel, type PistaNivel } from './nivel.ts';
 import { textoCasilla } from './descripcion.ts';
 import { ZONA } from './palabras.ts';
 import { esHueco, LADOS, OPUESTO, VECINO, type Lado } from './pistas.ts';
@@ -394,12 +394,17 @@ function buscarTrampas(exploracion: Exploracion) {
 
 /** Entradas sin sus tres pistas en fila, y metas fuera del centro de un túnel EUREKA. */
 function tunelesIncompletos(pistas: readonly PistaNivel[], en: Buscar): PistaNivel[] {
-  const pista = (x: number, y: number): PistaNivel | undefined => pistas[en(x, y) ?? -1];
+  /** La que está `n` pistas más allá, si corre en el mismo sentido. */
+  const pista = (p: PistaNivel, n: number): PistaNivel | undefined => {
+    const { x, y } = alLargo(p, n);
+    const q = pistas[en(x, y) ?? -1];
+    return q && ejeTunel(q) === ejeTunel(p) ? q : undefined;
+  };
   return pistas.filter((p) => {
-    if (p.item === 'pasarNivel') return pista(p.x - 1, p.y)?.item !== 'tunelMeta';
+    if (p.item === 'pasarNivel') return pista(p, -1)?.item !== 'tunelMeta';
     if (!esEntrada(p.item)) return false;
-    const centro = pista(p.x + 1, p.y);
-    const salida = pista(p.x + 2, p.y);
+    const centro = pista(p, 1);
+    const salida = pista(p, 2);
     const enteras = [p, centro, salida].every((q) => q?.tipo === 'tunel');
     return !enteras || salida?.item !== 'tunelSalida' || (p.item === 'tunelMeta' && centro?.item !== 'pasarNivel');
   });
@@ -437,7 +442,7 @@ export function analizar(nivel: Nivel, { limiteEstados = LIMITE_ESTADOS }: Opcio
     tunelesIncompletos(pistas, en),
     (n) =>
       `${cuantas(n, 'túnel incompleto', 'túneles incompletos')}. Un túnel son tres pistas de túnel en fila, ` +
-      'con la entrada a la izquierda y la salida a la derecha; en el EUREKA, la meta va en el centro.',
+      'con la entrada a la izquierda y la salida a la derecha, o la entrada arriba y la salida abajo; en el EUREKA, la meta va en el centro.',
   );
 
   const con = (reglas: Partial<Reglas>): Exploracion | undefined =>

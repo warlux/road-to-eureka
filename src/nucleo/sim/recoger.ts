@@ -2,7 +2,7 @@
 import { PISTA, pasos, SIERRA_CAJA, SIERRA_DESPLAZAMIENTO, SIERRA_MS, ZONA_CENTRAL } from '../constantes.ts';
 import { contiene, intersecta, type Caja } from '../geometria.ts';
 import { ITEMS, seGana, SELECTOR, type ItemContable, type ItemId } from '../items.ts';
-import { interiorDe, type Casilla } from '../nivel.ts';
+import { ejeTunel, interiorDe, type Casilla } from '../nivel.ts';
 import { esHueco, VECINO } from '../pistas.ts';
 import { aturdido, aturdir } from './choque.ts';
 import { caerEnHueco, morir, muerto, recibirDanio } from './danio.ts';
@@ -129,9 +129,17 @@ function enLaMeta({ laberinto, estado }: Mundo): boolean {
   if (laberinto.tuneles[actual] === undefined || tunelCerrado(laberinto, estado, actual)) return false;
   const { pistas, en } = laberinto;
   const p = pistas[actual]!;
-  if (pistas[en(p.x + VECINO[interiorDe(p)][0], p.y) ?? -1]?.item !== 'pasarNivel') return false;
+  const lado = interiorDe(p);
+  const [dx, dy] = VECINO[lado];
+  const meta = pistas[en(p.x + dx, p.y + dy) ?? -1];
+  if (meta?.item !== 'pasarNivel' || ejeTunel(meta) !== ejeTunel(p)) return false;
   const centro = enMundo(p, ZONA_CENTRAL);
-  return interiorDe(p) === 'E' ? carro.x >= centro.x + centro.w - HOLGURA : carro.x + carro.w <= centro.x + HOLGURA;
+  switch (lado) {
+    case 'E': return carro.x >= centro.x + centro.w - HOLGURA;
+    case 'O': return carro.x + carro.w <= centro.x + HOLGURA;
+    case 'S': return carro.y >= centro.y + centro.h - HOLGURA;
+    case 'N': return carro.y + carro.h <= centro.y + HOLGURA;
+  }
 }
 const HOLGURA = 1e-6;
 

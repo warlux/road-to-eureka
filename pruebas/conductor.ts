@@ -7,6 +7,7 @@ import { jugadorInicial, type Entrada, type EstadoSim, type Evento, type Jugador
 import { crearLaberinto, murosCerca, type Laberinto } from '../src/nucleo/sim/laberinto.ts';
 import { Simulacion } from '../src/nucleo/sim/Simulacion.ts';
 import { VEHICULO_V1 } from '../src/nucleo/vehiculos.ts';
+import { traspuesto, TRASPUESTO } from './niveles.ts';
 
 export const QUIETO: Entrada = { dx: 0, dy: 0, mira: null, usarItem: false, siguienteItem: false, elegir: null };
 
@@ -92,6 +93,27 @@ export class Conductor {
 
   tipos(): Evento['tipo'][] {
     return this.eventos.map((e) => e.tipo);
+  }
+}
+
+/** Juega el nivel traspuesto, pero se le habla y contesta como si no lo estuviera: así una misma prueba vale para los dos ejes. */
+export class Girado extends Conductor {
+  constructor(nivel: Nivel, jugador: Jugador = jugadorInicial(), semilla = 1) {
+    super(traspuesto(nivel), jugador, semilla);
+  }
+
+  override paso({ dx = 0, dy = 0, mira = null, ...resto }: Partial<Entrada> = {}): Evento[] {
+    return super.paso({ ...resto, dx: dy, dy: dx, mira: mira && TRASPUESTO[mira] });
+  }
+
+  override local(x: number, y: number): { x: number; y: number } {
+    const p = super.local(y, x);
+    return { x: p.y, y: p.x };
+  }
+
+  override get casilla(): [number, number] {
+    const [x, y] = super.casilla;
+    return [y, x];
   }
 }
 
