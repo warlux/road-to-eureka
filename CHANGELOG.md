@@ -2,6 +2,17 @@
 
 Lo que cambia en el juego, contado para quien lo juega. Lo más nuevo va arriba.
 
+## 0.2.0 · 31 de diciembre de 2026
+
+Ya se puede jugar desde el celular. Es la primera versión con el dedo, así que se irá afinando.
+
+### Lo más nuevo
+
+- Apoya el pulgar en la mitad izquierda de la pantalla y empuja hacia donde quieras ir. El botón de la derecha usa el objeto que lleves elegido.
+- Funciona con el teléfono de pie o acostado, y los carteles del mecánico te enseñan los mandos en vez de las teclas.
+- En el mapa, toca el nivel al que quieras ir y después su nombre para entrar.
+- Con teclado todo sigue como antes.
+
 ## 0.1.0 · 31 de diciembre de 2026
 
 La primera versión con número. El juego está en construcción y todavía no se puede llegar al final.

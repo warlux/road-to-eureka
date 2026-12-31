@@ -1,6 +1,7 @@
 // Jugar con el dedo (plan, 5.27): la palanca, los botones que hacen de tecla y los signos de los carteles.
 import { describe, expect, test } from 'vitest';
 import { areaDeJuego, FRANJA_DE_PIE } from '../src/juego/ajustes.ts';
+import { dedoSegun } from '../src/juego/dedo.ts';
 import { ladosDe, PALANCA, seguir } from '../src/juego/palanca.ts';
 import { conSignos } from '../src/juego/signos.ts';
 import { Teclas } from '../src/juego/teclas.ts';
@@ -10,6 +11,21 @@ import type { Lado } from '../src/nucleo/pistas.ts';
 /** Empuja con ese ángulo, en grados: 0 es a la derecha y 90, hacia abajo. */
 const hacia = (grados: number, antes: readonly Lado[] = [], fuerza = 40): Lado[] =>
   ladosDe(Math.cos((grados * Math.PI) / 180) * fuerza, Math.sin((grados * Math.PI) / 180) * fuerza, antes);
+
+describe('con qué se juega', () => {
+  test('un toque pasa al dedo, y pulsar o mover el ratón, de vuelta', () => {
+    expect(dedoSegun({ type: 'pointerdown', pointerType: 'touch' })).toBe(true);
+    expect(dedoSegun({ type: 'pointerdown', pointerType: 'mouse' })).toBe(false);
+    expect(dedoSegun({ type: 'pointerdown', pointerType: 'pen' })).toBe(false);
+    expect(dedoSegun({ type: 'pointermove', pointerType: 'mouse', movementX: 3, movementY: 0 })).toBe(false);
+  });
+
+  test('arrastrar el dedo no cambia nada, ni un movimiento que nadie ha hecho', () => {
+    expect(dedoSegun({ type: 'pointermove', pointerType: 'touch', movementX: 9, movementY: 9 })).toBeNull();
+    expect(dedoSegun({ type: 'pointermove', pointerType: 'mouse', movementX: 0, movementY: 0 })).toBeNull();
+    expect(dedoSegun({ type: 'pointermove', pointerType: 'mouse' })).toBeNull();
+  });
+});
 
 describe('la palanca', () => {
   test('hacia cada lado va solo a ese lado, aunque el pulgar no sea exacto', () => {

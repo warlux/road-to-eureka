@@ -2123,7 +2123,9 @@ li.visto {
   -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
 }
-.con-dedo .solo-ayuda {
+.con-dedo .solo-ayuda,
+.con-dedo .solo-teclado,
+html:not(.con-dedo) .solo-dedo {
   display: none !important;
 }
 .mandos,
@@ -2307,6 +2309,18 @@ li.visto {
   inset: 0;
   height: auto;
   background: rgb(6 10 9 / 0.85);
+}
+/* Mis niveles es una lista: aprovecha toda la pantalla. */
+.con-dedo .portada.mis-niveles {
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) 0 max(1rem, env(safe-area-inset-left));
+  background: linear-gradient(#0a2413, #0d3319);
+}
+.con-dedo .mis-niveles header button {
+  min-height: 40px;
 }
 /* Los mandos, en pequeño, dentro de un texto. */
 .signo {

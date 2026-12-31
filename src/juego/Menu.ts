@@ -42,6 +42,8 @@ export interface Opcion {
   readonly barra?: Barra;
   /** Sí o no. Tampoco es un botón: cambia con aceptar, con izquierda y derecha o con un clic. */
   readonly interruptor?: Interruptor;
+  /** Para la hoja de estilo. Solo en un interruptor. */
+  readonly clase?: string;
   readonly eleccion?: Eleccion;
   /** Vuelve atrás: suena distinto. */
   readonly vuelve?: boolean;
@@ -84,9 +86,13 @@ export class Menu {
     ventana.setAttribute('role', 'dialog');
     ventana.setAttribute('aria-label', titulo);
     this.#valores.clear();
-    const botones = opciones.map(({ texto, accion, nota, tecla, detalle, icono, tono, barra, interruptor, eleccion, vuelve }) => {
+    const botones = opciones.map(({ texto, accion, nota, tecla, detalle, icono, tono, barra, interruptor, clase: propia, eleccion, vuelve }) => {
       if (barra) return this.#crearBarra(texto, barra);
-      if (interruptor) return this.#crearInterruptor(texto, interruptor);
+      if (interruptor) {
+        const fila = this.#crearInterruptor(texto, interruptor);
+        if (propia) fila.classList.add(propia);
+        return fila;
+      }
       if (eleccion) return this.#crearEleccion(texto, eleccion);
       const boton = elemento('button', tono ?? '');
       const rotulo = elemento('span', 'texto-boton', texto);

@@ -713,8 +713,9 @@ Pedido por el autor tras intentarlo en su celular. **Primera propuesta, a falta 
 - **De pie,** el juego va arriba, y debajo quedan los objetos y los mandos, como en una consola portátil. **Tumbado,** los mandos van a los lados. Los mandos miden en px, porque un dedo es igual de grande en cualquier pantalla.
 - **En el mapa** se toca el nivel al que se quiere ir, y el nombre pasa a ser un botón verde para entrar.
 - **Los carteles y la lista de controles** enseñan la palanca, el botón o el objeto donde el teclado enseña su tecla (`juego/signos.ts`). Los textos de los niveles no cambian.
-- **Se detecta solo:** empieza según el aparato, y cambia con un toque o con una tecla. Vale también en un portátil con pantalla táctil.
-- **Por ver:** si va fluido en un teléfono normal (T9.2), si la palanca se siente bien, la pantalla completa, y Mis niveles en una pantalla estrecha. El editor se queda para la computadora.
+- **Se detecta solo:** empieza según el aparato, y cambia con lo que se use: un toque, una tecla o el ratón. Vale también en un portátil con pantalla táctil. Lo que solo tiene sentido con uno de los dos lleva `solo-dedo` o `solo-teclado`, y cambia aunque ya estuviera en pantalla. La primera versión solo volvía con una tecla, y «Teclas en pantalla» desaparecía de Opciones al usar el ratón tras un toque.
+- **Por ver:** si va fluido en un teléfono normal (T9.2), si la palanca se siente bien, y la pantalla completa.
+- **El editor se queda para la computadora:** en un teléfono, Mis niveles lo dice antes de abrirlo, y ofrece traer un nivel con Importar.
 
 ---
 
@@ -1184,7 +1185,7 @@ Dirección en la sección 9.2.
   **Hecho y aprobado el 31 de diciembre de 2026.** Está en 5.26. Empieza en `0.1.0`.
 - [ ] **T8.7 Jugar con el dedo.** *(O, high)* Que se pueda jugar entero desde un celular (5.27).
   Aceptación: visto bueno del autor tras probarlo en el suyo; se completa la Escuela de manejo sin teclado, de pie y tumbado; con teclado no cambia nada.
-  **Primera propuesta hecha, a falta de que la pruebe.** Solo se ha visto en un teléfono emulado, no en uno de verdad.
+  **Primera propuesta publicada en la `0.2.0`, a falta de que la pruebe:** el autor prueba el celular en la web, no en la red de casa. Hasta entonces solo se ha visto en un teléfono emulado.
 
 ### Fase 9 — Cierre
 

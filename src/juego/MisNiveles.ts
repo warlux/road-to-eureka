@@ -9,6 +9,7 @@ import { fallosDe, leerArchivo, nombreDeArchivo } from '../propios/importar.ts';
 import { alCambiarFuera, propios } from '../propios/navegador.ts';
 import { porQueNo, SIN_NOMBRE, sueltos, type Ficha, type Lista } from '../propios/Propios.ts';
 import type { Reproductor } from '../sonido/Reproductor.ts';
+import { conDedo } from './dedo.ts';
 import { botonSuelto, elemento } from './dom.ts';
 import { Menu, type DatosMenu, type Opcion } from './Menu.ts';
 import { distanciaHacia } from './tarjetas.ts';
@@ -147,10 +148,15 @@ export class MisNiveles {
   }
 
   #tarjetaCrear(vacia: boolean): HTMLElement {
-    const tarjeta = this.#boton('tarjeta crear', () => this.#acciones.editar());
+    const tarjeta = this.#boton('tarjeta crear', () => this.#editar());
     tarjeta.dataset.id = CREAR;
     tarjeta.append(elemento('span', 'mas', '+'), elemento('strong', '', vacia ? 'Crea tu primer nivel' : 'Crear nivel'));
-    if (vacia) tarjeta.append(elemento('span', 'invita', 'Traza un camino, pon una llave y el túnel EUREKA, y a jugar.'));
+    if (vacia) {
+      tarjeta.append(
+        elemento('span', 'invita solo-teclado', 'Traza un camino, pon una llave y el túnel EUREKA, y a jugar.'),
+        elemento('span', 'invita solo-dedo', 'Los niveles se crean en una computadora. Para jugarlos aquí, tráelos con Importar.'),
+      );
+    }
     return tarjeta;
   }
 
@@ -175,7 +181,7 @@ export class MisNiveles {
       clase: 'nivel-propio',
       lineas: ['Quedó sin guardar.'],
       opciones: [
-        { texto: 'Seguir con él', icono: 'editar', tono: 'principal', accion: () => this.#acciones.editar(b.nombre) },
+        { texto: 'Seguir con él', icono: 'editar', tono: 'principal', accion: () => this.#editar(b.nombre) },
         { texto: 'Descartarlo', icono: 'borrar', tono: 'peligro', accion: () => void this.#hacer(() => propios.quitarBorrador(b.clave), () => `«${nombre}» descartado.`) },
         this.#volver(),
       ],
@@ -225,6 +231,17 @@ export class MisNiveles {
     this.#repintar();
   }
 
+  /** El editor pide sitio y ratón. En un teléfono se avisa antes de abrirlo; en una tableta puede que baste. */
+  #editar(id?: string): void {
+    if (!conDedo()) return this.#acciones.editar(id);
+    this.#abrirMenu({
+      titulo: 'Mejor en la computadora',
+      clase: 'confirmar',
+      lineas: ['El editor necesita una pantalla grande. Crea tu nivel allí, expórtalo y tráelo aquí con Importar.'],
+      opciones: [this.#volver(), { texto: 'Abrirlo así', icono: 'editar', accion: () => this.#acciones.editar(id) }],
+    });
+  }
+
   // ---------- Un nivel ----------
 
   #volver(): Opcion {
@@ -250,7 +267,7 @@ export class MisNiveles {
       lineas: [`${ficha.ancho} × ${ficha.alto} · ${cuantas(ficha.pistas)}${ficha.completado ? ' · ★ Completado' : ''}`],
       opciones: [
         { texto: 'Jugar', icono: 'jugar', ...(ficha.jugable ? { tono: 'principal' as const, accion: () => this.#acciones.jugar(ficha) } : { detalle: 'falta el inicio' }) },
-        { texto: 'Editar', icono: 'editar', accion: () => this.#acciones.editar(ficha.id) },
+        { texto: 'Editar', icono: 'editar', accion: () => this.#editar(ficha.id) },
         { texto: 'Exportar', icono: 'exportar', accion: () => void this.#exportar(ficha) },
         { texto: 'Borrar', icono: 'borrar', tono: 'peligro', accion: () => this.#confirmarBorrado(ficha) },
         this.#volver(),
