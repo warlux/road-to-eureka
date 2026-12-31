@@ -168,7 +168,7 @@ export class Editor {
   readonly #alto = this.#campoTamano('alto', 'S');
   readonly #propiedades = new PanelPropiedades({
     cambiar: (cambios) => void this.#doc.aplicar({ tipo: 'cambiar', casillas: this.#pistas(), cambios }),
-    aplicar: (comando) => void this.#doc.aplicar(comando),
+    aplicar: (comando, gesto) => void this.#doc.aplicar(comando, gesto),
     ponerBloque: (bloque) => this.#ponerBloqueASeleccion(bloque),
     seleccionar: (s) => this.#elegir(s),
     soltar: () => this.#elegir(null),
@@ -249,6 +249,7 @@ export class Editor {
         this.#punto = this.#lienzo.puntoBajo(x, y);
         const casilla = this.#punto && casillaDe(this.#punto);
         if (casilla) this.#poner(sello, casilla, Symbol('soltar'));
+        if (casilla) this.#escribirCartel(sello, casilla);
         this.#apuntar(casilla);
         this.#lienzo.refrescar();
       },
@@ -1172,6 +1173,14 @@ export class Editor {
     this.#lienzo.destellar(Array.from({ length: ancho * alto }, (_, i) => ({ x: donde.x + (i % ancho), y: donde.y + Math.floor(i / ancho) })));
   }
 
+  /** Un cartel recién puesto se elige, listo para escribir lo que dice. */
+  #escribirCartel(sello: Sello, casilla: Casilla): void {
+    if (sello.clase !== 'objeto' || sello.item !== 'cartel' || this.#en(casilla)?.item !== 'cartel') return;
+    this.#usar(SELECCIONAR);
+    this.#elegir({ clase: 'objeto', casilla });
+    this.#propiedades.escribir();
+  }
+
   // ---------- Gestos del ratón ----------
 
   #empezar(boton: 'izquierdo' | 'derecho', casilla: Casilla): Gesto | MoverVista | null {
@@ -1293,7 +1302,7 @@ export class Editor {
       seguir: (casillas) => {
         if (ancho * alto === 1 && sello.clase !== 'limite') for (const c of casillas) if (!porQueNo(sello, this.#en, c)) this.#poner(sello, c, gesto);
       },
-      terminar: () => {},
+      terminar: () => this.#escribirCartel(sello, primera),
       cancelar: () => doc.cancelar(gesto),
     };
   }
@@ -1522,7 +1531,7 @@ export class Editor {
     if (!dentro(nivel, casilla)) return 'Fuera del nivel';
     const p = this.#doc.en(casilla);
     const esInicio = nivel.inicio?.x === casilla.x && nivel.inicio.y === casilla.y;
-    return [p ? describirPista(p, nombreItem) : `${textoCasilla(casilla)} · vacía`, ...(p?.secreto ? ['pista secreta'] : []), ...(p?.itemSecreto ? ['objeto secreto'] : []), ...(esInicio ? ['inicio'] : [])].join(' · ');
+    return [p ? describirPista(p, nombreItem) : `${textoCasilla(casilla)} · vacía`, ...(p?.texto ? [`«${p.texto}»`] : []), ...(p?.secreto ? ['pista secreta'] : []), ...(p?.itemSecreto ? ['objeto secreto'] : []), ...(esInicio ? ['inicio'] : [])].join(' · ');
   }
 
   /** Pone al día la barra inferior. */
@@ -1587,7 +1596,7 @@ export class Editor {
       if (!e.repeat) void (e.shiftKey ? this.#guardarComo() : this.#guardar());
       return;
     }
-    if (e.altKey || (e.target instanceof HTMLElement && e.target.matches('input, select'))) return;
+    if (e.altKey || (e.target instanceof HTMLElement && e.target.matches('input, select, textarea'))) return;
     if (tecla === 'escape') return this.#escapar();
     if (this.#lienzo.ocupado || this.#paleta.arrastrando) {
       if (control || e.code === 'Space') e.preventDefault();

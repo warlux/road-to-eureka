@@ -321,9 +321,9 @@
 .pieza.trazo {
   grid-column: 1 / -1;
 }
-/* Los objetos no llenan su cuadro: sin ese aire, caben los 16 a 900 px de alto. */
-.pieza:is(.premio, .peligrosa) canvas {
-  margin: -4px 0;
+/* Los objetos no llenan su cuadro: sin ese aire, caben los 17 a 900 px de alto. */
+.pieza:is(.premio, .peligrosa, .neutra) canvas {
+  margin: -10px 0 -9px;
 }
 .pieza span {
   padding: 0 2px 2px;
@@ -679,6 +679,50 @@ kbd {
   display: flex;
   flex-wrap: wrap;
   gap: 7px;
+}
+/* Lo que dice un cartel, y cómo se verá en el juego. */
+#editor .cartel-texto textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 7px 9px;
+  border: 2px solid var(--linea);
+  border-radius: 9px;
+  background: #fff;
+  color: var(--tinta);
+  font: 600 15px/1.35 system-ui, sans-serif;
+  resize: none;
+}
+#editor .cartel-texto textarea:focus {
+  border-color: var(--azul);
+  outline: none;
+}
+.cartel-texto small.mal {
+  color: #b3261e;
+  font-weight: 700;
+}
+.muestra-cartel {
+  padding: 7px 12px 9px;
+  border: 2px solid #1a1208;
+  border-radius: 5px;
+  background: linear-gradient(#d29a78 3px, #0000 0) no-repeat, #a9693f;
+  color: #fff3c4;
+  font: 750 15px/1.4 system-ui, sans-serif;
+  text-align: center;
+  text-shadow: 0 1px 0 #3b2416;
+  overflow-wrap: anywhere;
+}
+.muestra-cartel.vacio {
+  opacity: 0.55;
+}
+.muestra-cartel kbd {
+  padding: 0 5px;
+  border: 1px solid #1a1208;
+  border-radius: 5px;
+  background: #fff;
+  box-shadow: 0 2px 0 #c9b48a;
+  color: #1a1208;
+  font: 750 12.5px system-ui, sans-serif;
+  text-shadow: none;
 }
 #editor .propiedades button {
   height: 32px;

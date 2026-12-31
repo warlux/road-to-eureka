@@ -171,8 +171,8 @@ export function recogerSueltos(mundo: Mundo): void {
   for (const { item, x, y, w, h } of tocados) recoger(mundo, item, { x: x + w / 2, y: y + h / 2 });
 }
 
-/** Los túneles van con la llave y `jefe1` solo marca un sitio. */
-const seRecoge = (item: ItemId): boolean => !['tunel', 'aparicionJefe'].includes(ITEMS[item].efecto.tipo);
+/** Los túneles van con la llave, `jefe1` solo marca un sitio y un cartel solo se lee. */
+const seRecoge = (item: ItemId): boolean => !['tunel', 'aparicionJefe', 'cartel'].includes(ITEMS[item].efecto.tipo);
 
 /** Aplica el efecto de un item (6.2), esté donde esté. */
 function recoger(mundo: Mundo, item: ItemId, { x, y }: { x: number; y: number }): void {

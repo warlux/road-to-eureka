@@ -2,7 +2,7 @@
 // La lectura solo rechaza lo que no se puede interpretar. Las inconsistencias de diseño
 // (sin inicio, sin meta, brazos sin pareja, túneles a medias) las avisa el analizador.
 import { ITEMS, seGana, type ItemId } from './items.ts';
-import { limpiarNombre } from './nombre.ts';
+import { limpiarCartel, limpiarNombre } from './nombre.ts';
 import { esHueco, LADOS, OPUESTO, VECINO, type FormaPista, type Lado, type Tablero, type TipoPista } from './pistas.ts';
 
 export interface Casilla {
@@ -18,6 +18,8 @@ export interface PistaNivel extends FormaPista, Casilla {
   readonly secreto?: true;
   /** Su item es otro secreto: se encuentra al recogerlo. Solo si es uno que se gana. */
   readonly itemSecreto?: true;
+  /** Lo que dice su cartel (5.23). Solo si el item es uno, y sin él no dice nada. */
+  readonly texto?: string;
   /** Brazos que se cierran durante el modo jefe de su bloque, en orden `NSEO` (5.14). */
   readonly compuertas?: readonly Lado[];
 }
@@ -142,7 +144,7 @@ export const ID_MAX = 40;
 export const idValido = (id: string): boolean => ID_VALIDO.test(id) && id.length <= ID_MAX && !RESERVADO.test(id);
 const CLAVES_NIVEL = ['version', 'id', 'nombre', 'desarrollo', 'ancho', 'alto', 'inicio', 'pistas'];
 const CLAVES_CASILLA = ['x', 'y'];
-const CLAVES_PISTA = [...CLAVES_CASILLA, 'bloque', 'tipo', 'brazos', 'flechas', 'compuertas', 'rampa', 'tablero', 'item', 'secreto'];
+const CLAVES_PISTA = [...CLAVES_CASILLA, 'bloque', 'tipo', 'brazos', 'flechas', 'compuertas', 'rampa', 'tablero', 'item', 'secreto', 'texto'];
 
 /**
  * El campo `secreto` del archivo. `true` es lo que valía antes de haber dos clases: el del item, si lleva uno que se gana, y si
@@ -260,6 +262,10 @@ function leerPista(
   const deItem = secreto === 'item' || secreto === 'ambos' || (secreto === true && seGanaSuItem);
   const dePista = secreto === 'pista' || secreto === 'ambos' || (secreto === true && !seGanaSuItem);
 
+  if (v.texto !== undefined && typeof v.texto !== 'string') anotar('texto', `se esperaba un texto y hay ${texto(v.texto)}`);
+  else if (v.texto !== undefined && item !== 'cartel') anotar('texto', 'solo va con un cartel');
+  const dice = typeof v.texto === 'string' ? limpiarCartel(v.texto) : undefined;
+
   if (errores.length > antes || !casilla || !tipo || !brazos || !flechas || !compuertas || typeof bloque !== 'string') return undefined;
   return {
     ...casilla,
@@ -273,6 +279,7 @@ function leerPista(
     ...(item !== undefined && { item: item as ItemId }),
     ...(dePista && { secreto: true }),
     ...(deItem && { itemSecreto: true }),
+    ...(dice !== undefined && { texto: dice }),
   };
 }
 
@@ -385,6 +392,7 @@ export function escribirPista(p: PistaNivel): string {
     tablero: p.tablero,
     item: p.item,
     secreto: textoSecreto(p),
+    texto: p.item === 'cartel' ? p.texto : undefined,
   });
 }
 

@@ -32,6 +32,7 @@ export type CodigoAviso =
   | 'inalcanzable'
   | 'jefeSinArmas'
   | 'compuertaSinJefe'
+  | 'cartelVacio'
   | 'secretoInalcanzable';
 
 export type Importancia = 'importante' | 'leve';
@@ -523,6 +524,12 @@ export function analizar(nivel: Nivel, { limiteEstados = LIMITE_ESTADOS }: Opcio
     'compuertaSinJefe',
     pistas.filter((p) => p.compuertas?.length && !conJefe.has(p.bloque)),
     (n) => `${cuantas(n, 'pista tiene', 'pistas tienen')} una compuerta en ${ZONA.un} sin jefe: no se cerrará nunca.`,
+  );
+
+  avisarSiHay(
+    'cartelVacio',
+    pistas.filter((p) => p.item === 'cartel' && !p.texto),
+    (n) => `${cuantas(n, 'cartel', 'carteles')} sin nada escrito: al pasar no se leerá nada.`,
   );
 
   // Primero los importantes; entre iguales, el orden en que se han comprobado.

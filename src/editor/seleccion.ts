@@ -14,7 +14,11 @@ export type Seleccion =
 const GRANDES: Partial<Record<ItemId, readonly [number, number]>> = { muro: [71, 47], muroGrande: [79, 55] };
 const NORMAL = [44, 44] as const;
 
+/** El cartel está plantado en una esquina, fuera del camino. */
+const CARTEL = { x: 66, y: 0, w: 34, h: 32 } as const;
+
 export function cajaObjeto(item: ItemId): { readonly x: number; readonly y: number; readonly w: number; readonly h: number } {
+  if (item === 'cartel') return CARTEL;
   const [w, h] = GRANDES[item] ?? NORMAL;
   return { x: (100 - w) / 2, y: (100 - h) / 2, w, h };
 }
@@ -81,10 +85,10 @@ export function tope(casillas: readonly Casilla[], { ancho, alto }: Pick<Nivel, 
 export function moverObjeto(en: En, de: Casilla, a: Casilla): Comando[] {
   const [p, q] = [en(de), en(a)];
   if (!p?.item || !q || clave(de) === clave(a) || esDeTunel(p.item) || esDeTunel(q.item)) return [];
-  const llevar = (donde: Casilla, { item, itemSecreto }: PistaNivel): Comando => ({
+  const llevar = (donde: Casilla, { item, itemSecreto, texto }: PistaNivel): Comando => ({
     tipo: 'cambiar',
     casillas: [donde],
-    cambios: { item: item && item !== 'abismo' ? item : null, itemSecreto: itemSecreto ?? false },
+    cambios: { item: item && item !== 'abismo' ? item : null, itemSecreto: itemSecreto ?? false, texto: texto ?? null },
   });
   return [llevar(de, q), llevar(a, p)];
 }

@@ -102,6 +102,16 @@ const RECETAS = {
       { onda: 'triangle', tono: [2600, 2450], vol: 0.09, dura: 190, desde: 120 },
     ],
   },
+  cartel: {
+    que: 'Un cartel: la tabla de madera cae y se queda colgando',
+    varia: 0.06,
+    cadaMs: 250,
+    capas: [
+      { onda: 'triangle', tono: [310, 190], vol: 0.16, dura: 75 },
+      { onda: 'ruido', tono: 0.5, vol: 0.1, dura: 45, filtro: { tipo: 'bandpass', hz: 1300, q: 1.5 } },
+      { onda: 'triangle', tono: [250, 165], vol: 0.08, desde: 120, dura: 70 },
+    ],
+  },
   tope: { que: 'Topar con una pared: apenas se nota', varia: 0.08, cadaMs: 300, capas: [{ onda: 'sine', tono: [130, 75], vol: 0.13, dura: 65 }] },
 
   // ---------- Perder ----------

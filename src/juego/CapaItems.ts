@@ -149,6 +149,13 @@ export class CapaItems {
     if (imagen?.visible) this.#escena.tweens.add({ targets: imagen, scale: { from: 0, to: 1 }, ease: 'Back.easeOut', duration: 520 });
   }
 
+  /** Se está leyendo el cartel de la pista `i`: da un saltito, para que se vea cuál es. */
+  saludar(i: number): void {
+    const imagen = this.#imagenes.get(i);
+    if (!imagen?.visible || this.#escena.tweens.isTweening(imagen)) return;
+    this.#escena.tweens.add({ targets: imagen, y: { from: imagen.y, to: imagen.y - 0.07 * this.#lado }, yoyo: true, ease: 'Quad.easeOut', duration: 130 });
+  }
+
   /** Una imagen suelta de un item, del tamaño de una casilla. */
   imagen(dibujo: DibujoItem): Phaser.GameObjects.Image {
     return this.#nueva(this.#capa, dibujo);

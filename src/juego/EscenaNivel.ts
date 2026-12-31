@@ -52,10 +52,11 @@ import imagenCarro from './imagenes/carro.png';
 import imagenCesped from './imagenes/cesped.png';
 import imagenSierra from './imagenes/sierra.png';
 import { bordesDelCamino } from './relieve.ts';
+import type { Rect } from './guia.ts';
 import { botinDe, momentoDelRobo, restoDelRobo } from './robo.ts';
 import type { Escenario, Suelo } from './Viaje3D.ts';
 import { girarCaja, GIRO_VIAJE, type Giro, type Salida } from './viaje.ts';
-import { brazosSinSalida, casillaDeMuerte, estadoBloque, estadoPista, rampaPisada, fundidosDe, salidasConNiebla, huecoBajo } from './vision.ts';
+import { brazosSinSalida, casillaDeMuerte, estadoBloque, estadoPista, caminoEn, rampaPisada, fundidosDe, salidasConNiebla, huecoBajo } from './vision.ts';
 
 export interface OpcionesNivel {
   readonly nivel: Nivel;
@@ -354,6 +355,28 @@ export class EscenaNivel extends Phaser.Scene {
       if (this.#momento > 0) break;
     }
     return eventos;
+  }
+
+  /** El cartel en el que está el carro, si dice algo. */
+  get cartel(): { readonly pista: number; readonly texto: string } | null {
+    const { actual, vuelo, fin } = this.sim.estado;
+    const { item, texto } = this.nivel.pistas[actual]!;
+    return item === 'cartel' && texto && !vuelo && !fin && !muerto(this.sim.estado) ? { pista: actual, texto } : null;
+  }
+
+  /** El cartel de esa pista se está leyendo: se mueve. */
+  saludar(pista: number): void {
+    this.#items.saludar(pista);
+  }
+
+  /** Cuánto camino a la vista taparía una caja, ahora y en lo que el carro avance un poco. Los dos, en px de la página. */
+  caminoBajo(caja: Rect, area: Rect): number {
+    const { scrollX, scrollY } = this.cameras.main;
+    const { zoom } = this.scale;
+    const e = this.#lado / PISTA;
+    const [x, y] = [((caja.x - area.x) / zoom + scrollX) / e, ((caja.y - area.y) / zoom + scrollY) / e];
+    const [dx, dy] = VECINO[this.sim.estado.carro.mira].map((v) => v * 2.5 * PISTA) as [number, number];
+    return caminoEn(this.#laberinto, this.sim.estado, { x: x + Math.min(0, dx), y: y + Math.min(0, dy), w: caja.ancho / zoom / e + Math.abs(dx), h: caja.alto / zoom / e + Math.abs(dy) });
   }
 
   /** Boca del ladrón que está robando, en casillas, o `null`. */

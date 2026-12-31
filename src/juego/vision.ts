@@ -1,5 +1,5 @@
 // Qué se ve de cada pista según el estado de la partida (plan, 5.3 y 5.4). Sin Phaser.
-import { CARRO, PISTA } from '../nucleo/constantes.ts';
+import { CARRO, PISTA, ZONA_CENTRAL } from '../nucleo/constantes.ts';
 import { resumenMapa } from '../nucleo/mapa.ts';
 import type { Buscar, Casilla, PistaNivel } from '../nucleo/nivel.ts';
 import { contiene, intersecta, type Caja } from '../nucleo/geometria.ts';
@@ -80,6 +80,15 @@ export function fundidosDe(laberinto: Laberinto, estado: SoloLectura<EstadoSim>,
     if (trasFlecha(laberinto, s)) return s.destino === i ? [{ lado: OPUESTO[s.lado], extremo: 'dentro', largo }] : [];
     return laberinto.en(s.x, s.y) === i ? [{ lado: s.lado, extremo: 'fuera', largo }] : [];
   });
+}
+
+/** Cuántas pistas a la vista tienen algo de camino dentro de una caja, en px de mundo. */
+export function caminoEn({ pistas, trasMeta }: Laberinto, estado: Vista, caja: Caja): number {
+  return pistas.filter((p, i) => {
+    if (trasMeta.has(i) || estadoBloque(estado, p.bloque) === 'oculto') return false;
+    if (!intersecta(enMundo(p, { x: 0, y: 0, w: PISTA, h: PISTA }), caja)) return false;
+    return esHueco(p) || [ZONA_CENTRAL, ...p.brazos.map((l) => BRAZO[l])].some((c) => intersecta(enMundo(p, c), caja));
+  }).length;
 }
 
 export type Freno = 'pared' | 'puerta' | 'compuerta' | 'flecha';

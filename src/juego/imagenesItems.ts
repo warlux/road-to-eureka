@@ -1,5 +1,7 @@
-// Dibujos originales de los items: 100×100 px, la casilla entera. Los sustituye la fase 8.
+// Dibujos originales de los items: 100×100 px, la casilla entera. Los sustituye la fase 8. El cartel no es de v1: va en la esquina
+// de arriba a la derecha, donde ninguna pista tiene camino.
 import bomba from './imagenes/items/bomba.png';
+import cartel from './imagenes/items/cartel.png';
 import clavos from './imagenes/items/clavos.png';
 import diamante from './imagenes/items/diamante.png';
 import escudo from './imagenes/items/escudo.png';
@@ -19,6 +21,7 @@ import tnt from './imagenes/items/tnt.png';
 /** Los túneles los dibuja el pintor y `jefe1` no se ve: solo marca dónde aparece (fase 5). */
 export const IMAGENES_ITEMS = {
   bomba,
+  cartel,
   clavos,
   diamante,
   escudo,

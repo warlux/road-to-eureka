@@ -21,7 +21,8 @@ export type ItemId =
   | 'tunelMeta'
   | 'tunelSalida'
   | 'pasarNivel'
-  | 'jefe1';
+  | 'jefe1'
+  | 'cartel';
 
 /** Items que se acumulan en la bolsa del jugador. */
 export type ItemContable = Extract<ItemId, 'salto' | 'escudo' | 'sierra' | 'tnt' | 'llanta' | 'llaveN' | 'llaveFantasma'>;
@@ -43,7 +44,9 @@ export type Efecto =
   | { readonly tipo: 'tunel'; readonly parte: 'entrada' | 'meta' | 'salida' }
   | { readonly tipo: 'pasarNivel' }
   /** No se recoge: marca dónde aparece el jefe. */
-  | { readonly tipo: 'aparicionJefe' };
+  | { readonly tipo: 'aparicionJefe' }
+  /** Solo se lee: ni se recoge, ni se gasta, ni frena (5.23). */
+  | { readonly tipo: 'cartel' };
 
 export interface DatosItem {
   readonly efecto: Efecto;
@@ -83,6 +86,7 @@ export const ITEMS: Readonly<Record<ItemId, DatosItem>> = {
   tunelSalida: tunel('salida'),
   pasarNivel: item({ tipo: 'pasarNivel' }, { permanente: true }),
   jefe1: item({ tipo: 'aparicionJefe' }),
+  cartel: item({ tipo: 'cartel' }),
 };
 
 /** Es bueno recogerlo: da dinero o algo para la bolsa. */

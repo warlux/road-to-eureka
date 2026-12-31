@@ -11,6 +11,7 @@ import { escalaInterfaz, MUERTE } from './ajustes.ts';
 import { botonSuelto, elemento, marcarSilencio } from './dom.ts';
 import { CapaAvisos } from './CapaAvisos.ts';
 import { CapaBotin } from './CapaBotin.ts';
+import { CapaCartel } from './CapaCartel.ts';
 import { CapaHallazgo } from './CapaHallazgo.ts';
 import { CapaMensajes } from './CapaMensajes.ts';
 import type { EscenaNivel, Fotograma } from './EscenaNivel.ts';
@@ -58,6 +59,7 @@ export class Interfaz {
   #celebra = false;
   readonly #final: FinalNivel;
   readonly #hallazgo = new CapaHallazgo();
+  readonly #cartel = new CapaCartel();
   readonly #jefe = new PanelJefe();
   readonly #sonido: Reproductor;
   readonly #cambios = new Cambios();
@@ -103,7 +105,7 @@ export class Interfaz {
     this.#final = new FinalNivel((que) => this.#sonido.sonar(que, { deMenu: true }));
     this.#capa.append(accesos, this.#avisos.raiz, this.#mensajes.raiz, this.#botin.raiz, this.#saltar, this.#velo);
     this.#viaje = new ViajeMeta(sonido, () => opciones.sacude);
-    this.#capa.prepend(this.#viaje.raiz, this.#jefe.raiz, this.#hallazgo.raiz); // su resplandor no tiñe los marcadores
+    this.#capa.prepend(this.#viaje.raiz, this.#jefe.raiz, this.#cartel.raiz, this.#hallazgo.raiz); // su resplandor no tiñe los marcadores
     this.#menu = new Menu(this.#capa, (que) => this.#sonido.sonar(que, { deMenu: true }));
     const sinFoco = (): void => this.#avisar('sinFoco');
     window.addEventListener('blur', sinFoco);
@@ -158,6 +160,7 @@ export class Interfaz {
       this.#avisos.limpiar();
       this.#mensajes.limpiar();
       this.#botin.limpiar();
+      this.#cartel.limpiar();
       this.#hallazgo.limpiar();
     }
     if (this.#sim !== escena.sim) this.#jefe.limpiar();
@@ -177,6 +180,10 @@ export class Interfaz {
     this.#mensajes.pintar(delta, carro, escena.ladoEnPagina, this.#avisos.ocupa);
     this.#botin.pintar(delta, escena.bocaLadron && this.#enPagina(escena, escena.bocaLadron), escena.ladoEnPagina, this.#escala);
     this.#final.avanzar(performance.now());
+    if (this.#cartel.pintar(delta, escena, { area: this.#area, estorbos: () => this.#marcadores(), anuncio: this.#hallazgo.ocupado })) {
+      escena.saludar(estado.actual);
+      this.#sonido.sonar('cartel');
+    }
     this.#hallazgo.pintar(delta);
     this.#jefe.mostrar(
       estado,

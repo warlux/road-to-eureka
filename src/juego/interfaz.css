@@ -364,6 +364,79 @@ kbd {
   stroke-linejoin: round;
 }
 
+/* ---------- Carteles ---------- */
+
+/* Tabla de madera, con los colores del túnel de meta. La mueve CapaCartel. */
+.cartel {
+  position: absolute;
+  top: 0;
+  left: 0;
+  box-sizing: border-box;
+  width: max-content;
+  padding: 0.5rem 1.125rem 0.625rem;
+  border: 0.1875rem solid #1a1208;
+  border-radius: 0.3125rem;
+  background:
+    linear-gradient(#d29a78 0.1875rem, #0000 0) no-repeat,
+    repeating-linear-gradient(#0000 0 1.5625rem, #8a563899 1.5625rem 1.6875rem),
+    #a9693f;
+  box-shadow: 0 0.25rem 0.625rem #0009;
+  color: #fff3c4;
+  font-size: max(12px, 1.4375rem);
+  font-weight: 750;
+  line-height: 1.32;
+  text-align: center;
+  text-shadow: 0 0.09375rem 0 #3b2416, 0 0 0.25rem #3b2416;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+  transform-origin: 50% -2.5rem;
+}
+.cartel p {
+  margin: 0;
+}
+/* Las dos cuerdas de las que cuelga, o los dos postes. */
+.cartel::before,
+.cartel::after {
+  content: '';
+  position: absolute;
+  bottom: 100%;
+  width: 0.25rem;
+  height: 12rem;
+  border: 0 solid #1a1208;
+  border-width: 0 0.0625rem;
+  background: repeating-linear-gradient(135deg, #e8cf9a 0 0.25rem, #b99a5e 0.25rem 0.4375rem);
+}
+.cartel::before { left: 1.25rem; }
+.cartel::after { right: 1.25rem; }
+.cartel.abajo::before,
+.cartel.abajo::after {
+  top: 100%;
+  bottom: auto;
+  width: 0.5rem;
+  background: #7d4c30;
+}
+.cartel kbd {
+  display: inline-block;
+  min-width: 1.05em;
+  margin: 0 0.0625rem;
+  padding: 0 0.3125rem;
+  border: 0.0625rem solid #1a1208;
+  border-radius: 0.3125rem;
+  background: #fff;
+  box-shadow: 0 0.1875rem 0 #c9b48a, 0 0.25rem 0 #1a1208;
+  color: #1a1208;
+  font: 750 0.82em/1.35 system-ui, sans-serif;
+  text-shadow: none;
+  translate: 0 -0.0625rem;
+}
+
+/* Debajo de lo encontrado, en un nivel de práctica. */
+.nota-final {
+  margin: 0.75rem 0 0;
+  color: #ffe7b0;
+  text-align: center;
+}
+
 /* ---------- Algo oculto que se acaba de encontrar ---------- */
 
 /* Ocupa el área de juego. Es violeta y se escribe letra a letra: nada más en el juego se anuncia así. */
@@ -1159,6 +1232,13 @@ kbd {
   color: #d5ddd8;
   font-size: max(11px, 0.9375rem);
 }
+.ficha .invita {
+  color: #fff;
+  font-weight: 650;
+}
+.ficha .sigue {
+  font-size: max(11px, 0.875rem);
+}
 .ficha .completado {
   color: #8df0a4;
 }
@@ -1843,7 +1923,7 @@ li.visto {
   color: #a8420f;
   font-weight: 700;
 }
-.completado {
+.tarjeta .completado {
   position: absolute;
   top: 0.5rem;
   right: 0.5rem;

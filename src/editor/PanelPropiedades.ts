@@ -1,9 +1,11 @@
 // Lo que tiene lo seleccionado, y cómo cambiarlo (plan, 9.1 y T7.7). Con varias cosas enseña lo que tienen en común.
+import { contenidoCartel } from '../juego/CapaCartel.ts';
 import { elemento } from '../juego/dom.ts';
 import type { Aviso } from '../nucleo/analisis.ts';
 import { NOMBRE_LADO, textoCasilla } from '../nucleo/descripcion.ts';
 import { ITEMS, seGana, type ItemId } from '../nucleo/items.ts';
 import { ejeTunel, type Nivel, type PistaNivel } from '../nucleo/nivel.ts';
+import { CARTEL_MAX, limpiarCartel } from '../nucleo/nombre.ts';
 import { esHueco, LADOS } from '../nucleo/pistas.ts';
 import { coloresDe } from './bloques.ts';
 import { llamado, type Ayuda, type Mando } from './ayuda.ts';
@@ -18,7 +20,8 @@ import { ZONA } from '../nucleo/palabras.ts';
 export interface OyentesPropiedades {
   /** A todas las pistas seleccionadas. */
   readonly cambiar: (cambios: CambiosPista) => void;
-  readonly aplicar: (comando: Comando) => void;
+  /** `gesto`: lo que lleve el mismo se deshace de una vez. */
+  readonly aplicar: (comando: Comando, gesto?: symbol) => void;
   /** Todo lo seleccionado pasa a ese bloque. Si ya existe, se une a él. */
   readonly ponerBloque: (bloque: string) => void;
   readonly seleccionar: (s: Seleccion) => void;
@@ -50,6 +53,7 @@ function efecto(item: ItemId): string {
     case 'peaje': return `Cobra ${e.precio.toLocaleString('es')}.${vuelve}`;
     case 'robo': return 'Quita lo ganado en este nivel.';
     case 'aparicionJefe': return `Aquí aparece el jefe. Su ${ZONA.uno} es la arena.`;
+    case 'cartel': return 'Se lee al pasar. No frena ni se gasta.';
     default: return '';
   }
 }
@@ -64,6 +68,9 @@ export class PanelPropiedades {
   readonly #nivel: HTMLElement;
   readonly #oyentes: OyentesPropiedades;
   #firma = '';
+  #datos: DatosPropiedades | null = null;
+  /** Donde se escribe lo que dice un cartel, si está a la vista. */
+  #campo: HTMLTextAreaElement | null = null;
 
   constructor(oyentes: OyentesPropiedades, nivel: HTMLElement) {
     this.#oyentes = oyentes;
@@ -74,11 +81,21 @@ export class PanelPropiedades {
 
   mostrar(datos: DatosPropiedades | null): void {
     // Rehacerlo le quitaría el foco a quien escribe en él.
-    const firma = datos ? JSON.stringify([datos.seleccion, datos.pistas, datos.nivel.inicio, datos.avisos, datos.seleccion.clase === 'bloque' && bloquesVecinos(datos.nivel, datos.seleccion.bloque)]) : '';
+    const firma = this.#firmar(datos);
+    this.#datos = datos;
     if (firma === this.#firma) return;
     this.#firma = firma;
+    this.#campo = null;
     this.caja.replaceChildren(...(datos?.pistas.length ? this.#partes(datos) : [this.#nivel]));
     this.caja.scrollTop = 0;
+  }
+
+  /** Lo que se ve. Sin el texto de un cartel mientras se escribe en él. */
+  #firmar(datos: DatosPropiedades | null): string {
+    if (!datos) return '';
+    const escribe = this.#campo !== null && document.activeElement === this.#campo;
+    const pistas = escribe ? datos.pistas.map(({ texto: _, ...p }) => p) : datos.pistas;
+    return JSON.stringify([escribe, datos.seleccion, pistas, datos.nivel.inicio, !escribe && datos.avisos, datos.seleccion.clase === 'bloque' && bloquesVecinos(datos.nivel, datos.seleccion.bloque)]);
   }
 
   #partes({ seleccion, pistas, nivel, avisos }: DatosPropiedades): Node[] {
@@ -88,7 +105,7 @@ export class PanelPropiedades {
     if (seleccion.clase === 'objeto') {
       const texto = efecto(p.item!);
       if (texto) partes.push(elemento('p', 'nota', texto));
-      partes.push(this.#secretoObjeto([p]), this.#botones([
+      partes.push(p.item === 'cartel' ? this.#cartel(p) : this.#secretoObjeto([p]), this.#botones([
         ['Ver su pista', 'verPista', () => this.#oyentes.seleccionar({ clase: 'pista', casilla: p })],
         ['Quitar', 'borrarElegido', this.#oyentes.borrar, 'peligro'],
       ]));
@@ -225,6 +242,48 @@ export class PanelPropiedades {
       (itemSecreto) => this.#oyentes.cambiar({ itemSecreto }),
     );
     return caja;
+  }
+
+  /** Lo que dice, y cómo se verá. Escribirlo de una vez es un solo paso de deshacer. */
+  #cartel(p: PistaNivel): HTMLElement {
+    const caja = explicado(elemento('div', 'grupo cartel-texto'), 'textoCartel');
+    const campo = explicado(elemento('textarea'), 'textoCartel');
+    Object.assign(campo, { value: p.texto ?? '', maxLength: 2 * CARTEL_MAX, rows: 3, spellcheck: false, placeholder: '¿Qué dice?' });
+    campo.setAttribute('aria-label', 'Qué dice el cartel');
+    const muestra = elemento('div', 'muestra-cartel');
+    const cuenta = elemento('small');
+    const ver = (): void => {
+      const dice = limpiarCartel(campo.value) ?? '';
+      muestra.replaceChildren(...(dice ? contenidoCartel(dice) : ['Sin nada escrito']));
+      muestra.classList.toggle('vacio', !dice);
+      const quedan = CARTEL_MAX - [...campo.value.trim()].length;
+      cuenta.textContent = quedan < 0 ? 'No cabe entero: se corta' : `Quedan ${quedan} letras`;
+      cuenta.classList.toggle('mal', quedan < 0);
+    };
+    const gesto = Symbol('cartel');
+    // Mientras se escribe, lo que cambia es el propio texto: no hay que rehacer nada.
+    campo.addEventListener('focus', () => (this.#firma = this.#firmar(this.#datos)));
+    campo.addEventListener('input', () => {
+      ver();
+      this.#oyentes.aplicar({ tipo: 'cambiar', casillas: [p], cambios: { texto: campo.value } }, gesto);
+    });
+    campo.addEventListener('keydown', (e) => {
+      if ((e.key !== 'Enter' && e.key !== 'Escape') || e.isComposing) return;
+      e.preventDefault(); // un cartel es una sola línea
+      e.stopPropagation();
+      campo.blur();
+    });
+    ver();
+    const pista = elemento('small', '', 'Entre corchetes, una tecla: [Espacio]');
+    caja.append(campo, cuenta, muestra, pista);
+    this.#campo = campo;
+    return caja;
+  }
+
+  /** Pone el cursor donde se escribe el cartel elegido. */
+  escribir(): void {
+    this.#campo?.focus();
+    this.#campo?.select();
   }
 
   /** Lo que hay encima de una sola pista. */

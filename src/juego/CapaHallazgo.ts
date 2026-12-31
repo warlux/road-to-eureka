@@ -14,6 +14,11 @@ export class CapaHallazgo {
   /** Ms que lleva el que se ve. */
   #t: number | null = null;
 
+  /** Se ve uno, o está a punto. */
+  get ocupado(): boolean {
+    return this.#t !== null || this.#pendientes > 0;
+  }
+
   encontrado(): void {
     this.#pendientes++;
   }

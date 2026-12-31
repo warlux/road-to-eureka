@@ -163,7 +163,7 @@ export class Paleta {
 
   #crearPieza({ nombre, sello }: Pieza, conNombre: boolean): HTMLElement {
     const eje = ejeDe(sello);
-    const boton = explicado(elemento('button', `pieza${eje === 'V' ? ' de-pie' : ''}${sello.clase === 'objeto' ? (seGana(sello.item) ? ' premio' : ' peligrosa') : sello.clase === 'limite' ? ' limite' : ''}`), ayudaPieza(nombre, sello));
+    const boton = explicado(elemento('button', `pieza${eje === 'V' ? ' de-pie' : ''}${sello.clase === 'objeto' ? (sello.item === 'cartel' ? ' neutra' : seGana(sello.item) ? ' premio' : ' peligrosa') : sello.clase === 'limite' ? ' limite' : ''}`), ayudaPieza(nombre, sello));
     boton.type = 'button';
     boton.setAttribute('aria-label', nombre);
     const muestra = elemento('canvas');
@@ -177,6 +177,11 @@ export class Paleta {
       // Los objetos ocupan solo el centro de su dibujo: se amplían para que se distingan.
       const zoom = sello.clase !== 'objeto' ? 1 : sello.item === 'muro' || sello.item === 'muroGrande' || sello.item === 'peaje' || sello.item === 'robaObjetos' ? 1.15 : 1.7;
       const margen = ((1 - zoom) / 2) * lado;
+      if (sello.clase === 'objeto' && sello.item === 'cartel') {
+        // El suyo no está en el centro, sino en una esquina.
+        const aumento = 2.1;
+        return pintarSello(muestra.getContext('2d')!, sello, this.#imagenes, { x: (0.5 - 0.84 * aumento) * lado, y: (0.5 - 0.165 * aumento) * lado, lado: lado * aumento, escala }, { x: 0, y: 0 });
+      }
       const [x, y] = [eje === 'V' ? ((ancho - 1) / 2) * lado : margen, eje === 'H' ? ((alto - 1) / 2) * lado : margen];
       pintarSello(muestra.getContext('2d')!, sello, this.#imagenes, { x, y, lado: lado * zoom, escala }, { x: 0, y: 0 });
     });

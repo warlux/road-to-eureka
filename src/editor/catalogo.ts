@@ -68,6 +68,7 @@ export const CATALOGO: readonly Pestana[] = [
       objeto('Peaje', 'peaje'),
       objeto('Ladrón', 'robaObjetos'),
       objeto('Jefe', 'jefe1'),
+      objeto('Cartel', 'cartel'),
     ],
   },
   {

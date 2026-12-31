@@ -107,6 +107,7 @@ export const MANDOS = {
   compuertaLado: a('Compuerta', 'Cierra este lado mientras dura la pelea con el jefe. Otro clic la quita.'),
   pistaSecreta: a('Pista secreta', 'Quien entre en ella habrá encontrado un secreto. Al acabar el nivel se dice cuántos encontró.', 'Q'),
   objetoSecreto: a('Objeto secreto', 'Quien lo recoja habrá encontrado un secreto. Solo pueden serlo los premios.', 'Q'),
+  textoCartel: a('Qué dice el cartel', 'Lo leerá quien pase por aquí. Cuanto más corto, mejor. Lo que pongas [entre corchetes] se verá como una tecla.'),
   objetoDePista: a('Lo que lleva encima', 'El objeto que hay en esta pista, si hay alguno.'),
   elegirObjeto: a('Elegirlo', 'Pasa a los datos del objeto que hay en esta pista.'),
   verPista: a('Ver su pista', 'Pasa a los datos de la pista que hay debajo.'),
@@ -157,6 +158,7 @@ export const OBJETOS: Readonly<Record<ItemNivel, string>> = {
   peaje: `Cobra por pasar, y otra vez al volver a su ${Z.uno}. Si no alcanza el dinero, se lleva lo que haya.`,
   robaObjetos: 'Se lleva todo lo ganado en este nivel, menos la llave normal. Mejor dar un rodeo.',
   jefe1: `Aquí duerme el jefe, y su ${Z.uno} es la arena de la pelea. Deja cerca alguna TNT o una sierra: solo así se le vence.`,
+  cartel: 'Dice algo al pasar por su casilla, sin parar el carro ni gastarse. Al ponerlo, escribe a la derecha qué dice.',
   tunel: TUNEL_LLAVE,
   tunelMeta: TUNEL_EUREKA,
   pasarNivel: TUNEL_EUREKA,
@@ -222,10 +224,12 @@ export function ayudaCasilla(casilla: { readonly x: number; readonly y: number }
   const forma = p.tipo === 'tunel' && eureka ? ayudaTunel('Túnel EUREKA', TUNEL_EUREKA, p.brazos) : ayudaForma(p);
   const objeto = p.item && p.item !== 'abismo' && !esDeTunel(p.item) ? a(nombreItem(p.item), OBJETOS[p.item]) : null;
   const lados = (cuales: readonly Lado[]): string => cuales.map((l) => NOMBRE_LADO[l]).join(' y ');
+  const dice = p.texto ? [a('Aquí pone', `«${p.texto}»`)] : [];
   return {
     ...(objeto ?? forma),
     donde: `${textoCasilla(casilla)} · ${Z.uno} ${p.bloque}`,
     ademas: [
+      ...dice,
       ...(objeto ? [forma] : []),
       ...inicio,
       ...(p.flechas.length ? [a(`Solo entrar: ${lados(p.flechas)}`, 'Por ahí se entra, pero no se sale.')] : []),

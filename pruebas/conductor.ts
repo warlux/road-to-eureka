@@ -142,13 +142,19 @@ const ladoEntre = (a: Casilla, b: Casilla): Lado => (b.x > a.x ? 'E' : b.x < a.x
 
 /**
  * Sigue la ruta casilla a casilla solo con las teclas. Pulsa hacia la casilla siguiente y, mientras
- * el carro no esté alineado con el pasillo, también hacia el centro. Devuelve los pasos que tardó.
+ * el carro no esté alineado con el pasillo, también hacia el centro. Devuelve los pasos que tardó. `hastaLaMeta`: la ruta acaba en ella.
  */
-export function seguirRuta(c: Conductor, ruta: readonly PasoRuta[]): number {
+export function seguirRuta(c: Conductor, ruta: readonly PasoRuta[], hastaLaMeta = true): number {
   const donde = (p: Casilla): string => `(${p.x}, ${p.y}), carro en ${JSON.stringify(c.estado.carro)}`;
   for (let i = 0; i < ruta.length - 1; i++) {
     const [a, b] = [ruta[i]!, ruta[i + 1]!];
     const lado = ladoEntre(a, b);
+    const antes = ruta[i - 1];
+    if (antes?.x === b.x && antes.y === b.y) {
+      // Da media vuelta: ha venido a por lo que hay en el centro.
+      const [dx, dy] = VECINO[ladoEntre(antes, a)];
+      c.hasta(ladoEntre(antes, a), () => dx * (c.local(a.x, a.y).x - 40) + dy * (c.local(a.x, a.y).y - 40) >= -5);
+    }
     if (a.usarLlave) {
       // La boca cerrada detiene al carro en el centro, que es donde se usa la llave.
       c.hasta(lado, () => enCentro(c.local(a.x, a.y)));
@@ -167,6 +173,7 @@ export function seguirRuta(c: Conductor, ruta: readonly PasoRuta[]): number {
       else c.paso(teclas);
     }
   }
+  if (!hastaLaMeta) return c.estado.paso;
   // La última casilla es la meta: basta con entrar en su túnel, y ya habrá terminado.
   const [a, b] = ruta.slice(-2) as [PasoRuta, PasoRuta];
   c.hasta(ladoEntre(a, b), () => c.estado.fin !== null);

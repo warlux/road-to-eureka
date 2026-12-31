@@ -230,6 +230,7 @@ export function pintarNivel(ctx: Ctx, plano: Plano, imagenes: Imagenes, e: Encua
   // Como en v1, el inicio se ve en su casilla aunque aún no tenga pista. Va debajo de los objetos.
   if (nivel.inicio) imagenes.pintar(ctx, 'inicio', destino(e, nivel.inicio));
   for (const p of pistas) if (p.item) imagenes.pintar(ctx, p.item, destino(e, p));
+  for (const p of pistas) if (p.item === 'cartel') pintarTextoCartel(ctx, p.texto, destino(e, p), e.escala);
   for (const p of plano.sueltas) if (seVe(p)) rotular(ctx, NOMBRE_SUELTA[p.item ?? 'moneda'] ?? 'túnel', destino(e, p), e.escala);
   for (const { pista, ciego } of plano.techos) {
     if (seVe(pista)) pintarTunel(ctx, { meta: pista.item === 'tunelMeta', abierto: false, ciego, eje: ejeTunel(pista) }, destino(e, pista));
@@ -286,6 +287,28 @@ function pintarSecreto(ctx: Ctx, x: number, y: number, lado: number, escala: num
   ctx.textBaseline = 'middle';
   ctx.fillStyle = '#ffffff';
   ctx.fillText('?', cx, cy + radio * 0.1);
+}
+
+/** Lo primero que dice un cartel, en una tablilla al pie de su casilla. De lejos no se leería. */
+function pintarTextoCartel(ctx: Ctx, texto: string | undefined, { x, y, lado }: Destino, escala: number): void {
+  if (lado / escala < LADO_CON_BLOQUE) return;
+  const alto = Math.min(13 * escala, Math.max(9.5 * escala, lado * 0.14));
+  ctx.font = `650 ${alto}px ${TIPO_LETRA}`;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  const margen = 3 * escala;
+  const cabe = lado - 4 * margen;
+  let dice = texto ?? 'sin texto';
+  if (ctx.measureText(dice).width > cabe) {
+    while (dice && ctx.measureText(`${dice}…`).width > cabe) dice = [...dice].slice(0, -1).join('').trimEnd();
+    dice += '…';
+  }
+  const ancho = ctx.measureText(dice).width + 2 * margen;
+  const [x0, y0] = [x + (lado - ancho) / 2, y + lado - alto * 1.35 - escala];
+  ctx.fillStyle = texto ? '#7d4c30' : '#b3261e';
+  ctx.fillRect(x0, y0, ancho, alto * 1.35);
+  ctx.fillStyle = '#fff3c4';
+  ctx.fillText(dice, x0 + margen, y0 + alto * 0.72);
 }
 
 function pintarForma(ctx: Ctx, forma: FormaPista, d: Destino, cerrados: readonly Lado[] = [], estilo: Estilo = ESTILO_V1): void {

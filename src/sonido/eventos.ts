@@ -33,6 +33,7 @@ export const SONIDO_DE_ITEM: Readonly<Record<ItemId, Eleccion>> = {
   tunelSalida: MUDO,
   pasarNivel: MUDO,
   jefe1: MUDO,
+  cartel: MUDO, // suena al leerse, que no es un evento: `Interfaz`
 };
 
 const SONIDO_DE_GOLPE: Readonly<Partial<Record<Origen, Sonido>>> = { laser: 'impacto', bolaFuego: 'impacto', mortero: 'impacto', tnt: 'impacto', jefe: 'contacto' };
