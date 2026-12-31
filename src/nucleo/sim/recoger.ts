@@ -204,8 +204,7 @@ function recoger(mundo: Mundo, item: ItemId, { x, y }: { x: number; y: number })
       if (efecto.item === 'llaveFantasma') estado.conoceFantasma = true;
       break;
     case 'danio':
-      recibirDanio(mundo, efecto.unidades, item);
-      if (!protegido) aturdir(mundo);
+      if (recibirDanio(mundo, efecto.unidades, item)) aturdir(mundo);
       break;
     case 'perderLlanta': {
       const antes = bolsa.llanta;

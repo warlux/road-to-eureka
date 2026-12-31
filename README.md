@@ -131,7 +131,7 @@ El panel de la derecha enseña lo elegido y deja cambiarlo. **‹ Nivel** lo sue
 ## Para probar, solo con `npm run dev`
 
 - `F3` muestra la casilla y la zona del carro; `F4` muestra el panel para probar velocidad, zoom, degradado, humo y tope; `R` empieza el nivel de nuevo.
-- La URL admite `?nivel=n0&saltos=9&escudos=2&sierras=5&tnts=8&llaves=3`, y también `llantas`, `fantasmas` y `vidas`. El jefe está en `n0`, y en `prueba-jefe` se llega a él después de otras zonas. Con cualquiera de ellos se entra directamente, sin portada y sin tocar la partida guardada; si falta `nivel`, es `n1`, y sin cantidades la bolsa está vacía.
+- La URL admite `?nivel=n0&saltos=9&escudos=2&sierras=5&tnts=8&llaves=3`, y también `llantas`, `fantasmas` y `vidas`. Con `coraza=3` y `resiste=fuego` se prueba otro coche; estas dos valen además con `?dev` en la versión compilada. El jefe está en `n0`, y en `prueba-jefe` se llega a él después de otras zonas. Con cualquiera de ellos se entra directamente, sin portada y sin tocar la partida guardada; si falta `nivel`, es `n1`, y sin cantidades la bolsa está vacía.
 - `?dev` enseña en el mapa del mundo los nodos de desarrollo, como la arena del jefe (`n0`), con una partida aparte. Funciona también en la versión compilada.
 - http://localhost:5173/sonidos.html tiene un botón por cada sonido del juego.
 - http://localhost:5173/muestra.html enseña todas las pistas; `?lado=100` cambia su tamaño.

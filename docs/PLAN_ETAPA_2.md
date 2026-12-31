@@ -55,6 +55,8 @@ Un golpe pasa por este orden: **escudo** encendido (anula el golpe entero) → *
 - Si a la coraza le falta para cubrir el golpe, lo que sobre va a la energía: 2 de daño con 1 de coraza quitan 1 y 1.
 - Al perder una vida la energía vuelve entera. La coraza, no.
 - `recibirDanio` ya es la única vía para dañar al jugador: ahí entra todo.
+- Un golpe que paga la coraza sacude igual. Uno resistido entero no hace nada: ni sacude ni da la invencibilidad que sigue a un golpe de jefe.
+- **Se nota distinto:** si paga la coraza, saltan chispas de metal, suena a chapa y el marcador se pone azul, no rojo.
 
 | Tipo | Qué lo causa hoy |
 |---|---|
@@ -180,7 +182,7 @@ El mapa ya tiene dos circuitos cerrados tras el Nivel 2, y encajan sin redibujar
 - **El de los items** se preocupa por quien compra y no quiere que salga sin escudo. **La de los coches** es elegante, con mucho encanto, y le interesa más la cartera que quien la lleva; no se la sexualiza.
 - **Una sola pantalla de tienda** para las tres: quien vende, su frase, lo que ofrece y el dinero. Con teclado, ratón y dedo, y según D46, limpia.
 - **La de coches** enseña uno cada vez, grande, y cómo cambian sus números respecto al que se lleva.
-- **Marcador:** la coraza va junto a la energía, con otro dibujo. Con 6 y 6 tiene que caber en un celular de pie.
+- **Marcador:** la coraza va debajo de la energía, con el cuadro azul que en v1 era el estabilizador. Sin coraza posible no sale. Con un celular de pie, si entre las dos pasan de 4, sale una de cada con su número.
 
 ## 6. Tareas
 
@@ -190,6 +192,7 @@ Todo se ve solo con `?dev` hasta T13.2, con su propia partida (`partida:dev`). S
 
 - [ ] **T10.1 Coraza, resistencias y tipos de daño.** *(O, high)* 3.1, en el núcleo y en el marcador.
   Aceptación: pruebas de cada orden y de cada tipo; con el coche inicial, todas las partidas grabadas dan lo mismo que antes.
+  **Hecho, a falta de que lo pruebe el autor.** Con el coche inicial, 6003 partidas al azar (14 millones de pasos) van igual que antes, paso a paso. Mientras no haya tiendas, el coche se pide en la dirección, `?dev&coraza=3&resiste=fuego` (`juego/cochePrueba.ts`, que se quita en T12.4).
 - [ ] **T10.2 Coches y mejoras como datos.** *(O, medium)* 3.3 y 3.4, sin dibujos nuevos. Llantas y freno según el coche.
   Aceptación: ningún coche con todas sus mejoras pasa de los topes; todos los niveles se pueden completar con cualquiera de ellos.
 - [ ] **T10.3 Maletero.** *(O, medium)* 3.2 y el aviso del analizador.

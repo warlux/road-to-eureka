@@ -302,9 +302,7 @@ export function chocarConJefes(mundo: Mundo): void {
     if (estado.vuelo || muerto(estado) || aturdido(estado) || invencible(estado)) return;
     if (!despierto(jefe) || tocado(jefe, estado.paso) || estado.paso < jefe.contactoDesde || !intersecta(jefe, estado.carro) || aOtraAltura(mundo.laberinto, estado, jefe)) continue;
     jefe.contactoDesde = estado.paso + pasos(CONTACTO_JEFE_ESPERA_MS);
-    const protegido = estado.escudoActivo;
-    recibirDanio(mundo, CONTACTO_JEFE_DANIO, 'jefe');
-    if (!protegido) embestido(estado, ladoEntre(centroDe(jefe), centroDe(estado.carro)) ?? OPUESTO[estado.carro.mira]);
+    if (recibirDanio(mundo, CONTACTO_JEFE_DANIO, 'jefe')) embestido(estado, ladoEntre(centroDe(jefe), centroDe(estado.carro)) ?? OPUESTO[estado.carro.mira]);
   }
 }
 

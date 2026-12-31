@@ -93,8 +93,8 @@ describe('valores del plan', () => {
       llantas: 4,
       potenciaSalto: 0,
       velocidad: 188,
-      coraza: 0,
-      estabilizadores: 0,
+      corazaMax: 0,
+      resistencias: [],
     });
     expect(c.VIDAS_INICIALES).toBe(3);
   });

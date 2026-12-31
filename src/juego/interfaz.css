@@ -75,18 +75,22 @@ html:not(.con-ayudas) .solo-ayuda {
   background-size: 3.875rem;
 }
 .estado .icono.carro,
-.estado .icono.energia {
+.estado .icono.unidad {
   background-size: 1.5rem;
   image-rendering: pixelated;
 }
-/* El carro y la energía oscuros se perderían sobre el fondo del panel. */
+/* El carro, la energía y la coraza, oscuros, se perderían sobre el fondo del panel. */
 .estado .icono.carro,
-.estado .icono.energia {
+.estado .icono.unidad {
   filter: brightness(1.35) drop-shadow(0 0 1px #fffc);
 }
 .estado .icono.vacia {
   filter: grayscale(1) brightness(1.4);
   opacity: 0.35;
+}
+.estado .fila[hidden],
+.estado .cuantas {
+  display: none;
 }
 .valor {
   font-size: max(11px, 1.1875rem);
@@ -246,6 +250,9 @@ kbd {
 .golpe {
   animation: golpe 0.45s;
 }
+.abolla {
+  animation: abolla 0.45s;
+}
 .sube {
   animation: sube 0.5s;
 }
@@ -274,6 +281,11 @@ kbd {
   0%, 60% { background: rgb(190 20 10 / 0.9); }
   15%, 45% { translate: -0.25rem 0; }
   30%, 60% { translate: 0.25rem 0; }
+}
+@keyframes abolla {
+  0%, 60% { background: rgb(40 90 220 / 0.9); }
+  15%, 45% { translate: -0.1875rem 0; }
+  30%, 60% { translate: 0.1875rem 0; }
 }
 @keyframes sube {
   30% { scale: 1.25; color: #a6ff8f; }
@@ -2362,6 +2374,12 @@ html:not(.con-dedo) .solo-dedo {
   height: 40px;
   padding: 0 0.625rem;
   box-sizing: border-box;
+}
+.de-pie .muchas .aguante .unidad:not(:first-child) {
+  display: none;
+}
+.de-pie .muchas .cuantas {
+  display: inline;
 }
 .de-pie .accesos {
   top: calc(var(--area-y) - 47px);

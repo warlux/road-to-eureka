@@ -1,5 +1,11 @@
-// Atributos de cada vehículo (plan, 6.1). Cada vehículo es una fila de datos.
+// Atributos de cada vehículo (plan, 6.1; plan de la etapa 2, 3.1 y 3.3). Cada vehículo es una fila de datos.
 import { VELOCIDAD_CARRO } from './constantes.ts';
+
+/** De qué es un golpe. */
+export type TipoDanio = 'choque' | 'explosion' | 'fuego' | 'hielo' | 'laser';
+/** Al láser no se resiste nadie: si no, un coche haría fácil a un jefe. */
+export type Resistencia = Exclude<TipoDanio, 'laser'>;
+export const RESISTENCIAS: readonly Resistencia[] = ['choque', 'explosion', 'fuego', 'hielo'];
 
 export interface Vehiculo {
   readonly id: string;
@@ -9,10 +15,10 @@ export interface Vehiculo {
   readonly potenciaSalto: number;
   /** En px/s. */
   readonly velocidad: number;
-  /** Sin efecto hasta la etapa 2. */
-  readonly coraza: number;
-  /** Sin efecto hasta la etapa 2. */
-  readonly estabilizadores: number;
+  /** Piezas de coraza que puede llevar. Se gastan antes que la energía y no vuelven solas. */
+  readonly corazaMax: number;
+  /** Cada una quita una unidad a los golpes de su tipo. */
+  readonly resistencias: readonly Resistencia[];
 }
 
 export const VEHICULO_V1: Vehiculo = {
@@ -21,6 +27,6 @@ export const VEHICULO_V1: Vehiculo = {
   llantas: 4,
   potenciaSalto: 0,
   velocidad: VELOCIDAD_CARRO,
-  coraza: 0,
-  estabilizadores: 0,
+  corazaMax: 0,
+  resistencias: [],
 };

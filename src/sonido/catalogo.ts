@@ -296,6 +296,16 @@ const RECETAS = {
       { onda: 'triangle', tono: [905, 860], vol: 0.07, desde: 20, dura: 220 },
     ],
   },
+  chapa: {
+    que: 'La coraza se lleva el golpe y pierde una pieza',
+    varia: 0.06,
+    capas: [
+      { onda: 'triangle', tono: [980, 930], vol: 0.2, dura: 260 },
+      { onda: 'square', tono: [1470, 1400], vol: 0.05, dura: 150 },
+      { onda: 'square', tono: [190, 80], vol: 0.14, dura: 110 },
+      { onda: 'ruido', tono: 1, vol: 0.16, dura: 55, filtro: { tipo: 'bandpass', hz: 3600 } },
+    ],
+  },
   jefeHerido: {
     que: 'El jefe pierde una vida',
     capas: [

@@ -32,7 +32,7 @@ export const haAvanzado = ({ vidas, dinero, bolsa, completados, secretos }: Part
 
 /** Como se entra a un nivel: con lo que se tiene, la energía llena y todas las llantas, ni una más. */
 export const jugadorDe = ({ vidas, dinero, bolsa }: Partida): Jugador => ({
-  vehiculo: VEHICULO_V1, energia: VEHICULO_V1.energiaMax, vidas, dinero, bolsa: { ...bolsa, llanta: VEHICULO_V1.llantas },
+  vehiculo: VEHICULO_V1, energia: VEHICULO_V1.energiaMax, coraza: VEHICULO_V1.corazaMax, vidas, dinero, bolsa: { ...bolsa, llanta: VEHICULO_V1.llantas },
 });
 
 export const estaCompletado = ({ completados }: Partida, nivel: string): boolean => completados.includes(nivel);
