@@ -1,0 +1,20 @@
+# Novedades de Road to Eureka
+
+Lo que cambia en el juego, contado para quien lo juega. Lo más nuevo va arriba.
+
+## 0.1.0 · 31 de diciembre de 2026
+
+La primera versión con número. El juego está en construcción y todavía no se puede llegar al final.
+
+### Lo que ya se puede hacer
+
+- Aprender a jugar en la Escuela de manejo, en unos dos minutos.
+- Resolver el Nivel 1, un laberinto que se descubre zona por zona y que esconde secretos.
+- Crear tus propios niveles en Mis niveles, jugarlos y pasárselos a otras personas en un archivo.
+
+### Lo más nuevo
+
+- Conoce al mecánico. Te recibe en su escuela, te enseña, te felicita cuando ganas y te anima cuando pierdes.
+- El mapa del mundo cobra vida. Sales de tu casa en un coche antiguo mientras tu familia te despide.
+- Menús nuevos y pantallas más limpias. Las teclas están en Opciones, y si quieres se quedan a la vista.
+- Pinchar una llanta te hace ir más lento, y tu coche no lleva más de cuatro. Cuídalas.

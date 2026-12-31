@@ -4,6 +4,8 @@ Juego de laberintos para navegador: un auto descubre el mapa zona a zona hasta l
 
 **Jugar:** https://warlux.github.io/road-to-eureka/ (en un ordenador, con teclado).
 
+Lo que cambia en cada versión está en [CHANGELOG.md](CHANGELOG.md), y también en la portada del juego.
+
 La primera versión, en Java Swing, está en [JuegoJava](https://github.com/warlux/JuegoJava).
 
 ## Cómo arrancarlo

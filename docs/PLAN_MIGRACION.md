@@ -696,6 +696,13 @@ Pedido por el autor, para darle más esencia al juego.
 - **El coche del mapa** es el del nivel visto de cerca: rojo, modesto y antiguo, con las cuatro ruedas al aire, faros redondos y una maleta atada detrás (`pintor/carroMundo.ts`). El letrero de la escuela es ese mismo coche, de frente y con birrete, sin cara.
 - **Lo que se mueve** es poco: el humo, la respiración del mecánico, su burbuja, el saludo y el perro. Con movimiento reducido, nada.
 
+### 5.26 Versión, novedades y firma
+
+- **La versión está en un solo sitio,** `package.json`. La portada la lee de ahí, y una prueba vigila que sea la misma que la última de `CHANGELOG.md`.
+- **Las novedades** son ese `CHANGELOG.md`, escrito para quien juega: frases enteras, sin nada de programación. La portada lo lee tal cual (`juego/cambios.ts`). Cada versión lleva `## número · fecha`, un párrafo y partes `###` con sus puntos.
+- **En la portada,** en la esquina de abajo a la izquierda, «Hecho por Warlux» y la versión, que al pulsarla abre las novedades. Con el teclado se llega con el tabulador.
+- **Cuándo cambia.** Lo que entra en `main` y se nota al jugar sube la versión: el último número si son retoques, y el del medio si hay algo nuevo que hacer. `1.0.0` será cuando se pueda llegar al final (P6).
+
 ---
 
 ## 6. Datos de referencia (normativo)
@@ -1156,11 +1163,12 @@ Dirección en la sección 9.2.
 - [x] **T8.5 Menús nuevos.** *(O, high)* Rediseñar todos los menús (5.16): el principal, Opciones, Controles, la pausa y los avisos. **La pantalla de título se queda como está:** lo que no le gusta al autor es el menú, «poco original, muy común, no tiene personalidad», y pone de ejemplo el cambio de aspecto del editor. Las tres portadas nuevas que se le propusieron no eran lo que pedía.
   Aceptación: visto bueno del autor; se manejan igual que antes, con teclado y con ratón; el texto se lee a 1280×720 y en la ventana más pequeña (5.19); con movimiento reducido no hay animaciones.
   **Hecho y aprobado el 31 de diciembre de 2026.** Está en 5.16, 5.24 y 5.25. Creció jugando: tras los menús, el autor pidió pantallas más limpias, y de ahí salieron el mapa del mundo con su escuela, su casa y su familia, el mecánico, los textos del tutorial y el máximo de 4 llantas.
-- [ ] **T8.6 Versión, cambios y autor.** *(O, medium)* Va con la anterior, porque ocupa sitio en la portada.
+- [x] **T8.6 Versión, cambios y autor.** *(O, medium)* Va con la anterior, porque ocupa sitio en la portada.
   - **Versión** a la vista en la portada. Sale de un solo sitio, el de `package.json`, que hoy dice `0.0.0` (P6).
   - **Registro de cambios** en `CHANGELOG.md`, escrito para quien juega y no para quien programa: qué hay nuevo, qué cambia y qué se ha arreglado. Desde entonces, lo que entra en `main` y se nota al jugar lleva su línea.
   - **Autor: Warlux**, su seudónimo, en la portada y en `package.json`. Su nombre real no se pone en ningún sitio.
   Aceptación: la versión de la portada, la de `package.json` y la última del registro son la misma, y una prueba lo vigila.
+  **Hecho y aprobado el 31 de diciembre de 2026.** Está en 5.26. Empieza en `0.1.0`.
 
 ### Fase 9 — Cierre
 
@@ -1445,7 +1453,7 @@ Orden sugerido: coraza y estabilizador → sierra y TNT → llave fantasma → t
 
 - Al completar un nivel, enseñar el mapa con «descubierto 51 de 200». Contar solo casillas alcanzables, según el analizador: así el 100 % es posible.
 - Flechas en rectas, curvas y cruces: el formato v2 ya lo admite.
-- Invulnerabilidad breve al recibir daño, más jefes, controles táctiles y mando.
+- Invulnerabilidad breve al recibir daño, más jefes y mando. Los controles táctiles están en 11.4.
 
 ### 11.4 Hacia dónde va el juego
 
@@ -1459,6 +1467,8 @@ Ideas del autor, del 31 de diciembre de 2026. **Son para después y hay que refi
 | **Último nivel** | Un jefe muy difícil y, después, el final del juego | Qué lo hace más difícil sin ser injusto, y cómo se celebra el final |
 | **Jugar niveles de otras personas** | Crear niveles y jugar los de los demás. Va en paralelo al mapa | Hoy un nivel se pasa a mano, con Exportar e Importar. Para encontrarlos dentro del juego hace falta un sitio donde guardarlos y decidir quién los revisa |
 | **El fantasma de tu mejor carrera** | Al repetir un nivel, un coche transparente hace el recorrido de tu mejor vez | Tal como se propuso mide el tiempo, y el juego no va de eso. Hay que encontrarle otro sentido o dejarlo |
+| **Jugar desde el celular** | Que se pueda jugar lo mejor posible sin teclado. El autor lo intentó en la web y no pudo. Los menús y los nodos del mapa ya se pulsan, pero dentro de un nivel no hay cómo conducir | Con qué se conduce: una cruceta, una palanca bajo el pulgar o deslizar el dedo. Dónde van el botón de usar y las casillas de objetos sin tapar el camino. Si se juega de pie, tumbado o de las dos formas. Si va fluido en un teléfono normal (T9.2). El editor puede quedarse para la computadora. Mientras tanto, avisar de que hace falta teclado |
+| **Español e inglés** | Elegir idioma en Opciones, y empezar con el del navegador | Los textos están repartidos por el código: primero hay que reunirlos, y cuantos más haya, más cuesta. Los carteles van dentro de cada nivel y necesitan su versión en cada idioma; los de los niveles propios se quedan como los escribió su autor. El mecánico tiene que tener la misma gracia en inglés, así que no vale traducir palabra por palabra. Primero el juego y después el editor, que es donde hay más texto |
 
 Al elegir una, primero se prueba en un nivel de desarrollo y se decide jugando (5.21).
 
