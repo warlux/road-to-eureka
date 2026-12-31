@@ -6,13 +6,13 @@ import { IMAGENES_ITEMS } from '../juego/imagenesItems.ts';
 import { brazosSinSalida } from '../juego/vision.ts';
 import { PISTA } from '../nucleo/constantes.ts';
 import type { ItemId } from '../nucleo/items.ts';
-import { indexar, trasLaMeta, tunelDe, type Casilla, type Nivel, type PistaNivel } from '../nucleo/nivel.ts';
+import { alLargo, ejeTunel, indexar, trasLaMeta, tunelDe, type Casilla, type Nivel, type PistaNivel } from '../nucleo/nivel.ts';
 import { COMPUERTA, type FormaPista, type Lado } from '../nucleo/pistas.ts';
 import { LARGO_TUNEL, pintarPista, pintarTablero, pintarTunel, uniforme, type Destino } from '../pintor/pintor.ts';
 import { ESTILO_V1, type Estilo } from '../pintor/estilo.ts';
 import { coloresDe } from './bloques.ts';
-import { esDeTunel } from './comandos.ts';
-import type { Sello } from './sellos.ts';
+import { clave, esDeTunel } from './comandos.ts';
+import { casillasDe, type Sello } from './sellos.ts';
 import type { Medidas } from './vista.ts';
 
 export type Ctx = CanvasRenderingContext2D;
@@ -63,7 +63,7 @@ export class Imagenes {
 
 interface Techo {
   readonly pista: PistaNivel;
-  readonly ciego: 'E' | 'O' | null;
+  readonly ciego: Lado | null;
 }
 
 /** Lo que se deduce de un nivel para pintarlo. Se calcula una vez por cambio, no en cada fotograma. */
@@ -84,10 +84,12 @@ export function trazarPlano(nivel: Nivel): Plano {
   const trasMeta = i === undefined ? new Set<number>() : trasLaMeta(pistas, en, i);
   const techos = pistas.flatMap((pista, j): Techo[] => {
     if (tunelDe(pistas, en, pista) !== j) return [];
-    const salida = en(pista.x + LARGO_TUNEL - 1, pista.y);
-    return [{ pista, ciego: trasMeta.has(j) ? 'O' : salida !== undefined && trasMeta.has(salida) ? 'E' : null }];
+    const { x, y } = alLargo(pista, LARGO_TUNEL - 1);
+    const [primero, ultimo] = ejeTunel(pista) === 'V' ? (['N', 'S'] as const) : (['O', 'E'] as const);
+    return [{ pista, ciego: trasMeta.has(j) ? primero : trasMeta.has(en(x, y) ?? -1) ? ultimo : null }];
   });
-  const bajoTecho = (p: PistaNivel): boolean => techos.some(({ pista: t }) => p.y === t.y && p.x >= t.x && p.x < t.x + LARGO_TUNEL);
+  const cubiertas = new Set(techos.flatMap(({ pista }) => Array.from({ length: LARGO_TUNEL }, (_, n) => clave(alLargo(pista, n)))));
+  const bajoTecho = (p: PistaNivel): boolean => cubiertas.has(clave(p));
   return {
     nivel,
     colores: coloresDe(pistas),
@@ -142,9 +144,9 @@ function rotular(ctx: Ctx, texto: string, { x, y, lado }: Destino, escala: numbe
   ctx.fillText(texto, x + lado / 2, y + lado / 2, lado * 0.95);
 }
 
-/** Las casillas de `ancho` × `alto` px que se ven, con una de más a la izquierda para el techo de los túneles. */
+/** Las casillas de `ancho` × `alto` px que se ven, con unas de más a la izquierda y arriba para el techo de los túneles. */
 function visibles({ x, y, lado }: Encuadre, { ancho, alto }: Medidas): (c: Casilla) => boolean {
-  const [x0, y0] = [-x / lado - LARGO_TUNEL, -y / lado - 1];
+  const [x0, y0] = [-x / lado - LARGO_TUNEL, -y / lado - LARGO_TUNEL];
   const [x1, y1] = [(ancho - x) / lado, (alto - y) / lado];
   return (c) => c.x > x0 && c.y > y0 && c.x < x1 && c.y < y1;
 }
@@ -230,11 +232,12 @@ export function pintarNivel(ctx: Ctx, plano: Plano, imagenes: Imagenes, e: Encua
   for (const p of pistas) if (p.item) imagenes.pintar(ctx, p.item, destino(e, p));
   for (const p of plano.sueltas) if (seVe(p)) rotular(ctx, NOMBRE_SUELTA[p.item ?? 'moneda'] ?? 'túnel', destino(e, p), e.escala);
   for (const { pista, ciego } of plano.techos) {
-    if (seVe(pista)) pintarTunel(ctx, { meta: pista.item === 'tunelMeta', abierto: false, ciego }, destino(e, pista));
+    if (seVe(pista)) pintarTunel(ctx, { meta: pista.item === 'tunelMeta', abierto: false, ciego, eje: ejeTunel(pista) }, destino(e, pista));
   }
   // Lo que hay dentro de un túnel, el juego no lo enseña; el editor sí, a media tinta.
   ctx.globalAlpha = 0.7;
-  for (const { pista: t } of plano.techos) for (const p of pistas) if (p.y === t.y && p.x === t.x + 1 && p.item) imagenes.pintar(ctx, p.item, destino(e, p));
+  const centros = new Set(plano.techos.map(({ pista }) => clave(alLargo(pista, 1))));
+  for (const p of pistas) if (p.item && centros.has(clave(p))) imagenes.pintar(ctx, p.item, destino(e, p));
   ctx.globalAlpha = 1;
   if (e.lado / e.escala >= LADO_CON_BLOQUE) for (const p of pistas) pintarBloque(ctx, p, destino(e, p), e.escala);
   if (!sinRejilla) for (const p of pistas) {
@@ -310,15 +313,15 @@ export function pintarSello(ctx: Ctx, sello: Sello, imagenes: Imagenes, e: Encua
     if (sello.cual === 'compuertas') pintarCompuerta(ctx, 'S', d(0));
   }
   else if (sello.clase === 'pieza') {
-    sello.partes.forEach(({ forma }, i) => pintarForma(ctx, forma, d(i)));
+    casillasDe(sello, { x: 0, y: 0 }).forEach(({ x, y }, i) => pintarForma(ctx, sello.partes[i]!.forma, d(x, y)));
     const [primera] = sello.partes;
-    if (primera?.item && esDeTunel(primera.item)) pintarTunel(ctx, { meta: primera.item === 'tunelMeta', abierto: false }, d(0));
+    if (primera?.item && esDeTunel(primera.item)) pintarTunel(ctx, { meta: primera.item === 'tunelMeta', abierto: false, eje: ejeTunel(primera.forma) }, d(0));
   } else {
     const plano = trazarPlano({ id: '', ancho: sello.ancho, alto: sello.alto, pistas: sello.pistas });
     for (const p of sello.pistas) pintarForma(ctx, p, d(p.x, p.y));
     for (const p of sello.pistas) for (const l of p.compuertas ?? []) pintarCompuerta(ctx, l, d(p.x, p.y));
     for (const p of sello.pistas) for (const l of p.compuertas ?? []) pintarCompuerta(ctx, l, d(p.x, p.y));
     for (const p of sello.pistas) if (p.item) imagenes.pintar(ctx, p.item, d(p.x, p.y));
-    for (const { pista } of plano.techos) pintarTunel(ctx, { meta: pista.item === 'tunelMeta', abierto: false }, d(pista.x, pista.y));
+    for (const { pista } of plano.techos) pintarTunel(ctx, { meta: pista.item === 'tunelMeta', abierto: false, eje: ejeTunel(pista) }, d(pista.x, pista.y));
   }
 }

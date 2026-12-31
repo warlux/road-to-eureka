@@ -1,7 +1,7 @@
 // Piezas de la paleta, en sus tres pestañas (plan, 9.1). Sin DOM.
 import type { DibujoItem } from '../juego/imagenesItems.ts';
 import type { ItemId } from '../nucleo/items.ts';
-import { desdeModeloV1 } from '../nucleo/pistas.ts';
+import { desdeModeloV1, type FormaPista, type Tablero } from '../nucleo/pistas.ts';
 import type { ItemNivel } from './comandos.ts';
 import type { Sello } from './sellos.ts';
 
@@ -17,10 +17,12 @@ export interface Pestana {
 
 const forma = (nombre: string, modelo: string): Pieza => ({ nombre, sello: { clase: 'pieza', partes: [{ forma: desdeModeloV1(modelo) }] } });
 const objeto = (nombre: string, item: ItemNivel & DibujoItem | 'jefe1'): Pieza => ({ nombre, sello: { clase: 'objeto', item } });
-const tunel = (nombre: string, items: readonly (ItemNivel | null)[]): Pieza => ({
+const TRAMO: Readonly<Record<Tablero, FormaPista>> = { H: desdeModeloV1('pRectaTunel'), V: { tipo: 'tunel', brazos: ['N', 'S'], flechas: [] } };
+const tunel = (nombre: string, eje: Tablero, items: readonly (ItemNivel | null)[]): Pieza => ({
   nombre,
-  sello: { clase: 'pieza', partes: items.map((item) => ({ forma: desdeModeloV1('pRectaTunel'), item })) },
+  sello: { clase: 'pieza', partes: items.map((item) => ({ forma: TRAMO[eje], item })) },
 });
+const [CON_LLAVE, EUREKA] = [['tunel', null, 'tunelSalida'], ['tunelMeta', 'pasarNivel', 'tunelSalida']] as const;
 
 /** Las piezas de un túnel no están sueltas en la paleta. */
 const PARTES_TUNEL: Partial<Record<ItemId, string>> = { tunel: 'entrada con llave', tunelMeta: 'entrada EUREKA', pasarNivel: 'meta EUREKA', tunelSalida: 'salida' };
@@ -80,8 +82,10 @@ export const CATALOGO: readonly Pestana[] = [
       forma('Rampa oeste', 'pSaltoO'),
       forma('Puente horizontal', 'pPuenteH'),
       forma('Puente vertical', 'pPuenteV'),
-      tunel('Túnel con llave', ['tunel', null, 'tunelSalida']),
-      tunel('Túnel EUREKA', ['tunelMeta', 'pasarNivel', 'tunelSalida']),
+      tunel('Túnel con llave', 'H', CON_LLAVE),
+      tunel('Túnel EUREKA', 'H', EUREKA),
+      tunel('Túnel con llave vertical', 'V', CON_LLAVE),
+      tunel('Túnel EUREKA vertical', 'V', EUREKA),
     ],
   },
 ];

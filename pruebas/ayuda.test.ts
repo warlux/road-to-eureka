@@ -4,6 +4,7 @@ import { describe, expect, test } from 'vitest';
 import { ayudaCasilla, ayudaPieza, type Ayuda, type AyudaCasilla, FRANJA, LIMITES, MANDOS, OBJETOS } from '../src/editor/ayuda.ts';
 import { CATALOGO } from '../src/editor/catalogo.ts';
 import { ITEMS } from '../src/nucleo/items.ts';
+import type { PistaNivel } from '../src/nucleo/nivel.ts';
 import { pista } from './niveles.ts';
 
 const codigo = (f: string): string => readFileSync(`src/editor/${f}`, 'utf8');
@@ -61,5 +62,8 @@ describe('ayuda', () => {
     for (const p of tunel) expect(ayudaCasilla(p, p, { tunel }).nombre).toBe('Túnel EUREKA');
     const conLlave = tunel.map((p, i) => ({ ...p, item: i === 1 ? undefined : i ? ('tunelSalida' as const) : ('tunel' as const) }));
     for (const p of conLlave) expect(ayudaCasilla(p, p, { tunel: conLlave }).nombre).toBe('Túnel con llave');
+    const dePie = (t: readonly PistaNivel[]) => t.map((p) => ({ ...p, x: p.y, y: p.x, brazos: ['N', 'S'] as const }));
+    for (const p of dePie(tunel)) expect(ayudaCasilla(p, p, { tunel: dePie(tunel) }).nombre).toBe('Túnel EUREKA vertical');
+    for (const p of dePie(conLlave)) expect(ayudaCasilla(p, p, { tunel: dePie(conLlave) })).toMatchObject({ nombre: 'Túnel con llave vertical', texto: expect.stringContaining('de arriba abajo') });
   });
 });

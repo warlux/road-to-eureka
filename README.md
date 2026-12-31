@@ -47,7 +47,7 @@ Sin `?dev` no se ve ningún nivel del juego. Quien entró con `?dev` pasa de un 
 ### Mis niveles
 
 1. **Crear nivel**, y arrastra para trazar. El inicio se pone solo en la primera pista.
-2. Pon el **Túnel EUREKA**, en Especiales, junto al final del camino: se une solo. Pon también una **Llave**, en Objetos.
+2. Pon el **Túnel EUREKA**, en Especiales, junto al final del camino: se une solo. Lo hay tumbado y de pie, para caminos que van de arriba abajo. Pon también una **Llave**, en Objetos.
 3. `F5` lo prueba. El nombre se cambia arriba, y `Ctrl + S` guarda.
 4. **Mis niveles**, arriba a la izquierda, vuelve a la lista. Ahí cada nivel se puede jugar, editar, exportar y borrar. **Duplicar** está en el editor, a la derecha. Un borrado se puede deshacer durante un día.
 

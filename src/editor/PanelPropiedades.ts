@@ -3,7 +3,7 @@ import { elemento } from '../juego/dom.ts';
 import type { Aviso } from '../nucleo/analisis.ts';
 import { NOMBRE_LADO, textoCasilla } from '../nucleo/descripcion.ts';
 import { ITEMS, seGana, type ItemId } from '../nucleo/items.ts';
-import type { Nivel, PistaNivel } from '../nucleo/nivel.ts';
+import { ejeTunel, type Nivel, type PistaNivel } from '../nucleo/nivel.ts';
 import { esHueco, LADOS } from '../nucleo/pistas.ts';
 import { coloresDe } from './bloques.ts';
 import { llamado, type Ayuda, type Mando } from './ayuda.ts';
@@ -124,7 +124,8 @@ export class PanelPropiedades {
         case 'pista': {
           const extra = p.rampa ? ` ${NOMBRE_LADO[p.rampa]}` : p.tablero ? (p.tablero === 'H' ? ' horizontal' : ' vertical') : '';
           const cual = p.item === 'tunelMeta' ? ' EUREKA' : p.item === 'tunel' ? ' con llave' : '';
-          return [TIPOS[p.tipo] + extra + cual, pistas.length > 1 ? `De ${textoCasilla(p)} a ${textoCasilla(pistas.at(-1)!)}` : textoCasilla(p)];
+          const eje = p.tipo === 'tunel' && ejeTunel(p) === 'V' ? ' vertical' : '';
+          return [TIPOS[p.tipo] + extra + cual + eje, pistas.length > 1 ? `De ${textoCasilla(p)} a ${textoCasilla(pistas.at(-1)!)}` : textoCasilla(p)];
         }
       }
     })();

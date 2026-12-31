@@ -1,7 +1,7 @@
 // Los textos del modo de ayuda del editor (plan, T7.12). Sin DOM: para cambiar lo que se dice basta con este archivo.
 // Una o dos frases por cosa, como se lo contarías a alguien que tienes al lado. `tecla`: la que hace lo mismo, si la hay.
 import { NOMBRE_LADO, textoCasilla } from '../nucleo/descripcion.ts';
-import type { PistaNivel } from '../nucleo/nivel.ts';
+import { ejeTunel, type PistaNivel } from '../nucleo/nivel.ts';
 import { ZONA as Z } from '../nucleo/palabras.ts';
 import type { FormaPista, Lado } from '../nucleo/pistas.ts';
 import { nombreItem } from './catalogo.ts';
@@ -169,6 +169,8 @@ export const LIMITES: Readonly<Record<'flechas' | 'compuertas', string>> = {
   flechas: 'Por ese lado se entra, pero no se sale. Haz clic cerca del brazo de una pista para ponerlo, y otra vez para quitarlo.',
   compuertas: 'Se cierra mientras dura la pelea con el jefe y se abre al vencerlo. Haz clic cerca del brazo de una pista para ponerla o quitarla.',
 };
+/** Se añade a lo que se dice de cualquier túnel. */
+const VERTICAL = ' Este va de arriba abajo.';
 const INICIO = 'De aquí sale el carro. Se pone solo en la primera pista, y puedes llevarlo a otra.';
 
 const SENTIDO: Readonly<Record<Lado, string>> = { N: 'hacia arriba', S: 'hacia abajo', E: 'hacia la derecha', O: 'hacia la izquierda' };
@@ -184,12 +186,14 @@ function camino(brazos: readonly Lado[]): Ayuda {
   return a('Pista cerrada', 'No tiene ningún lado abierto: aquí no se entra rodando.');
 }
 
+const ayudaTunel = (nombre: string, texto: string, brazos: readonly Lado[]): Ayuda => (ejeTunel({ brazos }) === 'V' ? a(`${nombre} vertical`, texto + VERTICAL) : a(nombre, texto));
+
 function ayudaForma({ tipo, brazos, rampa }: Pick<FormaPista, 'tipo' | 'brazos' | 'rampa'>): Ayuda {
   switch (tipo) {
     case 'pista': return camino(brazos);
     case 'rampa': return a('Rampa', `Lanza el carro${rampa ? ` ${SENTIDO[rampa]}` : ''}. Si se usa un salto en ella, vuela por encima de la casilla siguiente: perfecta delante de un abismo.`);
     case 'puente': return a('Puente', 'Dos caminos que se cruzan sin tocarse: uno pasa por arriba y el otro por debajo. Con la sierra, el de arriba se rompe.');
-    case 'tunel': return a('Túnel con llave', TUNEL_LLAVE);
+    case 'tunel': return ayudaTunel('Túnel con llave', TUNEL_LLAVE, brazos);
     case 'abismo': return a('Abismo', 'Caer en él cuesta una vida, y el escudo no salva. Hay que volar por encima.');
     case 'agua': return a('Agua', 'El carro se hunde y pierde una vida. Hay que volar por encima.');
   }
@@ -204,7 +208,8 @@ export function ayudaPieza(nombre: string, sello: Sello): Ayuda {
     case 'recorte': return a(nombre, 'Lo último que copiaste.', 'Ctrl + V');
     case 'pieza': {
       const [primera] = sello.partes;
-      return a(nombre, primera?.item ? OBJETOS[primera.item] : ayudaForma(primera!.forma).texto);
+      const { forma, item } = primera!;
+      return a(nombre, item ? OBJETOS[item] + (ejeTunel(forma) === 'V' ? VERTICAL : '') : ayudaForma(forma).texto);
     }
   }
 }
@@ -214,7 +219,7 @@ export function ayudaCasilla(casilla: { readonly x: number; readonly y: number }
   const inicio = esInicio ? [a('Inicio', INICIO)] : [];
   if (!p) return { ...a('Casilla vacía', 'Aquí no hay camino. Traza uno o pon una pieza.'), donde: textoCasilla(casilla), ademas: inicio };
   const eureka = [p, ...tunel].some((t) => t.item === 'tunelMeta' || t.item === 'pasarNivel');
-  const forma = p.tipo === 'tunel' && eureka ? a('Túnel EUREKA', TUNEL_EUREKA) : ayudaForma(p);
+  const forma = p.tipo === 'tunel' && eureka ? ayudaTunel('Túnel EUREKA', TUNEL_EUREKA, p.brazos) : ayudaForma(p);
   const objeto = p.item && p.item !== 'abismo' && !esDeTunel(p.item) ? a(nombreItem(p.item), OBJETOS[p.item]) : null;
   const lados = (cuales: readonly Lado[]): string => cuales.map((l) => NOMBRE_LADO[l]).join(' y ');
   return {

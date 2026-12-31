@@ -4,7 +4,7 @@ import type { CodigoAviso } from '../nucleo/analisis.ts';
 import { textoCasilla } from '../nucleo/descripcion.ts';
 import type { Casilla, Nivel, PistaNivel } from '../nucleo/nivel.ts';
 import { ZONA } from '../nucleo/palabras.ts';
-import type { Sello } from './sellos.ts';
+import { medidas, type Sello } from './sellos.ts';
 
 /** Cómo está todo en un instante. */
 export interface Momento {
@@ -44,7 +44,8 @@ const unidas = (nivel: Nivel, a: Casilla, b: Casilla): boolean =>
   entre(a, b).every((k) => en(nivel, k) && (k.x === b.x || en(nivel, k)!.brazos.includes('E')) && (k.x === a.x || en(nivel, k)!.brazos.includes('O')));
 const zonaDe = (nivel: Nivel, k: Casilla): string | undefined => en(nivel, k)?.bloque;
 
-const esEureka = (s: Sello): boolean => s.clase === 'pieza' && s.partes[0]?.item === 'tunelMeta';
+/** El horizontal: el camino del tutorial va de izquierda a derecha. */
+const esEureka = (s: Sello): boolean => s.clase === 'pieza' && s.partes[0]?.item === 'tunelMeta' && medidas(s).alto === 1;
 const esLlave = (s: Sello): boolean => s.clase === 'objeto' && s.item === 'llaveN';
 const enMano = ({ usando }: Momento, cual: (s: Sello) => boolean): boolean => usando !== null && typeof usando === 'object' && cual(usando);
 const trazando = (m: Momento, casillas: readonly Casilla[]): Senal => (m.usando === 'trazar' ? { casillas } : { mando: 'trazo' });

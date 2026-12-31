@@ -318,7 +318,6 @@
   background: #fff;
   box-shadow: 0 7px 12px #7a5a1055;
 }
-.pieza.larga,
 .pieza.trazo {
   grid-column: 1 / -1;
 }
@@ -335,6 +334,26 @@
   grid-template-columns: 1fr 1fr;
   gap: inherit;
 }
+/* Los túneles, en el sitio de dos filas: los horizontales, uno sobre otro; los verticales, de pie. */
+.fila-tuneles {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: 1fr auto auto;
+  grid-template-rows: 1fr 1fr;
+  gap: inherit;
+}
+.fila-tuneles .pieza {
+  grid-column: 1;
+  justify-content: center;
+}
+#editor .pieza.de-pie {
+  grid-row: 1 / -1;
+  grid-column: 2;
+  padding: 3px 0;
+}
+#editor .de-pie + .de-pie {
+  grid-column: 3;
+}
 #editor .pieza.limite {
   flex-direction: row;
   gap: 8px;
@@ -343,7 +362,7 @@
 }
 #editor .pieza.limite canvas {
   flex: none;
-  margin: 0 -9px;
+  margin: 0 -15px 0 -12px; /* se recorta el césped de los lados: el nombre necesita aire */
   zoom: 0.68;
 }
 #editor .pieza.trazo {

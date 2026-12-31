@@ -1,6 +1,6 @@
 // Trazar caminos y tocar brazos (plan, T7.3). Sin DOM.
 // Trazar nunca quita nada: crea pistas donde no las hay y añade brazos donde los une el cursor. Solo se une lo que el cursor cruza.
-import { esEntrada, type Casilla, type Nivel, type PistaNivel } from '../nucleo/nivel.ts';
+import { esEntrada, interiorDe, type Casilla, type Nivel, type PistaNivel } from '../nucleo/nivel.ts';
 import { esHueco, LADOS, OPUESTO, VECINO, type Lado } from '../nucleo/pistas.ts';
 import { NOMBRE_LADO } from '../nucleo/descripcion.ts';
 import { clave, dentro, type Comando } from './comandos.ts';
@@ -111,7 +111,7 @@ export function tocarBrazo(p: PistaNivel, lado: Lado, como: ComoToca): Toque | n
   }
   if (como === 'mayusculas') return p.tipo === 'pista' ? cambiar('quitar el brazo', true, { brazos: p.brazos.filter((l) => l !== lado) }) : null;
   // Por la salida de una rampa se vuela, y bajo el techo de un túnel no se vería.
-  const boca = esEntrada(p.item) ? 'O' : p.item === 'tunelSalida' ? 'E' : null;
+  const boca = esEntrada(p.item) || p.item === 'tunelSalida' ? OPUESTO[interiorDe(p)] : null;
   if (esHueco(p) || p.rampa === lado || (p.tipo === 'tunel' && lado !== boca)) return null;
   const [cual, nombre] = como === 'control' ? (['compuertas', 'la compuerta'] as const) : (['flechas', '«solo entrar»'] as const);
   const antes = p[cual] ?? [];

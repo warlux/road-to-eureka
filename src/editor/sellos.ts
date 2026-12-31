@@ -1,11 +1,11 @@
 // Lo que se puede estampar en la rejilla: una pieza de la paleta o una parte copiada (plan, T7.2). Sin DOM.
-import { esEntrada, type Casilla, type Nivel, type PistaNivel } from '../nucleo/nivel.ts';
+import { alLargo, ejeTunel, esEntrada, LARGO_TUNEL, type Casilla, type Nivel, type PistaNivel } from '../nucleo/nivel.ts';
 import { LADOS, OPUESTO, VECINO, type FormaPista } from '../nucleo/pistas.ts';
 import { clave, dentro, esDeTunel, type Comando, type ItemNivel } from './comandos.ts';
 import { enZona, type Medidas, type Zona } from './vista.ts';
 
 export type Sello =
-  /** Pistas nuevas en fila, de oeste a este. Sin `item`, se conserva el que hubiera. */
+  /** Pistas nuevas en fila: de oeste a este o, si es un túnel vertical, de norte a sur. Sin `item`, se conserva el que hubiera. */
   | { readonly clase: 'pieza'; readonly partes: readonly { readonly forma: FormaPista; readonly item?: ItemNivel | null }[] }
   | { readonly clase: 'objeto'; readonly item: ItemNivel }
   | { readonly clase: 'inicio' }
@@ -23,9 +23,16 @@ export interface Recorte extends Medidas {
 
 export type En = (c: Casilla) => PistaNivel | undefined;
 
+type Fila = Extract<Sello, { clase: 'pieza' }>;
+
+/** Casillas de las partes de una pieza con la primera en `donde`. */
+export const casillasDe = ({ partes }: Fila, { x, y }: Casilla): Casilla[] => partes.map((_, i) => alLargo({ x, y, brazos: partes[0]!.forma.brazos }, i));
+
 export function medidas(sello: Sello): Medidas {
   if (sello.clase === 'recorte') return sello;
-  return { ancho: sello.clase === 'pieza' ? sello.partes.length : 1, alto: 1 };
+  if (sello.clase !== 'pieza') return { ancho: 1, alto: 1 };
+  const { x, y } = casillasDe(sello, { x: 0, y: 0 }).at(-1)!;
+  return { ancho: x + 1, alto: y + 1 };
 }
 
 /** Casilla de la esquina del sello con el cursor en `cursor`: junto al borde se corre lo justo para caber (E9). `null` fuera de la rejilla. */
@@ -48,10 +55,15 @@ export function porQueNo(sello: Sello, en: En, donde: Casilla): string | null {
 
 /** Las tres casillas del túnel entero al que pertenece esta, o `null`. */
 export function tunelEntero(en: En, { x, y }: Casilla): readonly Casilla[] | null {
-  const esTunel = (c: Casilla): boolean => en(c)?.tipo === 'tunel';
-  for (const x0 of [x, x - 1, x - 2]) {
-    const tres = [0, 1, 2].map((i) => ({ x: x0 + i, y }));
-    if (tres.every(esTunel) && esEntrada(en(tres[0]!)!.item)) return tres;
+  const p = en({ x, y });
+  if (p?.tipo !== 'tunel') return null;
+  const seguida = (c: Casilla): boolean => {
+    const q = en(c);
+    return q?.tipo === 'tunel' && ejeTunel(q) === ejeTunel(p);
+  };
+  for (let antes = 0; antes < LARGO_TUNEL; antes++) {
+    const tres = Array.from({ length: LARGO_TUNEL }, (_, i) => alLargo({ x, y, brazos: p.brazos }, i - antes));
+    if (tres.every(seguida) && esEntrada(en(tres[0]!)!.item)) return tres;
   }
   return null;
 }
@@ -73,14 +85,16 @@ export function restosDeTunel(en: En, casillas: readonly Casilla[]): Comando[] {
 /** `bloque`: el de las pistas nuevas. */
 export function estampar(sello: Sello, donde: Casilla, bloque: string, en: En): Comando[] {
   switch (sello.clase) {
-    case 'pieza':
+    case 'pieza': {
+      const casillas = casillasDe(sello, donde);
       return [
-        ...restosDeTunel(en, sello.partes.map((_, i) => ({ x: donde.x + i, y: donde.y }))),
+        ...restosDeTunel(en, casillas),
         ...sello.partes.flatMap(({ forma, item }, i): Comando[] => {
-          const casilla = { x: donde.x + i, y: donde.y };
+          const casilla = casillas[i]!;
           return [{ tipo: 'forma', casilla, forma, bloque }, ...(item === undefined ? [] : [{ tipo: 'cambiar', casillas: [casilla], cambios: { item } } as const])];
         }),
       ];
+    }
     case 'objeto':
       return [{ tipo: 'cambiar', casillas: [donde], cambios: { item: sello.item } }];
     case 'inicio':
@@ -97,10 +111,11 @@ export function estampar(sello: Sello, donde: Casilla, bloque: string, en: En): 
 /** Una pieza puesta junto a la punta de un camino se une a ella. Una punta es una pista normal con un solo brazo. */
 export function unirPuntas(sello: Sello, donde: Casilla, en: En): Comando[] {
   if (sello.clase !== 'pieza') return [];
-  const suyas = new Set(sello.partes.map((_, i) => clave({ x: donde.x + i, y: donde.y })));
+  const casillas = casillasDe(sello, donde);
+  const suyas = new Set(casillas.map(clave));
   return sello.partes.flatMap(({ forma }, i) =>
     LADOS.flatMap((l): Comando[] => {
-      const vecina = { x: donde.x + i + VECINO[l][0], y: donde.y + VECINO[l][1] };
+      const vecina = { x: casillas[i]!.x + VECINO[l][0], y: casillas[i]!.y + VECINO[l][1] };
       const p = en(vecina);
       if (!forma.brazos.includes(l) || suyas.has(clave(vecina)) || p?.tipo !== 'pista' || p.brazos.length !== 1 || p.brazos.includes(OPUESTO[l])) return [];
       return [{ tipo: 'cambiar', casillas: [vecina], cambios: { brazos: [...p.brazos, OPUESTO[l]] } }];
@@ -123,18 +138,13 @@ export function zonaDe(casillas: readonly Casilla[]): Zona {
 
 /** La zona, ensanchada para no partir ningún túnel: así se mueve, se copia y se borra entero. */
 export function sinPartirTuneles(en: En, zona: Zona): Zona {
-  let { x: x0 } = zona;
-  let x1 = zona.x + zona.ancho - 1;
-  for (let y = zona.y; y < zona.y + zona.alto; y++) {
-    for (const x of [zona.x, zona.x + zona.ancho - 1]) {
-      const tunel = tunelEntero(en, { x, y });
-      if (!tunel) continue;
-      x0 = Math.min(x0, tunel[0]!.x);
-      x1 = Math.max(x1, tunel[2]!.x);
-    }
-  }
-  const ancha = { ...zona, x: x0, ancho: x1 - x0 + 1 };
-  return ancha.ancho === zona.ancho ? zona : sinPartirTuneles(en, ancha); // al crecer puede tocar otro
+  const [x1, y1] = [zona.x + zona.ancho - 1, zona.y + zona.alto - 1];
+  // Un túnel partido asoma por un borde: basta con mirar los cuatro.
+  const orilla: Casilla[] = [];
+  for (let y = zona.y; y <= y1; y++) orilla.push({ x: zona.x, y }, { x: x1, y });
+  for (let x = zona.x; x <= x1; x++) orilla.push({ x, y: zona.y }, { x, y: y1 });
+  const ancha = zonaDe([{ x: zona.x, y: zona.y }, { x: x1, y: y1 }, ...orilla.flatMap((c) => tunelEntero(en, c) ?? [])]);
+  return ancha.ancho === zona.ancho && ancha.alto === zona.alto ? zona : sinPartirTuneles(en, ancha); // al crecer puede tocar otro
 }
 
 /** Corre unas pistas, y el inicio si está en una de esas casillas. Sustituye a lo que hubiera donde llegan; lo demás no se toca. */

@@ -5,13 +5,19 @@ import { ayudaPieza } from './ayuda.ts';
 import { explicado } from './ModoAyuda.ts';
 import { CATALOGO, type Pestana, type Pieza } from './catalogo.ts';
 import { pintarSello, type Imagenes } from './dibujo.ts';
-import { desdeModeloV1 } from '../nucleo/pistas.ts';
+import { ejeTunel } from '../nucleo/nivel.ts';
+import { desdeModeloV1, type Tablero } from '../nucleo/pistas.ts';
 import { medidas, type Sello } from './sellos.ts';
 
 /** Lo que mide una casilla en la muestra, en px. */
 const LADO = 76;
+/** Los túneles van juntos: los horizontales, uno sobre otro, y los verticales, de pie a su lado. De estos se recorta el césped. */
+const TUNEL = { H: { lado: 52, ancho: 3, alto: 0.72 }, V: { lado: 65, ancho: 0.72, alto: 3 } } as const;
 /** Lo que hay que mover el ratón para que un clic sea un arrastre, en px. */
 const UMBRAL = 5;
+
+/** Eje de un túnel entero, o `null` si es otra cosa. */
+const ejeDe = (sello: Sello): Tablero | null => (sello.clase === 'pieza' && sello.partes.length > 1 ? ejeTunel(sello.partes[0]!.forma) : null);
 
 export interface OyentesPaleta {
   /** Se ha elegido «Trazo libre». */
@@ -146,27 +152,33 @@ export class Paleta {
     panel.setAttribute('aria-label', nombre);
     // Los límites van en su propia fila: no son pistas, se ponen encima de ellas.
     const limites = elemento('div', 'fila-limites');
-    for (const p of piezas) (p.sello.clase === 'limite' ? limites : panel).append(this.#crearPieza(p, nombre !== 'Pistas' || p.sello.clase === 'limite'));
-    if (limites.childElementCount) panel.append(limites);
+    const tuneles = elemento('div', 'fila-tuneles');
+    for (const p of piezas) {
+      const eje = ejeDe(p.sello);
+      (p.sello.clase === 'limite' ? limites : eje ? tuneles : panel).append(this.#crearPieza(p, eje ? eje === 'H' : nombre !== 'Pistas' || p.sello.clase === 'limite'));
+    }
+    for (const fila of [limites, tuneles]) if (fila.childElementCount) panel.append(fila);
     return panel;
   }
 
   #crearPieza({ nombre, sello }: Pieza, conNombre: boolean): HTMLElement {
-    const boton = explicado(elemento('button', `pieza${medidas(sello).ancho > 1 ? ' larga' : ''}${sello.clase === 'objeto' ? (seGana(sello.item) ? ' premio' : ' peligrosa') : sello.clase === 'limite' ? ' limite' : ''}`), ayudaPieza(nombre, sello));
+    const eje = ejeDe(sello);
+    const boton = explicado(elemento('button', `pieza${eje === 'V' ? ' de-pie' : ''}${sello.clase === 'objeto' ? (seGana(sello.item) ? ' premio' : ' peligrosa') : sello.clase === 'limite' ? ' limite' : ''}`), ayudaPieza(nombre, sello));
     boton.type = 'button';
     boton.setAttribute('aria-label', nombre);
     const muestra = elemento('canvas');
-    const { ancho, alto } = medidas(sello);
+    const { lado: tamano, ancho, alto } = eje ? TUNEL[eje] : { lado: LADO, ...medidas(sello) };
     boton.append(muestra, ...(conNombre ? [elemento('span', '', nombre)] : []));
     this.#muestras.push(() => {
       const escala = window.devicePixelRatio || 1;
-      const lado = LADO * escala;
+      const lado = tamano * escala;
       Object.assign(muestra, { width: Math.round(ancho * lado), height: Math.round(alto * lado) });
-      Object.assign(muestra.style, { width: `${ancho * LADO}px`, height: `${alto * LADO}px` });
+      Object.assign(muestra.style, { width: `${ancho * tamano}px`, height: `${alto * tamano}px` });
       // Los objetos ocupan solo el centro de su dibujo: se amplían para que se distingan.
       const zoom = sello.clase !== 'objeto' ? 1 : sello.item === 'muro' || sello.item === 'muroGrande' || sello.item === 'peaje' || sello.item === 'robaObjetos' ? 1.15 : 1.7;
       const margen = ((1 - zoom) / 2) * lado;
-      pintarSello(muestra.getContext('2d')!, sello, this.#imagenes, { x: margen, y: margen, lado: lado * zoom, escala }, { x: 0, y: 0 });
+      const [x, y] = [eje === 'V' ? ((ancho - 1) / 2) * lado : margen, eje === 'H' ? ((alto - 1) / 2) * lado : margen];
+      pintarSello(muestra.getContext('2d')!, sello, this.#imagenes, { x, y, lado: lado * zoom, escala }, { x: 0, y: 0 });
     });
 
     boton.addEventListener('mousedown', (e) => e.preventDefault()); // no coge el foco: los atajos siguen en la rejilla

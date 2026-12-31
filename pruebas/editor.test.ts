@@ -2,13 +2,16 @@ import { describe, expect, test } from 'vitest';
 import { CATALOGO, nombreItem } from '../src/editor/catalogo.ts';
 import { dentro } from '../src/editor/comandos.ts';
 import { Documento } from '../src/editor/documento.ts';
-import { borrar, copiar, estampar, medidas, mover, porQueNo, queBorrar, sinPartirTuneles, sitio, type Sello } from '../src/editor/sellos.ts';
+import { trazarPlano } from '../src/editor/dibujo.ts';
+import { borrar, conTuneles, copiar, estampar, medidas, mover, porQueNo, queBorrar, sinPartirTuneles, sitio, unirPuntas, type Sello } from '../src/editor/sellos.ts';
+import { tocarBrazo, trazar } from '../src/editor/trazo.ts';
 import { ajustar, alAbrir, ampliar, barra, BORDILLO, casillaDe, casillasEntre, centrar, desdeBarra, enReglas, enRejilla, LADO_MAX, LADO_MIN, LADO_NORMAL, limitar, pasoRegla, REGLA, reglas, zonaEntre, type Vista } from '../src/editor/vista.ts';
+import { analizar } from '../src/nucleo/analisis.ts';
 import { siguienteAzar } from '../src/nucleo/azar.ts';
 import { describirPista, leerCasilla, letraColumna, textoCasilla } from '../src/nucleo/descripcion.ts';
 import { ITEMS, type ItemId } from '../src/nucleo/items.ts';
-import { escribirNivel, leerNivel, type Casilla } from '../src/nucleo/nivel.ts';
-import { eureka, nivel, original, pista, tunel } from './niveles.ts';
+import { escribirNivel, leerNivel, type Casilla, type PistaNivel } from '../src/nucleo/nivel.ts';
+import { eureka, nivel, original, pista, traspuesto, tunel } from './niveles.ts';
 
 const en = (x: number, y: number): Casilla => ({ x, y });
 const LIENZO = { ancho: 626, alto: 794 };
@@ -169,7 +172,7 @@ describe('paleta', () => {
           if (!donde) continue;
           doc.aplicar(estampar(sello, donde, '0', (c) => doc.en(c)));
           expect(escribirNivel(leerNivel(doc.texto))).toBe(doc.texto);
-          if (sello.clase === 'pieza') expect(doc.nivel.pistas).toHaveLength(Math.min(medidas(sello).ancho, tamano.ancho));
+          if (sello.clase === 'pieza') expect(doc.nivel.pistas).toHaveLength(Math.min(medidas(sello).ancho, tamano.ancho) * Math.min(medidas(sello).alto, tamano.alto));
         }
       }
     }
@@ -227,6 +230,81 @@ describe('paleta', () => {
 
     doc.aplicar(estampar(sello, en(1, 1), '0', (c) => doc.en(c)));
     expect(doc.nivel.pistas).toStrictEqual([pista(1, 1, 'NS', { bloque: '4', secreto: true, item: 'tnt' })]);
+  });
+});
+
+describe('túneles verticales', () => {
+  const pieza = (nombre: string): Sello => CATALOGO.flatMap((p) => p.piezas).find((p) => p.nombre === nombre)!.sello;
+  const vertical = (x: number, y: number, extra = {}) => traspuesto(nivel(eureka(y, x, extra))).pistas;
+  const abrir = (...pistas: PistaNivel[]) => {
+    const doc = new Documento(nivel(pistas));
+    return { doc, en: (c: Casilla) => doc.en(c) };
+  };
+  const items = (doc: Documento) => doc.nivel.pistas.filter((p) => p.tipo === 'tunel').sort((a, b) => a.y - b.y || a.x - b.x).map((p) => [p.x, p.y, p.item]);
+
+  test('la pieza pone tres pistas hacia abajo, con la entrada arriba, y junto a un camino se une a él', () => {
+    const { doc, en: buscar } = abrir(pista(4, 0, 'S'), pista(4, 1, 'N'), pista(4, 5, 'S'), pista(3, 3, 'O'));
+    const eurekaV = pieza('Túnel EUREKA vertical');
+    expect(medidas(eurekaV)).toEqual({ ancho: 1, alto: 3 });
+    doc.aplicar([...unirPuntas(eurekaV, en(4, 2), buscar), ...estampar(eurekaV, en(4, 2), '7', buscar)]);
+    expect(items(doc)).toEqual([[4, 2, 'tunelMeta'], [4, 3, 'pasarNivel'], [4, 4, 'tunelSalida']]);
+    expect(doc.en(en(4, 1))!.brazos).toEqual(['N', 'S']);
+    expect(doc.en(en(4, 5))!.brazos).toEqual(['N', 'S']);
+    expect(doc.en(en(3, 3))!.brazos).toEqual(['O']); // está a su lado, pero por ahí no se entra
+    expect(analizar({ ...doc.nivel, inicio: en(4, 0) }).avisos.map((a) => a.codigo)).toContain('faltaLlave');
+  });
+
+  test('se borra, se copia y se mueve entero desde cualquiera de sus pistas', () => {
+    for (const y of [2, 3, 4]) {
+      const { doc, en: buscar } = abrir(...vertical(4, 2), pista(5, 3, 'EO'));
+      expect(conTuneles(buscar, [doc.en(en(4, y))!])).toHaveLength(3);
+      doc.aplicar(mover(doc.nivel, conTuneles(buscar, [doc.en(en(4, y))!]), en(1, 2), buscar));
+      expect(items(doc)).toEqual([[5, 4, 'tunelMeta'], [5, 5, 'pasarNivel'], [5, 6, 'tunelSalida']]);
+      doc.deshacer();
+      doc.aplicar(borrar(buscar, en(4, y), 'pista'));
+      expect(doc.nivel.pistas).toStrictEqual([pista(5, 3, 'EO')]);
+    }
+  });
+
+  test('una selección no parte ninguno, tampoco con otro cruzado al crecer', () => {
+    // Al bajar para no partir el vertical, el rectángulo toca el horizontal.
+    const { en: buscar } = abrir(...vertical(4, 2), ...eureka(5, 4));
+    expect(sinPartirTuneles(buscar, { x: 4, y: 1, ancho: 2, alto: 2 })).toEqual({ x: 4, y: 1, ancho: 4, alto: 4 });
+    expect(sinPartirTuneles(buscar, { x: 0, y: 0, ancho: 2, alto: 2 })).toEqual({ x: 0, y: 0, ancho: 2, alto: 2 });
+    expect(sinPartirTuneles(buscar, { x: 3, y: 0, ancho: 3, alto: 3 })).toMatchObject({ y: 0, alto: 5 });
+  });
+
+  test('uno puesto a través de otro se lleva lo que queda de él, en los dos sentidos', () => {
+    for (const y of [1, 2, 3]) {
+      const { doc, en: buscar } = abrir(...eureka(3, 3));
+      doc.aplicar(estampar(pieza('Túnel con llave vertical'), en(4, y), '0', buscar));
+      expect(items(doc)).toEqual([[4, y, 'tunel'], [4, y + 1, undefined], [4, y + 2, 'tunelSalida']]);
+    }
+    for (const x of [2, 3, 4]) {
+      const { doc, en: buscar } = abrir(...vertical(4, 2));
+      doc.aplicar(estampar(pieza('Túnel EUREKA'), en(x, 3), '0', buscar));
+      expect(items(doc)).toEqual([[x, 3, 'tunelMeta'], [x + 1, 3, 'pasarNivel'], [x + 2, 3, 'tunelSalida']]);
+    }
+  });
+
+  test('sus bocas admiten «solo entrar» y compuerta; bajo el techo, no', () => {
+    const [arriba, medio, abajo] = vertical(4, 2) as [PistaNivel, PistaNivel, PistaNivel];
+    const cabe = (p: PistaNivel) => (['N', 'S'] as const).map((l) => tocarBrazo(p, l, 'clic') !== null);
+    expect([cabe(arriba), cabe(medio), cabe(abajo)]).toEqual([[true, false], [false, false], [false, true]]);
+  });
+
+  test('un trazo que llega de arriba o de abajo se une a él; de lado, no', () => {
+    const { doc, en: buscar } = abrir(...vertical(4, 2));
+    const camino = (...xy: [number, number][]) => trazar(buscar, doc.nivel, xy.map(([x, y]) => en(x, y)), '0');
+    expect(camino([4, 1], [4, 2]).cortes).toEqual([]);
+    expect(camino([4, 5], [4, 4]).cortes).toEqual([]);
+    expect(camino([3, 3], [4, 3]).cortes).toHaveLength(1);
+  });
+
+  test('se dibuja con su techo entero, también si solo asoma su final, y lo que queda tras la meta se tapa', () => {
+    const { techos, sueltas } = trazarPlano(nivel([pista(4, 1, 'S'), ...vertical(4, 2), pista(4, 5, 'N'), pista(8, 8, 'NS', { tipo: 'tunel' })], { inicio: en(4, 1) }));
+    expect(techos.map(({ pista: p, ciego }) => [p.x, p.y, ciego])).toEqual([[4, 2, 'S']]);
+    expect(sueltas.map((p) => [p.x, p.y])).toEqual([[8, 8]]);
   });
 });
 

@@ -333,11 +333,12 @@ Unidades en píxeles de mundo. Una pista mide 100×100; el pasillo, 40; el carro
 
 ### 5.5 Túneles
 
-- Ocupan 3 pistas de tipo `tunel` en horizontal. La primera lleva el item `tunel` o `tunelMeta`; la tercera, `tunelSalida`.
+- Ocupan 3 pistas de tipo `tunel` en fila, de oeste a este o de norte a sur. La primera, la del oeste o la del norte, lleva el item `tunel` o `tunelMeta`; la tercera, `tunelSalida`.
+- **El sentido lo dicen los brazos (T5.8):** es vertical si las pistas solo dan al norte y al sur. No hay ningún campo nuevo, y cualquier otra forma vale como horizontal, así que ningún archivo anterior cambia. Todo lo demás de esta sección vale para los dos, cambiando este por sur y oeste por norte.
 - Hay dos clases. `tunelMeta` es el que lleva el rótulo **EUREKA**: su pista central tiene `pasarNivel` y es el único que completa el nivel. `tunel` es un obstáculo que se abre con llave y lleva a otra parte del laberinto.
 - Cerrado: muro direccional hacia E en la primera pista y hacia O en la tercera, en el borde del centro.
 - Se abre usando la llave normal con el carro entero en el centro de la primera o la tercera pista. **Se gasta una llave**, se abren ambas bocas y el túnel queda abierto el resto del nivel. Usar la llave en otro sitio, o en un túnel ya abierto, no la gasta.
-- Una `tunelSalida` suelta, sin su entrada dos casillas a la izquierda, no tiene cierre (caso real: (19,18) en n1).
+- Una `tunelSalida` suelta, sin su entrada dos casillas a la izquierda, o arriba si es vertical, no tiene cierre (caso real: (19,18) en n1). Dos bocas de distinto sentido no son del mismo túnel: el validador lo da por incompleto, y nada falla.
 - El nivel se completa al entrar entero por una boca abierta del `tunelMeta` (5.20). Tocar la zona central de `pasarNivel` también lo completa, por si se llega de otra forma.
 - Ni saltando se cruza una boca cerrada. **Diferencia con v1**, donde un salto desde el brazo la atravesaba, porque el cierre no existía hasta tocar el centro: así se completaban `n0` y `n1` sin llave (medido en T6.4 con el Java original, colocando el carro en la boca).
 
@@ -610,6 +611,8 @@ Pedido por el autor. Al entrar en EUREKA, el nivel se levanta en 3D: la vista se
 - **El nivel termina en cuanto el carro entra entero por la boca abierta**, por cualquiera de las dos. **Diferencia con v1**, donde había que llegar al centro.
 - **Lo que hay solo detrás de la meta no se enseña** (`trasLaMeta`), y el túnel acaba ahí en un muro. Si el nivel sigue al otro lado y se llega por otro camino, conserva sus dos bocas.
 - **Por dentro, el túnel baja por debajo del laberinto**, idea del autor: así cabe en cualquier sitio del nivel, también a la mitad. Lo que se siente es el cambio de pendiente, no la pendiente: son dos caídas con un respiro en medio, la segunda más fuerte, y al llegar al fondo remonta hacia la luz, que no se ve hasta entonces. El perfil está en `perfil` (`viaje.ts`) y sus medidas, en `VIAJE.cuesta`.
+- **Túneles verticales (T5.8).** El viaje es el mismo: se gira el escenario entero, con su cámara, como si fuera hacia el este. Al entrar desde abajo la cámara ya mira hacia donde se va; desde arriba da media vuelta.
+- **Rótulo vertical.** EUREKA va letra a letra, de arriba abajo y sin girar, como el neón de un hotel: se lee sin torcer la cabeza. La alternativa, el rótulo girado, está en `muestra.html`.
 - Dura unos 6 s, de ellos casi 4 bajando, a petición del autor, y se salta con Espacio, Enter, Escape o un clic. Con movimiento reducido, o sin WebGL 2, se pasa directamente al final.
 - El guion está en `viaje.ts`, que se prueba sin gráficos; el 3D, en `Viaje3D.ts`, sin librerías; y lo lleva `ViajeMeta.ts`.
 
@@ -1057,8 +1060,12 @@ Objetivo: conservar lo bueno (rejilla, paleta, arrastrar y soltar, simple) y qui
   **El agua** no mata como el abismo: el carro cae, salpica y se hunde.
   Aceptación: una secuencia de capturas de cada uno; con movimiento reducido se entiende igual; ninguna regla cambia.
   **Hecho.** Lo decidido está en 5.9. `src/nucleo` no se ha tocado.
-- [ ] **T5.8 Túneles verticales.** *(O, high)* De llave y EUREKA, también de norte a sur, en la simulación, el mapa, el validador, el dibujo, el viaje en 3D y el editor. Los horizontales no cambian ni un byte.
+- [x] **T5.8 Túneles verticales.** *(O, high)* De llave y EUREKA, también de norte a sur, en la simulación, el mapa, el validador, el dibujo, el viaje en 3D y el editor. Los horizontales no cambian ni un byte.
   Aceptación: las pruebas de túneles valen girándolas; partidas al azar con los dos sentidos.
+  **Hecho.** El formato y las reglas están en 5.5; el rótulo y el viaje, en 5.20. Las pruebas de túneles se pasan en los dos sentidos, y `traspuesto.test.ts` juega a la vez un nivel y su traspuesto, con las teclas también cambiadas: van a la par en cada paso, y el validador, el mapa y la niebla dicen lo mismo.
+  - **En el editor** el vertical es otra pieza, y se pone, se mueve, se copia, se borra y se une al trazo igual que el horizontal. Cruzar uno con otro se lleva entero el que había.
+  - **La paleta no crece:** los dos horizontales van uno sobre otro y los verticales, de pie a su lado, en el sitio que ya ocupaban. Estos no llevan nombre debajo; el modo de ayuda dice cuál es cada uno.
+  - `Compuerta` y `Solo entrar` tienen ahora más de 20 px de aire a la derecha de su nombre a 1920 × 900.
 - [ ] **T6.7 Autoescuela.** *(O, high)* Un nivel del juego que enseña a jugar jugando, al principio del mapa y sin obligar a pasarlo. Sus instrucciones son **carteles**: un objeto con un texto corto que se lee al pasar, sin parar el carro. El editor los pone como cualquier otro objeto.
   Aceptación: enseña a moverse, las zonas y su puerta, los items, saltar, la llave y EUREKA; se completa en menos de dos minutos; un cartel con cualquier texto se ve como texto.
 
