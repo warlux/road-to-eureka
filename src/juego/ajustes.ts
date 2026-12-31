@@ -200,6 +200,11 @@ export const FINAL = { empiezaMs: 1150, cadaMs: 190, pausaMs: 220, cuentaMs: 850
  * abalanza en `saltaMs` y se traga el botín: cada pieza sale de su marcador desde `botinMs`, una cada `cadaMs` y todas antes de
  * `botinMaxMs`, y tarda `vuelaMs`. A los `huyeMs` sale corriendo. Sin nada que robar, el momento es más corto y a los `vacioMs` se hunde.
  */
+/**
+ * Talla del ladrón respecto a su dibujo. Con el manto agitado, que es como más ocupa, cabe en el pasillo hasta cuando crece `acecha` con el
+ * carro cerca; al robar se hincha hasta `robando`. `centro`: el del dibujo respecto al de su imagen, en px de mundo.
+ */
+export const LADRON = { ancho: 0.46, alto: 0.55, acecha: 0.06, robando: 0.8, centro: { x: 3.25, y: -1.4 } } as const;
 export const ROBO = {
   acecha: 1.55, despiertaMs: 170, saltaMs: 150, momentoMs: 640, momentoVacioMs: 420,
   botinMs: 170, cadaMs: 60, botinMaxMs: 400, vuelaMs: 430, huyeMs: 1420, huidaMs: 420, vacioMs: 980, hundeMs: 520,

@@ -175,7 +175,7 @@ export class Paleta {
       Object.assign(muestra, { width: Math.round(ancho * lado), height: Math.round(alto * lado) });
       Object.assign(muestra.style, { width: `${ancho * tamano}px`, height: `${alto * tamano}px` });
       // Los objetos ocupan solo el centro de su dibujo: se amplían para que se distingan.
-      const zoom = sello.clase !== 'objeto' ? 1 : sello.item === 'muro' || sello.item === 'muroGrande' || sello.item === 'peaje' || sello.item === 'robaObjetos' ? 1.15 : 1.7;
+      const zoom = sello.clase !== 'objeto' ? 1 : sello.item === 'muro' || sello.item === 'muroGrande' || sello.item === 'peaje' ? 1.15 : 1.7;
       const margen = ((1 - zoom) / 2) * lado;
       if (sello.clase === 'objeto' && sello.item === 'cartel') {
         // El suyo no está en el centro, sino en una esquina.

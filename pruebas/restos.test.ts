@@ -1,12 +1,12 @@
 // Lo que queda tras el golpe, el ladrón y el agua (plan, T5.7): qué se ve en cada momento. No hay ninguna regla nueva.
 import { describe, expect, test } from 'vitest';
 import { hundirse } from '../src/juego/agua.ts';
-import { ROBO } from '../src/juego/ajustes.ts';
+import { LADRON, ROBO } from '../src/juego/ajustes.ts';
 import { dibujoDe } from '../src/juego/CapaItems.ts';
 import { Mensajes } from '../src/juego/mensajes.ts';
 import { Asomo, restoDe } from '../src/juego/restos.ts';
 import { botinDe, llegaEn, momentoDelRobo, poseDelRobo, saleEn, textoDelRobo, type Robado } from '../src/juego/robo.ts';
-import { MUERTE_MS } from '../src/nucleo/constantes.ts';
+import { MUERTE_MS, PASILLO } from '../src/nucleo/constantes.ts';
 import { ITEMS, seGana, type ItemId } from '../src/nucleo/items.ts';
 import { jugadorInicial } from '../src/nucleo/sim/estado.ts';
 import { Conductor } from './conductor.ts';
@@ -174,4 +174,14 @@ describe('caer al agua', () => {
     expect(hundirse(1500, quieto).hundido).toBe(1);
     if (quieto) for (let t = 0; t < MUERTE_MS; t += 50) expect(hundirse(t, true).giro).toBe(0);
   });
+});
+
+test('el ladrón cabe en la pista mientras espera, también al acecho', () => {
+  // Lo que ocupan sus fotogramas con el manto agitado, medidos desde el centro de la imagen.
+  const manto = { x: [-37.25, 43.75], y: [-34.75, 32] } as const;
+  const crece = 1 + LADRON.acecha;
+  for (const borde of manto.x) expect(Math.abs(borde - LADRON.centro.x) * LADRON.ancho * crece).toBeLessThan(PASILLO / 2);
+  for (const borde of manto.y) expect(Math.abs(borde - LADRON.centro.y) * LADRON.alto * crece).toBeLessThan(PASILLO / 2);
+  // Y es algo menos ancho que en el dibujo.
+  expect(LADRON.ancho).toBeLessThan(LADRON.alto);
 });

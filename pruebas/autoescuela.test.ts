@@ -147,7 +147,7 @@ describe('hacerlo mal', () => {
     for (let n = 0, quedan = 0; n < pasos && !c.estado.fin; n++) {
       if (quedan-- <= 0) [lados, quedan] = [LADOS[entero(4)]! + (entero(3) ? '' : LADOS[entero(4)]!), 10 + entero(90)];
       c.paso({ ...hacia(lados), usarItem: entero(25) === 0, siguienteItem: entero(30) === 0, elegir: entero(40) ? null : SELECTOR[entero(5)]! });
-      expect(c.estado.reapareceEn).toBeNull(); // no hay forma de morir
+      if (c.estado.reapareceEn !== null) throw new Error(`Muere en ${c.casilla}`); // no hay forma. Son casi un millón de pasos: `expect` tardaría de más
     }
     return c;
   };

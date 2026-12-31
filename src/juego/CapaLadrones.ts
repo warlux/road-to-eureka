@@ -5,7 +5,7 @@ import { CARRO, PISTA } from '../nucleo/constantes.ts';
 import type { PistaNivel } from '../nucleo/nivel.ts';
 import type { EstadoSim, SoloLectura } from '../nucleo/sim/estado.ts';
 import { muerto } from '../nucleo/sim/danio.ts';
-import { ITEM_APAGADO, ROBO, VISTA } from './ajustes.ts';
+import { ITEM_APAGADO, LADRON, ROBO, VISTA } from './ajustes.ts';
 import { claveImagen, conContorno } from './CapaItems.ts';
 import { poseDelRobo, type Boca } from './robo.ts';
 import { claveMancha, crearManchas, ruido, Sellos } from './Sellos.ts';
@@ -107,6 +107,7 @@ export class CapaLadrones {
     for (const i of this.#cuales) {
       const p = this.#pistas[i]!;
       const centro = { x: p.x + 0.5, y: p.y + 0.5 };
+      const sitio = { x: centro.x - (LADRON.centro.x * LADRON.ancho) / PISTA, y: centro.y - (LADRON.centro.y * LADRON.alto) / PISTA };
       const visto = estadoBloque(estado, p.bloque);
       const cerca = Math.abs(centro.x - carro.x) < VISTA.ancho / 2 + 0.7 && Math.abs(centro.y - carro.y) < VISTA.alto / 2 + 0.7;
       const robando = this.#robo?.pista === i;
@@ -124,14 +125,14 @@ export class CapaLadrones {
       ficha.t += delta;
       ficha.aparece = Math.min(1, ficha.aparece + delta / 200);
       if (robando) {
-        this.#pintarRobo(ficha, this.#robo!, centro, lado, delta, quieto);
+        this.#pintarRobo(ficha, this.#robo!, sitio, lado, delta, quieto);
         continue;
       }
       const d = Math.hypot(centro.x - carro.x, centro.y - carro.y);
       const acecha = visto === 'activo' && d < ROBO.acecha && !muerto(estado);
       if (acecha && ficha.alerta === 0) despierta = true;
       ficha.alerta = Math.min(1, Math.max(0, ficha.alerta + ((acecha ? 1 : -0.4) * delta) / ROBO.despiertaMs));
-      this.#pintarQuieto(ficha, i, { x: (carro.x - centro.x) / Math.max(0.6, d), y: (carro.y - centro.y) / Math.max(0.6, d) }, d, centro, lado, visto === 'activo', quieto);
+      this.#pintarQuieto(ficha, i, { x: (carro.x - centro.x) / Math.max(0.6, d), y: (carro.y - centro.y) / Math.max(0.6, d) }, d, sitio, lado, visto === 'activo', quieto);
     }
     this.#pintarEstela(lado, quieto);
     return despierta;
@@ -144,14 +145,14 @@ export class CapaLadrones {
     const [ciclo, cuantos, clave] = alerta > 0.35 ? [620, AGITADO, 'a'] : [2600, CALMA, 'c'];
     f.manto.setTexture(`ladron-${clave}${quieto ? 0 : Math.floor(((t % ciclo) / ciclo) * cuantos)}`);
     const respira = quieto ? 0 : Math.sin((t / 2600) * 2 * Math.PI);
-    // Cuanto más cerca, más grande y más se echa hacia el carro, sin salirse de su casilla.
-    const crece = 1 + 0.13 * alerta + 0.03 * respira * (1 - alerta) + 0.08 * alerta * Math.max(0, 1 - d);
+    // Cuanto más cerca, más grande y más se echa hacia el carro, sin salirse de la pista.
+    const crece = 1 + LADRON.acecha * alerta * (0.6 + 0.4 * Math.max(0, 1 - d)) + 0.03 * respira * (1 - alerta);
     const temblor = quieto ? 0 : 0.55 * alerta * Math.sin(t / 21);
     const escala = lado / PISTA;
     f.raiz
       .setDepth(this.#capas.quieto)
       .setPosition((centro.x * PISTA + hacia.x * 4 * alerta + temblor) * escala, (centro.y * PISTA + hacia.y * 3.2 * alerta) * escala)
-      .setScale(crece * escala, crece * (1 + 0.02 * respira) * escala)
+      .setScale(LADRON.ancho * crece * escala, LADRON.alto * crece * (1 + 0.02 * respira) * escala)
       .setRotation(0)
       .setAlpha(f.aparece * (activo ? 1 : ITEM_APAGADO.opacidad));
     const ciclo2 = 2900 + ((i * 617) % 1900);
@@ -187,16 +188,19 @@ export class CapaLadrones {
       this.#sombra.setVisible(false);
       return;
     }
+    // Sale de su tamaño de siempre y se hincha al echarse encima.
+    const talla = LADRON.alto + (LADRON.robando - LADRON.alto) * pose.encima;
+    const [ancho, alto] = [pose.ancho * talla * (LADRON.ancho / LADRON.alto), pose.alto * talla];
     // Encima del carro, lo que cae sobre él es la boca.
-    const destino = { x: carro.x - (BOCA.x * pose.ancho) / PISTA, y: carro.y - (BOCA.y * pose.alto) / PISTA };
+    const destino = { x: carro.x - (BOCA.x * ancho) / PISTA, y: carro.y - (BOCA.y * alto) / PISTA };
     const x = centro.x + (destino.x - centro.x) * pose.encima + rumbo.x * pose.huye;
     // Al hundirse, la base no se mueve.
-    const y = centro.y + (destino.y - centro.y) * pose.encima + rumbo.y * pose.huye + (piezas ? 0 : 0.24 * Math.max(0, 1 - pose.alto) * (1 - pose.encima));
+    const y = centro.y + (destino.y - centro.y) * pose.encima + rumbo.y * pose.huye + (piezas ? 0 : 0.24 * talla * Math.max(0, 1 - pose.alto) * (1 - pose.encima));
     f.manto.setTexture(`ladron-a${quieto ? 0 : Math.floor(((f.t % 420) / 420) * AGITADO)}`);
     f.raiz
       .setDepth(this.#capas.robando)
       .setPosition(x * lado, y * lado)
-      .setScale(pose.ancho * escala, pose.alto * escala)
+      .setScale(ancho * escala, alto * escala)
       .setRotation(pose.huye ? rumbo.x * 0.35 : 0)
       .setAlpha(pose.opacidad);
     for (const pieza of [f.manto, f.boca, ...f.cuencas, ...f.ojos, ...f.manos]) pieza.setTint(0xffffff);
@@ -215,7 +219,7 @@ export class CapaLadrones {
         .setRotation(m.giro * (cae ? 1.6 : 0.4))
         .setScale((n ? -1 : 1) / A, 1 / A);
     });
-    this.boca = { x: x + (BOCA.x * pose.ancho) / PISTA, y: y + (BOCA.y * pose.alto) / PISTA };
+    this.boca = { x: x + (BOCA.x * ancho) / PISTA, y: y + (BOCA.y * alto) / PISTA };
     const { width, height } = this.#escena.scale;
     this.#sombra.setVisible(pose.sombra > 0).setSize(width, height).setAlpha(0.62 * pose.sombra);
   }
