@@ -1,6 +1,8 @@
 // Las piezas que se pueden poner, en tres pestañas. Se eligen con un clic o se arrastran a la rejilla (plan, 9.1).
 import { elemento } from '../juego/dom.ts';
 import { seGana } from '../nucleo/items.ts';
+import { ayudaPieza } from './ayuda.ts';
+import { explicado } from './ModoAyuda.ts';
 import { CATALOGO, type Pestana, type Pieza } from './catalogo.ts';
 import { pintarSello, type Imagenes } from './dibujo.ts';
 import { desdeModeloV1 } from '../nucleo/pistas.ts';
@@ -22,13 +24,13 @@ export interface OyentesPaleta {
 }
 
 export class Paleta {
-  readonly caja = elemento('section', 'paleta');
+  readonly caja = explicado(elemento('section', 'paleta'), 'piezas');
   readonly #oyentes: OyentesPaleta;
   readonly #imagenes: Imagenes;
   readonly #piezas = new Map<Sello, HTMLButtonElement>();
   readonly #muestras: (() => void)[] = [];
   #arrastre: { readonly sello: Sello; readonly puntero: number; readonly x: number; readonly y: number; movido: boolean } | null = null;
-  readonly #trazo = elemento('button', 'pieza trazo');
+  readonly #trazo = explicado(elemento('button', 'pieza trazo'), 'trazo');
   #abrir: (cual: number) => void = () => {};
   #pestanas: HTMLElement[] = [];
   /** El clic que llega al soltar un arrastre no elige la pieza. */
@@ -41,7 +43,7 @@ export class Paleta {
     lista.setAttribute('role', 'tablist');
     const paneles = CATALOGO.map((p) => this.#crearPanel(p));
     const botones = CATALOGO.map(({ nombre }, i) => {
-      const boton = elemento('button', '', nombre);
+      const boton = explicado(elemento('button', '', nombre), `pestana${nombre}` as const);
       boton.type = 'button';
       boton.setAttribute('role', 'tab');
       boton.addEventListener('mousedown', (e) => e.preventDefault());
@@ -60,6 +62,17 @@ export class Paleta {
     this.caja.append(lista, ...paneles);
     abrir(0);
     this.repintar();
+  }
+
+  /** La pestaña a la vista. */
+  get abierta(): HTMLElement {
+    return this.#pestanas.find((p) => p.getAttribute('aria-selected') === 'true')!;
+  }
+
+  /** Enseña esa pestaña. Si no es ninguna, no hace nada. */
+  abrir(pestana: HTMLElement): void {
+    const i = this.#pestanas.indexOf(pestana);
+    if (i >= 0) this.#abrir(i);
   }
 
   /** Resalta la pieza con la que se está trabajando. */
@@ -97,7 +110,6 @@ export class Paleta {
   #crearTrazo(): HTMLElement {
     const boton = this.#trazo;
     boton.type = 'button';
-    boton.title = 'Dibujar caminos arrastrando sobre la rejilla (T)';
     const muestra = elemento('canvas');
     const textos = elemento('span', '', 'Trazo libre');
     textos.append(elemento('small', '', 'Arrastra y el camino se une solo'));
@@ -139,10 +151,9 @@ export class Paleta {
     return panel;
   }
 
-  #crearPieza({ nombre, sello, ayuda }: Pieza, conNombre: boolean): HTMLElement {
-    const boton = elemento('button', `pieza${medidas(sello).ancho > 1 ? ' larga' : ''}${sello.clase === 'objeto' ? (seGana(sello.item) ? ' premio' : ' peligrosa') : sello.clase === 'limite' ? ' limite' : ''}`);
+  #crearPieza({ nombre, sello }: Pieza, conNombre: boolean): HTMLElement {
+    const boton = explicado(elemento('button', `pieza${medidas(sello).ancho > 1 ? ' larga' : ''}${sello.clase === 'objeto' ? (seGana(sello.item) ? ' premio' : ' peligrosa') : sello.clase === 'limite' ? ' limite' : ''}`), ayudaPieza(nombre, sello));
     boton.type = 'button';
-    boton.title = ayuda ? `${nombre}. ${ayuda}` : nombre;
     boton.setAttribute('aria-label', nombre);
     const muestra = elemento('canvas');
     const { ancho, alto } = medidas(sello);

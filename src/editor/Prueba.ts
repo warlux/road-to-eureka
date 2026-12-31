@@ -54,7 +54,7 @@ export class Prueba {
     this.#texto.className = '';
     this.#texto.textContent = texto;
     this.#marco = elemento('iframe');
-    this.#marco.title = 'Nivel en prueba';
+    this.#marco.setAttribute('aria-label', 'Nivel en prueba');
     this.#marco.src = new URL('probar.html', document.baseURI).href;
     this.raiz.append(this.#marco);
     this.raiz.hidden = false;

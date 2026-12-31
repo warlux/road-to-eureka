@@ -8,12 +8,10 @@ import type { Sello } from './sellos.ts';
 export interface Pieza {
   readonly nombre: string;
   readonly sello: Sello;
-  /** Qué hace, si el nombre no basta. */
-  readonly ayuda?: string;
 }
 
 export interface Pestana {
-  readonly nombre: string;
+  readonly nombre: 'Pistas' | 'Objetos' | 'Especiales';
   readonly piezas: readonly Pieza[];
 }
 
@@ -45,8 +43,8 @@ export const CATALOGO: readonly Pestana[] = [
       forma('T hacia el oeste', 'pInterseccionTO'),
       forma('T hacia el norte', 'pInterseccionTN'),
       forma('T hacia el sur', 'pInterseccionTS'),
-      { nombre: 'Solo entrar', sello: { clase: 'limite', cual: 'flechas' }, ayuda: 'Por ahí se entra, pero no se sale. Clic en el brazo de una pista para ponerlo o quitarlo' },
-      { nombre: 'Compuerta', sello: { clase: 'limite', cual: 'compuertas' }, ayuda: 'Se cierra mientras dura la pelea con el jefe. Clic en el brazo de una pista para ponerla o quitarla' },
+      { nombre: 'Solo entrar', sello: { clase: 'limite', cual: 'flechas' } },
+      { nombre: 'Compuerta', sello: { clase: 'limite', cual: 'compuertas' } },
     ],
   },
   {

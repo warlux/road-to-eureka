@@ -4,6 +4,8 @@ import { elemento } from '../juego/dom.ts';
 import type { Casilla, Nivel } from '../nucleo/nivel.ts';
 import { PISTA } from '../nucleo/constantes.ts';
 import { BRAZO, LADOS, VECINO, type Lado } from '../nucleo/pistas.ts';
+import { llamado } from './ayuda.ts';
+import { explicado, type Caja } from './ModoAyuda.ts';
 import { dentro } from './comandos.ts';
 import { destino, pintarNivel, pintarSello, trazarPlano, type Aspecto, type Ctx, type Encuadre, type Imagenes, type Plano } from './dibujo.ts';
 import { medidas, type Sello } from './sellos.ts';
@@ -97,7 +99,7 @@ const DESTELLO_MS = 320;
 const NOMBRE_LADO: Readonly<Record<Lado, string>> = { N: 'una fila arriba', S: 'una fila abajo', E: 'una columna a la derecha', O: 'una columna a la izquierda' };
 
 export class Lienzo {
-  readonly caja = elemento('div', 'lienzo');
+  readonly caja = explicado(elemento('div', 'lienzo'), 'tablero');
   readonly #fondo = elemento('canvas');
   readonly #frente = elemento('canvas', 'frente');
   readonly #bordes: Readonly<Record<Lado, HTMLElement>>;
@@ -155,7 +157,7 @@ export class Lienzo {
     });
     f.addEventListener('contextmenu', (e) => e.preventDefault());
     f.addEventListener('mousedown', (e) => e.preventDefault()); // el botón central abriría el desplazamiento del navegador
-    this.caja.addEventListener('wheel', (e) => this.#rueda(e), { passive: false });
+    this.caja.addEventListener('wheel', (e) => this.rueda(e), { passive: false });
   }
 
   /** Tamaño de una casilla en la pantalla. */
@@ -286,6 +288,46 @@ export class Lienzo {
     return px >= 0 && py >= 0 && px < ancho && py < alto && !this.#enReglas(px, py) ? enRejilla(this.#vista, px, py) : null;
   }
 
+  /** Dónde está una casilla en la página. */
+  cajaDe({ x, y }: Casilla): Caja {
+    const { left, top } = this.#frente.getBoundingClientRect();
+    const { lado } = this.#vista;
+    return { left: left + (x - this.#vista.x) * lado, top: top + (y - this.#vista.y) * lado, width: lado, height: lado };
+  }
+
+  /** Si el punto cae en las letras o en los números, dónde están en la página. */
+  reglaBajo(clientX: number, clientY: number): Caja | null {
+    const { px, py } = this.#local(clientX, clientY);
+    if (!this.#enReglas(px, py)) return null;
+    const { left, top } = this.#frente.getBoundingClientRect();
+    const { arriba, izquierda } = reglas(this.#vista);
+    const { nivel } = this.#plano;
+    const { x, y, lado } = this.#vista;
+    const tramo = (desde: number, cuantas: number, largo: number): [number, number] => {
+      const a = Math.max(0, -desde * lado);
+      return [a, Math.min(largo, (cuantas - desde) * lado) - a];
+    };
+    if (py >= arriba && py < arriba + REGLA) {
+      const [a, largo] = tramo(x, nivel.ancho, this.#tamano.ancho);
+      return { left: left + a, top: top + arriba, width: largo, height: REGLA };
+    }
+    const [a, largo] = tramo(y, nivel.alto, this.#tamano.alto);
+    return { left: left + izquierda, top: top + a, width: REGLA, height: largo };
+  }
+
+  /** Trae la casilla a la vista, si no se ve entera. */
+  asegurar(casilla: Casilla): void {
+    const { px, py } = this.#local(this.cajaDe(casilla).left, this.cajaDe(casilla).top);
+    const { lado } = this.#vista;
+    if (px < REGLA || py < REGLA || px + lado > this.#tamano.ancho || py + lado > this.#tamano.alto) this.irA(casilla);
+  }
+
+  /** Vuelve a donde se estaba mirando. */
+  volverA(vista: Vista): void {
+    this.#fijarVista(vista);
+    this.#entero = vista.lado === ajustar(this.#plano.nivel, this.#tamano).lado;
+  }
+
   /** Rehace lo que va encima del nivel. */
   refrescar(): void {
     this.#pedir('frente');
@@ -395,7 +437,8 @@ export class Lienzo {
     this.refrescar();
   }
 
-  #rueda(e: WheelEvent): void {
+  /** Mueve la vista o, con Control, el zoom. */
+  rueda(e: WheelEvent): void {
     e.preventDefault(); // con Control, el navegador ampliaría la página
     const unidad = [1, 33, this.#tamano.alto][e.deltaMode] ?? 1;
     const { px, py } = this.#local(e.clientX, e.clientY);
@@ -421,7 +464,7 @@ export class Lienzo {
   // ---------- Barras de desplazamiento ----------
 
   #crearBarra(eje: 'x' | 'y'): { readonly carril: HTMLElement; readonly tirador: HTMLElement } {
-    const carril = elemento('div', `barra-${eje}`);
+    const carril = explicado(elemento('div', `barra-${eje}`), 'desplazar');
     const tirador = elemento('div', 'tirador');
     carril.append(tirador);
     const [largo, inicio] = eje === 'x' ? (['width', 'left'] as const) : (['height', 'top'] as const);
@@ -470,10 +513,10 @@ export class Lienzo {
   #crearBorde(lado: Lado): HTMLElement {
     const borde = elemento('div', `borde ${lado}`);
     for (const cuanto of [1, -1] as const) {
-      const boton = elemento('button', '', cuanto > 0 ? '+' : '−');
+      const que = `${cuanto > 0 ? 'Añadir' : 'Quitar'} ${NOMBRE_LADO[lado]}`;
+      const boton = explicado(elemento('button', '', cuanto > 0 ? '+' : '−'), llamado(cuanto > 0 ? 'anadir' : 'quitar', que));
       boton.type = 'button';
-      boton.title = `${cuanto > 0 ? 'Añadir' : 'Quitar'} ${NOMBRE_LADO[lado]}`;
-      boton.setAttribute('aria-label', boton.title);
+      boton.setAttribute('aria-label', que);
       boton.addEventListener('mousedown', (e) => e.preventDefault());
       boton.addEventListener('click', () => this.#oyentes.redimensionar(lado, cuanto));
       borde.append(boton);

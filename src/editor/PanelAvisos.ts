@@ -3,6 +3,7 @@ import { elemento } from '../juego/dom.ts';
 import type { Aviso } from '../nucleo/analisis.ts';
 import { textoCasilla } from '../nucleo/descripcion.ts';
 import type { Casilla } from '../nucleo/nivel.ts';
+import { explicado } from './ModoAyuda.ts';
 import type { EstadoNivel } from './estadoNivel.ts';
 
 /** Casillas que se nombran en la lista; el resto se cuenta. */
@@ -15,15 +16,15 @@ export interface OyentesAvisos {
 }
 
 export class PanelAvisos {
-  readonly caja = elemento('section', 'avisos');
+  readonly caja = explicado(elemento('section', 'avisos'), 'estado');
   readonly #oyentes: OyentesAvisos;
   /** La línea que lo resume, y abre y cierra la lista. */
-  readonly linea = elemento('button', 'estado-nivel');
+  readonly linea = explicado(elemento('button', 'estado-nivel'), 'estado');
   readonly #signo = elemento('i');
   readonly #texto = elemento('span');
   readonly #lista = elemento('ul');
   #desarrollo!: HTMLInputElement;
-  readonly #nota = elemento('p', 'nota');
+  readonly #nota = explicado(elemento('p', 'nota'), 'guardado');
   #avisos: readonly Aviso[] = [];
   #abierta = false;
   readonly #filas = new Map<Aviso, HTMLElement>();
@@ -42,10 +43,9 @@ export class PanelAvisos {
 
   /** Va con los datos del nivel. */
   get desarrollo(): HTMLElement {
-    const etiqueta = elemento('label', 'interruptor');
-    this.#desarrollo = elemento('input');
+    const etiqueta = explicado(elemento('label', 'interruptor'), 'desarrollo');
+    this.#desarrollo = explicado(elemento('input'), 'desarrollo');
     this.#desarrollo.type = 'checkbox';
-    etiqueta.title = 'No está pensado para completarse: no se avisa de la meta ni se publica';
     etiqueta.append(this.#desarrollo, 'Nivel de desarrollo');
     this.#desarrollo.addEventListener('change', () => {
       this.#oyentes.desarrollo(this.#desarrollo.checked);
@@ -77,7 +77,6 @@ export class PanelAvisos {
     this.linea.classList.toggle('con-lista', hay);
     if (hay) this.linea.setAttribute('aria-expanded', String(si));
     else this.linea.removeAttribute('aria-expanded');
-    this.linea.title = hay ? `${si ? 'Cerrar' : 'Ver'} la lista (V)` : '';
   }
 
   mostrar({ tono, texto, avisos }: EstadoNivel, desarrollo: boolean): void {
@@ -100,7 +99,7 @@ export class PanelAvisos {
   #fila(aviso: Aviso, tono: EstadoNivel['tono']): HTMLElement {
     const { mensaje, casillas } = aviso;
     const fila = elemento('li', tono === 'falta' ? 'falta' : '');
-    const boton = elemento('button', '', mensaje);
+    const boton = explicado(elemento('button', '', mensaje), 'aviso');
     boton.type = 'button';
     boton.addEventListener('mousedown', (e) => e.preventDefault());
     if (casillas.length) {
@@ -114,7 +113,6 @@ export class PanelAvisos {
       };
       escribir();
       boton.append(donde);
-      boton.title = 'Ir a la casilla';
       boton.addEventListener('click', () => {
         i = (i + 1) % casillas.length;
         escribir();

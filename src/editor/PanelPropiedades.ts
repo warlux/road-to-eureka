@@ -6,6 +6,8 @@ import { ITEMS, seGana, type ItemId } from '../nucleo/items.ts';
 import type { Nivel, PistaNivel } from '../nucleo/nivel.ts';
 import { esHueco, LADOS } from '../nucleo/pistas.ts';
 import { coloresDe } from './bloques.ts';
+import { llamado, type Ayuda, type Mando } from './ayuda.ts';
+import { explicado } from './ModoAyuda.ts';
 import { nombreItem } from './catalogo.ts';
 import { esDeTunel, type CambiosPista, type Comando } from './comandos.ts';
 import { bloquesVecinos, comun, type Seleccion } from './seleccion.ts';
@@ -57,7 +59,7 @@ const TIPOS: Readonly<Record<PistaNivel['tipo'], string>> = { pista: 'Pista', ra
 const cuantas = (n: number): string => (n === 1 ? '1 pista' : `${n} pistas`);
 
 export class PanelPropiedades {
-  readonly caja = elemento('section', 'propiedades');
+  readonly caja = explicado(elemento('section', 'propiedades'), 'panel');
   /** Lo que se ve sin nada seleccionado: los datos del nivel. */
   readonly #nivel: HTMLElement;
   readonly #oyentes: OyentesPropiedades;
@@ -87,8 +89,8 @@ export class PanelPropiedades {
       const texto = efecto(p.item!);
       if (texto) partes.push(elemento('p', 'nota', texto));
       partes.push(this.#secretoObjeto([p]), this.#botones([
-        ['Ver su pista', () => this.#oyentes.seleccionar({ clase: 'pista', casilla: p })],
-        ['Quitar', this.#oyentes.borrar, 'peligro'],
+        ['Ver su pista', 'verPista', () => this.#oyentes.seleccionar({ clase: 'pista', casilla: p })],
+        ['Quitar', 'borrarElegido', this.#oyentes.borrar, 'peligro'],
       ]));
     } else {
       partes.push(this.#bloque(seleccion, pistas, nivel));
@@ -99,9 +101,9 @@ export class PanelPropiedades {
       if (una) partes.push(this.#contenido(p, nivel));
       else partes.push(...this.#objetos(pistas));
       partes.push(this.#botones([
-        ...(seleccion.clase === 'pista' ? [['▶ Probar desde aquí', this.#oyentes.probarDesde] as const] : []),
-        ...(seleccion.clase === 'pista' ? [[`Elegir su ${ZONA.uno}`, () => this.#oyentes.seleccionar({ clase: 'bloque', bloque: p.bloque })] as const] : []),
-        ['Borrar', this.#oyentes.borrar, 'peligro'],
+        ...(seleccion.clase === 'pista' ? [['▶ Probar desde aquí', 'probarAqui', this.#oyentes.probarDesde] as const] : []),
+        ...(seleccion.clase === 'pista' ? [[`Elegir su ${ZONA.uno}`, 'elegirSuZona', () => this.#oyentes.seleccionar({ clase: 'bloque', bloque: p.bloque })] as const] : []),
+        ['Borrar', 'borrarElegido', this.#oyentes.borrar, 'peligro'],
       ]));
     }
     if (avisos.length) {
@@ -127,8 +129,7 @@ export class PanelPropiedades {
       }
     })();
     const cabecera = elemento('header');
-    const volver = this.#boton('‹ Nivel', this.#oyentes.soltar, 'volver');
-    volver.title = 'Soltar lo elegido y volver a los datos del nivel (Esc)';
+    const volver = this.#boton('‹ Nivel', 'volverNivel', this.#oyentes.soltar, 'volver');
     cabecera.append(volver, elemento('h2', '', titulo), elemento('small', '', donde));
     return cabecera;
   }
@@ -138,11 +139,10 @@ export class PanelPropiedades {
     const actual = comun(pistas, (p) => p.bloque);
     const varios = new Set(pistas.map((p) => p.bloque)).size > 1;
     const colores = coloresDe(nivel.pistas);
-    const fila = elemento('label', 'fila');
-    const campo = elemento('input');
+    const fila = explicado(elemento('label', 'fila'), 'cambiarZona');
+    const campo = explicado(elemento('input'), 'cambiarZona');
     campo.value = varios ? '' : actual;
     campo.placeholder = varios ? 'varios' : '';
-    campo.title = s.clase === 'bloque' ? `Cambiar el número de ${ZONA.el}. Si ya existe, se unen` : `Pasar lo elegido a ${ZONA.otro}`;
     campo.addEventListener('change', () => {
       const pedido = campo.value.trim();
       if (pedido && (varios || pedido !== actual)) this.#oyentes.ponerBloque(pedido);
@@ -161,8 +161,8 @@ export class PanelPropiedades {
       if (vecinos.length) {
         const fichas = elemento('div', 'fichas');
         for (const v of vecinos) {
-          const ficha = this.#boton(v.bloque, () => this.#oyentes.ponerBloque(v.bloque));
-          ficha.title = `Unir con ${ZONA.el} ${v.bloque}, de ${cuantas(v.pistas)}`;
+          const ficha = this.#boton(v.bloque, 'unirZona', () => this.#oyentes.ponerBloque(v.bloque));
+          ficha.setAttribute('aria-label', `Unir con ${ZONA.el} ${v.bloque}, de ${cuantas(v.pistas)}`);
           ficha.style.background = colores.get(v.bloque)!;
           fichas.append(ficha);
         }
@@ -174,31 +174,30 @@ export class PanelPropiedades {
 
   /** La pista en grande y, en cada lado, lo que se puede hacer con un clic: abrirlo o cerrarlo, «solo entrar» y la compuerta. */
   #limites(p: PistaNivel): HTMLElement {
-    const caja = elemento('div', 'limites');
+    const caja = explicado(elemento('div', 'limites'), 'limites');
     const dibujo = elemento('canvas');
     this.#oyentes.pintar(dibujo, p);
     caja.append(dibujo);
     for (const l of LADOS) {
       const hay = p.brazos.includes(l);
       const mandos = elemento('div', `lado ${l}`);
-      const mando = (cual: Icono | '+' | '×', como: ComoToca, puesto: boolean, que: string): void => {
+      const mando = (cual: Icono | '+' | '×', como: ComoToca, puesto: boolean, ayuda: Mando, que: string): void => {
         const toque = tocarBrazo(p, l, como);
         if (!toque) return;
-        const b = this.#boton(cual === '+' || cual === '×' ? cual : '', () => this.#oyentes.aplicar(toque.comando));
+        const b = this.#boton(cual === '+' || cual === '×' ? cual : '', llamado(ayuda, que), () => this.#oyentes.aplicar(toque.comando));
         if (cual !== '+' && cual !== '×') {
           b.append(icono(cual));
           b.setAttribute('aria-pressed', String(puesto));
         }
-        b.title = que;
         b.setAttribute('aria-label', que);
         mandos.append(b);
       };
       const lado = NOMBRE_LADO[l];
-      if (!hay) mando('+', 'clic', false, `Abrir el lado ${lado}`);
+      if (!hay) mando('+', 'clic', false, 'abrirLado', `Abrir el lado ${lado}`);
       else {
-        mando('entrar', 'clic', p.flechas.includes(l), `Solo entrar por el ${lado}: por ahí no se sale`);
-        mando('compuerta', 'control', p.compuertas?.includes(l) ?? false, `Compuerta al ${lado}: se cierra mientras dura la pelea con el jefe`);
-        mando('×', 'mayusculas', false, `Cerrar el lado ${lado}`);
+        mando('entrar', 'clic', p.flechas.includes(l), 'soloEntrarLado', `Solo entrar por el ${lado}`);
+        mando('compuerta', 'control', p.compuertas?.includes(l) ?? false, 'compuertaLado', `Compuerta al ${lado}`);
+        mando('×', 'mayusculas', false, 'cerrarLado', `Cerrar el lado ${lado}`);
       }
       caja.append(mandos);
     }
@@ -211,13 +210,14 @@ export class PanelPropiedades {
 
   #secretoPista(pistas: readonly PistaNivel[]): HTMLElement {
     const cuantos = pistas.filter((p) => p.secreto).length;
-    return this.#interruptor('Pista secreta', 'Se encuentra al entrar en ella', cuantos, pistas.length, (secreto) => this.#oyentes.aplicar({ tipo: 'cambiar', casillas: pistas, cambios: { secreto } }));
+    return this.#interruptor('Pista secreta', 'pistaSecreta', 'Se encuentra al entrar en ella', cuantos, pistas.length, (secreto) => this.#oyentes.aplicar({ tipo: 'cambiar', casillas: pistas, cambios: { secreto } }));
   }
 
   #secretoObjeto(pistas: readonly PistaNivel[]): HTMLElement {
     const posibles = pistas.filter((p) => p.item && seGana(p.item));
     const caja = this.#interruptor(
       pistas.length === 1 ? 'Objeto secreto' : 'Objetos secretos',
+      'objetoSecreto',
       posibles.length ? 'Se encuentra al recogerlo' : 'Solo puede serlo algo que se gana',
       posibles.filter((p) => p.itemSecreto).length,
       posibles.length,
@@ -230,12 +230,12 @@ export class PanelPropiedades {
   #contenido(p: PistaNivel, nivel: Nivel): HTMLElement {
     const caja = elemento('div', 'grupo');
     const objeto = p.item && !esDeTunel(p.item) ? p.item : null;
-    const fila = elemento('div', 'fila');
+    const fila = explicado(elemento('div', 'fila'), 'objetoDePista');
     fila.append(elemento('span', '', objeto ? `Objeto: ${nombreItem(objeto)}` : 'Sin objeto'));
-    if (objeto) fila.append(this.#boton('Elegirlo', () => this.#oyentes.seleccionar({ clase: 'objeto', casilla: p })));
+    if (objeto) fila.append(this.#boton('Elegirlo', 'elegirObjeto', () => this.#oyentes.seleccionar({ clase: 'objeto', casilla: p })));
     caja.append(fila);
     const esInicio = nivel.inicio?.x === p.x && nivel.inicio.y === p.y;
-    if (!esHueco(p)) caja.append(this.#interruptor('Inicio del nivel', 'El carro empieza aquí', esInicio ? 1 : 0, 1, (si) => this.#oyentes.aplicar({ tipo: 'inicio', casilla: si ? { x: p.x, y: p.y } : null })));
+    if (!esHueco(p)) caja.append(this.#interruptor('Inicio del nivel', 'inicioNivel', 'El carro empieza aquí', esInicio ? 1 : 0, 1, (si) => this.#oyentes.aplicar({ tipo: 'inicio', casilla: si ? { x: p.x, y: p.y } : null })));
     return caja;
   }
 
@@ -251,9 +251,9 @@ export class PanelPropiedades {
     ];
   }
 
-  #interruptor(texto: string, ayuda: string, cuantos: number, total: number, alCambiar: (si: boolean) => void): HTMLElement {
-    const etiqueta = elemento('label', 'interruptor');
-    const caja = this.#marca(cuantos > 0 && cuantos === total, (si) => alCambiar(si));
+  #interruptor(texto: string, cual: Mando, ayuda: string, cuantos: number, total: number, alCambiar: (si: boolean) => void): HTMLElement {
+    const etiqueta = explicado(elemento('label', 'interruptor'), cual);
+    const caja = this.#marca(cual, cuantos > 0 && cuantos === total, (si) => alCambiar(si));
     caja.indeterminate = cuantos > 0 && cuantos < total;
     caja.disabled = !total;
     const textos = elemento('span', '', texto);
@@ -262,8 +262,8 @@ export class PanelPropiedades {
     return etiqueta;
   }
 
-  #marca(puesta: boolean, alCambiar: (si: boolean) => void): HTMLInputElement {
-    const caja = elemento('input');
+  #marca(cual: Mando, puesta: boolean, alCambiar: (si: boolean) => void): HTMLInputElement {
+    const caja = explicado(elemento('input'), cual);
     caja.type = 'checkbox';
     caja.checked = puesta;
     caja.addEventListener('change', () => {
@@ -273,14 +273,14 @@ export class PanelPropiedades {
     return caja;
   }
 
-  #botones(botones: readonly (readonly [string, () => void, string?])[]): HTMLElement {
+  #botones(botones: readonly (readonly [string, Mando, () => void, string?])[]): HTMLElement {
     const fila = elemento('div', 'botones');
-    fila.append(...botones.map(([texto, accion, clase]) => this.#boton(texto, accion, clase)));
+    fila.append(...botones.map(([texto, cual, accion, clase]) => this.#boton(texto, cual, accion, clase)));
     return fila;
   }
 
-  #boton(texto: string, accion: () => void, clase = ''): HTMLButtonElement {
-    const b = elemento('button', clase, texto);
+  #boton(texto: string, ayuda: Mando | Ayuda, accion: () => void, clase = ''): HTMLButtonElement {
+    const b = explicado(elemento('button', clase, texto), ayuda);
     b.type = 'button';
     b.addEventListener('mousedown', (e) => e.preventDefault());
     b.addEventListener('click', accion);

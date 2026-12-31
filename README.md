@@ -40,7 +40,9 @@ El editor tiene dos modos. Se maneja igual en los dos:
 
 Sin `?dev` no se ve ningún nivel del juego. Quien entró con `?dev` pasa de un modo a otro, y copia niveles entre ellos, con los botones del panel **Nivel**, a la derecha, cuando no hay nada elegido.
 
-**La primera vez** se ofrece un tutorial de dos minutos: se construye un nivel y se juega. Se repite con el botón **?**, arriba.
+**La primera vez** se ofrece un tutorial de dos minutos: se construye un nivel, y se puede jugar cuando se quiera. Se repite desde **Ayuda**.
+
+**Para saber qué hace algo:** pulsa **Ayuda**, arriba, o la tecla `?`, y luego cualquier botón, pieza o casilla: el editor cuenta para qué sirve en vez de hacerlo. Nada cambia mientras está puesta. Se quita con `Escape`, con `?` o con su botón. Con el teclado, el tabulador pasa de una cosa a otra y las flechas, de casilla en casilla. Los textos están en `src/editor/ayuda.ts`.
 
 ### Mis niveles
 
@@ -112,6 +114,7 @@ El panel de la derecha enseña lo elegido y deja cambiarlo. **‹ Nivel** lo sue
 | O | Volver a Mis niveles. En desarrollo, la lista de niveles: abrir, crear, importar, exportar y recuperar |
 | Ctrl + S, Ctrl + Mayús + S | Guardar, y guardar con otro nombre |
 | 0, 1, +, − | Ver el nivel entero, al 100 %, acercar, alejar |
+| ? | Poner y quitar la ayuda |
 | G | Ir a una casilla, por ejemplo `G20`. También entiende `6,19` |
 
 ## Para probar, solo con `npm run dev`

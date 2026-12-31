@@ -31,6 +31,8 @@ import { PanelPropiedades } from './PanelPropiedades.ts';
 import { contarSecretos } from '../nucleo/sim/secretos.ts';
 import { cajaObjeto, contiene, loQueHay, moverObjeto, pistasDe, revisar, seleccionarZona, tope, type Seleccion } from './seleccion.ts';
 import { estadoNivel, type EstadoNivel } from './estadoNivel.ts';
+import { ayudaCasilla, MANDOS, type Mando } from './ayuda.ts';
+import { explicado, ModoAyuda, type EnTablero } from './ModoAyuda.ts';
 import { conInicio } from './inicio.ts';
 import { primeraVez, recordarVisto, Tutor } from './Tutor.ts';
 import type { Momento, Senal } from './tutorial.ts';
@@ -40,7 +42,7 @@ import { ZONA as Z } from '../nucleo/palabras.ts';
 import { Prueba } from './Prueba.ts';
 import { prepararPrueba } from './salida.ts';
 import { Validador, type Respuesta } from './Validador.ts';
-import { borrar, conTuneles, copiar, estampar, medidas, mover, porQueNo, queBorrar, sitio, unirPuntas, zonaDe, type Limite, type Recorte, type Sello } from './sellos.ts';
+import { borrar, conTuneles, copiar, estampar, medidas, mover, porQueNo, queBorrar, sitio, tunelEntero, unirPuntas, zonaDe, type Limite, type Recorte, type Sello } from './sellos.ts';
 import { ayudaBrazo, borrarCamino, ladoBajo, seguirCamino, tocarBrazo, trazar, type ComoToca, type Trazo, limiteBajo } from './trazo.ts';
 import { casillaDe, LADO_NORMAL, type Vista } from './vista.ts';
 
@@ -147,19 +149,23 @@ export class Editor {
     this.#ventana.inert = false;
     this.#probado = true;
     this.#lienzo.refrescar();
+    this.#alVolver?.();
+    this.#alVolver = null;
   }, () => (this.#completado = true));
   /** Mientras dura el tutorial, el nivel no se guarda ni deja rastro. */
   #tutor: Tutor | null = null;
   #probado = false;
   #completado = false;
+  /** Quien espera a que se vuelva de una prueba. */
+  #alVolver: (() => void) | null = null;
   /** Brazo en el que se acaba de poner un límite: se enseña como ha quedado hasta que el ratón va a otro sitio. */
   #recienPuesto = false;
   /** Lo del nivel entero. Se llena en el constructor, cuando se sabe el modo. */
   readonly #datosNivel = elemento('div', 'datos-nivel');
   /** Cuánto hay en el nivel: se ve sin nada seleccionado. */
-  readonly #cuentas = elemento('p', 'cuentas');
-  readonly #ancho = this.#campoTamano('Ancho', 'E');
-  readonly #alto = this.#campoTamano('Alto', 'S');
+  readonly #cuentas = explicado(elemento('p', 'cuentas'), 'cuentas');
+  readonly #ancho = this.#campoTamano('ancho', 'E');
+  readonly #alto = this.#campoTamano('alto', 'S');
   readonly #propiedades = new PanelPropiedades({
     cambiar: (cambios) => void this.#doc.aplicar({ tipo: 'cambiar', casillas: this.#pistas(), cambios }),
     aplicar: (comando) => void this.#doc.aplicar(comando),
@@ -180,7 +186,7 @@ export class Editor {
   readonly #imagenes: Imagenes;
   readonly #lienzo: Lienzo;
   readonly #paleta: Paleta;
-  readonly #niveles = this.#boton('', () => void this.#verNiveles(), 'O', 'Niveles: abrir, crear, importar y exportar');
+  readonly #niveles = this.#boton('', 'niveles', () => void this.#verNiveles());
   /** Los que había en la carpeta la última vez que se miró. */
   #enDisco: Textos = {};
   readonly #borradores: LugarBorradores;
@@ -190,28 +196,34 @@ export class Editor {
   #pidioQuedarse = false;
   #guardando = false;
   /** Ofrece recuperar lo que quedó sin guardar. No impide trabajar. */
-  readonly #oferta = elemento('div', 'oferta');
+  readonly #oferta = explicado(elemento('div', 'oferta'), 'oferta');
   /** Los que dejaron páginas que ya no están. */
   #pendientes: readonly Borrador[] = [];
-  readonly #deshacer = this.#conIcono('deshacer', '', () => this.#historia('deshacer'), 'Ctrl+Z', 'Deshacer');
-  readonly #rehacer = this.#conIcono('rehacer', '', () => this.#historia('rehacer'), 'Ctrl+Y', 'Rehacer');
+  readonly #deshacer = this.#conIcono('deshacer', '', 'deshacer', () => this.#historia('deshacer'));
+  readonly #rehacer = this.#conIcono('rehacer', '', 'rehacer', () => this.#historia('rehacer'));
   readonly #mandos: Readonly<Record<'seleccionar' | 'zona' | 'bloque' | 'pintar' | 'borrar', HTMLButtonElement>> = {
-    seleccionar: this.#conIcono('flecha', 'Seleccionar', () => this.#usar(SELECCIONAR), 'S', 'Elegir objetos y pistas, y mover el mapa'),
-    zona: this.#conIcono('zona', 'Selección múltiple', () => this.#usar(ZONA), 'Z', 'Elegir varias casillas con un rectángulo'),
-    bloque: this.#conIcono('bloque', 'Elegir', () => this.#usar(BLOQUE), 'B', `Elegir ${Z.un} enter${Z.o} con un clic`),
-    pintar: this.#conIcono('pincel', 'Pintar', () => this.#usar(PINTAR), 'P', `Pasar pistas ${Z.al} de este número`),
-    borrar: this.#conIcono('borrar', 'Borrar', () => this.#usar(BORRAR), 'E', 'Borrar objetos y pistas'),
+    seleccionar: this.#conIcono('flecha', 'Seleccionar', 'seleccionar', () => this.#usar(SELECCIONAR)),
+    zona: this.#conIcono('zona', 'Selección múltiple', 'zona', () => this.#usar(ZONA)),
+    bloque: this.#conIcono('bloque', 'Elegir', 'bloque', () => this.#usar(BLOQUE)),
+    pintar: this.#conIcono('pincel', 'Pintar', 'pintar', () => this.#usar(PINTAR)),
+    borrar: this.#conIcono('borrar', 'Borrar', 'borrar', () => this.#usar(BORRAR)),
   };
   /** Número del bloque elegido, y una muestra de su color. */
-  readonly #numero = elemento('input');
+  readonly #numero = explicado(elemento('input'), 'zonaNumero');
   readonly #muestra = elemento('i', 'muestra');
-  readonly #colores = this.#conIcono('colores', 'Colores', () => this.#alternarColores(), 'C', `Un color por ${Z.uno}, o todo amarillo`);
-  readonly #nueva = this.#boton('Nueva', () => this.#elegirBloque(siguienteLibre(this.#doc.nivel.pistas)), 'N', `Empezar ${Z.otro}: las pistas que pongas irán a ella`);
-  readonly #casilla = elemento('output', 'casilla');
-  readonly #mensaje = elemento('output', 'mensaje');
-  readonly #irA = elemento('input');
-  readonly #zoom = this.#boton('100 %', () => this.#abrirZoom(), '', 'Elegir el zoom');
+  readonly #colores = this.#conIcono('colores', 'Colores', 'colores', () => this.#alternarColores());
+  readonly #nueva = this.#boton('Nueva', 'nueva', () => this.#elegirBloque(siguienteLibre(this.#doc.nivel.pistas)));
+  readonly #casilla = explicado(elemento('output', 'casilla'), 'casilla');
+  readonly #mensaje = explicado(elemento('output', 'mensaje'), 'mensaje');
+  readonly #irA = explicado(elemento('input'), 'irA');
+  readonly #zoom = this.#boton('100 %', 'zoom', () => this.#abrirZoom());
   readonly #menuZoom = elemento('div', 'menu-zoom');
+  readonly #pedirAyuda = this.#conIcono('ayuda', 'Ayuda', 'ayuda', () => this.#ayuda.alternar());
+  readonly #ayuda: ModoAyuda;
+  /** Lo que se veía al ponerla, si con ella se ha movido algo: al quitarla vuelve. */
+  #antesDeAyuda: { readonly pestana: HTMLElement; vista: Vista | null } | null = null;
+  /** La última casilla explicada: desde ella se pasea con las flechas. */
+  #paseo: Casilla | null = null;
 
   /** `sesion`: distinta en cada página abierta. */
   constructor(donde: HTMLElement, sesion: string, propio: boolean) {
@@ -261,10 +273,12 @@ export class Editor {
       alMoverVista: (vista) => {
         this.#zoom.textContent = `${Math.round((100 * vista.lado) / LADO_NORMAL)} % ▾`;
         this.#menuZoom.hidden = true;
+        this.#ayuda?.vistaMovida();
       },
     });
     this.#oferta.hidden = true;
-    this.#ventana.append(this.#crearBarra(), this.#oferta, this.#crearPiezas(), this.#crearCentro(), this.#crearLateral(), this.#crearPie());
+    this.#ayuda = this.#crearAyuda();
+    this.#ventana.append(this.#crearBarra(), this.#ayuda.franja, this.#oferta, this.#crearPiezas(), this.#crearCentro(), this.#crearLateral(), this.#crearPie());
     donde.append(this.#ventana, this.#prueba.raiz);
     window.addEventListener('keydown', (e) => this.#tecla(e));
     // Al pulsar Control o Mayúsculas cambia lo que hará el clic, aunque el ratón no se mueva.
@@ -304,6 +318,61 @@ export class Editor {
     return this.#doc.nivel;
   }
 
+  // ---------- Ayuda ----------
+
+  #crearAyuda(): ModoAyuda {
+    /** Antes de mover la vista. */
+    const recordar = (): void => void (this.#antesDeAyuda!.vista ??= this.#lienzo.vista);
+    return new ModoAyuda(this.#ventana, this.#pedirAyuda, {
+      tablero: this.#lienzo.caja,
+      enTablero: (x, y) => {
+        const regla = this.#lienzo.reglaBajo(x, y);
+        if (regla) return { ayuda: MANDOS.reglas, caja: regla };
+        const casilla = this.#lienzo.casillaBajo(x, y);
+        return casilla && dentro(this.#doc.nivel, casilla) ? this.#explicarCasilla(casilla) : { ayuda: MANDOS.tablero, caja: null };
+      },
+      pasear: (dx, dy) => {
+        const { ancho, alto, inicio } = this.#doc.nivel;
+        const de = this.#paseo ?? inicio ?? { x: 0, y: 0 };
+        const paso = this.#paseo ? { x: dx, y: dy } : { x: 0, y: 0 }; // la primera vez se dice dónde se está
+        const casilla = { x: Math.max(0, Math.min(ancho - 1, de.x + paso.x)), y: Math.max(0, Math.min(alto - 1, de.y + paso.y)) };
+        recordar();
+        this.#lienzo.asegurar(casilla);
+        return this.#explicarCasilla(casilla);
+      },
+      rueda: (e) => {
+        recordar();
+        this.#lienzo.rueda(e);
+      },
+      mirar: (que) => this.#paleta.abrir(que),
+      tutorial: () => void this.#salirA(DIRECCION_TUTORIAL),
+      alCambiar: (puesto) => {
+        if (puesto) {
+          this.#lienzo.cancelar();
+          this.#paleta.cancelar();
+          this.#lienzo.espacio = false;
+          this.#menuZoom.hidden = true;
+          this.#punto = null;
+          this.#apuntar(null);
+          this.#paseo = null;
+          this.#antesDeAyuda = { pestana: this.#paleta.abierta, vista: null };
+          return;
+        }
+        const antes = this.#antesDeAyuda!;
+        this.#antesDeAyuda = null;
+        this.#paleta.abrir(antes.pestana);
+        if (antes.vista) this.#lienzo.volverA(antes.vista);
+      },
+    });
+  }
+
+  #explicarCasilla(casilla: Casilla): EnTablero {
+    this.#paseo = casilla;
+    const { inicio } = this.#doc.nivel;
+    const tunel = (tunelEntero(this.#en, casilla) ?? []).flatMap((c) => this.#en(c) ?? []);
+    return { ayuda: ayudaCasilla(casilla, this.#en(casilla), { tunel, esInicio: inicio?.x === casilla.x && inicio.y === casilla.y }), caja: this.#lienzo.cajaDe(casilla) };
+  }
+
   // ---------- Tutorial ----------
 
   /** Con un nivel recién creado, y solo la primera vez. */
@@ -323,8 +392,9 @@ export class Editor {
     this.#tutor?.quitar();
     this.#tutor = new Tutor(this.#ventana.querySelector('.centro')!, {
       momento: () => this.#momento(),
-      probando: () => this.#prueba.abierta || hayDialogo(),
+      probando: () => this.#prueba.abierta || hayDialogo() || this.#ayuda.puesto,
       donde: (s) => this.#mandoDe(s),
+      probar: () => this.#ventana.querySelector<HTMLElement>('.probar')!,
       guiar: (casillas) => this.#lienzo.guiar(casillas),
       saltar: () => {
         this.#saliendo = true;
@@ -345,7 +415,6 @@ export class Editor {
       avisos: validacion?.texto === doc.texto ? validacion.respuesta.avisos.map((a) => a.codigo) : null,
       usando: this.#herramienta.clase === 'poner' ? this.#herramienta.sello : clase === 'trazar' || clase === 'pintar' ? clase : null,
       probado: this.#probado,
-      completado: this.#completado,
     };
   }
 
@@ -355,14 +424,28 @@ export class Editor {
       case 'trazo': return this.#paleta.boton('trazo');
       case 'nueva': return this.#nueva;
       case 'pintar': return this.#mandos.pintar;
-      case 'probar': return this.#ventana.querySelector<HTMLElement>('.probar') ?? undefined;
       case 'estado': return this.#avisos.linea;
     }
   }
 
   async #terminarTutorial(): Promise<void> {
     this.#tutor?.quitar();
-    const que = await preguntar('¡Tu primer nivel!', [`Lo has trazado, le has dado dos ${Z.varios} y una llave, y lo has completado. Lo demás es inventar.`], [{ texto: 'Conservarlo', valor: 'si' }, { texto: 'Tirarlo y empezar otro', valor: 'no', peligro: true }], 'Seguir sin guardarlo');
+    for (;;) {
+      const probar = { texto: this.#probado ? 'Probarlo otra vez' : 'Probarlo', valor: 'probar' as const };
+      const conservar = { texto: 'Conservarlo', valor: 'si' as const };
+      const que = await preguntar<'probar' | 'si' | 'no'>(
+        this.#completado ? '¡Lo has completado!' : '¡Tu primer nivel ya se puede jugar!',
+        [`Tiene su camino, dos ${Z.varios}, una llave y EUREKA. Lo demás es inventar.`, ...(this.#completado ? [] : ['Si lo pruebas: delante del túnel, la llave se usa con Espacio.'])],
+        [...(this.#completado ? [conservar, probar] : [probar, conservar]), { texto: 'Tirarlo y empezar otro', valor: 'no', peligro: true }],
+        'Seguir sin guardarlo',
+      );
+      if (que !== 'probar') return this.#acabarTutorial(que);
+      this.#probar();
+      if (this.#prueba.abierta) await new Promise<void>((volver) => (this.#alVolver = volver));
+    }
+  }
+
+  async #acabarTutorial(que: 'si' | 'no' | null): Promise<void> {
     if (que === 'no') {
       this.#saliendo = true;
       location.replace(direccionEditor());
@@ -745,9 +828,9 @@ export class Editor {
     const mas = this.#pendientes.length - 1;
     this.#oferta.replaceChildren(
       elemento('span', '', this.#propio ? `Quedaron cambios sin guardar, ${cuandoFue(b.cuando, Date.now())}.` : `Quedó sin guardar ${b.nombre}, ${cuandoFue(b.cuando, Date.now())}.${mas ? ` Y ${mas} más, en Niveles.` : ''}`),
-      boton('Recuperar', () => void (this.#propio ? this.#traer(b) : this.#recuperar(b))),
-      boton('Descartar', () => void this.#descartar(b)),
-      boton('Ahora no', () => this.#ponerOferta(undefined)),
+      explicado(boton('Recuperar', () => void (this.#propio ? this.#traer(b) : this.#recuperar(b))), 'recuperar'),
+      explicado(boton('Descartar', () => void this.#descartar(b)), 'descartar'),
+      explicado(boton('Ahora no', () => this.#ponerOferta(undefined)), 'ahoraNo'),
     );
   }
 
@@ -935,6 +1018,7 @@ export class Editor {
     const avisos = s && s.clase !== 'zona' && s.clase !== 'bloque' ? this.#avisosDe(pistas) : [];
     this.#propiedades.mostrar(s && { seleccion: s, pistas, nivel: this.#doc.nivel, avisos });
     this.#avisos.destacar(avisos);
+    this.#ayuda.revisar();
     this.#lienzo.comentar(
       avisos.length && s && 'casilla' in s ? s.casilla : null,
       avisos.map(({ mensaje, importancia }) => elemento('p', importancia, mensaje)),
@@ -1546,6 +1630,7 @@ export class Editor {
       n: () => this.#elegirBloque(siguienteLibre(this.#doc.nivel.pistas)),
       q: () => this.#alternarSecreto(),
       v: () => this.#avisos.alternar(),
+      '?': () => this.#ayuda.poner(),
       o: () => void this.#verNiveles(),
       g: () => this.#irA.select(),
       delete: () => this.#vaciar(),
@@ -1576,30 +1661,27 @@ export class Editor {
 
   // ---------- Piezas de la ventana ----------
 
-  /** Sin `accion`, está desactivado: llega en otra tarea. */
-  #boton(texto: string, accion?: () => void, tecla = '', que = texto): HTMLButtonElement {
-    const boton = elemento('button', '', texto);
+  #boton(texto: string, cual: Mando, accion: () => void): HTMLButtonElement {
+    const boton = explicado(elemento('button', '', texto), cual);
     boton.type = 'button';
-    boton.title = accion ? `${que}${tecla ? ` (${tecla})` : ''}` : `${que}: todavía no está`;
-    boton.disabled = !accion;
+    if (!/\p{L}/u.test(texto)) boton.setAttribute('aria-label', MANDOS[cual].nombre); // es un signo
     boton.addEventListener('mousedown', (e) => e.preventDefault()); // el foco se queda donde estaba, y los atajos valen
-    if (accion) boton.addEventListener('click', accion);
+    boton.addEventListener('click', accion);
     return boton;
   }
 
   /** Un botón con dibujo. Sin `texto`, solo el dibujo. */
-  #conIcono(cual: Icono, texto: string, accion: () => void, tecla: string, que: string): HTMLButtonElement {
-    const boton = this.#boton(texto, accion, tecla, que);
+  #conIcono(dibujo: Icono, texto: string, cual: Mando, accion: () => void): HTMLButtonElement {
+    const boton = this.#boton(texto, cual, accion);
     boton.classList.add('con-icono');
-    boton.setAttribute('aria-label', que);
-    boton.prepend(icono(cual));
+    boton.prepend(icono(dibujo));
     return boton;
   }
 
   /** El nombre de un nivel propio, siempre a mano. Escribirlo de una vez es un solo paso de deshacer. */
   #campoNombre(): HTMLInputElement {
-    const campo = elemento('input', 'nombre-nivel');
-    Object.assign(campo, { placeholder: SIN_NOMBRE, title: 'Nombre del nivel', maxLength: 2 * NOMBRE_MAX, spellcheck: false });
+    const campo = explicado(elemento('input', 'nombre-nivel'), 'nombre');
+    Object.assign(campo, { placeholder: SIN_NOMBRE, maxLength: 2 * NOMBRE_MAX, spellcheck: false });
     campo.setAttribute('aria-label', 'Nombre del nivel');
     let gesto = Symbol('nombre');
     elegirAlEntrar(campo);
@@ -1612,10 +1694,10 @@ export class Editor {
     return campo;
   }
 
-  #campoTamano(nombre: string, lado: 'E' | 'S'): HTMLInputElement {
-    const campo = elemento('input');
-    Object.assign(campo, { type: 'number', min: '1', max: String(TAMANO_MAX), title: `${nombre} del nivel, en casillas` });
-    campo.setAttribute('aria-label', nombre);
+  #campoTamano(cual: 'ancho' | 'alto', lado: 'E' | 'S'): HTMLInputElement {
+    const campo = explicado(elemento('input'), cual);
+    Object.assign(campo, { type: 'number', min: '1', max: String(TAMANO_MAX) });
+    campo.setAttribute('aria-label', MANDOS[cual].nombre);
     campo.addEventListener('change', () => {
       const { ancho, alto } = this.#doc.nivel;
       const pedido = Math.round(Number(campo.value));
@@ -1632,30 +1714,30 @@ export class Editor {
   #crearBarra(): HTMLElement {
     const barra = elemento('header', 'barra');
     this.#niveles.classList.add('cual');
-    const probar = this.#conIcono('probar', 'Probar', () => this.#probar(), 'F5', 'Probar el nivel desde el inicio');
+    const probar = this.#conIcono('probar', 'Probar', 'probar', () => this.#probar());
     probar.classList.add('probar');
-    const titulo = elemento('h1', 'titulo');
+    const titulo = explicado(elemento('h1', 'titulo'), 'logo');
     titulo.append(pintarTitulo(), elemento('span', '', 'Editor'));
     barra.append(
       titulo,
       ...(this.#propio
         ? [
-            this.#conIcono('volver', 'Mis niveles', () => void this.#verNiveles(), 'O', 'Volver a Mis niveles'),
+            this.#conIcono('volver', 'Mis niveles', 'misNiveles', () => void this.#verNiveles()),
             elemento('i'),
             this.#titulo,
-            this.#boton('Guardar', () => void this.#guardar(), 'Ctrl+S', 'Guardar en Mis niveles'),
+            this.#boton('Guardar', 'guardar', () => void this.#guardar()),
           ]
         : [
-            this.#conIcono('volver', 'Juego', () => location.assign(direccionJuego()), '', 'Volver al juego'),
+            this.#conIcono('volver', 'Juego', 'juego', () => location.assign(direccionJuego())),
             elemento('i'),
             this.#niveles,
-            this.#boton('Guardar', () => void this.#guardar(), 'Ctrl+S', 'Guardar en el proyecto'),
+            this.#boton('Guardar', 'guardar', () => void this.#guardar()),
           ]),
       elemento('i'),
       this.#deshacer,
       this.#rehacer,
       this.#crearHerramientas(),
-      this.#conIcono('ayuda', '', () => void this.#salirA(DIRECCION_TUTORIAL), '', 'Aprender a usar el editor: un tutorial de dos minutos'),
+      this.#pedirAyuda,
       probar,
     );
     return barra;
@@ -1666,24 +1748,24 @@ export class Editor {
     const cabecera = elemento('header');
     cabecera.append(elemento('h2', '', 'Nivel'));
     const medidas = elemento('div', 'fila');
-    for (const [texto, campo] of [['Ancho', this.#ancho], ['Alto', this.#alto]] as const) {
-      const etiqueta = elemento('label', '', texto);
+    for (const [cual, campo] of [['ancho', this.#ancho], ['alto', this.#alto]] as const) {
+      const etiqueta = explicado(elemento('label', '', MANDOS[cual].nombre), cual);
       etiqueta.append(campo);
       medidas.append(etiqueta);
     }
     const pasos = elemento('div', 'botones');
-    const pasar = (texto: string, que: string, accion: () => void): void => pasos.append(this.#boton(texto, accion, '', que));
+    const pasar = (texto: string, cual: Mando, accion: () => void): void => pasos.append(this.#boton(texto, cual, accion));
     if (this.#propio) {
-      pasar('Duplicar', 'Guardar una copia en Mis niveles', () => void this.#duplicar());
-      pasar('Exportar', 'Llevarse el nivel en un archivo', () => this.#exportar());
+      pasar('Duplicar', 'duplicar', () => void this.#duplicar());
+      pasar('Exportar', 'exportar', () => this.#exportar());
       if (vieneDeDev()) {
-        if (PUEDE_GUARDAR) pasar('Copiar al juego…', 'Guardar una copia con los niveles del juego', () => void this.#copiarAlJuego());
-        pasar('Niveles del juego', 'Ir al editor de desarrollo', () => void this.#salirA(DIRECCION_EDITOR_DEV));
+        if (PUEDE_GUARDAR) pasar('Copiar al juego…', 'copiarAlJuego', () => void this.#copiarAlJuego());
+        pasar('Niveles del juego', 'nivelesDelJuego', () => void this.#salirA(DIRECCION_EDITOR_DEV));
       }
     } else {
-      pasar('Guardar como…', 'Guardar con otro nombre (Ctrl+Mayús+S)', () => void this.#guardarComo());
-      pasar('Copiar a Mis niveles', 'Guardar una copia entre los niveles propios de este navegador', () => void this.#copiarAMisNiveles());
-      pasar('Ir a Mis niveles', 'Ver los niveles propios', () => location.assign(direccionMisNiveles()));
+      pasar('Guardar como…', 'guardarComo', () => void this.#guardarComo());
+      pasar('Copiar a Mis niveles', 'copiarAMisNiveles', () => void this.#copiarAMisNiveles());
+      pasar('Ir a Mis niveles', 'irAMisNiveles', () => location.assign(direccionMisNiveles()));
     }
     this.#datosNivel.append(cabecera, this.#cuentas, medidas, ...(this.#propio ? [] : [this.#avisos.desarrollo]), elemento('p', 'nota', 'Pulsa un objeto o una pista para ver y cambiar lo que tiene. '), pasos);
   }
@@ -1700,11 +1782,10 @@ export class Editor {
     this.#numero.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' || e.key === 'Escape') this.#numero.blur();
     });
-    const paso = (n: 1 | -1): HTMLButtonElement => this.#boton(n > 0 ? '+' : '−', () => this.#elegirBloque(bloqueVecino(this.#actual.bloque, n)), '', n > 0 ? `${Z.Uno} siguiente` : `${Z.Uno} anterior`);
-    const bloque = elemento('section', 'zonas');
+    const paso = (n: 1 | -1): HTMLButtonElement => this.#boton(n > 0 ? '+' : '−', n > 0 ? 'zonaSiguiente' : 'zonaAnterior', () => this.#elegirBloque(bloqueVecino(this.#actual.bloque, n)));
+    const bloque = explicado(elemento('section', 'zonas'), 'zonas');
     bloque.setAttribute('aria-label', Z.Varios);
-    const cual = elemento('div', 'fila');
-    cual.title = `${Z.Uno} de las pistas nuevas`;
+    const cual = explicado(elemento('div', 'fila'), 'zonaNumero');
     cual.append(this.#muestra, elemento('strong', '', Z.Uno), paso(-1), this.#numero, paso(1), this.#nueva);
     const mandos = elemento('div', 'fila');
     this.#colores.setAttribute('aria-pressed', 'true');
@@ -1730,13 +1811,12 @@ export class Editor {
     zoom.setAttribute('aria-label', 'Zoom');
     this.#menuZoom.hidden = true;
     const opcion = (texto: string, tecla: string, accion: () => void): HTMLButtonElement => {
-      const b = this.#boton(texto, accion);
-      b.title = '';
+      const b = this.#boton(texto, tecla === '0' ? 'verEntero' : 'tamanoFijo', accion);
       if (tecla) b.append(elemento('kbd', '', tecla));
       return b;
     };
     this.#menuZoom.append(opcion('Ver entero', '0', () => this.#lienzo.verEntero()), ...[0.5, 1, 1.5, 2, 3].map((z) => opcion(`${z * 100} %`, z === 1 ? '1' : '', () => this.#lienzo.ponerZoom(z))));
-    zoom.append(this.#menuZoom, this.#boton('−', () => this.#lienzo.zoom(-1), '-', 'Alejar'), this.#zoom, this.#boton('+', () => this.#lienzo.zoom(1), '+', 'Acercar'), this.#conIcono('entero', 'Ver entero', () => this.#lienzo.verEntero(), '0', 'Ver el nivel entero'));
+    zoom.append(this.#menuZoom, this.#boton('−', 'alejar', () => this.#lienzo.zoom(-1)), this.#zoom, this.#boton('+', 'acercar', () => this.#lienzo.zoom(1)), this.#conIcono('entero', 'Ver entero', 'verEntero', () => this.#lienzo.verEntero()));
     // Un clic en cualquier otro sitio cierra el menú.
     window.addEventListener('pointerdown', (e) => {
       if (!(e.target instanceof Node && zoom.contains(e.target))) this.#menuZoom.hidden = true;
@@ -1764,10 +1844,9 @@ export class Editor {
       if (e.key === 'Escape') this.#irA.blur();
     });
     elegirAlEntrar(this.#irA);
-    const etiqueta = elemento('label', '', 'Ir a');
-    etiqueta.title = 'Letra de columna y número de fila (G)';
+    const etiqueta = explicado(elemento('label', '', 'Ir a'), 'irA');
     etiqueta.append(this.#irA);
-    const ir = elemento('button', '', 'Ir');
+    const ir = explicado(elemento('button', '', 'Ir'), 'irA');
     formulario.append(etiqueta, ir);
     formulario.addEventListener('submit', (e) => {
       e.preventDefault();

@@ -1,4 +1,4 @@
-// Los pasos del tutorial del editor (plan, T7.11). Se aprende construyendo: cada paso se cumple al hacerlo, no al leerlo. Sin DOM.
+// Los pasos del tutorial del editor (plan, T7.11 y T7.12). Se aprende construyendo: cada paso se cumple al hacerlo, no al leerlo. Sin DOM.
 // El paso en el que se está sale siempre de cómo está el nivel: si se deshace algo, se vuelve al paso de antes.
 import type { CodigoAviso } from '../nucleo/analisis.ts';
 import { textoCasilla } from '../nucleo/descripcion.ts';
@@ -14,15 +14,14 @@ export interface Momento {
   /** Avisos del nivel tal como está, o `null` mientras se comprueban. */
   readonly avisos: readonly CodigoAviso[] | null;
   readonly usando: 'trazar' | 'pintar' | Sello | null;
-  /** Se ha probado alguna vez, y se ha llegado a EUREKA. */
+  /** Se ha probado alguna vez. No hace falta para avanzar. */
   readonly probado: boolean;
-  readonly completado: boolean;
 }
 
 /** Dónde hay que mirar: casillas del nivel, un mando o una pieza de la paleta. */
 export type Senal =
   | { readonly casillas: readonly Casilla[] }
-  | { readonly mando: 'trazo' | 'nueva' | 'pintar' | 'probar' | 'estado' }
+  | { readonly mando: 'trazo' | 'nueva' | 'pintar' | 'estado' }
   | { readonly pieza: (s: Sello) => boolean };
 
 export interface Paso {
@@ -30,6 +29,8 @@ export interface Paso {
   readonly texto: (m: Momento) => string;
   readonly hecho: (m: Momento) => boolean;
   readonly senales: (m: Momento) => readonly Senal[];
+  /** Algo que ya se puede hacer, si apetece. No se espera a que se haga. Se señala el botón Probar. */
+  readonly sugerencia?: string;
 }
 
 const FILA = 4;
@@ -60,16 +61,11 @@ export const PASOS: readonly Paso[] = [
     senales: (m) => [trazando(m, entre(A, B))],
   },
   {
-    titulo: '¡Ya puedes conducir!',
-    texto: () => 'El círculo rojo es el inicio: se puso solo en tu primera pista. Pulsa Probar, date una vuelta con las flechas y vuelve con F5.',
-    hecho: (m) => m.probado,
-    senales: () => [{ mando: 'probar' }],
-  },
-  {
     titulo: `Ahora, ${ZONA.otro}`,
     texto: () => `Al entrar en ${ZONA.otro} se cierra la puerta: ¡no hay vuelta atrás! Y hasta entrar no se ve lo que hay. Pulsa Nueva.`,
     hecho: (m) => m.bloque !== zonaDe(m.nivel, B) || (unidas(m.nivel, B, C) && !deUnTiron(m)),
     senales: () => [{ mando: 'nueva' }],
+    sugerencia: 'Tu carro sale del círculo rojo. Pulsa Probar cuando quieras y date una vuelta con las flechas; F5 te trae de vuelta.',
   },
   {
     titulo: 'Otro color, otra sorpresa',
@@ -88,12 +84,6 @@ export const PASOS: readonly Paso[] = [
     texto: () => `Abajo a la derecha, el editor te dice siempre cómo va tu nivel. Ahora pide una llave: EUREKA está cerrado. La tienes en Objetos; ponla en ${llave}.`,
     hecho: (m) => m.avisos !== null && !falta(m, 'faltaLlave'),
     senales: (m) => [{ mando: 'estado' }, enMano(m, esLlave) ? { casillas: [LLAVE] } : { pieza: esLlave }],
-  },
-  {
-    titulo: '¡Se puede completar!',
-    texto: () => 'Pruébalo otra vez y llega hasta el final. Con Espacio se usa la llave delante del túnel.',
-    hecho: (m) => m.completado,
-    senales: () => [{ mando: 'probar' }],
   },
 ];
 

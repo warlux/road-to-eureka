@@ -110,35 +110,32 @@ describe('tutorial', () => {
     const doc = new Documento(vacio);
     const en = (c: Casilla) => doc.en(c);
     const c = (x: number): Casilla => ({ x, y: 4 });
-    let resto: Pick<Momento, 'bloque' | 'probado' | 'completado'> = { bloque: '0', probado: false, completado: false };
+    let resto: Pick<Momento, 'bloque' | 'probado'> = { bloque: '0', probado: false };
     const paso = (): number => pasoActual({ ...resto, nivel: doc.nivel, usando: null, avisos: analizar(doc.nivel).avisos.map((a) => a.codigo) });
     const pasar = (de: number, a: number): void => void doc.aplicar(conInicio(doc.nivel, trazar(en, doc.nivel, Array.from({ length: a - de + 1 }, (_, i) => c(de + i)), resto.bloque).comandos));
 
     expect(paso()).toBe(0);
     pasar(1, 3);
     expect(paso()).toBe(1);
-    resto = { ...resto, probado: true };
-    expect(paso()).toBe(2);
+    resto = { ...resto, probado: true }; // probar no cambia en qué paso se está
+    expect(paso()).toBe(1);
     resto = { ...resto, bloque: '1' };
-    expect(paso()).toBe(3);
+    expect(paso()).toBe(2);
     pasar(3, 5);
-    expect(paso()).toBe(4);
+    expect(paso()).toBe(3);
     const eureka = pieza('Túnel EUREKA');
     doc.aplicar([...unirPuntas(eureka, c(6), en), ...estampar(eureka, c(6), '1', en)]);
-    expect(paso()).toBe(5);
+    expect(paso()).toBe(4);
     doc.aplicar(estampar(pieza('Llave'), c(2), '1', en));
-    expect(paso()).toBe(6);
+    expect(paso()).toBe(PASOS.length);
     expect(estado(doc.nivel)).toMatchObject({ tono: 'bien', texto: 'Se puede completar' });
     doc.deshacer();
-    expect(paso()).toBe(5);
-    doc.rehacer();
-    resto = { ...resto, completado: true };
-    expect(paso()).toBe(PASOS.length);
+    expect(paso()).toBe(4);
   });
 
   test('sus frases caben en un vistazo', () => {
-    const m: Momento = { nivel: vacio, bloque: '0', avisos: [], usando: null, probado: false, completado: false };
-    for (const p of PASOS) expect(p.texto(m).length).toBeLessThan(170);
+    const m: Momento = { nivel: vacio, bloque: '0', avisos: [], usando: null, probado: false };
+    for (const p of PASOS) for (const t of [p.texto(m), p.sugerencia ?? '']) expect(t.length).toBeLessThan(170);
   });
 });
 

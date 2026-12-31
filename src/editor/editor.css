@@ -23,9 +23,10 @@
 }
 #editor .ventana {
   display: grid;
-  grid-template: auto auto minmax(0, 1fr) auto / 306px minmax(0, 1fr) 320px;
+  grid-template: auto auto auto minmax(0, 1fr) auto / 306px minmax(0, 1fr) 320px;
   grid-template-areas:
     'barra barra barra'
+    'ayuda ayuda ayuda'
     'oferta oferta oferta'
     'construir centro lateral'
     'pie pie pie';
@@ -342,6 +343,7 @@
 }
 #editor .pieza.limite canvas {
   flex: none;
+  margin: 0 -9px;
   zoom: 0.68;
 }
 #editor .pieza.trazo {
@@ -896,7 +898,10 @@ kbd {
   border-top: 2px solid var(--linea);
 }
 .pie .casilla {
+  display: flex;
   flex: none;
+  align-items: center;
+  align-self: stretch;
   min-width: 276px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -1186,15 +1191,14 @@ kbd {
     min-width: 232px;
   }
 }
-/* Sin sitio para los nombres, quedan los dibujos, que dicen el suyo al pasar por encima. */
-@media (max-width: 1300px) {
-  #editor .herramientas .con-icono {
-    gap: 0;
-    padding: 0 10px;
-    font-size: 0;
+/* Antes que perder los nombres de los botones, se va el rótulo. */
+@media (max-width: 1420px) {
+  .titulo span {
+    display: none;
   }
-  #editor .herramientas svg {
-    display: block;
+  #editor .barra .nombre-nivel {
+    flex-basis: auto;
+    width: clamp(130px, 100vw - 1170px, 250px);
   }
 }
 @media (max-width: 1240px) {
@@ -1351,4 +1355,123 @@ kbd {
   .anillo-tutor {
     animation: none;
   }
+}
+/* Lo que se puede hacer si apetece: aparte, en verde como su botón, y sin latir. */
+.tutor .sugerencia {
+  padding: 8px 11px;
+  border-radius: 10px;
+  background: #e6f7e4;
+  font-size: 14px;
+}
+.tutor .sugerencia::before {
+  content: 'Si te apetece';
+  display: block;
+  color: #14702a;
+  font-weight: 800;
+}
+.tutor .sugerencia[hidden] {
+  display: none;
+}
+.anillo-tutor.sugerido {
+  border: 3px dashed var(--verde);
+  box-shadow: 0 0 0 3px #fff;
+  animation: none;
+}
+
+/* ---------- Modo de ayuda ---------- */
+
+.franja-ayuda {
+  position: relative;
+  z-index: 21; /* por encima de la capa: sus botones sí se pulsan */
+  display: flex;
+  grid-area: ayuda;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 6px 14px 8px;
+  background: #5b2fb8;
+  color: #fff;
+}
+.franja-ayuda[hidden] {
+  display: none;
+}
+.franja-ayuda span {
+  margin-right: 6px;
+  font-weight: 700;
+}
+#editor .franja-ayuda button {
+  height: 32px;
+  border-color: #3d1c85;
+  box-shadow: 0 2px 0 #3d1c85;
+}
+#editor .franja-ayuda :focus-visible {
+  outline-color: #ffc21a;
+}
+#editor .barra button[aria-pressed='true']:has(+ .probar) {
+  border-color: #3d1c85;
+  background: #5b2fb8;
+  box-shadow: 0 2px 0 #3d1c85;
+  color: #fff;
+}
+.capa-ayuda {
+  position: fixed;
+  z-index: 20;
+  inset: 0;
+  outline: none;
+  cursor: help;
+}
+.anillo-ayuda {
+  position: fixed;
+  z-index: 22;
+  box-sizing: border-box;
+  border: 3px solid #5b2fb8;
+  border-radius: 12px;
+  background: #5b2fb81f;
+  box-shadow: 0 0 0 2px #fff;
+  pointer-events: none;
+}
+.globo-ayuda {
+  position: fixed;
+  z-index: 22;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(380px, calc(100vw - 20px));
+  max-height: calc(100vh - 20px);
+  padding: 13px 17px 14px;
+  overflow: hidden auto;
+  border: 4px solid #5b2fb8;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 8px 28px #0007;
+  pointer-events: none;
+}
+.anillo-ayuda[hidden],
+.globo-ayuda[hidden] {
+  display: none;
+}
+.globo-ayuda h3 {
+  margin: 0 0 3px;
+  font-size: 18px;
+  font-weight: 800;
+}
+.globo-ayuda kbd {
+  margin-left: 4px;
+  vertical-align: 2px;
+}
+.globo-ayuda small {
+  display: block;
+  margin-bottom: 3px;
+  color: var(--suave);
+  font-size: 13px;
+  font-weight: 650;
+}
+.globo-ayuda p {
+  margin: 0;
+  font-size: 15px;
+}
+.globo-ayuda .ademas {
+  margin-top: 7px;
+  padding-top: 7px;
+  border-top: 1px solid var(--linea);
+  font-size: 14px;
 }
