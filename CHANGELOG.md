@@ -2,6 +2,14 @@
 
 Lo que cambia en el juego, contado para quien lo juega. Lo más nuevo va arriba.
 
+## 0.2.2 · 31 de diciembre de 2026
+
+La portada, más limpia.
+
+### Lo que cambia
+
+- La firma ocupa una sola línea, y la portada ya no enseña las novedades.
+
 ## 0.2.1 · 31 de diciembre de 2026
 
 Un retoque para jugar con el dedo.
