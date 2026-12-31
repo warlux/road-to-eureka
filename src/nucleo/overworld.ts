@@ -10,7 +10,7 @@ export interface SalidaMundo {
   readonly tras?: string;
 }
 
-/** Sin `nivel`, es un nodo de paso: el carro no se detiene en él. */
+/** Sin `nivel`, es un nodo de paso: el carro no se detiene en él, salvo que sea el inicio. */
 export interface NodoMundo {
   readonly id: string;
   /** Esquina superior izquierda de su caja de `NODO` px, sobre la imagen del mapa. */
@@ -33,7 +33,7 @@ export interface Overworld {
   /** Medidas de la imagen, en px. */
   readonly ancho: number;
   readonly alto: number;
-  /** Nodo donde empieza una partida nueva. */
+  /** Donde empieza una partida nueva. Si no tiene nivel, es un sitio neutro: el carro se para, pero no hay nada que abrir. */
   readonly inicio: string;
   readonly nodos: readonly NodoMundo[];
 }
@@ -233,15 +233,15 @@ export interface Llegada {
 }
 
 /** Lado por el que un nodo de paso deja seguir a quien llega yendo hacia `mira`: el único que no es volver atrás. */
-function continuacion(nodo: NodoMundo, mira: Lado | null, completados: Completados): Lado | null {
-  if (nodo.nivel) return null;
+function continuacion({ inicio }: Overworld, nodo: NodoMundo, mira: Lado | null, completados: Completados): Lado | null {
+  if (nodo.nivel || nodo.id === inicio) return null;
   const lados = salidasAbiertas(nodo, completados).filter((l) => mira === null || l !== OPUESTO[mira]);
   return lados.length === 1 ? lados[0]! : null;
 }
 
-/** Empieza en un nodo. Si es de paso, como el del inicio, el carro ya sale hacia el siguiente. */
+/** Empieza en un nodo. Si es de paso, el carro ya sale hacia el siguiente. */
 export function empezarViaje(mundo: Overworld, id: string, completados: Completados): Viaje {
-  const hacia = continuacion(nodoDe(mundo, id), null, completados);
+  const hacia = continuacion(mundo, nodoDe(mundo, id), null, completados);
   return { nodo: id, hacia, avance: 0, mira: hacia ?? 'N' };
 }
 
@@ -269,7 +269,7 @@ export function avanzarViaje(mundo: Overworld, viaje: Viaje, ms: number, complet
     const falta = viaje.avance - largo(desde, hasta);
     if (falta < 0) break;
     viaje.nodo = hasta.id;
-    viaje.hacia = continuacion(hasta, viaje.hacia, completados);
+    viaje.hacia = continuacion(mundo, hasta, viaje.hacia, completados);
     viaje.avance = viaje.hacia ? falta : 0;
     viaje.mira = viaje.hacia ?? viaje.mira;
     llegadas.push({ nodo: hasta.id, sigue: viaje.hacia !== null });

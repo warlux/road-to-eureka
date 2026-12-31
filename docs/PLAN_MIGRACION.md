@@ -672,9 +672,10 @@ Pedido por el autor: «a veces menos es más», con los juegos clásicos como ej
 
 - **Las teclas no se recuerdan en pantalla.** Están todas en Opciones → Controles. Se ven si se enciende «Teclas en pantalla», y siempre en un nivel de práctica, que es donde se aprenden. Todo lo que las enseña lleva la clase `solo-ayuda`, y la página, `con-ayudas`.
 - **En el nivel** quedan los marcadores, las casillas de objetos sin rótulo ni ceros, el minimapa, que se abre pulsándolo, y un botón de pausa.
-- **En el mapa del mundo, una sola barra:** vidas, dinero y los objetos que se tengan; el nombre del nivel en el que se está, con su señal de completado y sus secretos en rombos; y el botón del menú. Ni rótulos junto a los nodos, ni fichas: lo demás lo dice el nodo. Por qué no se puede entrar se dice un momento, al intentarlo. Las teclas, si se piden, van juntas abajo a la derecha: en la barra no cabrían con la bolsa llena.
+- **En el mapa del mundo,** arriba, lo que se lleva (vidas, dinero y los objetos que se tengan) y el botón del menú. Abajo y centrado, el nombre del nivel en el que se está, con su señal de completado y sus secretos en rombos; en marcha, al explorar o en un sitio sin nivel, se esconde. Estuvo en la barra de arriba, y no quedaba centrado. Ni rótulos junto a los nodos, ni fichas: lo demás lo dice el nodo. Por qué no se puede entrar se dice un momento, al intentarlo, sobre el nombre. Las teclas, si se piden, van juntas abajo a la izquierda.
 - **En el final del nivel,** dibujos y números: una moneda en vez de «Dinero», y los secretos con sus rombos. El nombre de cada cosa sale al dejar el ratón encima.
 - **Avisos en una frase,** y ninguno si no se pierde nada.
+- **Aire en la pista:** lo que se recoge se ve algo más pequeño que su dibujo (`ESCALA`, en `imagenesItems.ts`), para que no toque los bordes del camino. Se recoge igual que antes. Lo que hace daño sigue llenando el camino.
 
 ---
 
@@ -762,8 +763,8 @@ Coordenadas de v1: esquina superior izquierda de una caja de 100×100 sobre `ove
 
 | Nodo | Posición | Conexiones | Nota |
 |---|---|---|---|
-| `p0` | 835, 1608 | oeste → `cruce` | Inicio. Es la **Escuela de manejo** (T6.7), un nivel de práctica, a un lado de la carretera: un camino de tierra lleva a su taller (`pintor/escuela.ts`). Su archivo y su id siguen siendo `autoescuela`, para no perder partidas |
-| `cruce` | 669, 1608 | norte → n1, este → p0 | Nodo de paso. El camino a `n1` está abierto desde el principio |
+| `p0` | 885, 1750 | oeste → `cruce` | La **Escuela de manejo** (T6.7), un nivel de práctica: un camino de tierra lleva a su patio con conos (`pintor/escuela.ts`). Su archivo y su id siguen siendo `autoescuela`, para no perder partidas |
+| `cruce` | 669, 1750 | norte → n1, este → p0 | **Inicio.** Un sitio neutro: sin nivel ni marcador, pero el carro se para, también al volver. El camino a `n1` está abierto desde el principio |
 | `n1` | 669, 1377 | oeste → n0, norte → p1 **tras completar n1**, sur → `cruce` | No se repite una vez completado, como en v1 |
 | `n0` | 269, 1377 | este → n1 | Solo con `?dev`. Rejugable siempre. Cruza el césped: es un nodo de pruebas |
 | `p1` | 669, 1268 | sur → n1, oeste → n2 | Nodo de paso |
@@ -1106,7 +1107,7 @@ Objetivo: conservar lo bueno (rejilla, paleta, arrastrar y soltar, simple) y qui
 - [x] **T6.7 Autoescuela.** *(O, high)* Un nivel del juego que enseña a jugar jugando, al principio del mapa y sin obligar a pasarlo. Sus instrucciones son **carteles**: un objeto con un texto corto que se lee al pasar, sin parar el carro. El editor los pone como cualquier otro objeto.
   Aceptación: enseña a moverse, las zonas y su puerta, los items, saltar, la llave y EUREKA; se completa en menos de dos minutos; un cartel con cualquier texto se ve como texto.
   **Hecho.** Los carteles están en 5.23 y su formato, en 6.5. El nivel es `src/datos/niveles/autoescuela.json`: 80 pistas, 5 zonas y 15 carteles. Se edita con `?dev`.
-  - **Está en el primer nodo del mapa, `p0`,** donde ya empezaba una partida nueva, y que antes se pasaba de largo. Quien empieza se para ahí, con una invitación en la ficha del nodo, y puede seguir hacia arriba sin entrar. Una partida ya empezada sigue donde estaba.
+  - **Está en el primer nodo del mapa, `p0`,** donde ya empezaba una partida nueva, y que antes se pasaba de largo. Una partida ya empezada sigue donde estaba. Desde T8.5, la partida nueva empieza a su lado, en el `cruce` (6.4).
   - **Es un nivel de práctica:** ni da ni quita nada (6.6).
   - **No se puede morir ni quedar atascado.** Todo el daño que hay suma 2 y se empieza con 3 de energía. Lo prueban 300 conductores torpes: desde donde acabe cada uno, siempre queda un camino hasta EUREKA.
   - **Equivocarse tiene premio.** La trampa del ladrón lleva al único secreto: un diamante, y su disculpa en un cartel.
@@ -1305,6 +1306,7 @@ Alternativa si el SVG no convence: paquetes CC0 de Kenney (carreras y tanques ce
 | D44 | **No es un juego de velocidad.** Lo principal es resolver los niveles y avanzar por el mapa | 11.4 |
 | D45 | El juego se publica en **GitHub Pages**, con el repositorio público y todos los derechos reservados | T9.3 |
 | D46 | **Menos es más:** las pantallas van limpias y las teclas no se recuerdan salvo que se pida o en un nivel de práctica. La Autoescuela pasa a llamarse **Escuela de manejo** | 5.24, 6.4 |
+| D47 | Una partida nueva empieza en un **sitio neutro**: a la derecha, la escuela; hacia arriba, el Nivel 1 | 6.4 |
 
 ### 10.2 Pendientes
 
@@ -1409,6 +1411,7 @@ La coraza solo se nota si hay golpes de más de 1 unidad: hoy únicamente `muroG
 ### 11.2 Tiendas y vehículos
 
 - Tiendas en el overworld para comprar llantas, corazas y otros autos con más energía y estabilizadores. La clase `Tienda` está vacía en v1, y el dinero todavía no sirve para nada.
+- Su casa será la de la escuela con otros colores y otro letrero (`pintor/casa.ts`), como pidió el autor.
 - Da sentido al resto: conviene hacerla **después** de llantas, coraza y estabilizadores, para tener qué vender.
 - Los vehículos son filas de datos en `vehiculos.ts`.
 

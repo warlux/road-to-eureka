@@ -31,7 +31,7 @@ Requiere Node 26 (sirven también 24 y 22.12+).
 | Escape | Pausa, en un nivel y en el mapa del mundo. En los menús, volver un paso atrás |
 | Enter | Aceptar, y entrar en un nivel desde el mapa del mundo. También se puede con el ratón |
 
-**¿Primera vez?** Una partida nueva empieza en la **Escuela de manejo**, a un lado de la carretera: enseña a jugar en unos dos minutos. No es obligatoria (con ← se sale y se va al Nivel 1), se puede repetir, y no da ni quita nada de la partida.
+**¿Primera vez?** Ve a la derecha: en la **Escuela de manejo** se aprende a jugar en unos dos minutos. No es obligatoria (hacia arriba está el Nivel 1), se puede repetir, y no da ni quita nada de la partida.
 
 Las teclas no se recuerdan en pantalla. Están en **Opciones → Controles**, y ahí mismo se puede encender **Teclas en pantalla**. En la Escuela de manejo se ven siempre.
 

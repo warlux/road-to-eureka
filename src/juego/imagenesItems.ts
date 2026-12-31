@@ -40,6 +40,14 @@ export const IMAGENES_ITEMS = {
 
 export type DibujoItem = keyof typeof IMAGENES_ITEMS;
 
+/**
+ * Lo que se recoge se ve en la pista algo más pequeño que su imagen: así, con su contorno, queda aire hasta los bordes del camino,
+ * que mide `PASILLO`. Solo se ve: se recoge igual. Lo que hace daño llena el camino a propósito.
+ */
+const ESCALA: Partial<Record<DibujoItem, number>> = { moneda: 0.86, escudo: 0.76, salto: 0.82, sierra: 0.8, llanta: 0.92, diamante: 0.94 };
+
+export const escalaDe = (dibujo: string): number => ESCALA[dibujo as DibujoItem] ?? 1;
+
 /** Un muro tal como queda en su pista: `X` es donde el camino gira o se cruza. */
 export type DibujoMuro = `${Muralla}-${Tablero | 'X'}`;
 /** Todo lo que se ve en el centro de una pista. */

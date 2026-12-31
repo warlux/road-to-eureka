@@ -4,7 +4,7 @@ import { CARRO, PISTA } from '../nucleo/constantes.ts';
 import type { PistaNivel } from '../nucleo/nivel.ts';
 import type { EstadoSim, SoloLectura } from '../nucleo/sim/estado.ts';
 import { CONTORNO_ITEM, DESCUBRIR_MS, ITEM_APAGADO, PUAS } from './ajustes.ts';
-import { dibujoEn, IMAGENES_ITEMS, muroDe, type DibujoItem, type DibujoPista } from './imagenesItems.ts';
+import { dibujoEn, escalaDe, IMAGENES_ITEMS, muroDe, type DibujoItem, type DibujoPista } from './imagenesItems.ts';
 import { pintarMuro } from '../pintor/muro.ts';
 import type { Destino } from '../pintor/pintor.ts';
 import { pintarPeaje, pintarPuas } from '../pintor/restos.ts';
@@ -178,7 +178,7 @@ export class CapaItems {
       lienzo.width = lienzo.height = PISTA;
       pintarMuro(lienzo.getContext('2d')!, muro.item, muro.camino);
       return lienzo;
-    });
+    }, (PISTA * (1 - escalaDe(dibujo))) / 2);
   }
 
   /** Unas púas o un peaje a medio salir. */
@@ -194,10 +194,11 @@ export class CapaItems {
     });
   }
 
-  #conContorno(clave: string, dibujar: () => CanvasImageSource): string {
+  /** `margen`: lo que se deja alrededor, en px de mundo. */
+  #conContorno(clave: string, dibujar: () => CanvasImageSource, margen = 0): string {
     return this.#texturas(clave, 1, (ctx) => {
       let contorno = this.#contornos.get(clave);
-      if (!contorno) this.#contornos.set(clave, (contorno = conContorno(dibujar())));
+      if (!contorno) this.#contornos.set(clave, (contorno = conContorno(dibujar(), PISTA, margen)));
       ctx.imageSmoothingQuality = 'high';
       ctx.drawImage(contorno, 0, 0, this.#lado, this.#lado);
     });

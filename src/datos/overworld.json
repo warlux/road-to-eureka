@@ -1,13 +1,13 @@
 {
   "version": 1,
   "ancho": 1696, "alto": 1985,
-  "inicio": "p0",
+  "inicio": "cruce",
   "nodos": [
-    { "id": "p0", "x": 835, "y": 1608, "nivel": "autoescuela", "nombre": "Escuela de manejo", "repetible": true, "practica": true, "salidas": { "O": { "a": "cruce" } } },
+    { "id": "p0", "x": 885, "y": 1750, "nivel": "autoescuela", "nombre": "Escuela de manejo", "repetible": true, "practica": true, "salidas": { "O": { "a": "cruce" } } },
     { "id": "n1", "x": 669, "y": 1377, "nivel": "n1", "nombre": "Nivel 1", "salidas": { "N": { "a": "p1", "tras": "n1" }, "O": { "a": "n0" }, "S": { "a": "cruce" } } },
     { "id": "n0", "x": 269, "y": 1377, "nivel": "n0", "nombre": "Arena del jefe", "repetible": true, "desarrollo": true, "salidas": { "E": { "a": "n1" } } },
     { "id": "p1", "x": 669, "y": 1268, "salidas": { "S": { "a": "n1" }, "O": { "a": "n2" } } },
     { "id": "n2", "x": 269, "y": 1268, "nivel": "n2", "nombre": "Nivel 2", "proximamente": true, "salidas": { "E": { "a": "p1" } } },
-    { "id": "cruce", "x": 669, "y": 1608, "salidas": { "N": { "a": "n1" }, "E": { "a": "p0" } } }
+    { "id": "cruce", "x": 669, "y": 1750, "salidas": { "N": { "a": "n1" }, "E": { "a": "p0" } } }
   ]
 }

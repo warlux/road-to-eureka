@@ -1,5 +1,5 @@
-// Lo que se ve sobre el mapa del mundo (plan, 5.24 y T6.1): una sola barra arriba, con lo que se lleva y el nombre del nivel en el
-// que se está, y el menú. Todo lo demás lo dice el propio mapa. HTML sobre el canvas del juego.
+// Lo que se ve sobre el mapa del mundo (plan, 5.24 y T6.1): arriba, lo que se lleva y el menú; abajo, el nombre del nivel en el que se
+// está. Todo lo demás lo dice el propio mapa. HTML sobre el canvas del juego.
 import { jugadorDe, secretosDe, type Partida } from '../nucleo/partida.ts';
 import { LLANTAS_INICIALES } from '../nucleo/constantes.ts';
 import { SELECTOR, type ItemContable } from '../nucleo/items.ts';
@@ -41,6 +41,7 @@ export class FichaMundo {
   readonly #motivo = elemento('div', 'motivo');
   readonly #volver: HTMLButtonElement;
   readonly #teclas = elemento('div', 'accesos teclas solo-ayuda');
+  readonly #teclaEntrar: HTMLButtonElement;
   readonly #menu: Menu;
   /** Qué hace Escape con el menú abierto. */
   #atras: () => void = () => {};
@@ -60,18 +61,19 @@ export class FichaMundo {
     accesos.append(menu);
     // Las teclas, abajo y juntas: en la barra no cabrían con la bolsa llena.
     this.sonido = botonSuelto('♪', acciones.silenciar, { clase: 'sonido', tecla: 'N' });
+    this.#teclaEntrar = botonSuelto('Entrar', acciones.entrar, { tecla: 'Enter' });
     this.#teclas.append(
-      botonSuelto('Entrar', acciones.entrar, { tecla: 'Enter' }),
+      this.#teclaEntrar,
       botonSuelto('Explorar', acciones.explorar, { tecla: 'M' }),
       this.sonido,
       botonSuelto('Menú', () => this.abrirMenu(), { tecla: 'Esc' }),
     );
     const barra = elemento('div', 'barra-mundo');
-    barra.append(this.#lleva, this.#donde, accesos);
+    barra.append(this.#lleva, accesos);
     this.#motivo.setAttribute('role', 'status');
     this.#volver = botonSuelto('Volver al coche', acciones.explorar, { clase: 'volver-coche', tecla: 'Esc' });
     this.#volver.hidden = true;
-    this.raiz.append(this.#crearSuelo(acciones.pulsarNodo), barra, this.#motivo, this.#volver, this.#teclas);
+    this.raiz.append(this.#crearSuelo(acciones.pulsarNodo), barra, this.#donde, this.#motivo, this.#volver, this.#teclas);
     this.#menu = new Menu(this.raiz, acciones.sonar);
   }
 
@@ -157,7 +159,8 @@ export class FichaMundo {
     this.#escena = escena;
     // Un nivel recién completado lo parece cuando se abre su camino.
     const partida = { ...actual, completados: escena.completadosVisibles };
-    const { parada } = escena;
+    // Al explorar, la vista no está donde el coche: abajo queda solo el botón para volver.
+    const parada = escena.explorando ? null : escena.parada;
     const firma = JSON.stringify([partida, parada?.id]);
     if (firma !== this.#firma) {
       this.#firma = firma;
@@ -167,6 +170,7 @@ export class FichaMundo {
     this.#volver.hidden = !escena.explorando;
     // Mientras se explora, Escape vuelve al coche: lo dice ese botón.
     this.#teclas.hidden = escena.explorando;
+    this.#teclaEntrar.hidden = !parada;
   }
 
   /** Vidas, dinero y, solo si se tiene algo más, eso. La energía no: al entrar en un nivel está llena. */
@@ -217,7 +221,7 @@ export class FichaMundo {
     this.#motivo.classList.remove('visto');
   }
 
-  /** No se puede: se dice por qué, un momento, bajo la barra. */
+  /** No se puede: se dice por qué, un momento, sobre el nombre. */
   negar(motivo: string): void {
     this.#motivo.textContent = motivo;
     this.#motivo.getAnimations().forEach((a) => a.cancel());

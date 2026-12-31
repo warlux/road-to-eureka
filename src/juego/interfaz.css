@@ -1302,14 +1302,13 @@ kbd {
 .mundo .suelo.arrastra {
   cursor: grabbing;
 }
-/* Una sola barra: lo que se lleva, dónde se está y el menú. */
+/* Arriba, lo que se lleva y el menú. Abajo, el nombre del nivel en el que se está. */
 .barra-mundo {
   position: absolute;
   top: var(--area-y);
   left: var(--area-x);
-  display: grid;
-  /* A la izquierda, lo que haga falta; el nombre, en medio de lo que quede. */
-  grid-template-columns: auto 1fr auto;
+  display: flex;
+  justify-content: space-between;
   align-items: center;
   gap: 1rem;
   box-sizing: border-box;
@@ -1346,23 +1345,31 @@ kbd {
   filter: brightness(1.35) drop-shadow(0 0 1px #fffc);
 }
 .donde {
+  position: absolute;
+  bottom: calc(100% - var(--area-y) - var(--area-alto));
+  left: calc(var(--area-x) + var(--area-ancho) / 2);
   display: flex;
+  justify-content: center;
   align-items: center;
-  justify-self: center;
   gap: 0.625rem;
-  height: 100%;
-  padding: 0 0.5rem;
+  box-sizing: border-box;
+  min-width: 17rem;
+  height: 3.5rem;
+  padding: 0 1.75rem;
   border: 0;
-  background: none;
+  border-radius: 1rem 1rem 0 0;
+  background: rgb(14 20 18 / 0.88);
   color: #ffd84d;
   font: 800 1.5rem/1 system-ui, sans-serif;
   cursor: pointer;
   pointer-events: auto;
-  transition: opacity 0.15s;
+  translate: -50% 0;
+  transition: translate 0.18s ease-out, visibility 0.18s;
 }
+/* En marcha, o en un sitio sin nivel, no hay nada que nombrar. */
 .donde.fuera {
-  opacity: 0;
-  pointer-events: none;
+  visibility: hidden;
+  translate: -50% 100%;
 }
 .donde strong {
   font-weight: 800;
@@ -1402,17 +1409,18 @@ kbd {
 }
 .mundo .teclas {
   top: auto;
-  right: calc(100% - var(--area-x) - var(--area-ancho) + 0.75rem);
+  right: auto;
   bottom: calc(100% - var(--area-y) - var(--area-alto) + 0.75rem);
-  left: auto;
+  left: calc(var(--area-x) + 0.75rem);
 }
-.mundo .teclas[hidden] {
+.mundo .teclas[hidden],
+.mundo .teclas [hidden] {
   display: none;
 }
 /* Por qué no se puede, un momento. */
 .motivo {
   position: absolute;
-  top: calc(var(--area-y) + 4rem);
+  bottom: calc(100% - var(--area-y) - var(--area-alto) + 4.25rem);
   left: calc(var(--area-x) + var(--area-ancho) / 2);
   padding: 0.4375rem 1rem;
   border-radius: 0.5625rem;

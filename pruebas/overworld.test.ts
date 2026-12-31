@@ -29,12 +29,12 @@ function llegar(viaje: Viaje, completados: readonly string[] = []): { nodos: str
 describe('datos', () => {
   test('son los de la sección 6.4', () => {
     expect(Object.fromEntries(mundo.nodos.map((n) => [n.id, [n.x, n.y, Object.entries(n.salidas).map(([l, s]) => `${l}${s.a}${s.tras ? ` tras ${s.tras}` : ''}`).join()]]))).toEqual({
-      p0: [835, 1608, 'Ocruce'],
+      p0: [885, 1750, 'Ocruce'],
       n1: [669, 1377, 'Np1 tras n1,On0,Scruce'],
       n0: [269, 1377, 'En1'],
       p1: [669, 1268, 'Sn1,On2'],
       n2: [269, 1268, 'Ep1'],
-      cruce: [669, 1608, 'Nn1,Ep0'],
+      cruce: [669, 1750, 'Nn1,Ep0'],
     });
   });
 
@@ -144,7 +144,6 @@ describe('qué está abierto', () => {
   });
 
   test('la escuela de manejo está a un lado de la carretera y no obliga: el camino al Nivel 1 está abierto sin pasarla, y se repite siempre', () => {
-    expect(mundo.inicio).toBe('p0');
     expect(nodo('p0')).toMatchObject({ nivel: 'autoescuela', practica: true, repetible: true });
     for (const completados of [[], ['autoescuela'], ['n1'], ['autoescuela', 'n1']]) {
       expect(sePuedeEntrar(mundo, nodo('p0'), completados)).toBe(true);
@@ -157,17 +156,25 @@ describe('qué está abierto', () => {
 });
 
 describe('viajar', () => {
-  test('una partida nueva espera en la escuela, y de ahí se va a n1 sin entrar ni detenerse en el cruce; y de vuelta', () => {
-    const viaje = empezarViaje(mundo, 'p0', []);
-    expect(viaje).toEqual({ nodo: 'p0', hacia: null, avance: 0, mira: 'N' });
+  test('una partida nueva espera en un sitio neutro: a la derecha, la escuela; hacia arriba, n1. Al volver, también se para ahí', () => {
+    expect(mundo.inicio).toBe('cruce');
+    expect(nodo('cruce').nivel).toBeUndefined();
+    expect(sePuedeEntrar(mundo, nodo('cruce'), [])).toBe(false);
+    const viaje = empezarViaje(mundo, mundo.inicio, []);
+    expect(viaje).toEqual({ nodo: 'cruce', hacia: null, avance: 0, mira: 'N' });
+    expect(partir(mundo, viaje, 'E', [])).toBe('parte');
+    expect(llegar(viaje).nodos).toEqual(['p0']);
     expect(partir(mundo, viaje, 'O', [])).toBe('parte');
+    expect(llegar(viaje).nodos).toEqual(['cruce']);
+    expect(viaje.hacia).toBeNull();
+    expect(partir(mundo, viaje, 'N', [])).toBe('parte');
     const { nodos, ms } = llegar(viaje);
-    expect(nodos).toEqual(['cruce', 'n1']);
-    expect(ms).toBeCloseTo(((166 + 231) / 470) * 1000, -2);
+    expect(nodos).toEqual(['n1']);
+    expect(ms).toBeCloseTo((373 / 470) * 1000, -2);
     expect(viaje).toEqual({ nodo: 'n1', hacia: null, avance: 0, mira: 'N' });
     expect(posicionViaje(mundo, viaje)).toEqual({ x: 719, y: 1427 });
     expect(partir(mundo, viaje, 'S', [])).toBe('parte');
-    expect(llegar(viaje).nodos).toEqual(['cruce', 'p0']);
+    expect(llegar(viaje).nodos).toEqual(['cruce']);
   });
 
   test('sin su archivo, la escuela no estorba: se puede seguir al Nivel 1', () => {
