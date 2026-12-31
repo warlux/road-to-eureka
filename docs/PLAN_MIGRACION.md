@@ -1453,7 +1453,7 @@ Orden sugerido: coraza y estabilizador → sierra y TNT → llave fantasma → t
 
 - Al completar un nivel, enseñar el mapa con «descubierto 51 de 200». Contar solo casillas alcanzables, según el analizador: así el 100 % es posible.
 - Flechas en rectas, curvas y cruces: el formato v2 ya lo admite.
-- Invulnerabilidad breve al recibir daño, más jefes, controles táctiles y mando.
+- Invulnerabilidad breve al recibir daño, más jefes y mando. Los controles táctiles están en 11.4.
 
 ### 11.4 Hacia dónde va el juego
 
@@ -1467,6 +1467,8 @@ Ideas del autor, del 31 de diciembre de 2026. **Son para después y hay que refi
 | **Último nivel** | Un jefe muy difícil y, después, el final del juego | Qué lo hace más difícil sin ser injusto, y cómo se celebra el final |
 | **Jugar niveles de otras personas** | Crear niveles y jugar los de los demás. Va en paralelo al mapa | Hoy un nivel se pasa a mano, con Exportar e Importar. Para encontrarlos dentro del juego hace falta un sitio donde guardarlos y decidir quién los revisa |
 | **El fantasma de tu mejor carrera** | Al repetir un nivel, un coche transparente hace el recorrido de tu mejor vez | Tal como se propuso mide el tiempo, y el juego no va de eso. Hay que encontrarle otro sentido o dejarlo |
+| **Jugar desde el celular** | Que se pueda jugar lo mejor posible sin teclado. El autor lo intentó en la web: la portada y el mapa responden al dedo, pero dentro de un nivel no hay cómo conducir | Con qué se conduce: una cruceta, una palanca bajo el pulgar o deslizar el dedo. Dónde van el botón de usar y las casillas de objetos sin tapar el camino. Si se juega de pie, tumbado o de las dos formas. Si va fluido en un teléfono normal (T9.2). El editor puede quedarse para la computadora. Mientras tanto, avisar de que hace falta teclado |
+| **Español e inglés** | Elegir idioma en Opciones, y empezar con el del navegador | Los textos están repartidos por el código: primero hay que reunirlos, y cuantos más haya, más cuesta. Los carteles van dentro de cada nivel y necesitan su versión en cada idioma; los de los niveles propios se quedan como los escribió su autor. El mecánico tiene que tener la misma gracia en inglés, así que no vale traducir palabra por palabra. Primero el juego y después el editor, que es donde hay más texto |
 
 Al elegir una, primero se prueba en un nivel de desarrollo y se decide jugando (5.21).
 
