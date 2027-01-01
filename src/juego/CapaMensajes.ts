@@ -35,7 +35,7 @@ export class CapaMensajes {
     for (const m of lista) {
       let ficha = this.#fichas.get(m);
       if (!ficha) {
-        const div = elemento('div', `mensaje${m.pierde ? ' pierde' : m.libra ? ' libra' : ''}`);
+        const div = elemento('div', `mensaje${m.pierde ? ' pierde' : m.tono ? ` ${m.tono}` : ''}`);
         for (const l of m.lineas) {
           const linea = elemento('span', '', l);
           linea.dataset.texto = l; // el contorno es una copia por detrás

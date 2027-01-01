@@ -146,6 +146,13 @@ describe('HUD', () => {
     expect(resumenHud(c.estado).fantasmas).toBe(1);
   });
 
+  test('dice de qué no cabe más: nunca de las llaves', () => {
+    const llenos = (jugador: ReturnType<typeof jugadorInicial>) => resumenHud(new Conductor(nivel([pista(0, 0, 'E'), pista(1, 0, 'O')]), jugador).estado).items.filter((i) => i.lleno).map((i) => i.item);
+    expect(llenos(jugadorInicial({ salto: 2, escudo: 3, tnt: 4, llaveN: 9 }))).toEqual(['escudo', 'tnt']);
+    const sinLimite = jugadorInicial({ tnt: 99 });
+    expect(llenos({ ...sinLimite, vehiculo: { ...sinLimite.vehiculo, maletero: Infinity } })).toEqual([]);
+  });
+
   test('el dinero lleva puntos de millar', () => {
     expect([0, 500, 5000, 110_000, 1_000_000].map(textoDinero)).toEqual(['0', '500', '5.000', '110.000', '1.000.000']);
   });

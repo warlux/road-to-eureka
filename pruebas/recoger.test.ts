@@ -152,6 +152,61 @@ describe('recoger', () => {
   });
 });
 
+describe('maletero', () => {
+  const con = (maletero: number, bolsa: Cambios['bolsa'] = {}): Cambios => ({ bolsa, vehiculo: { ...VEHICULO_V1, maletero } });
+  const QUE_OCUPA = ['salto', 'escudo', 'sierra', 'tnt'] as const;
+
+  test.each(QUE_OCUPA)('%s: caben 3 en el coche inicial, y el cuarto se queda en la pista', (item) => {
+    const c = cruzar(conductor(recta(item, item, item, item)));
+    expect(c.estado.jugador.bolsa[item]).toBe(3);
+    expect(c.estado.itemsGastados).toEqual({ 1: 'usado', 2: 'usado', 3: 'usado' });
+    expect(c.estado.hallados).toEqual({ [item]: 3 });
+    expect(c.eventos.filter((e) => e.tipo === 'noCabe')).toEqual([{ tipo: 'noCabe', item, lleva: 3 }]);
+  });
+
+  test('cada cosa tiene su sitio: estar lleno de una no quita el de las demás', () => {
+    const c = cruzar(conductor(recta(...QUE_OCUPA, 'salto'), con(1)));
+    expect(c.estado.jugador.bolsa).toMatchObject({ salto: 1, escudo: 1, sierra: 1, tnt: 1 });
+    expect(veces(c, 'noCabe')).toBe(1);
+  });
+
+  test('las llaves no ocupan', () => {
+    const c = cruzar(conductor(recta('llaveN', 'llaveN', 'llaveFantasma', 'llaveFantasma'), con(1)));
+    expect(c.estado.jugador.bolsa).toMatchObject({ llaveN: 2, llaveFantasma: 2 });
+  });
+
+  test('se vuelve por lo que se dejó en cuanto hay sitio', () => {
+    const c = conductor(recta('sierra', 'sierra'), con(1)).hastaPista('E', 3, 0);
+    expect(c.estado.itemsGastados).toEqual({ 1: 'usado' });
+    c.usarItem('sierra', 'E');
+    c.hastaPista('O', 1, 0);
+    expect(c.estado.jugador.bolsa.sierra).toBe(1);
+    expect(c.estado.itemsGastados[2]).toBe('usado');
+  });
+
+  test('quedarse encima no lo repite, y hacer sitio ahí mismo lo recoge', () => {
+    const c = conductor(recta('tnt'), con(1, { tnt: 1 }));
+    c.hasta('E', () => c.local(1, 0).x >= 40).mover('', 60);
+    expect(veces(c, 'noCabe')).toBe(1);
+    c.usarItem('tnt');
+    c.paso();
+    expect(c.estado.jugador.bolsa.tnt).toBe(1);
+    expect(c.estado.itemsGastados[1]).toBe('usado');
+  });
+
+  test('quien entra con más de lo que cabe no pierde nada: solo no coge más', () => {
+    const c = cruzar(conductor(recta('escudo'), con(3, { escudo: 5 })));
+    expect(c.estado.jugador.bolsa.escudo).toBe(5);
+    expect(c.estado.itemsGastados).toEqual({});
+  });
+
+  test('un secreto se encuentra aunque no quepa', () => {
+    const c = cruzar(conductor([pista(0, 0, 'E'), pista(1, 0, 'EO', { item: 'tnt', itemSecreto: true }), pista(2, 0, 'O')], con(3, { tnt: 3 })));
+    expect(c.estado.itemsSecretos).toEqual([1]);
+    expect(c.estado.itemsGastados).toEqual({});
+  });
+});
+
 describe('llantas', () => {
   const velocidad = (c: Conductor): number => {
     const { x } = c.estado.carro;
@@ -173,14 +228,14 @@ describe('llantas', () => {
     expect(c.estado.jugador.bolsa.llanta).toBe(4);
     expect(c.estado.itemsGastados).toEqual({});
     expect(c.estado.hallados).toEqual({});
-    expect(veces(c, 'llantasCompletas')).toBe(1);
+    expect(veces(c, 'noCabe')).toBe(1);
     c.hasta('E', () => c.tipos().includes('pinchazo'));
     expect(c.estado.jugador.bolsa.llanta).toBe(3);
     c.hastaPista('O', 0, 0);
     expect(c.estado.jugador.bolsa.llanta).toBe(4);
     expect(c.estado.itemsGastados[1]).toBe('usado');
     expect(c.estado.hallados).toEqual({ llanta: 1 });
-    expect(veces(c, 'llantasCompletas')).toBe(1);
+    expect(veces(c, 'noCabe')).toBe(1);
   });
 
   test('si la llanta es un secreto, pasar por ella lo encuentra aunque no quepa', () => {

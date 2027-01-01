@@ -19,7 +19,7 @@ export interface Vehiculo {
   readonly corazaMax: number;
   /** Cada una quita una unidad a los golpes de su tipo. */
   readonly resistencias: readonly Resistencia[];
-  /** Cuántos items de cada clase caben. Todavía no limita nada (T10.3). */
+  /** Cuántos items de cada clase caben (`EN_MALETERO`). */
   readonly maletero: number;
 }
 

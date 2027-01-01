@@ -22,7 +22,7 @@ import type { DatosFinal } from './final.ts';
 import { DESPEDIDA } from './frases.ts';
 import { Interfaz } from './Interfaz.ts';
 import { MisNiveles } from './MisNiveles.ts';
-import { DIRECCION_EDITOR_DEV, direccionEditor, PARAMETRO_MIS_NIVELES, PARAMETRO_NOTA } from './modo.ts';
+import { DIRECCION_EDITOR_DEV, direccionEditor, PARAMETRO_MIS_NIVELES, PARAMETRO_NOTA, segunEtapa } from './modo.ts';
 import { MUNDO, MUNDO_DEV, NIVELES } from './niveles.ts';
 import { Opciones } from './Opciones.ts';
 import { Piloto } from './piloto.ts';
@@ -400,7 +400,7 @@ export class Director {
       nivel,
       sacude: () => this.#opciones.sacude,
       jugador: () => {
-        const suyo = this.#cochePrueba?.(jugador()) ?? jugador();
+        const suyo = segunEtapa(this.#cochePrueba?.(jugador()) ?? jugador());
         return this.#ayudas?.ajustar(suyo) ?? suyo;
       },
       leerEntrada: () => this.#teclas.leer(),

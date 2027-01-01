@@ -16,6 +16,7 @@ import { alLargo, ejeTunel, esEntrada, indexar, interiorDe, tunelDe, type Buscar
 import { textoCasilla } from './descripcion.ts';
 import { ZONA } from './palabras.ts';
 import { esHueco, LADOS, OPUESTO, VECINO, type Lado } from './pistas.ts';
+import { VEHICULO_V1 } from './vehiculos.ts';
 
 export const LIMITE_ESTADOS = 200_000;
 
@@ -29,6 +30,8 @@ export type CodigoAviso =
   | 'llaveMalGastada'
   | 'encierro'
   | 'encierroSinSalto'
+  /** Pide más saltos seguidos de los que caben en el coche inicial. */
+  | 'maleteroCorto'
   | 'inalcanzable'
   | 'jefeSinArmas'
   | 'compuertaSinJefe'
@@ -79,6 +82,7 @@ const SOBRE_LA_META: ReadonlySet<CodigoAviso> = new Set<CodigoAviso>([
   'llaveMalGastada',
   'encierro',
   'encierroSinSalto',
+  'maleteroCorto',
 ]);
 
 /** Movimiento de una pista a otra que la forma del nivel permite. Puertas y túneles dependen del estado. */
@@ -389,6 +393,30 @@ function buscarTrampas(exploracion: Exploracion) {
   };
 }
 
+/**
+ * Las rampas donde haría falta un salto más de los que caben en el coche inicial, si no hay forma de llegar a la meta sin él. Da por hecho
+ * que se sale con el maletero lleno y que se llena en cada `salto` del nivel: si aun así no alcanza, no alcanza de ninguna manera.
+ */
+function rampasSinSitio({ estados, aristas, esMeta }: Exploracion, pistas: readonly PistaNivel[]): Set<number> {
+  /** Los menos saltos gastados desde el último del nivel, al llegar a cada estado. */
+  const gastados = estados.map(() => Infinity);
+  gastados[0] = 0;
+  const pila = [0];
+  while (pila.length) {
+    const i = pila.pop()!;
+    if (esMeta(i)) return new Set();
+    for (const { destino, necesitaSalto } of aristas[i]!) {
+      const n = gastados[i]! + (necesitaSalto ? 1 : 0);
+      if (n > VEHICULO_V1.maletero) continue;
+      const queda = pistas[estados[destino]!.pista]!.item === 'salto' ? 0 : n;
+      if (queda >= gastados[destino]!) continue;
+      gastados[destino] = queda;
+      pila.push(destino);
+    }
+  }
+  return new Set(estados.flatMap(({ pista }, i) => (gastados[i] === VEHICULO_V1.maletero && aristas[i]!.some((a) => a.necesitaSalto) ? [pista] : [])));
+}
+
 // ---------------------------------------------------------------------------
 // Comprobaciones que solo miran la forma del nivel
 // ---------------------------------------------------------------------------
@@ -486,6 +514,11 @@ export function analizar(nivel: Nivel, { limiteEstados = LIMITE_ESTADOS }: Opcio
         'encierroSinSalto',
         deIndices(soloSinSalto),
         (n) => `Quien llegue sin un salto se queda encerrado en ${cuantas(n, 'pista', 'pistas')}: ni llega a la meta ni puede perder.`,
+      );
+      avisarSiHay(
+        'maleteroCorto',
+        deIndices(rampasSinSitio(exploracion, pistas)),
+        () => `Para llegar a la meta hay que llevar más de ${VEHICULO_V1.maletero} saltos a la vez, y en el coche inicial no caben. Pon otro por el camino, antes de la rampa donde falta.`,
       );
     }
 

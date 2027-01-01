@@ -1,9 +1,15 @@
 // Modo de desarrollo y direcciones entre el juego y el editor (plan, 5.22). `?dev` enseña los niveles del juego; sin él, solo los propios.
+import type { Jugador } from '../nucleo/sim/estado.ts';
+
 const RECUERDO = 'modo-dev';
 /** Cómo se abrió el juego en esta pestaña: cada modo tiene su partida. */
 const JUEGO = 'juego-en-dev';
 
 export const PIDE_DEV = new URLSearchParams(location.search).has('dev');
+
+/** La etapa 2 no se enseña hasta que esté entera (plan de la etapa 2, T13.2). Mientras, a quien juega le cabe todo lo que encuentre, como siempre. */
+export const segunEtapa = (jugador: Jugador): Jugador =>
+  PIDE_DEV || import.meta.env.DEV ? jugador : { ...jugador, vehiculo: { ...jugador.vehiculo, maletero: Infinity } };
 
 /** Vale para esta pestaña. El juego sin `?dev` lo olvida; el editor sin él, no: así se puede volver de un modo a otro. */
 export function recordarModo(dev: boolean): void {

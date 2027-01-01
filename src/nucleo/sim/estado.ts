@@ -240,8 +240,8 @@ export type Evento =
   | { readonly tipo: 'llaveSinUso'; readonly por: NoAbre }
   /** Los clavos. `perdidas`: las llantas que se ha dejado de verdad. */
   | { readonly tipo: 'pinchazo'; readonly perdidas: number }
-  /** Pasa sobre una llanta sin que le falte ninguna: la deja donde está, por si luego pincha. */
-  | { readonly tipo: 'llantasCompletas'; readonly llantas: number }
+  /** Pasa sobre algo de lo que ya no le cabe más: lo deja donde está, por si luego le hace falta. `lleva`: los que tiene. */
+  | { readonly tipo: 'noCabe'; readonly item: ItemContable; readonly lleva: number }
   /** Lo que el peaje ha cobrado de verdad. */
   | { readonly tipo: 'cobrado'; readonly dinero: number }
   /** Lo que el ladrón se ha llevado de verdad. */

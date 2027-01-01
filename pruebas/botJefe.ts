@@ -6,7 +6,7 @@ import { esHueco, LADOS, OPUESTO, VECINO, type Lado } from '../src/nucleo/pistas
 import { muerto } from '../src/nucleo/sim/danio.ts';
 import type { Carga, Entrada, Mundo, Proyectil, SoloLectura } from '../src/nucleo/sim/estado.ts';
 import { invulnerable, pistaDelJefe } from '../src/nucleo/sim/jefe.ts';
-import { sierraActiva } from '../src/nucleo/sim/recoger.ts';
+import { estaLleno, sierraActiva } from '../src/nucleo/sim/recoger.ts';
 import { itemEn, murosCerca, salidaCerrada, type Laberinto } from '../src/nucleo/sim/laberinto.ts';
 import { esCarga, estallando } from '../src/nucleo/sim/proyectiles.ts';
 import { hacia, type Conductor } from './conductor.ts';
@@ -170,8 +170,9 @@ export class BotJefe {
   #masCercana(items: readonly ItemId[], jefe: number): number | null {
     const { laberinto, estado } = this.#c;
     const { itemsGastados, actual } = estado;
-    // En el orden en que se dan: primero la TNT.
+    // En el orden en que se dan: primero la TNT. Lo que no cabe no se va a buscar.
     for (const item of items) {
+      if (estaLleno(estado.jugador, item)) continue;
       for (const [i] of this.#distancias(actual, jefe)) if (itemEn(laberinto, estado, i) === item && !itemsGastados[i]) return i;
     }
     return null;

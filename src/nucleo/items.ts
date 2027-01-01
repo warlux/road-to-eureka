@@ -101,6 +101,8 @@ export const esArma = (id: ItemId | undefined): id is Arma => id === 'tnt' || id
 
 /** Orden en que se recorren los items que se pueden usar. `llaveN` vale por todas las llaves: la fantasma no se anuncia (5.9). */
 export const SELECTOR: readonly ItemContable[] = ['salto', 'escudo', 'sierra', 'tnt', 'llaveN'];
+/** Lo que va en el maletero, que tiene un límite para cada cosa (etapa 2, 3.2). Las llaves no ocupan sitio, y las llantas van puestas. */
+export const EN_MALETERO: readonly ItemId[] = ['salto', 'escudo', 'sierra', 'tnt'];
 
 // Nombre en `niveles.json` de v1 → item. `null`: el nombre no deja item en la pista.
 const DESDE_V1: ReadonlyMap<string, ItemId | null> = new Map<string, ItemId | null>([

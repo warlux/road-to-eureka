@@ -190,6 +190,7 @@ export class Interfaz {
       const botin = e.tipo === 'robado' ? botinDe(e) : null;
       if (botin?.length) this.#botin.robado(botin);
       this.#mensajes.ocurre(e, botin ? textoDelRobo(botin.length) : 0);
+      if (e.tipo === 'noCabe' && e.item !== 'llanta') this.#hud.advertir(e.item);
       if (e.tipo === 'secretoEncontrado') this.#hallazgo.encontrado();
       if (e.tipo === 'itemRecogido') this.#avisos.recogido(e.item, this.#enPagina(escena, { x: e.x / PISTA, y: e.y / PISTA }));
     }

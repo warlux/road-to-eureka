@@ -5,6 +5,7 @@ import { jugadorInicial } from '../nucleo/sim/estado.ts';
 import { Reproductor } from '../sonido/Reproductor.ts';
 import { EscenaNivel } from './EscenaNivel.ts';
 import { Interfaz } from './Interfaz.ts';
+import { segunEtapa } from './modo.ts';
 import './interfaz.css';
 import { montarJuego } from './montaje.ts';
 import { Opciones } from './Opciones.ts';
@@ -36,7 +37,7 @@ async function empezar({ nivel, copia }: APrueba): Promise<void> {
   let jugando = false;
   const escena = new EscenaNivel({
     nivel,
-    jugador: jugadorInicial,
+    jugador: () => segunEtapa(jugadorInicial()),
     sacude: () => opciones.sacude,
     leerEntrada: () => teclas.leer(),
     enPausa: () => interfaz.enPausa,
