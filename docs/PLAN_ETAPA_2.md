@@ -194,9 +194,9 @@ Todo se ve solo con `?dev` hasta T13.2, con su propia partida (`partida:dev`). S
 - [x] **T10.1 Coraza, resistencias y tipos de daño.** *(O, high)* 3.1, en el núcleo y en el marcador.
   Aceptación: pruebas de cada orden y de cada tipo; con el coche inicial, todas las partidas grabadas dan lo mismo que antes.
   **Hecho y probado por el autor.** Con el coche inicial, 6003 partidas al azar (14 millones de pasos) van igual que antes, paso a paso. Mientras no haya tiendas, el coche se pide en la dirección, `?dev&coraza=3&resiste=fuego` (`juego/cochePrueba.ts`, que se quita en T12.4).
-- [ ] **T10.2 Coches y mejoras como datos.** *(O, medium)* 3.3 y 3.4, sin dibujos nuevos. Llantas y freno según el coche.
+- [x] **T10.2 Coches y mejoras como datos.** *(O, medium)* 3.3 y 3.4, sin dibujos nuevos. Llantas y freno según el coche.
   Aceptación: ningún coche con todas sus mejoras pasa de los topes; todos los niveles se pueden completar con cualquiera de ellos.
-  **Hecho, a falta de que lo pruebe el autor.** El catálogo y los precios están en `nucleo/coches.ts`. Con cada coche, con mejoras y sin ellas, un piloto completa todos los niveles, también sin ninguna llanta, y gana a los jefes. La primera propuesta, del 94 % al 110 %, no se notaba al conducir; las de ahora son las que eligió el autor tras probarlas. Con el inicial, 7159 partidas al azar (16,7 millones de pasos) van igual que antes. Se prueban en la dirección, `?dev&coche=todoterreno&mejorado`.
+  **Hecho y probado por el autor.** El catálogo y los precios están en `nucleo/coches.ts`. Con cada coche, con mejoras y sin ellas, un piloto completa todos los niveles, también sin ninguna llanta, y gana a los jefes. La primera propuesta, del 94 % al 110 %, no se notaba al conducir; las de ahora son las que eligió el autor tras probarlas. Con el inicial, 7159 partidas al azar (16,7 millones de pasos) van igual que antes. Se prueban en la dirección, `?dev&coche=todoterreno&mejorado`.
 - [ ] **T10.3 Maletero.** *(O, medium)* 3.2 y el aviso del analizador.
   Aceptación: con el maletero lleno el item se queda en la pista; ningún nivel del juego pide más de 3 iguales.
 - [ ] **T10.4 Partida guardada.** *(O, high)* Coches, coraza, mejoras, piezas, existencias y lo que se deja en el taller.
