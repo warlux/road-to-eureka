@@ -437,6 +437,13 @@ describe('maleteroCorto', () => {
   });
 });
 
+test('ningún nivel del juego necesita llaves de fuera: en cada uno se empieza sin ninguna', () => {
+  for (const archivo of readdirSync('src/datos/niveles').filter((f) => f.endsWith('.json'))) {
+    const { desarrollo: _, ...resto } = leerNivel(readFileSync(`src/datos/niveles/${archivo}`, 'utf8').replaceAll('\r\n', '\n'));
+    expect([archivo, codigos(analizar(resto)).includes('faltaLlave'), analizar(resto).ruta !== undefined]).toEqual([archivo, false, true]);
+  }
+});
+
 test('con desarrollo se omiten meta, llave y encierros, y se mantiene lo demás', () => {
   const desarrollo = { desarrollo: true };
   const roto = [...DESVIO('2'), pista(9, 9, '', { item: 'pasarNivel', bloque: '5' }), tunel(5, 0, 'tunelSalida')];

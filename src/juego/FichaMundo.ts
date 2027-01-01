@@ -12,6 +12,7 @@ import imagenCarro from './imagenes/carro.png';
 import imagenCoraza from './imagenes/coraza.png';
 import { IMAGENES_ITEMS } from './imagenesItems.ts';
 import { Menu } from './Menu.ts';
+import { segunEtapa } from './modo.ts';
 import type { Opciones } from './Opciones.ts';
 import { NOMBRES, textoDinero } from './resumenHud.ts';
 import type { Teclas } from './teclas.ts';
@@ -201,7 +202,7 @@ export class FichaMundo {
 
   /** Vidas, dinero y, solo si se tiene algo más, eso. La energía no: al entrar en un nivel está llena. La coraza sí, porque no vuelve sola. */
   #mostrarLoQueLleva(partida: Partida): void {
-    const { vidas, dinero, bolsa, coraza, vehiculo: { corazaMax } } = jugadorDe(partida);
+    const { vidas, dinero, bolsa, coraza, vehiculo: { corazaMax } } = segunEtapa(jugadorDe(partida), partida);
     const pieza = (dibujo: HTMLElement, cuanto: string, nombre: string, clase = ''): HTMLElement => {
       const p = elemento('span', `pieza-mundo ${clase}`.trim());
       p.title = nombre;

@@ -1,6 +1,6 @@
 // Lo que se conserva entre niveles (plan, 6.6).
 import { describe, expect, test } from 'vitest';
-import { anotarSecretos, cocheNuevo, completar, jugadorDe, partidaNueva, practicar, secretosDe, trasGameOver, usarCoche, type Partida } from '../src/nucleo/partida.ts';
+import { abandonar, anotarSecretos, cocheNuevo, completar, costoGrua, jugadorDe, llamarGrua, partidaNueva, practicar, secretosDe, trasGameOver, usarCoche, type Partida } from '../src/nucleo/partida.ts';
 import { cocheRegalado } from '../src/juego/cochePrueba.ts';
 import { cocheDe, vehiculoCon } from '../src/nucleo/coches.ts';
 import { recibirDanio } from '../src/nucleo/sim/danio.ts';
@@ -123,6 +123,40 @@ test('tras un GAME OVER se vuelve con tres vidas, o con las que hubiera si eran 
   const p = con({ vidas: 0, dinero: 5000 });
   expect(trasGameOver(p)).toEqual({ ...p, vidas: 3 });
   expect(trasGameOver(con({ vidas: 5 })).vidas).toBe(5);
+});
+
+describe('perder (etapa 2)', () => {
+  const p = con({ vidas: 3, dinero: 12_345, completados: ['n1'], secretos: { n1: ['item 9,24'] }, bolsa: { ...nueva.bolsa, salto: 2, llaveFantasma: 1 } });
+
+  test('reiniciar o salir a medias quita una vida de las que quedaban dentro, y nada más', () => {
+    expect(abandonar(p, 3)).toEqual({ ...p, vidas: 2 });
+    // Había perdido dos en el intento: esas no se recuperan.
+    expect(abandonar(p, 1)).toEqual({ ...p, vidas: 0 });
+  });
+
+  test('la grúa se lleva la quinta parte del dinero, da tres vidas y deja lo demás como al entrar', () => {
+    expect(costoGrua(p)).toBe(2469);
+    expect(llamarGrua({ ...p, vidas: 0 })).toEqual({ ...p, vidas: 3, dinero: 9876 });
+    // Cobra lo que anuncia, y nunca más de lo que hay.
+    for (const dinero of [0, 1, 4, 5, 500, 110_000, 4_300_000]) {
+      const antes = con({ dinero });
+      expect(llamarGrua(antes).dinero).toBe(dinero - costoGrua(antes));
+      expect(costoGrua(antes)).toBeLessThanOrEqual(dinero / 5);
+    }
+    expect(costoGrua(con({ dinero: 0 }))).toBe(0);
+  });
+
+  test('en cada nivel se empieza sin llaves negras; la fantasma sí va con uno', () => {
+    const conLlaves = { ...p, bolsa: { ...p.bolsa, llaveN: 4 } };
+    expect(jugadorDe(conLlaves).bolsa).toMatchObject({ llaveN: 0, llaveFantasma: 1, salto: 2 });
+  });
+
+  test('rendirse es un GAME OVER, y después no pasa nada más', () => {
+    const sim = new Simulacion(nivel([pista(0, 0, 'E'), pista(1, 0, 'O')]), jugadorDe(p), 1);
+    sim.rendirse();
+    expect(sim.estado.fin).toBe('gameOver');
+    expect(sim.paso({ dx: 1, dy: 0, mira: 'E', usarItem: false, siguienteItem: false, elegir: null })).toEqual([]);
+  });
 });
 
 describe('secretos', () => {

@@ -101,7 +101,7 @@ export function leerPartida(texto: string | null, mundo: Overworld): Lectura {
   };
 }
 
-type Almacen = Pick<Storage, 'getItem' | 'setItem'>;
+type Almacen = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
 export class Guardado {
   readonly #almacen: () => Almacen;
@@ -128,6 +128,16 @@ export class Guardado {
       return leerPartida(this.#almacen().getItem(this.#clave), this.#mundo);
     } catch {
       return { estado: 'ninguna' };
+    }
+  }
+
+  /** La partida ha terminado: no queda nada de ella. */
+  borrar(): void {
+    this.#pendiente = null;
+    try {
+      this.#almacen().removeItem(this.#clave);
+    } catch {
+      // Bloqueado: tampoco se había podido guardar.
     }
   }
 

@@ -22,6 +22,7 @@ class Falso {
     if (this.lleno) throw new DOMException('lleno', 'QuotaExceededError');
     this.datos.set(c, v);
   };
+  removeItem = (c: string): void => void this.datos.delete(c);
 }
 const con = (cambios: object): string => JSON.stringify({ ...JSON.parse(escribirPartida(avanzada)), ...cambios });
 
@@ -33,6 +34,20 @@ test('lo que se guarda se lee igual, también desde otra visita', () => {
     expect(new Guardado(() => a, MUNDO).leer()).toEqual({ estado: 'valida', partida });
   }
   expect([...a.datos.keys()]).toEqual([CLAVE_PARTIDA]);
+});
+
+test('al terminar la partida no queda nada de ella, ni de lo que no se hubiera podido guardar; la otra no se toca', () => {
+  const a = new Falso();
+  const dev = new Guardado(() => a, MUNDO_DEV, CLAVE_PARTIDA_DEV);
+  const g = new Guardado(() => a, MUNDO);
+  for (const x of [dev, g]) x.guardar(avanzada);
+  a.lleno = true;
+  dev.guardar(nueva);
+  dev.borrar();
+  expect(dev.leer()).toEqual({ estado: 'ninguna' });
+  expect(dev.falla).toBe(false);
+  expect(g.leer()).toEqual({ estado: 'valida', partida: avanzada });
+  expect(() => new Guardado(() => { throw new DOMException('bloqueado', 'SecurityError'); }, MUNDO).borrar()).not.toThrow();
 });
 
 describe('coches (etapa 2)', () => {

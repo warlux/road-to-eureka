@@ -2,7 +2,7 @@
 import { describe, expect, test } from 'vitest';
 import { FINAL, MENSAJE } from '../src/juego/ajustes.ts';
 import { columnas, dineroEn, guion, listaHallados, type DatosFinal } from '../src/juego/final.ts';
-import { animo, ANIMOS, BIENVENIDA, DESPEDIDA, elogio, ELOGIOS, REPASO } from '../src/juego/frases.ts';
+import { animo, ANIMOS, BIENVENIDA, DESPEDIDA, elogio, ELOGIOS, GRUA, ofreceGrua, REPASO } from '../src/juego/frases.ts';
 import { Mensajes, textoDe } from '../src/juego/mensajes.ts';
 import type { ItemId } from '../src/nucleo/items.ts';
 import type { PistaNivel } from '../src/nucleo/nivel.ts';
@@ -179,7 +179,7 @@ describe('final del nivel', () => {
 
 describe('lo que dice el mecánico', () => {
   const con = (cambios: Partial<DatosFinal> = {}): DatosFinal => ({ hallados: {}, dinero: 0, secretos: { encontrados: 1, total: 2 }, ...cambios });
-  const todas = [...Object.values(ELOGIOS).flat(), ...Object.values(ANIMOS).flat()];
+  const todas = [...Object.values(ELOGIOS).flat(), ...Object.values(ANIMOS).flat(), ...Object.values(GRUA).flat()];
 
   test('al completar un nivel felicita, y según cómo haya ido', () => {
     for (const suerte of [0, 0.3, 0.7, 0.999, 1]) {
@@ -198,12 +198,21 @@ describe('lo que dice el mecánico', () => {
     }
   });
 
+  test('al ofrecer la grúa, sin dinero no habla de cobrar', () => {
+    for (const suerte of [0, 0.5, 1]) {
+      expect(GRUA.cobra).toContain(ofreceGrua(1000, suerte));
+      expect(GRUA.gratis).toContain(ofreceGrua(0, suerte));
+    }
+  });
+
   test('no dice dos veces seguidas lo mismo, y en la escuela tiene su propia despedida', () => {
     for (const anterior of todas) for (const suerte of [0, 0.5, 1]) {
       expect(elogio(con(), suerte, anterior)).not.toBe(anterior);
       expect(elogio(con({ porPoco: true }), suerte, anterior)).not.toBe(anterior);
       expect(animo(false, suerte, anterior)).not.toBe(anterior);
       expect(animo(true, suerte, anterior)).not.toBe(anterior);
+      expect(ofreceGrua(500, suerte, anterior)).not.toBe(anterior);
+      expect(ofreceGrua(0, suerte, anterior)).not.toBe(anterior);
     }
     expect(elogio(con({ nota: 'Adiós' }), 0)).toBe('Adiós');
   });

@@ -64,11 +64,14 @@ export const haAvanzado = ({ vidas, dinero, bolsa, completados, secretos }: Part
 /** El coche que se lleva, con sus mejoras. */
 export const vehiculoDe = ({ coche, coches }: Pick<Partida, 'coche' | 'coches'>): Vehiculo => vehiculoCon(cocheDe(coche)!, coches[coche]!.mejoras);
 
-/** Como se entra a un nivel: con lo que se tiene, la energía llena, todas las llantas, ni una más, y la coraza que quede. */
+/**
+ * Como se entra a un nivel: con lo que se tiene, la energía llena, todas las llantas, ni una más, y la coraza que quede. Sin llaves negras:
+ * cada una se queda en su nivel (etapa 2, E24).
+ */
 export function jugadorDe(partida: Partida): Jugador {
   const { vidas, dinero, bolsa, coche, coches } = partida;
   const vehiculo = vehiculoDe(partida);
-  return { vehiculo, energia: vehiculo.energiaMax, coraza: Math.min(coches[coche]!.coraza, vehiculo.corazaMax), vidas, dinero, bolsa: { ...bolsa, llanta: vehiculo.llantas } };
+  return { vehiculo, energia: vehiculo.energiaMax, coraza: Math.min(coches[coche]!.coraza, vehiculo.corazaMax), vidas, dinero, bolsa: { ...bolsa, llanta: vehiculo.llantas, llaveN: 0 } };
 }
 
 /** Cambia a otro de los que se tienen. Lo que no le quepa se queda en el taller, y lo que hubiera allí y sí le quepa se lo lleva. */
@@ -106,7 +109,19 @@ export function completar(partida: Partida, nivel: string, { vidas, dinero, bols
 /** Completa un nivel de práctica: solo se apunta que se ha hecho. */
 export const practicar = (partida: Partida, nivel: string): Partida => (estaCompletado(partida, nivel) ? partida : { ...partida, completados: [...partida.completados, nivel] });
 
-/** Tras un GAME OVER se vuelve a empezar con las vidas del principio, o con las que tuviera al entrar si eran más. */
+/**
+ * Reinicia el nivel o sale de él a medias: una vida menos de las que le quedaban dentro, y lo demás, como al entrar. Con la última no se puede:
+ * es un GAME OVER (etapa 2, 3.7).
+ */
+export const abandonar = (partida: Partida, vidas: number): Partida => ({ ...partida, vidas: vidas - 1 });
+
+/** Parte del dinero que se lleva la grúa. */
+const PARTE_GRUA = 0.2;
+/** Lo que cobra por sacar el coche tras un GAME OVER. Lo recogido en el intento ya se ha perdido: cuenta el dinero con el que se entró. */
+export const costoGrua = ({ dinero }: Partida): number => Math.floor(dinero * PARTE_GRUA);
+export const llamarGrua = (partida: Partida): Partida => ({ ...partida, dinero: partida.dinero - costoGrua(partida), vidas: VIDAS_INICIALES });
+
+/** Antes de la etapa 2, tras un GAME OVER se vuelve a empezar con las vidas del principio, o con las que tuviera al entrar si eran más. */
 export const trasGameOver = (partida: Partida): Partida => ({ ...partida, vidas: Math.max(partida.vidas, VIDAS_INICIALES) });
 
 /** Las formas en que una partida puede decir que ha encontrado cada secreto de un nivel: la de ahora y, si es el que había antes, la de entonces. */

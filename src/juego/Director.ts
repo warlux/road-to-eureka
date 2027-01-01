@@ -4,7 +4,7 @@ import type * as Phaser from 'phaser';
 import portada from '../datos/portada.json';
 import { leerNivel, sePuedeEmpezar, type Nivel } from '../nucleo/nivel.ts';
 import { empezarViaje, sePuedeEntrar, type NodoMundo, type Overworld } from '../nucleo/overworld.ts';
-import { anotarSecretos, completar, estaCompletado, haAvanzado, jugadorDe, partidaNueva, practicar, secretosDe, trasGameOver, type Partida } from '../nucleo/partida.ts';
+import { abandonar, anotarSecretos, completar, costoGrua, estaCompletado, haAvanzado, jugadorDe, llamarGrua, partidaNueva, practicar, secretosDe, trasGameOver, type Partida } from '../nucleo/partida.ts';
 import { jugadorInicial, type Jugador } from '../nucleo/sim/estado.ts';
 import { recuentoSecretos } from '../nucleo/sim/secretos.ts';
 import { propios } from '../propios/navegador.ts';
@@ -20,9 +20,9 @@ import { FichaMundo } from './FichaMundo.ts';
 import { CLAVE_PARTIDA, CLAVE_PARTIDA_DEV, Guardado } from './guardado.ts';
 import type { DatosFinal } from './final.ts';
 import { DESPEDIDA } from './frases.ts';
-import { Interfaz } from './Interfaz.ts';
+import { Interfaz, type Riesgo } from './Interfaz.ts';
 import { MisNiveles } from './MisNiveles.ts';
-import { DIRECCION_EDITOR_DEV, direccionEditor, PARAMETRO_MIS_NIVELES, PARAMETRO_NOTA, segunEtapa } from './modo.ts';
+import { DIRECCION_EDITOR_DEV, direccionEditor, ETAPA_2, PARAMETRO_MIS_NIVELES, PARAMETRO_NOTA, segunEtapa } from './modo.ts';
 import { MUNDO, MUNDO_DEV, NIVELES } from './niveles.ts';
 import { Opciones } from './Opciones.ts';
 import { Piloto } from './piloto.ts';
@@ -96,6 +96,7 @@ export class Director {
       salirAlMapa: () => void (propio() ? this.#volverAMisNiveles() : this.#salirAlMapa()),
       volverAlMenu: () => void (propio() ? this.#volverAMisNiveles() : this.#irAPortada()),
       avisoSalida: () => this.#avisoSalida(),
+      riesgo: () => this.#riesgo(),
       final: () => this.#final(),
     });
     this.#ficha = new FichaMundo(NIVELES, this.#teclas, this.#opciones, {
@@ -405,7 +406,7 @@ export class Director {
       sacude: () => this.#opciones.sacude,
       jugador: () => {
         const deLaPartida = this.#regalo !== null && cuenta && !mas.practica;
-        const suyo = segunEtapa((deLaPartida ? null : this.#cochePrueba?.(jugador())) ?? jugador());
+        const suyo = segunEtapa((deLaPartida ? null : this.#cochePrueba?.(jugador())) ?? jugador(), cuenta && !mas.practica ? this.#partida : undefined);
         return this.#ayudas?.ajustar(suyo) ?? suyo;
       },
       leerEntrada: () => this.#teclas.leer(),
@@ -434,7 +435,7 @@ export class Director {
   #anotar(en: EnNivel, { sim: { estado } }: EscenaNivel, { eventos }: Fotograma): void {
     for (const { tipo } of eventos) {
       if (tipo === 'secretoEncontrado') this.#partida = anotarSecretos(this.#partida, en.nivel, estado);
-      else if (tipo === 'gameOver' && !en.practica) this.#partida = trasGameOver(this.#partida);
+      else if (tipo === 'gameOver' && !en.practica && !this.#riesgo()) this.#partida = trasGameOver(this.#partida);
       else if (tipo === 'nivelCompleto') this.#partida = en.practica ? practicar(this.#partida, en.nivel.id) : completar(this.#partida, en.nivel.id, estado.jugador);
     }
   }
@@ -443,6 +444,22 @@ export class Director {
   #avisoSalida(): string {
     const { cuenta, nivel, practica } = this.#enNivel!;
     return !cuenta || practica || estaCompletado(this.#partida, nivel.id) ? '' : 'Perderás lo de este intento.';
+  }
+
+  /** Lo que cuesta dejarlo a medias o perder (etapa 2, 3.7). `null` si no se pierde nada: igual que `#avisoSalida`. */
+  #riesgo(): Riesgo | null {
+    if (!ETAPA_2 || !this.#avisoSalida()) return null;
+    const { sim } = this.#escena as EscenaNivel;
+    return {
+      perderVida: () => (this.#partida = abandonar(this.#partida, sim.estado.jugador.vidas)),
+      cobra: costoGrua(this.#partida),
+      llamarGrua: () => (this.#partida = llamarGrua(this.#partida)),
+      terminar: () => {
+        this.#guardado.borrar();
+        this.#actual = null;
+        void this.#irAPortada();
+      },
+    };
   }
 
   #final(): DatosFinal {

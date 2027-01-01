@@ -4,7 +4,7 @@ import { moverEje, type Caja } from '../geometria.ts';
 import type { Nivel } from '../nivel.ts';
 import { aturdido, rebotando, rebotar } from './choque.ts';
 import { avanzarMuerte, llantasQueFaltan, muerto } from './danio.ts';
-import type { Entrada, EstadoSim, Evento, Jugador, Mundo, SoloLectura } from './estado.ts';
+import { terminar, type Entrada, type EstadoSim, type Evento, type Jugador, type Mundo, type SoloLectura } from './estado.ts';
 import { moverCompuertas } from './compuertas.ts';
 import { rearmar } from './rearme.ts';
 import { actualizarModo, avanzarJefes, chocarConJefes, crearJefes, herirJefes, limpiarJefes, volverACasa } from './jefe.ts';
@@ -36,6 +36,11 @@ export class Simulacion {
     const estado = estadoInicial(laberinto, jugador, semilla);
     this.#mundo = { laberinto, estado, eventos: [] };
     this.estado = estado;
+  }
+
+  /** Deja el nivel a medias con la última vida: es un GAME OVER (etapa 2, 3.7). */
+  rendirse(): void {
+    terminar(this.#mundo, 'gameOver');
   }
 
   /** Avanza 1/60 s y devuelve lo que ha ocurrido. Con la partida terminada no hace nada. */

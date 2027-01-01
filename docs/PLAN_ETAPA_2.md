@@ -141,7 +141,7 @@ Los tres coches cotidianos suman 510 000: tras el Nivel 4 se pueden tener los tr
 
 ### 3.7 Reiniciar, salir y perder
 
-- **Reiniciar o salir a medias** quita una vida y lo demás vuelve a como estaba al entrar. El aviso lo dice antes de confirmar.
+- **Reiniciar o salir a medias** quita una vida y lo demás vuelve a como estaba al entrar. El aviso lo dice antes de confirmar. Es una de las que quedan dentro del nivel: las que se hayan perdido en el intento no vuelven.
 - Con la última vida, es un GAME OVER.
 - **En el GAME OVER se elige:**
   - **Llamar a la grúa.** Cobra el 20 % del oro con el que se entró al nivel, porque lo recogido en el intento ya se ha perdido. Se vuelve al mapa, delante del nivel, con 3 vidas y todo lo demás como al entrar.
@@ -206,6 +206,7 @@ Todo se ve solo con `?dev` hasta T13.2, con su propia partida (`partida:dev`). S
   **Hecho, a falta de que lo pruebe el autor.** El formato no cambia de versión: solo se añaden datos, y lo que falta vale lo de una partida nueva. La prueba usa una partida escrita por la `0.2.2`. Cambiar de coche (`usarCoche`) reparte los items entre el maletero y el taller. El mapa enseña la coraza que queda. Con `?dev&coche=…`, ese coche se regala a la partida de desarrollo y ya es suyo. Comprar, mejorar y reparar llegan con las tiendas (fase 12).
 - [ ] **T10.5 Reiniciar, salir y GAME OVER.** *(O, medium)* 3.7, con la grúa, y las llaves negras de E24.
   Aceptación: el aviso lo dice antes; la grúa cobra lo que anuncia, y sin oro nada; en cada nivel se empieza sin llaves negras, y todos se pueden completar así; desde cualquier situación sin salida de un nivel se puede seguir jugando; en la escuela y en Mis niveles no cuesta nada.
+  **Hecho, a falta de que lo pruebe el autor.** Va en la misma rama que T10.4. Un nivel de desarrollo ya completado, como la arena, se repite gratis. Hasta que salga la etapa 2, en la web todo sigue como antes (`ETAPA_2`, en `juego/modo.ts`): reiniciar no cuesta, las llaves negras se conservan y el GAME OVER ofrece reintentar.
 - [ ] **T10.6 Permiso de reciclaje.** *(O, high)* 3.8, en el núcleo y en el mapa.
   Aceptación: con dos visitas a un nivel no se consigue más dinero ni más items de los que tiene; todos los niveles se pueden completar también reciclados, llevando un salto donde haga falta.
 
