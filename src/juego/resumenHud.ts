@@ -9,6 +9,9 @@ export interface ResumenHud {
   readonly muriendo: boolean;
   readonly energia: number;
   readonly energiaMax: number;
+  readonly coraza: number;
+  /** 0 si el vehículo no puede llevar: entonces no se enseña. */
+  readonly corazaMax: number;
   readonly dinero: number;
   readonly llantas: number;
   /** Le falta alguna, y eso lo frena. */
@@ -23,12 +26,14 @@ export interface ResumenHud {
 
 export function resumenHud(estado: Pick<SoloLectura<EstadoSim>, 'jugador' | 'seleccionado' | 'escudoActivo' | 'conoceFantasma' | 'reapareceEn'>): ResumenHud {
   const { jugador, seleccionado, escudoActivo, conoceFantasma } = estado;
-  const { vidas, energia, vehiculo, dinero, bolsa } = jugador;
+  const { vidas, energia, coraza, vehiculo, dinero, bolsa } = jugador;
   return {
     vidas,
     muriendo: muerto(estado),
     energia,
     energiaMax: vehiculo.energiaMax,
+    coraza,
+    corazaMax: vehiculo.corazaMax,
     dinero,
     llantas: bolsa.llanta,
     cojo: llantasQueFaltan(jugador) > 0,

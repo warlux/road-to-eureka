@@ -117,9 +117,7 @@ export function daniarJugador(mundo: Mundo): void {
     if (esDeJefe(p.tipo) && invencible(estado)) continue;
     if (!p.vivo || p.apagadoEn !== null || p.haDaniado || !(esCarga(p) ? estallando(p, estado.paso) && tocaCirculo(p, estado.carro) : intersecta(p, estado.carro))) continue;
     p.haDaniado = true;
-    const protegido = estado.escudoActivo;
-    recibirDanio(mundo, DANIO, p.tipo);
-    if (!protegido && esDeJefe(p.tipo)) detener(estado, ATURDIDO_DISPARO_MS);
+    if (recibirDanio(mundo, DANIO, p.tipo) && esDeJefe(p.tipo)) detener(estado, ATURDIDO_DISPARO_MS);
   }
 }
 

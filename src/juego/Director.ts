@@ -12,6 +12,7 @@ import { porQueNo, type Ficha } from '../propios/Propios.ts';
 import type { Reproductor } from '../sonido/Reproductor.ts';
 import type { Ayudas } from './desarrollo.ts';
 import { AVISO_GUARDADO_MS, PORTADA } from './ajustes.ts';
+import { cocheDePrueba } from './cochePrueba.ts';
 import { elemento, marcarSilencio } from './dom.ts';
 import { EscenaMundo, type NovedadMundo } from './EscenaMundo.ts';
 import { EscenaNivel, type Fotograma } from './EscenaNivel.ts';
@@ -67,7 +68,11 @@ export class Director {
   /** El menú del mapa estaba abierto en el fotograma anterior. */
   #trasMenu = false;
 
+  /** Coche pedido en la dirección, solo para probar. */
+  readonly #cochePrueba: ReturnType<typeof cocheDePrueba>;
+
   constructor(juego: Phaser.Game, contenedor: HTMLElement, teclas: Teclas, sonido: Reproductor, ayudas: Ayudas | null, dev: boolean) {
+    this.#cochePrueba = dev || import.meta.env.DEV ? cocheDePrueba(location.search) : null;
     this.#mundo = dev ? MUNDO_DEV : MUNDO;
     this.#guardado = new Guardado(() => localStorage, this.#mundo, dev ? CLAVE_PARTIDA_DEV : CLAVE_PARTIDA);
     this.#juego = juego;
@@ -394,7 +399,10 @@ export class Director {
     const escena = await this.#poner('nivel', cerrar, (lista) => new EscenaNivel({
       nivel,
       sacude: () => this.#opciones.sacude,
-      jugador: () => this.#ayudas?.ajustar(jugador()) ?? jugador(),
+      jugador: () => {
+        const suyo = this.#cochePrueba?.(jugador()) ?? jugador();
+        return this.#ayudas?.ajustar(suyo) ?? suyo;
+      },
       leerEntrada: () => this.#teclas.leer(),
       enPausa: () => this.#transicion.cerrando || this.#interfaz.enPausa,
       alDibujar: (e, fotograma) => {

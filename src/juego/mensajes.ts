@@ -8,6 +8,8 @@ export interface Texto {
   readonly lineas: readonly string[];
   /** Algo que se ha perdido va en rojo. */
   readonly pierde: boolean;
+  /** Algo de lo que se ha librado va en celeste, como el escudo. */
+  readonly libra?: boolean;
 }
 
 const POR_QUE: Readonly<Record<NoAbre, string>> = {
@@ -36,6 +38,7 @@ export function textoDe(e: Evento): Texto | null {
   if (e.tipo === 'llaveSinUso') return { lineas: [POR_QUE[e.por]], pierde: false };
   if (e.tipo === 'cobrado') return e.dinero ? { lineas: [menosDinero(e.dinero)], pierde: true } : { lineas: ['Sin monedas'], pierde: false };
   if (e.tipo === 'pinchazo') return e.perdidas ? { lineas: [`−${e.perdidas} ${UNIDADES.llanta[e.perdidas === 1 ? 0 : 1]}`, 'Vas más lento'], pierde: true } : { lineas: ['Sin llantas'], pierde: false };
+  if (e.tipo === 'resistido') return { lineas: ['Daño evitado'], pierde: false, libra: true };
   if (e.tipo === 'llantasCompletas') return { lineas: [`Ya llevas ${e.llantas} llantas`], pierde: false };
   if (e.tipo !== 'robado') return null;
   const items = Object.entries(e.items).map(([item, n]) => `−${n} ${UNIDADES[item as ItemContable][n === 1 ? 0 : 1]}`);

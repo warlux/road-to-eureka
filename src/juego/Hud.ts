@@ -1,7 +1,8 @@
-// Panel de vidas, energía y dinero, y barra de items (plan, T4.3). HTML sobre el canvas del juego.
+// Panel de vidas, energía, coraza y dinero, y barra de items (plan, T4.3). HTML sobre el canvas del juego.
 import { ITEMS, SELECTOR, type ItemContable, type ItemId } from '../nucleo/items.ts';
 import { elemento, icono } from './dom.ts';
 import imagenCarro from './imagenes/carro.png';
+import imagenCoraza from './imagenes/coraza.png';
 import imagenEnergia from './imagenes/energia.png';
 import imagenEscudoEncendido from './imagenes/escudoEncendido.png';
 import { IMAGENES_ITEMS } from './imagenesItems.ts';
@@ -9,10 +10,13 @@ import { NOMBRES, resumenHud, textoDinero, type ResumenHud } from './resumenHud.
 
 /** Más no caben en el panel: se escriben con un número. */
 const VIDAS_EN_FILA = 5;
+/** Energía y coraza juntas, con el celular de pie. */
+const UNIDADES_EN_LINEA = 4;
 
 export class Hud {
   readonly #vidas = elemento('div', 'fila');
-  readonly #energia = elemento('div', 'fila');
+  readonly #energia = elemento('div', 'fila aguante');
+  readonly #coraza = elemento('div', 'fila aguante');
   readonly #dinero = elemento('span', 'valor');
   readonly #llantas = elemento('span', 'valor');
   readonly #panel: HTMLElement;
@@ -39,6 +43,7 @@ export class Hud {
     this.#panel.append(
       this.#vidas,
       this.#energia,
+      this.#coraza,
       conIcono(IMAGENES_ITEMS.moneda, this.#dinero),
       conIcono(IMAGENES_ITEMS.llanta, this.#llantas),
     );
@@ -87,11 +92,15 @@ export class Hud {
     const carros = r.vidas > VIDAS_EN_FILA ? [icono(imagenCarro, 'carro'), elemento('span', 'valor', `× ${r.vidas}`)] : repetir(r.vidas, imagenCarro, 'carro');
     this.#vidas.replaceChildren(...(r.vidas ? carros : [elemento('span', 'ultima', 'Última vida')]));
     if (r.muriendo) this.#vidas.lastElementChild!.classList.add('perdida');
-    this.#energia.title = `Energía: ${r.energia} de ${r.energiaMax}`;
-    this.#energia.replaceChildren(
-      ...repetir(r.energia, imagenEnergia, 'energia'),
-      ...repetir(r.energiaMax - r.energia, imagenEnergia, 'energia vacia'),
-    );
+    // Muchas no caben en una línea con el celular de pie: allí, una y su número.
+    this.#panel.classList.toggle('muchas', r.energiaMax + r.corazaMax > UNIDADES_EN_LINEA);
+    const unidades = (fila: HTMLElement, nombre: string, ruta: string, hay: number, caben: number): void => {
+      fila.title = `${nombre}: ${hay} de ${caben}`;
+      fila.replaceChildren(...repetir(hay, ruta, 'unidad'), ...repetir(caben - hay, ruta, 'unidad vacia'), elemento('span', 'valor cuantas', String(hay)));
+    };
+    unidades(this.#energia, 'Energía', imagenEnergia, r.energia, r.energiaMax);
+    unidades(this.#coraza, 'Coraza', imagenCoraza, r.coraza, r.corazaMax);
+    this.#coraza.hidden = r.corazaMax === 0;
     this.#dinero.textContent = textoDinero(r.dinero);
     this.#llantas.textContent = `× ${r.llantas}`;
     this.#llantas.classList.toggle('falta', r.cojo);
@@ -123,6 +132,7 @@ export class Hud {
   /** Destello en lo que se pierde. Lo que se gana avisa al llegar volando: `iluminar`. */
   #avisar(antes: ResumenHud, r: ResumenHud): void {
     if (r.energia < antes.energia) destello(this.#panel, 'golpe');
+    else if (r.coraza < antes.coraza) destello(this.#panel, 'abolla');
     if (r.dinero < antes.dinero) destello(this.#dinero, 'baja');
     if (r.llantas < antes.llantas) destello(this.#llantas, 'baja');
   }
@@ -163,7 +173,7 @@ function ayudas(r: ResumenHud, cantidad: number): HTMLElement[] {
 }
 
 function destello(donde: HTMLElement, clase: string): void {
-  donde.classList.remove('golpe', 'sube', 'baja', 'llega', 'roban');
+  donde.classList.remove('golpe', 'abolla', 'sube', 'baja', 'llega', 'roban');
   void donde.offsetWidth; // para que la animación empiece otra vez
   donde.classList.add(clase);
 }

@@ -92,9 +92,9 @@ export class Efectos {
     return DESTELLO.tambaleo * (this.#destello / DESTELLO.ms) * Math.sin((DESTELLO.ms - this.#destello) * 0.045);
   }
 
-  /** El carro recibe un golpe. `unidades`: cuánto daño, para que se note más el fuerte. */
-  golpe(unidades = 1): void {
-    this.#destello = DESTELLO.ms;
+  /** El carro recibe un golpe. `unidades`: cuánto daño, para que se note más el fuerte. Si la coraza se lo lleva entero, no destella. */
+  golpe(unidades = 1, enCoraza = false): void {
+    if (!enCoraza) this.#destello = DESTELLO.ms;
     this.sacudir(SACUDIDA.golpe * (unidades > 1 ? SACUDIDA.fuerte : 1));
   }
 
@@ -116,6 +116,11 @@ export class Efectos {
   /** Algo le ha dado al carro o al jefe: chispas en ese punto. */
   impacto(x: number, y: number): void {
     this.#chispas(x, y, 9, 0.42, [0xffffff, 0xffe27a, 0xff8a2b], this.#lienzo.capaCombate);
+  }
+
+  /** Salta una pieza de coraza. */
+  chapa(x: number, y: number): void {
+    this.#chispas(x, y, 11, 0.5, [0xffffff, 0x9cc3ff, 0x3f74ff], this.#lienzo.capaCombate);
   }
 
   /** Un aro que se abre: el jefe despierta o se enfurece. */

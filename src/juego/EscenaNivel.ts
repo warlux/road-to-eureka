@@ -407,9 +407,11 @@ export class EscenaNivel extends Phaser.Scene {
     if (e.tipo === 'robado') this.#robar(botinDe(e).length);
     if (e.tipo === 'compuertaCerrada') this.#efectos.sacudir(SACUDIDA.golpe * 0.7);
     if (e.tipo === 'golpe') {
-      this.#efectos.golpe(e.origen === 'jefe' ? 2 : e.unidades); // la embestida se siente como un muro grande
-      if (!(e.origen in ITEMS) || e.origen === 'tnt') this.#efectos.impacto(this.centroCarro.x, this.centroCarro.y);
-    } else if (e.tipo === 'escudoGastado') {
+      this.#efectos.golpe(e.origen === 'jefe' ? 2 : e.unidades, e.coraza === e.unidades); // la embestida se siente como un muro grande
+      if (e.coraza) this.#efectos.chapa(this.centroCarro.x, this.centroCarro.y);
+      else if (!(e.origen in ITEMS) || e.origen === 'tnt') this.#efectos.impacto(this.centroCarro.x, this.centroCarro.y);
+    } else if (e.tipo === 'resistido') this.#efectos.impacto(this.centroCarro.x, this.centroCarro.y);
+    else if (e.tipo === 'escudoGastado') {
       this.#escudo.limpiar();
       this.#efectos.escudoRoto(this.centroCarro.x, this.centroCarro.y);
     }

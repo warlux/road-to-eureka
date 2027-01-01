@@ -24,6 +24,8 @@ export interface Jugador {
   vehiculo: Vehiculo;
   vidas: number;
   energia: number;
+  /** Las piezas que le quedan, hasta `vehiculo.corazaMax`. */
+  coraza: number;
   dinero: number;
   bolsa: Record<ItemContable, number>;
 }
@@ -34,6 +36,7 @@ export function jugadorInicial({ llanta = Infinity, ...extra }: Partial<Jugador[
     vehiculo,
     vidas: VIDAS_INICIALES,
     energia: vehiculo.energiaMax,
+    coraza: vehiculo.corazaMax,
     dinero: 0,
     bolsa: { salto: 0, escudo: 0, sierra: 0, tnt: 0, llanta: Math.min(llanta, vehiculo.llantas), llaveN: 0, llaveFantasma: 0, ...extra },
   };
@@ -258,7 +261,10 @@ export type Evento =
   | { readonly tipo: 'secretoEncontrado'; readonly de: 'pista' | 'item'; readonly pista: number; readonly x: number; readonly y: number }
   | { readonly tipo: 'escudo'; readonly encendido: boolean }
   | { readonly tipo: 'escudoGastado'; readonly origen: Origen }
-  | { readonly tipo: 'golpe'; readonly origen: Origen; readonly unidades: number }
+  /** `unidades`: las que ha recibido. De ellas, `coraza` se las ha llevado la coraza; si no hay ninguna, no está. */
+  | { readonly tipo: 'golpe'; readonly origen: Origen; readonly unidades: number; readonly coraza?: number }
+  /** El vehículo resiste ese golpe entero: no le hace nada. */
+  | { readonly tipo: 'resistido'; readonly origen: Origen }
   /** `x`, `y` en los del combate: el centro, en px de mundo. */
   | { readonly tipo: 'disparo'; readonly arma: Disparo['tipo']; readonly x: number; readonly y: number }
   /** Una ráfaga va a caer alrededor de ese punto. */

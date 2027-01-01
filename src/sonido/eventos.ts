@@ -72,7 +72,9 @@ export const SONIDO_DE_EVENTO: TablaEventos = {
   secretoEncontrado: 'secreto',
   escudo: (e) => (e.encendido ? 'escudoSi' : 'escudoNo'),
   escudoGastado: 'escudoGolpe',
-  golpe: (e) => SONIDO_DE_GOLPE[e.origen] ?? MUDO, // un obstáculo ya suena al tocarlo
+  // Un obstáculo ya suena al tocarlo. La coraza se oye además, o en vez del disparo.
+  golpe: (e) => (e.coraza ? 'chapa' : (SONIDO_DE_GOLPE[e.origen] ?? MUDO)),
+  resistido: 'seApaga',
   disparo: (e) => e.arma,
   morteroAviso: 'morteroAviso',
   explosion: (e) => (e.arma === 'tnt' ? 'tntExplota' : 'mortero'),

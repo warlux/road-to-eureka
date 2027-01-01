@@ -1,7 +1,13 @@
-// Daño, muerte y reaparición (plan, 4.4 y 6.3).
+// Daño, muerte y reaparición (plan, 4.4 y 6.3; plan de la etapa 2, 3.1).
 import { ATURDIDO_DISPARO_MS, ATURDIDO_JEFE_MS, INVENCIBLE_MS, MUERTE_MS, MUERTE_SALTABLE_MS, pasos } from '../constantes.ts';
 import { terminar, type Entrada, type EstadoSim, type Jugador, type Mundo, type Origen, type SoloLectura } from './estado.ts';
 import { activarBloque, posicionInicial } from './laberinto.ts';
+import type { TipoDanio } from '../vehiculos.ts';
+
+/** De qué es el golpe de cada cosa. Lo que no está no quita energía. */
+export const TIPO_DE_DANIO: Readonly<Partial<Record<Origen, TipoDanio>>> = {
+  muro: 'choque', muroGrande: 'choque', jefe: 'choque', bomba: 'explosion', tnt: 'explosion', mortero: 'explosion', bolaFuego: 'fuego', laser: 'laser',
+};
 
 /** `true` desde que muere hasta que reaparece, y también en GAME OVER. */
 export const muerto = (estado: Pick<SoloLectura<EstadoSim>, 'reapareceEn'>): boolean => estado.reapareceEn !== null;
@@ -16,13 +22,23 @@ export const esDeJefe = (origen: Origen): boolean => ['jefe', 'laser', 'bolaFueg
 /** Los jefes acaban de golpearlo: de momento no pueden volver a hacerlo. No protege de nada más. */
 export const invencible = ({ paso, invencibleHasta }: Pick<SoloLectura<EstadoSim>, 'paso' | 'invencibleHasta'>): boolean => paso < invencibleHasta;
 
-/** Única vía para dañar al jugador. El escudo encendido absorbe el golpe entero, sea de las unidades que sea. */
-export function recibirDanio(mundo: Mundo, unidades: number, origen: Origen): void {
+/**
+ * Única vía para dañar al jugador. Por este orden: el escudo encendido absorbe el golpe entero, sea de las unidades que sea; la
+ * resistencia le quita una; de lo que queda se encarga la coraza y, si no le alcanza, la energía. Devuelve si el carro lo ha sentido:
+ * ni el escudo ni un golpe resistido entero lo sacuden.
+ */
+export function recibirDanio(mundo: Mundo, unidades: number, origen: Origen): boolean {
   const { estado, eventos } = mundo;
   const { jugador } = estado;
-  if (estado.fin || estado.vuelo || muerto(estado)) return;
+  if (estado.fin || estado.vuelo || muerto(estado)) return false;
+  if (esDeJefe(origen) && invencible(estado)) return false;
+  const tipo = TIPO_DE_DANIO[origen];
+  const llegan = unidades - (jugador.vehiculo.resistencias.some((r) => r === tipo) ? 1 : 0);
+  if (!estado.escudoActivo && llegan <= 0) {
+    eventos.push({ tipo: 'resistido', origen });
+    return false;
+  }
   if (esDeJefe(origen)) {
-    if (invencible(estado)) return;
     const aturdimiento = pasos(origen === 'jefe' ? ATURDIDO_JEFE_MS : ATURDIDO_DISPARO_MS);
     estado.invencibleHasta = estado.paso + 1 + aturdimiento + pasos(INVENCIBLE_MS);
   }
@@ -30,14 +46,17 @@ export function recibirDanio(mundo: Mundo, unidades: number, origen: Origen): vo
     estado.escudoActivo = false;
     jugador.bolsa.escudo--;
     eventos.push({ tipo: 'escudoGastado', origen });
-    return;
+    return false;
   }
-  jugador.energia = Math.max(0, jugador.energia - unidades);
-  eventos.push({ tipo: 'golpe', origen, unidades });
+  const coraza = Math.min(jugador.coraza, llegan);
+  jugador.coraza -= coraza;
+  jugador.energia = Math.max(0, jugador.energia - (llegan - coraza));
+  eventos.push({ tipo: 'golpe', origen, unidades: llegan, ...(coraza && { coraza }) });
   if (jugador.energia === 0) morir(mundo);
+  return true;
 }
 
-/** Muere sin que el escudo ni la energía cuenten. Tras una pausa reaparece, o termina la partida. */
+/** Muere sin que el escudo, la coraza ni la energía cuenten. Tras una pausa reaparece, o termina la partida. */
 export function morir({ estado, eventos }: Mundo): void {
   if (estado.fin || muerto(estado)) return;
   estado.reapareceEn = estado.paso + pasos(MUERTE_MS);
@@ -69,7 +88,7 @@ export function avanzarMuerte(mundo: Mundo, { usarItem }: Entrada): boolean {
 /** Cuántas le faltan al carro de las que tiene que llevar. */
 export const llantasQueFaltan = ({ vehiculo, bolsa }: SoloLectura<Jugador>): number => Math.max(0, vehiculo.llantas - bolsa.llanta);
 
-/** Vuelve al inicio con una vida menos. Lo recogido, abierto, roto y descubierto queda como estaba. */
+/** Vuelve al inicio con una vida menos. La coraza no se repone. Lo recogido, abierto, roto y descubierto queda como estaba. */
 function reaparecer(mundo: Mundo): void {
   const { laberinto, estado, eventos } = mundo;
   const { jugador, carro } = estado;
