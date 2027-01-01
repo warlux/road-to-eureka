@@ -26,7 +26,7 @@ export interface Coche {
 /** De lo cotidiano a lo extravagante. */
 export const PUESTOS = 10;
 /** De lo que no pasa ningún coche, con todas sus mejoras. La velocidad, en px/s. */
-export const TOPES = { energia: 6, coraza: 6, velocidad: porCiento(150) } as const;
+export const TOPES = { energia: 6, coraza: 6, velocidad: porCiento(140) } as const;
 
 /** Parte de la velocidad del coche inicial. */
 function porCiento(n: number): number {
@@ -53,9 +53,9 @@ export const COCHES: readonly Coche[] = [
   COCHE_INICIAL,
   //                                                          energía, coraza, llantas, velocidad %, maletero · mejoras: energía, coraza, velocidad, maletero
   coche('utilitario', 'Utilitario', 2, 100_000, [3, 1, 4, 110, 3], [1, 1, 1, 0]),
-  coche('familiar', 'Familiar', 3, 160_000, [4, 1, 4, 80, 4], [1, 1, 0, 1]),
-  coche('todoterreno', 'Todoterreno', 4, 250_000, [4, 2, 6, 60, 4], [1, 2, 1, 0]),
-  coche('llamas', 'Deportivo en llamas', 10, 4_300_000, [5, 4, 4, 150, 3], [1, 2, 0, 0], { pieza: true, resistencias: ['fuego'] }),
+  coche('familiar', 'Familiar', 3, 160_000, [4, 1, 4, 100, 4], [1, 1, 0, 1]),
+  coche('todoterreno', 'Todoterreno', 4, 250_000, [4, 2, 6, 70, 4], [1, 2, 1, 0]),
+  coche('llamas', 'Deportivo en llamas', 10, 4_300_000, [5, 4, 4, 140, 3], [1, 2, 0, 0], { pieza: true, resistencias: ['fuego'] }),
 ];
 
 export const cocheDe = (id: string): Coche | undefined => COCHES.find((c) => c.deFabrica.id === id);

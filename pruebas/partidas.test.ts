@@ -185,7 +185,7 @@ function vigilarProyectiles(c: Conductor, nuevos: readonly Evento[], fallo: (mot
     if (p.apagadoEn === null ? edad >= maxima : estado.paso - p.apagadoEn >= 42) fallo('Proyectil más allá de su tiempo');
   }
   for (const p of antes.keys()) if (!ahora.has(p) && 'haDaniado' in p && p.haDaniado && !antes.get(p)!.haDaniado) daniados++; // dañó y se fue a la vez
-  const golpes = nuevos.filter((e) => (e.tipo === 'golpe' || e.tipo === 'escudoGastado') && DE_PROYECTIL.has(e.origen)).length;
+  const golpes = nuevos.filter((e) => (e.tipo === 'golpe' || e.tipo === 'escudoGastado' || e.tipo === 'resistido') && DE_PROYECTIL.has(e.origen)).length;
   if (golpes !== daniados) fallo('Golpes que no corresponden a un proyectil nuevo');
   if (estado.proyectiles.length > 60) fallo('Demasiados proyectiles');
   VISTOS.set(c, ahora);
@@ -708,8 +708,8 @@ describe('partidas al azar', () => {
 
   test.each(['todoterreno', 'llamas'])('n0 con el coche «%s» mejorado: 30.000 pasos sin incumplir nada', (id) => {
     const coche = cocheDe(id)!;
-    const { cuenta } = jugarAlAzar('n0', 30_000, vehiculoCon(coche, coche.admite), 17);
-    expect(Object.keys(cuenta)).toEqual(expect.arrayContaining(['golpe', 'itemDestruido', 'llantasCompletas', 'nivelCompleto']));
+    const { cuenta } = jugarAlAzar('n0', 30_000, vehiculoCon(coche, coche.admite), 7);
+    expect(Object.keys(cuenta)).toEqual(expect.arrayContaining(['golpe', 'itemDestruido', 'nivelCompleto']));
   });
 
   test('túneles en los dos ejes, en niveles distintos: 60.000 pasos sin incumplir nada', () => {

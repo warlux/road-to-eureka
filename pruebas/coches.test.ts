@@ -28,9 +28,9 @@ describe('catálogo', () => {
     expect(tabla).toEqual([
       ['inicial', 0, false, 3, 0, 4, 100, 3, '1 0 1 0', ''],
       ['utilitario', 100_000, false, 3, 1, 4, 110, 3, '1 1 1 0', ''],
-      ['familiar', 160_000, false, 4, 1, 4, 80, 4, '1 1 0 1', ''],
-      ['todoterreno', 250_000, false, 4, 2, 6, 60, 4, '1 2 1 0', ''],
-      ['llamas', 4_300_000, true, 5, 4, 4, 150, 3, '1 2 0 0', 'fuego'],
+      ['familiar', 160_000, false, 4, 1, 4, 100, 4, '1 1 0 1', ''],
+      ['todoterreno', 250_000, false, 4, 2, 6, 70, 4, '1 2 1 0', ''],
+      ['llamas', 4_300_000, true, 5, 4, 4, 140, 3, '1 2 0 0', 'fuego'],
     ]);
   });
 
@@ -60,7 +60,7 @@ describe('catálogo', () => {
 describe('mejoras', () => {
   test('cada una suma lo suyo, sin pasar de las que admite', () => {
     const v = vehiculoCon(de('todoterreno'), con({ energia: 1, coraza: 9, velocidad: 1, maletero: 3 }));
-    expect(v).toEqual({ ...de('todoterreno').deFabrica, energiaMax: 5, corazaMax: 4, velocidad: expect.closeTo(VELOCIDAD_CARRO * 0.7) as number });
+    expect(v).toEqual({ ...de('todoterreno').deFabrica, energiaMax: 5, corazaMax: 4, velocidad: expect.closeTo(VELOCIDAD_CARRO * 0.8) as number });
     expect(vehiculoCon(de('familiar'), con({ maletero: 1 })).maletero).toBe(5);
     for (const c of COCHES) expect(vehiculoCon(c, SIN_MEJORAS)).toEqual(c.deFabrica);
   });
