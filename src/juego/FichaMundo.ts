@@ -2,7 +2,7 @@
 // está. Todo lo demás lo dice el propio mapa. HTML sobre el canvas del juego.
 import { jugadorDe, quedaAlgo, secretosDe, type Partida } from '../nucleo/partida.ts';
 import { SELECTOR, type ItemContable } from '../nucleo/items.ts';
-import type { EstadoNodo, NodoMundo } from '../nucleo/overworld.ts';
+import type { EstadoNodo, Lugar, NodoMundo } from '../nucleo/overworld.ts';
 import type { Nivel } from '../nucleo/nivel.ts';
 import { botonSuelto, elemento, icono } from './dom.ts';
 import type { EscenaMundo } from './EscenaMundo.ts';
@@ -11,9 +11,12 @@ import { iconoMenu } from './iconosMenu.ts';
 import imagenCarro from './imagenes/carro.png';
 import imagenCoraza from './imagenes/coraza.png';
 import { IMAGENES_ITEMS } from './imagenesItems.ts';
+import type { Sonidos } from './Local.ts';
+import { Locales } from './Locales.ts';
 import { Menu, type DatosMenu } from './Menu.ts';
 import { ETAPA_2, segunEtapa } from './modo.ts';
 import type { Opciones } from './Opciones.ts';
+import { dice, type Quien } from './retrato.ts';
 import { NOMBRES, textoDinero } from './resumenHud.ts';
 import type { Teclas } from './teclas.ts';
 import { Volante } from './Volante.ts';
@@ -26,13 +29,18 @@ export interface AccionesMundo {
   readonly explorar: () => void;
   readonly salir: () => void;
   readonly silenciar: () => void;
-  readonly sonar: (que: 'menuMover' | 'menuAceptar' | 'menuVolver' | 'abrir' | 'cerrar') => void;
+  readonly sonar: (que: Sonidos) => void;
+  readonly partida: () => Partida;
+  /** Se ha comprado algo. */
+  readonly cambiar: (partida: Partida) => void;
 }
 
 /** Lo que hay que mover el ratón, en px, para que sea arrastrar y no pulsar. */
 const ARRASTRE = 5;
 /** Lo que se lee por qué no se puede. */
 const MOTIVO_MS = 2600;
+/** Lo que se queda a la vista el recado de un vendedor. */
+const RECADO_MS = 6500;
 
 export class FichaMundo {
   readonly raiz = elemento('div', 'interfaz mundo');
@@ -49,6 +57,9 @@ export class FichaMundo {
   readonly #teclas = elemento('div', 'accesos teclas solo-ayuda');
   readonly #teclaEntrar: HTMLButtonElement;
   readonly #menu: Menu;
+  readonly #locales: Locales;
+  /** Lo que un vendedor manda decir al volver al mapa. */
+  readonly #recado = elemento('div', 'recado');
   /** Qué hace Escape con el menú abierto. */
   #atras: () => void = () => {};
   #firma = '';
@@ -87,8 +98,12 @@ export class FichaMundo {
     this.#volante = new Volante(teclas);
     const mandos = elemento('div', 'mandos');
     mandos.append(this.#volante.raiz);
-    this.raiz.append(suelo, mandos, barra, this.#donde, this.#motivo, this.#volver, this.#teclas);
+    this.#recado.setAttribute('role', 'status');
+    this.#recado.hidden = true;
+    this.#recado.addEventListener('click', () => (this.#recado.hidden = true));
+    this.raiz.append(suelo, mandos, barra, this.#donde, this.#motivo, this.#volver, this.#teclas, this.#recado);
     this.#menu = new Menu(this.raiz, acciones.sonar);
+    this.#locales = new Locales(this.raiz, acciones);
   }
 
   /** Por donde se arrastra el mapa y se pulsan los nodos. */
@@ -128,7 +143,22 @@ export class FichaMundo {
   // ---------- Menú ----------
 
   get enMenu(): boolean {
-    return this.#menu.abierto;
+    return this.#menu.abierto || this.#locales.abierto;
+  }
+
+  /** Entra en una tienda o en un taller. */
+  entrarEnLocal(lugar: Lugar, nodo: string): void {
+    this.#menu.cerrar();
+    this.#recado.hidden = true;
+    this.#locales.abrir(lugar, nodo, () => this.#acciones.sonar('cerrar'));
+  }
+
+  /** Un vendedor manda decir algo. Se va solo, o al tocarlo. */
+  recado(quien: Quien, frase: string): void {
+    this.#recado.replaceChildren(dice(quien, frase));
+    this.#recado.hidden = false;
+    this.#recado.getAnimations().forEach((a) => a.cancel());
+    this.#recado.animate([{ opacity: 0, translate: '0 2rem' }, { opacity: 1, translate: '0 0', offset: 0.05 }, { opacity: 1, translate: '0 0', offset: 0.94 }, { opacity: 0, translate: '0 1rem' }], RECADO_MS).onfinish = () => (this.#recado.hidden = true);
   }
 
   abrirMenu(elegida?: string): void {
@@ -164,6 +194,7 @@ export class FichaMundo {
 
   /** Escape: abre el menú o, dentro de él, vuelve un paso. */
   atras(): void {
+    if (this.#locales.abierto) return this.#locales.cerrar();
     if (!this.enMenu) return this.abrirMenu();
     this.#acciones.sonar('menuVolver');
     this.#atras();
@@ -258,6 +289,8 @@ export class FichaMundo {
 
   cerrar(): void {
     this.#volante.soltar();
+    this.#locales.cerrar();
+    this.#recado.hidden = true;
     this.#menu.cerrar();
     this.raiz.hidden = true;
     this.#escena = null;

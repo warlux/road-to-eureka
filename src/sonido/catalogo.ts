@@ -467,6 +467,31 @@ const RECETAS = {
       { onda: 'ruido', tono: 0.7, vol: 0.06, dura: 460, ataque: 120, filtro: { tipo: 'bandpass', hz: [380, 1100], q: 0.8 } },
     ],
   },
+  comprar: {
+    que: 'Comprar en una tienda: dos monedas que caen en la caja',
+    capas: [...notas([79, 84], 70, 110, { onda: 'triangle', vol: 0.2 }, { ultima: 260 }), ...notas([91], 0, 160, { onda: 'sine', vol: 0.1 }, { desde: 150 })],
+  },
+  reparar: {
+    que: 'El mecánico repara: tres golpes de martillo, suaves',
+    capas: [0, 150, 300].flatMap((desde): Capa[] => [
+      { onda: 'triangle', tono: [420, 300], vol: 0.2, dura: 90, desde },
+      { onda: 'ruido', tono: 1, vol: 0.08, dura: 60, desde, filtro: { tipo: 'bandpass', hz: [1800, 900], q: 1.2 } },
+    ]),
+  },
+  mejorar: {
+    que: 'Una mejora puesta: un tornillo que aprieta y un acorde que sube',
+    capas: [
+      { onda: 'ruido', tono: [0.8, 1.3], vol: 0.07, dura: 240, filtro: { tipo: 'bandpass', hz: [900, 2200], q: 3 } },
+      ...notas([67, 72, 76, 79], 75, 150, { onda: 'triangle', vol: 0.18 }, { desde: 220, ultima: 420 }),
+    ],
+  },
+  estrenar: {
+    que: 'Un coche nuevo: arranca y toca la bocina',
+    capas: [
+      { onda: 'sawtooth', tono: [55, 120], vol: 0.1, dura: 520, filtro: { tipo: 'lowpass', hz: [300, 900] } },
+      ...notas([69, 73, 76, 81], 90, 160, { onda: 'triangle', vol: 0.18 }, { desde: 380, ultima: 520 }),
+    ],
+  },
   grua: {
     que: 'La grúa arranca con el carro a cuestas: dos toques de bocina y un motor con sus años',
     capas: [

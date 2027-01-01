@@ -87,14 +87,6 @@ export const menuEscuela = (nombre: string, { practicar, taller, volver }: { rea
   ],
 });
 
-/** Una tienda o un taller, mientras no se pueda comprar en ellos (T12.1 a T12.4). */
-export const menuSitio = (nombre: string, volver: () => void): DatosMenu => ({
-  titulo: nombre,
-  clase: 'confirmar',
-  lineas: ['Todavía no ha abierto.'],
-  opciones: [{ texto: 'Volver', icono: 'volver', tecla: 'Esc', vuelve: true, accion: volver }],
-});
-
 /** En un nivel completado, con permisos de chatarrería (etapa 2, 3.8). `permisos`: los que se tienen. */
 export const menuReciclar = (permisos: number, { usar, volver }: { readonly usar: () => void; readonly volver: () => void }): DatosMenu => ({
   titulo: 'Permiso de chatarrería',

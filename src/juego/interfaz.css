@@ -2099,6 +2099,9 @@ li.visto {
   width: calc(var(--area-ancho) * 0.36);
 }
 /* Sin sitio, lo que hay en la bolsa se ve dentro del nivel. */
+.compacto .menu.local {
+  width: 96%;
+}
 .compacto .pieza-mundo.objeto {
   display: none;
 }
@@ -2728,4 +2731,527 @@ html:not(.con-dedo) .solo-dedo {
 }
 .compacto .mis-niveles .menu button {
   min-height: 2.75rem;
+}
+
+/* ---------- Tiendas y taller ---------- */
+
+/* Una sola pantalla para los tres: a un lado, quien atiende; al otro, lo que ofrece. El color del local, solo en su barra. */
+.velo:has(> .local) {
+  container: local / size;
+}
+.menu.local {
+  --local: #f08a1c;
+  --local-oscuro: #b8660a;
+
+  width: min(56rem, 96%);
+  max-height: 96cqh;
+  padding-bottom: 1.125rem;
+  border-color: var(--local-oscuro);
+  box-shadow: 0 0.375rem 0 var(--local-oscuro), 0 1rem 2.5rem #000b;
+}
+.local.de-taller {
+  --local: #4f7fc0;
+  --local-oscuro: #2c5085;
+}
+.local.de-coches {
+  --local: #b53a98;
+  --local-oscuro: #7c2268;
+}
+.menu.local h1 {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-color: var(--local-oscuro);
+  background: var(--local);
+  color: #fff;
+  text-shadow: 0 0.0625rem 0 var(--local-oscuro), 0 0 0.375rem var(--local-oscuro);
+}
+.local .dinero {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-variant-numeric: tabular-nums;
+}
+.local .dinero .icono {
+  width: 1.5rem;
+  height: 1.5rem;
+  background-size: 3.375rem;
+}
+.local .cartera {
+  padding: 0.1875rem 0.75rem 0.1875rem 0.4375rem;
+  border-radius: 2rem;
+  background: #fffaf0;
+  color: var(--tinta);
+  font-size: max(13px, 1.25rem);
+  text-shadow: none;
+}
+.local .cartera.cambia b {
+  animation: pagado 0.5s;
+}
+@keyframes pagado {
+  30% { color: #c1241b; }
+}
+.local .cuerpo {
+  display: grid;
+  grid-template-columns: 15.5rem 1fr;
+  gap: 1.5rem;
+  /* Si no cabe, se desliza lo de dentro: el dinero y el botón de salir se quedan a la vista. */
+  min-height: 0;
+  margin: 0.25rem -0.25rem 0;
+  padding: 0 0.25rem 0.375rem;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--canto) transparent;
+}
+/* Quien atiende habla desde abajo, y su burbuja queda encima. */
+.local .atiende {
+  flex-direction: column-reverse;
+  justify-content: flex-start;
+  align-items: center;
+  align-self: end;
+  gap: 1rem;
+  margin: 0;
+}
+.local .atiende .mecanico {
+  width: 100%;
+  height: auto;
+}
+.local .atiende .bocadillo {
+  box-sizing: border-box;
+  max-width: 100%;
+  margin: 0;
+  color: #33240f;
+  font-size: max(12px, 1.0625rem);
+}
+.local .bocadillo::before,
+.local .bocadillo::after {
+  top: 100%;
+  right: auto;
+  left: 50%;
+  width: 1.375rem;
+  height: 1rem;
+  clip-path: polygon(0 0, 100% 0, 60% 100%);
+  translate: -50% 0;
+}
+.local .bocadillo::after {
+  top: calc(100% - 0.25rem);
+  width: 0.9375rem;
+  height: 0.8125rem;
+  translate: -50% 0;
+}
+.local .mostrador {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+.menu.local button {
+  min-height: 2.75rem;
+  font-size: max(12px, 1.0625rem);
+}
+.menu.local .apagado {
+  border-color: #dccfae;
+  background: #f8f1de;
+  box-shadow: 0 0.25rem 0 #dccfae;
+  color: #7d6c48;
+}
+.menu.local .apagado .dinero .icono {
+  filter: grayscale(0.7);
+}
+.menu.local .apagado:focus {
+  border-color: var(--bronce);
+  background: #fbeec2;
+  box-shadow: 0 0.25rem 0 var(--bronce);
+}
+.menu.local .salir {
+  align-self: flex-end;
+  min-width: 9rem;
+  margin-top: 0.25rem;
+}
+
+/* La tienda de items: un estante. */
+.local .estante {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7.25rem, 1fr));
+  gap: 0.875rem;
+}
+.local .articulo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  text-align: center;
+}
+.local .articulo strong {
+  font-size: max(12px, 1.125rem);
+  font-weight: 800;
+  line-height: 1.15;
+}
+.local .articulo small {
+  margin-bottom: 0.25rem;
+  color: var(--suave);
+  font-size: max(11px, 0.875rem);
+  font-weight: 600;
+}
+.local .articulo small.lleno {
+  color: #a35c00;
+  font-weight: 800;
+}
+.local .vitrina {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 7rem;
+  margin-bottom: 0.375rem;
+  border: 2px solid var(--canto);
+  border-radius: 0.875rem;
+  background: radial-gradient(circle at 50% 42%, #dfe8d8, #aebfa9);
+}
+.local .vitrina .icono {
+  width: 5rem;
+  height: 5rem;
+  margin-bottom: 0.875rem;
+  background-size: 11rem;
+}
+.local .quedan {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  padding: 0.125rem 0;
+  border-radius: 0 0 0.75rem 0.75rem;
+  background: #fffaf0e6;
+  color: var(--tinta);
+  font-size: max(11px, 0.875rem);
+  font-weight: 700;
+}
+.local .agotado .vitrina .icono {
+  filter: grayscale(1);
+  opacity: 0.3;
+}
+.local .agotado .quedan {
+  color: #a3241b;
+}
+.menu.local .comprar {
+  justify-content: center;
+  width: 100%;
+  padding: 0.25rem;
+}
+
+/* El taller: el coche en la rampa, y debajo lo que se le puede hacer. */
+.local .perfil {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.local .rampa {
+  display: grid;
+  grid-template-columns: 13.5rem 1fr;
+  align-items: center;
+  gap: 1.25rem;
+  padding: 0.5rem 1rem;
+  border: 2px solid var(--canto);
+  border-radius: 0.875rem;
+  background: linear-gradient(#eef3f6 72%, #c8d3da 72%);
+}
+.local .rotulo-coche {
+  display: grid;
+  gap: 0.4375rem;
+}
+.local .rotulo-coche strong,
+.local .nombre-coche {
+  font-size: max(14px, 1.375rem);
+  font-weight: 800;
+}
+.local .numeros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem 0.9375rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.local .numeros li {
+  display: flex;
+  align-items: center;
+  gap: 0.3125rem;
+  font-size: max(12px, 1.125rem);
+  font-variant-numeric: tabular-nums;
+}
+.local .numeros .icono,
+.local .numeros .dibujo {
+  width: 1.625rem;
+  height: 1.625rem;
+}
+.local .numeros .dibujo svg {
+  width: 1.1875rem;
+  height: 1.1875rem;
+}
+.local .icono.unidad {
+  background-size: 1.375rem;
+  image-rendering: pixelated;
+}
+.local .numeros .icono:not(.unidad) {
+  background-size: 3.5rem;
+}
+.local .numeros em {
+  font-size: max(11px, 0.9375rem);
+  font-style: normal;
+  font-weight: 800;
+}
+.local .gana {
+  color: #1b7f37;
+}
+.local .pierde {
+  color: #b3231b;
+}
+.menu.local .resiste {
+  justify-self: start;
+  align-self: center;
+  padding: 0.125rem 0.625rem;
+  border-radius: 1rem;
+  background: #ffe3cf;
+  color: #a33a06;
+  font-size: max(11px, 0.9375rem);
+  font-weight: 800;
+}
+.menu.local .hace-falta {
+  border-color: var(--verde-canto);
+  background: var(--verde);
+  box-shadow: 0 0.25rem 0 var(--verde-canto);
+  color: #fff;
+}
+.menu.local .hace-falta:focus {
+  outline: 3px solid #ffc21a;
+}
+.menu.local .reparar > .icono,
+.menu.local .mejora > .icono {
+  width: 2.125rem;
+  height: 2.125rem;
+  border-radius: 0.5rem;
+  background-color: var(--crema);
+}
+.local .mejoras {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+.menu.local .mejora {
+  gap: 0.625rem;
+}
+.local .al-maximo {
+  color: #7d6c48;
+  font-size: max(11px, 0.875rem);
+}
+/* Una marca por cada mejora que admite: llenas, las puestas. */
+.local .puntos {
+  display: flex;
+  gap: 0.25rem;
+}
+.local .puntos i {
+  width: 0.625rem;
+  height: 0.625rem;
+  box-sizing: border-box;
+  border: 2px solid #b98600;
+  border-radius: 50%;
+}
+.local .puntos .si {
+  background: #ffc21a;
+}
+.local .mis-coches {
+  display: flex;
+  justify-content: center;
+  gap: 0.625rem;
+}
+.menu.local .mi-coche {
+  flex: 1;
+  flex-direction: column;
+  gap: 0;
+  max-width: 8rem;
+  padding: 0.25rem 0.5rem 0.375rem;
+  font-size: max(11px, 0.8125rem);
+  text-align: center;
+}
+.menu.local .mi-coche.puesto {
+  border-color: var(--local-oscuro);
+  background: #e5eefa;
+  box-shadow: 0 0.25rem 0 var(--local-oscuro);
+}
+
+/* La tienda de coches: uno cada vez, grande. */
+.local.de-coches .mostrador {
+  align-items: center;
+  gap: 0.625rem;
+}
+.local .escaparate {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0.75rem;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.75rem;
+  border: 2px solid var(--canto);
+  border-radius: 0.875rem;
+  background: radial-gradient(ellipse at 50% 20%, #fff 10%, #fdeaf7 60%, #f3cfe8);
+}
+.local .escaparate .perfil {
+  max-width: 23rem;
+  margin: 0 auto;
+}
+.menu.local .flecha {
+  justify-content: center;
+  width: 2.75rem;
+  min-height: 4.5rem;
+  padding: 0 0 0.25rem;
+  font-size: 2rem;
+}
+.local .puestos {
+  display: flex;
+  gap: 0.4375rem;
+}
+.local .puestos i {
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 50%;
+  background: #c9a9be;
+}
+.local .puestos .falta {
+  background: #e4dcd0;
+}
+.local .puestos .mio {
+  background: #1b7f37;
+}
+.local .puestos .aqui {
+  outline: 2px solid #7c2268;
+  outline-offset: 2px;
+}
+.local.de-coches .numeros {
+  justify-content: center;
+}
+.menu.local .llevar {
+  justify-content: center;
+  min-width: 18rem;
+  min-height: 3.25rem;
+  font-size: max(13px, 1.25rem);
+}
+.menu.local .llevar .texto-boton {
+  flex: none;
+}
+.menu.local .llevar:not(.apagado) {
+  border-color: var(--verde-canto);
+  background: var(--verde);
+  box-shadow: 0 0.3125rem 0 var(--verde-canto);
+  color: #fff;
+}
+.menu.local .llevar:not(.apagado):focus {
+  outline: 3px solid #ffc21a;
+}
+
+/* En un espacio más alto que ancho no cabe uno al lado del otro: quien atiende va arriba, con su burbuja a la derecha. */
+@container local (max-aspect-ratio: 1 / 1) {
+  .menu.local {
+    width: 96%;
+  }
+  .local .cuerpo {
+    grid-template-columns: 1fr;
+    gap: 0.75rem;
+  }
+  .local .atiende {
+    flex-direction: row;
+    align-items: flex-end;
+  }
+  .local .atiende .mecanico {
+    flex: none;
+    width: auto;
+    height: 5rem;
+  }
+  .local .atiende .bocadillo {
+    margin-bottom: 0.75rem;
+  }
+  .local .bocadillo::before,
+  .local .bocadillo::after {
+    top: 50%;
+    right: 100%;
+    left: auto;
+    width: 1.0625rem;
+    height: 1.375rem;
+    clip-path: polygon(100% 0, 100% 100%, 0 62%);
+    translate: 0 -40%;
+  }
+  .local .bocadillo::after {
+    right: calc(100% - 0.25rem);
+    width: 0.875rem;
+    height: 0.9375rem;
+    translate: 0 -42%;
+  }
+  .local .estante {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .local .vitrina {
+    height: 5.75rem;
+  }
+  .local .mejoras {
+    grid-template-columns: 1fr;
+  }
+  .local .rampa {
+    grid-template-columns: 7.5rem 1fr;
+    gap: 0.75rem;
+    padding: 0.25rem 0.625rem;
+  }
+  .menu.local .salir {
+    align-self: stretch;
+    justify-content: center;
+  }
+}
+.de-pie .menu.local {
+  max-height: calc(96cqh / 1.25);
+}
+/* Tumbado hay poco alto. */
+.tumbado .menu.local {
+  zoom: 0.86;
+  max-height: calc(98cqh / 0.86);
+}
+
+/* Lo que manda decir un vendedor al volver al mapa. Está abajo, a la izquierda del nombre del nivel, y se quita al tocarlo. */
+.recado {
+  position: absolute;
+  bottom: calc(100% - var(--area-y) - var(--area-alto) + 4.25rem);
+  left: calc(var(--area-x) + 1rem);
+  pointer-events: auto;
+  cursor: pointer;
+}
+.recado[hidden] {
+  display: none;
+}
+.recado .habla {
+  margin: 0;
+}
+.recado .bocadillo {
+  position: relative;
+  max-width: 17rem;
+  margin: 0 0 1.25rem;
+  padding: 0.5625rem 1rem 0.6875rem;
+  border: 0.1875rem solid #1a1208;
+  border-radius: 1rem;
+  background: #fffaf0;
+  box-shadow: 0 0.25rem 0 #0005;
+  color: #33240f;
+  font-size: max(12px, 1.125rem);
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+  text-wrap: balance;
+}
+.de-pie .recado {
+  top: calc(var(--area-y) + var(--area-alto) + 5.5rem);
+  bottom: auto;
+}
+@media (prefers-reduced-motion: reduce) {
+  .local .mecanico,
+  .recado .mecanico {
+    animation: none !important;
+  }
 }

@@ -207,7 +207,7 @@ Todo se ve solo con `?dev` hasta T13.2, con su propia partida (`partida:dev`). S
 
 - [x] **T10.1 Coraza, resistencias y tipos de daño.** *(O, high)* 3.1, en el núcleo y en el marcador.
   Aceptación: pruebas de cada orden y de cada tipo; con el coche inicial, todas las partidas grabadas dan lo mismo que antes.
-  **Hecho y probado por el autor.** Con el coche inicial, 6003 partidas al azar (14 millones de pasos) van igual que antes, paso a paso. Mientras no haya tiendas, el coche se pide en la dirección, `?dev&coraza=3&resiste=fuego` (`juego/cochePrueba.ts`, que se quita en T12.4).
+  **Hecho y probado por el autor.** Con el coche inicial, 6003 partidas al azar (14 millones de pasos) van igual que antes, paso a paso. Mientras no haya tiendas, el coche se pide en la dirección, `?dev&coraza=3&resiste=fuego` (`juego/cochePrueba.ts`, que se quita en T13.2).
 - [x] **T10.2 Coches y mejoras como datos.** *(O, medium)* 3.3 y 3.4, sin dibujos nuevos. Llantas y freno según el coche.
   Aceptación: ningún coche con todas sus mejoras pasa de los topes; todos los niveles se pueden completar con cualquiera de ellos.
   **Hecho y probado por el autor.** El catálogo y los precios están en `nucleo/coches.ts`. Con cada coche, con mejoras y sin ellas, un piloto completa todos los niveles, también sin ninguna llanta, y gana a los jefes. La primera propuesta, del 94 % al 110 %, no se notaba al conducir; las de ahora son las que eligió el autor tras probarlas. Con el inicial, 7159 partidas al azar (16,7 millones de pasos) van igual que antes. Se prueban en la dirección, `?dev&coche=todoterreno&mejorado`.
@@ -231,24 +231,31 @@ Todo se ve solo con `?dev` hasta T13.2, con su propia partida (`partida:dev`). S
   **Hecho y probado por el autor.** Están en `datos/overworld.json` como nodos de desarrollo, con los de los Niveles 3 a 6, que aún no existen. Al entrar, cada sitio dice que todavía no ha abierto, hasta que lleguen sus pantallas (fase 12). Mientras no haya Niveles 2 a 4, se llega con `?dev&abierto`, que abre todos los caminos sin dar nada por completado.
 - [ ] **T11.2 Niveles 2, 3 y 4 provisionales.** *(S, medium)* Sencillos, con el dinero de 3.5, una pieza en el 4 y un permiso de chatarrería escondido, que es un objeto nuevo para el núcleo y para el editor.
   Aceptación: el analizador no da avisos importantes, y se completan con el coche inicial.
+  **Hecho, a falta de que lo pruebe el autor.** El 2 enseña la rampa con salto y tiene un ladrón. El 3 tiene peaje, púas, un puente, un túnel con llave y, al fondo, un permiso. El 4, más difícil, tiene un jefe y, debajo de un puente que hay que romper con la sierra, la pieza del deportivo. Se pueden volver a hacer enteros en el editor: el permiso y la pieza salen en Objetos al editar los del juego, no en Mis niveles. El nodo del 2 es `provisional`: en la web sigue por venir hasta T13.2.
 
 ### Fase 12 — Tiendas
 
 - [ ] **T12.1 Pantalla de tienda y tienda de items.** *(O, high)* Con su vendedor.
   Aceptación: visto bueno del autor; no se puede gastar lo que no se tiene ni pasar del maletero o de las existencias.
+  **Hecho, a falta de que lo pruebe el autor.** Las reglas de los tres locales están en `nucleo/tiendas.ts`; el marco, en `juego/Local.ts`, y lo que enseña cada uno, en `juego/Locales.ts`. Cada cosa tiene su botón con el precio, que compra sin preguntar. Lo que no se puede comprar también se pulsa, y el vendedor dice por qué. Las frases, en `juego/frases.ts`.
 - [ ] **T12.1.1 Existencias nuevas.** *(O, medium)* El reparto de 3.5, el aviso y la marca en el mapa.
   Aceptación: la misma partida da siempre lo mismo; no llega nada a una tienda a la que aún no se puede ir.
+  **Hecho, a falta de que lo pruebe el autor.** Un permiso cuesta 50 000 y llega el 4 % de las veces. A la tienda que se acaba de abrir no llega nada: ya trae lo suyo.
 - [ ] **T12.2 Taller.** *(O, high)* Reparar, mejorar y cambiar de coche.
   Aceptación: visto bueno del autor; cada precio se ve antes de pagar.
+  **Hecho, a falta de que lo pruebe el autor.** Si el dinero no alcanza para reparar todo, repara lo que puede. Una placa nueva viene puesta.
 - [ ] **T12.3 Los 4 coches, dibujados.** *(O, high)* En el nivel por los cuatro lados y saltando, en el mapa y en la tienda. Dibujos propios.
   Aceptación: visto bueno del autor; se distinguen a primera vista a su tamaño en el nivel.
+  **Hecho, a falta de que lo pruebe el autor.** Desde arriba en `pintor/coches.ts`, para el mapa y los niveles, y de perfil en `pintor/perfiles.ts`, para las pantallas.
 - [ ] **T12.4 Tienda de coches.** *(O, high)* Con su vendedora, la lona, las piezas y las sombras.
   Aceptación: visto bueno del autor; sin la pieza no se puede comprar aunque sobre dinero.
+  **Hecho, a falta de que lo pruebe el autor.** Al comprar un coche se sale conduciéndolo, y el de antes se queda en el taller. Los números se comparan con los del que se lleva. Para probar sin jugarlo todo, `?dev&abierto&dinero=5000000&piezas`.
 
 ### Fase 13 — Equilibrio
 
 - [ ] **T13.1 Las cuentas.** *(O, medium)* Una prueba que suma lo que reparten los niveles y lo compara con los precios.
   Aceptación: falla si con todo el dinero posible no se llega al coche que se espera en cada tramo.
+  **Empezado:** `pruebas/tiendas.test.ts` comprueba los cuatro primeros niveles. El deportivo, 4 300 000, queda fuera de alcance hasta que haya más.
 - [ ] **T13.2 Jugarlo entero y publicarlo.** *(O, medium)* En computadora y en celular. Cuando los Niveles 2 a 4 sean de verdad, se quita `?dev`.
   Aceptación: visto bueno del autor.
 

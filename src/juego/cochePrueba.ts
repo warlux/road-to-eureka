@@ -1,9 +1,10 @@
-// Coche para probar la etapa 2 mientras no haya tiendas (plan de la etapa 2, T10.1 y T10.2). Se pide en la dirección, con `?dev` o con
-// `npm run dev`: `?dev&coche=todoterreno&mejorado`, o a medida, `?dev&coraza=3&resiste=fuego`. Se quita cuando los coches se puedan comprar.
+// Atajos para probar la etapa 2 sin jugarla entera (plan de la etapa 2): un coche, dinero, permisos o los caminos abiertos. Se piden en la
+// dirección, con `?dev`, y el coche también con `npm run dev`: `?dev&coche=todoterreno&mejorado`, o a medida, `?dev&coraza=3&resiste=fuego`. Se
+// quitan en T13.2.
 //
 // Con `?dev`, el `coche` se regala a la partida de desarrollo, y es suyo de verdad: lo que pierda de coraza en un nivel, perdido está. Lo
 // demás, y un nivel abierto con `?nivel=`, no toca ninguna partida.
-import { cocheDe, SIN_MEJORAS, TOPES, vehiculoCon } from '../nucleo/coches.ts';
+import { cocheDe, COCHES, SIN_MEJORAS, TOPES, vehiculoCon } from '../nucleo/coches.ts';
 import { cocheNuevo, usarCoche, type Partida } from '../nucleo/partida.ts';
 import type { Jugador } from '../nucleo/sim/estado.ts';
 import { RESISTENCIAS, type Vehiculo } from '../nucleo/vehiculos.ts';
@@ -49,6 +50,18 @@ export function cocheRegalado(direccion: string): ((partida: Partida) => Partida
 
 /** `?dev&abierto`: todos los caminos del mapa abiertos, sin dar por completado ningún nivel. */
 export const caminosAbiertos = (direccion: string): boolean => new URLSearchParams(direccion).has('abierto');
+
+/**
+ * Lo que se le da a la partida de desarrollo al abrir el mapa: `?dev&dinero=500000`, al menos esa cantidad, y `?dev&piezas`, las piezas únicas de
+ * todos los coches. `null` si no se pide nada.
+ */
+export function ayudasDePrueba(direccion: string): ((partida: Partida) => Partida) | null {
+  const parametros = new URLSearchParams(direccion);
+  const dinero = Number.parseInt(parametros.get('dinero') ?? '', 10);
+  const piezas = parametros.has('piezas') ? COCHES.filter((c) => c.pieza !== null).map((c) => c.deFabrica.id) : [];
+  if (!(dinero > 0) && !piezas.length) return null;
+  return (partida) => ({ ...partida, dinero: Math.max(partida.dinero, dinero > 0 ? Math.min(99_000_000, dinero) : 0), piezas: [...new Set([...partida.piezas, ...piezas])] });
+}
 
 /** Permisos de chatarrería con los que empieza la partida de desarrollo: `?dev&permisos=3`. */
 export function permisosDePrueba(direccion: string): number {

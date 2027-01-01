@@ -1,0 +1,169 @@
+// El marco de las tiendas y del taller (etapa 2, sección 5): una sola pantalla para los tres. A un lado, quien atiende y lo que dice; al otro, lo
+// que ofrece, y arriba, el dinero. Se maneja con el teclado, con el ratón o con el dedo. Lo que va dentro lo pone cada vista.
+import { ayudaTecla, elemento, icono } from './dom.ts';
+import { iconoMenu } from './iconosMenu.ts';
+import { IMAGENES_ITEMS } from './imagenesItems.ts';
+import { textoDinero } from './resumenHud.ts';
+import { retrato, type Quien } from './retrato.ts';
+
+export type Sonidos = 'menuMover' | 'menuAceptar' | 'menuVolver' | 'abrir' | 'cerrar' | 'vacio' | 'comprar' | 'reparar' | 'mejorar' | 'estrenar';
+
+/** Lo que enseña un local ahora mismo. Se vuelve a pedir después de cada cosa que se hace en él. */
+export interface Vista {
+  readonly titulo: string;
+  /** Para la hoja de estilo. */
+  readonly clase: string;
+  readonly quien: Quien;
+  readonly frase: string;
+  readonly dinero: number;
+  readonly contenido: readonly HTMLElement[];
+  /** Con izquierda y derecha se hace esto, en vez de ir de un botón a otro. */
+  readonly pasar?: (pasos: -1 | 1) => void;
+}
+
+/** Al abrirse no atiende la tecla de aceptar: quien llega pulsándola no compra sin querer. */
+const ESPERA_MS = 400;
+const LADOS: Readonly<Record<string, readonly [number, number]>> = {
+  ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1], ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0],
+};
+
+/** Un botón de dentro de un local. `clave`: la misma cosa después de volver a pintar, para no perder el sitio. `apagado`: se puede pulsar, y entonces dice por qué no. */
+export function botonLocal(clave: string, dentro: readonly (HTMLElement | string)[], accion: () => void, { clase = '', apagado = false, nombre = '' } = {}): HTMLButtonElement {
+  const b = elemento('button', `${clase}${apagado ? ' apagado' : ''}`.trim());
+  b.type = 'button';
+  b.dataset.clave = clave;
+  if (nombre) b.setAttribute('aria-label', nombre);
+  b.append(...dentro);
+  b.addEventListener('click', () => {
+    b.focus({ preventScroll: true }); // con el dedo, hay navegadores que no lo hacen
+    accion();
+  });
+  return b;
+}
+
+/** Una cantidad de dinero, con su moneda. */
+export function precio(cuanto: number, clase = ''): HTMLElement {
+  const p = elemento('span', `dinero ${clase}`.trim());
+  p.append(icono(IMAGENES_ITEMS.moneda), elemento('b', '', textoDinero(cuanto)));
+  return p;
+}
+
+export class Local {
+  readonly #velo = elemento('div', 'velo');
+  readonly #sonar: (que: Sonidos) => void;
+  #pintar: (() => Vista) | null = null;
+  #vista: Vista | null = null;
+  #salir: () => void = () => {};
+  #abierto = 0;
+
+  constructor(donde: HTMLElement, sonar: (que: Sonidos) => void) {
+    this.#sonar = sonar;
+    this.#velo.hidden = true;
+    donde.append(this.#velo);
+    window.addEventListener('keydown', (e) => this.#tecla(e));
+  }
+
+  get abierto(): boolean {
+    return this.#pintar !== null;
+  }
+
+  /** `elegido`: la clave del botón que sale elegido. */
+  abrir(pintar: () => Vista, salir: () => void, elegido = ''): void {
+    this.#pintar = pintar;
+    this.#salir = salir;
+    this.#abierto = performance.now();
+    this.#velo.hidden = false;
+    this.#velo.replaceChildren(elemento('div', 'menu local'));
+    this.#vista = null;
+    this.refrescar(elegido);
+    this.#sonar('abrir');
+  }
+
+  cerrar(): void {
+    if (!this.#pintar) return;
+    this.#pintar = null;
+    this.#vista = null;
+    this.#velo.hidden = true;
+    this.#velo.replaceChildren();
+    this.#salir();
+  }
+
+  /** Vuelve a pedir la vista. La ventana no se quita: solo cambia lo de dentro, y el botón elegido sigue siéndolo. */
+  refrescar(elegido = (document.activeElement as HTMLElement | null)?.dataset.clave ?? ''): void {
+    if (!this.#pintar) return;
+    const antes = this.#vista;
+    const vista = (this.#vista = this.#pintar());
+    const ventana = this.#velo.firstElementChild as HTMLElement;
+    ventana.className = `menu local ${vista.clase}`;
+    ventana.setAttribute('role', 'dialog');
+    ventana.setAttribute('aria-label', vista.titulo);
+    const dinero = precio(vista.dinero, `cartera${antes && antes.dinero !== vista.dinero ? ' cambia' : ''}`);
+    const cabecera = elemento('h1');
+    cabecera.append(elemento('span', '', vista.titulo), dinero);
+    // Quien atiende no se repinta si no dice nada nuevo: si no, volvería a moverse.
+    let atiende = ventana.querySelector<HTMLElement>('.atiende');
+    if (!atiende || antes?.frase !== vista.frase) {
+      atiende = elemento('div', 'atiende habla');
+      const bocadillo = elemento('p', 'bocadillo', vista.frase);
+      bocadillo.setAttribute('role', 'status');
+      atiende.append(retrato(vista.quien), bocadillo);
+    }
+    const mostrador = elemento('div', 'mostrador');
+    mostrador.append(...vista.contenido);
+    const salir = botonLocal('salir', [iconoMenu('volver'), elemento('span', 'texto-boton', 'Salir'), ayudaTecla('Esc')], () => {
+      this.#sonar('menuVolver');
+      this.cerrar();
+    }, { clase: 'salir' });
+    const cuerpo = elemento('div', 'cuerpo');
+    cuerpo.append(atiende, mostrador);
+    const bajado = ventana.querySelector('.cuerpo')?.scrollTop ?? 0;
+    ventana.replaceChildren(cabecera, cuerpo, salir);
+    cuerpo.scrollTop = bajado; // en un celular puede estar deslizado
+    const botones = this.#botones();
+    for (const b of botones) {
+      b.addEventListener('pointerenter', (e) => {
+        if (e.pointerType !== 'mouse' || document.activeElement === b) return;
+        this.#sonar('menuMover');
+        b.focus({ preventScroll: true });
+      });
+    }
+    (botones.find((b) => b.dataset.clave === elegido) ?? botones.find((b) => b.dataset.clave !== 'salir' && !b.classList.contains('apagado')) ?? botones.at(-1))?.focus({ preventScroll: true });
+  }
+
+  #botones(): HTMLButtonElement[] {
+    return [...this.#velo.querySelectorAll<HTMLButtonElement>('button:not(:disabled)')];
+  }
+
+  #tecla(e: KeyboardEvent): void {
+    if (!this.#vista || e.altKey || e.ctrlKey || e.metaKey) return;
+    const lado = LADOS[e.code];
+    if (lado) {
+      if (lado[0] && this.#vista.pasar) this.#vista.pasar(lado[0] as -1 | 1);
+      else this.#mover(lado);
+    } else if (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space') {
+      if (!e.repeat && performance.now() - this.#abierto > ESPERA_MS) (this.#botones().find((b) => b === document.activeElement) ?? null)?.click();
+    } else return;
+    e.preventDefault();
+  }
+
+  /** Al botón más cercano hacia ese lado: cuenta más lo que se desvía que lo que avanza. */
+  #mover([dx, dy]: readonly [number, number]): void {
+    const botones = this.#botones();
+    const aqui = botones.find((b) => b === document.activeElement);
+    if (!aqui) return botones[0]?.focus();
+    const centro = (b: HTMLElement): { x: number; y: number } => {
+      const { left, top, width, height } = b.getBoundingClientRect();
+      return { x: left + width / 2, y: top + height / 2 };
+    };
+    const a = centro(aqui);
+    const cerca = botones.flatMap((b) => {
+      const c = centro(b);
+      const avanza = (c.x - a.x) * dx + (c.y - a.y) * dy;
+      const desvia = Math.abs((c.x - a.x) * dy) + Math.abs((c.y - a.y) * dx);
+      return b !== aqui && avanza > 4 && avanza > desvia * 0.35 ? [{ b, lejos: avanza + 2.5 * desvia }] : [];
+    }).sort((p, q) => p.lejos - q.lejos)[0];
+    if (!cerca) return;
+    cerca.b.focus();
+    this.#sonar('menuMover');
+  }
+}

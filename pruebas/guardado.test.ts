@@ -9,7 +9,7 @@ const avanzada: Partida = {
   nodo: 'n2', vidas: 1, dinero: 125_000, bolsa: { ...nueva.bolsa, salto: 3, llanta: 2, llaveFantasma: 1 }, completados: ['n0', 'n1'], secretos: { n1: ['9,24'] },
   coche: 'todoterreno', coches: { ...nueva.coches, todoterreno: { coraza: 1, mejoras: { energia: 1, coraza: 2, velocidad: 0, maletero: 0 } } },
   piezas: ['llamas'], taller: { tnt: 2 }, existencias: { items1: { salto: 2, escudo: 0 }, items2: {} },
-  permisos: 2, huellas: {
+  novedades: ['items'], permisos: 2, huellas: {
     n1: { gastado: { '9,24': 'usado', '4,34': 'destruido' }, zonas: ['0', '4'], puentes: ['17,34'], huecos: ['8,30'], vencidos: [] },
     n0: { gastado: {}, zonas: ['0'], puentes: [], huecos: [], vencidos: [{ casa: '4,8', x: 330.5, y: 812, mira: 'E' }] },
   },
@@ -60,7 +60,7 @@ describe('coches (etapa 2)', () => {
   test('una partida de la 0.2 se lee sin perder nada, con el coche de siempre, y se puede seguir guardando', () => {
     const { version: _, ...antes } = JSON.parse(DE_022) as Partida & { version: number };
     const leida = partida(DE_022);
-    expect(leida).toEqual({ ...antes, coche: 'inicial', coches: { inicial: { coraza: 0, mejoras: { energia: 0, coraza: 0, velocidad: 0, maletero: 0 } } }, piezas: [], taller: {}, existencias: {}, permisos: 0, huellas: {} });
+    expect(leida).toEqual({ ...antes, coche: 'inicial', coches: { inicial: { coraza: 0, mejoras: { energia: 0, coraza: 0, velocidad: 0, maletero: 0 } } }, piezas: [], taller: {}, existencias: {}, novedades: [], permisos: 0, huellas: {} });
     expect(partida(escribirPartida(leida))).toEqual(leida);
     const { salto, llanta, dinero, energia } = { ...jugadorDe(leida), ...jugadorDe(leida).bolsa };
     expect({ salto, llanta, dinero, energia }).toEqual({ salto: 5, llanta: 4, dinero: 115_000, energia: 3 });

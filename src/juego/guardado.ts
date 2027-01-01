@@ -3,7 +3,7 @@ import { COCHES, MEJORAS, SIN_MEJORAS, type Mejora } from '../nucleo/coches.ts';
 import type { ItemContable } from '../nucleo/items.ts';
 import { alcanzables, type Overworld } from '../nucleo/overworld.ts';
 import { LADOS } from '../nucleo/pistas.ts';
-import { garajeInicial, partidaNueva, type CochePropio, type Cuantos, type Garaje, type Huella, type Partida } from '../nucleo/partida.ts';
+import { garajeInicial, partidaNueva, type CochePropio, type Cuantos, type Existencias, type Garaje, type Huella, type Partida } from '../nucleo/partida.ts';
 
 export const CLAVE_PARTIDA = 'partida';
 /** La del modo de desarrollo, para no mezclarla con la de jugar. */
@@ -37,10 +37,10 @@ const esHuella = (v: unknown): v is Huella =>
 /** Lo que tiene que ver con los coches (etapa 2). Lo que falta, porque la partida es de antes, es lo de una nueva. `null` si no se entiende. */
 function leerGaraje(datos: Objeto, items: readonly string[]): Garaje | null {
   const nuevo = garajeInicial();
-  const { coche = nuevo.coche, coches = nuevo.coches, piezas = nuevo.piezas, taller = nuevo.taller, existencias = nuevo.existencias, permisos = nuevo.permisos, huellas = nuevo.huellas } = datos;
-  if (typeof coche !== 'string' || !esObjeto(coches) || !sonTextos(piezas) || !esObjeto(existencias) || !esCantidad(permisos) || !esObjeto(huellas) || !Object.values(huellas).every(esHuella)) return null;
+  const { coche = nuevo.coche, coches = nuevo.coches, piezas = nuevo.piezas, taller = nuevo.taller, existencias = nuevo.existencias, novedades = nuevo.novedades, permisos = nuevo.permisos, huellas = nuevo.huellas } = datos;
+  if (typeof coche !== 'string' || !esObjeto(coches) || !sonTextos(piezas) || !sonTextos(novedades) || !esObjeto(existencias) || !esCantidad(permisos) || !esObjeto(huellas) || !Object.values(huellas).every(esHuella)) return null;
   const guardado = leerCuantos(taller, items);
-  const tiendas = Object.entries(existencias).map(([tienda, hay]) => [tienda, leerCuantos(hay, items)] as const);
+  const tiendas = Object.entries(existencias).map(([tienda, hay]) => [tienda, leerCuantos(hay, [...items, 'permiso'])] as const);
   if (!guardado || tiendas.some(([, hay]) => !hay)) return null;
   // Un coche que ya no está en el catálogo se olvida.
   const propios: Record<string, CochePropio> = { ...nuevo.coches };
@@ -62,7 +62,8 @@ function leerGaraje(datos: Objeto, items: readonly string[]): Garaje | null {
     coches: propios,
     piezas: [...new Set(piezas)],
     taller: guardado,
-    existencias: Object.fromEntries(tiendas) as Record<string, Cuantos>,
+    existencias: Object.fromEntries(tiendas) as Record<string, Existencias>,
+    novedades: [...new Set(novedades)],
     permisos,
     huellas: huellas as Record<string, Huella>,
   };

@@ -2,7 +2,7 @@
 // Cada función devuelve una partida nueva; quien la guarda decide cuándo (`src/juego/guardado.ts`).
 import { COCHE_INICIAL, cocheDe, COCHES, SIN_MEJORAS, vehiculoCon, type Mejoras } from './coches.ts';
 import { JEFE_CAJA, PISTA, VIDAS_INICIALES } from './constantes.ts';
-import { EN_MALETERO, esDanino, ITEMS, seGana, type ItemContable, type ItemId } from './items.ts';
+import { EN_MALETERO, esDanino, ITEMS, seGana, type ItemContable, type ItemId, type Mercancia } from './items.ts';
 import type { Casilla, Nivel } from './nivel.ts';
 import { esHueco } from './pistas.ts';
 import { jugadorInicial, type Antes, type EstadoSim, type Gastado, type Jugador, type SoloLectura, type Vencido } from './sim/estado.ts';
@@ -31,6 +31,8 @@ export interface Huella {
 
 /** Cuántos hay de cada cosa. Lo que no está es que no hay. */
 export type Cuantos = Readonly<Partial<Record<ItemContable, number>>>;
+/** Lo que tiene a la venta una tienda de items. */
+export type Existencias = Readonly<Partial<Record<Mercancia, number>>>;
 
 export interface Partida {
   /** Nodo del mapa en el que está. */
@@ -54,7 +56,9 @@ export interface Partida {
   /** Lo que se dejó en el taller porque no cabía en el coche (etapa 2, 3.2). */
   readonly taller: Cuantos;
   /** Lo que le queda a cada tienda, por su nodo del mapa. La que no está tiene lo del principio (etapa 2, 3.5). */
-  readonly existencias: Readonly<Record<string, Cuantos>>;
+  readonly existencias: Readonly<Record<string, Existencias>>;
+  /** Tiendas a las que ha llegado algo que aún no se ha ido a ver. */
+  readonly novedades: readonly string[];
   /** Permisos de chatarrería (etapa 2, 3.8). */
   readonly permisos: number;
   /** Cómo se dejó cada nivel al completarlo. */
@@ -65,11 +69,11 @@ export interface Partida {
 export const cocheNuevo = (id: string): CochePropio => ({ coraza: cocheDe(id)!.deFabrica.corazaMax, mejoras: SIN_MEJORAS });
 
 /** Lo de la partida que llega con la etapa 2. */
-export type Garaje = Pick<Partida, 'coche' | 'coches' | 'piezas' | 'taller' | 'existencias' | 'permisos' | 'huellas'>;
+export type Garaje = Pick<Partida, 'coche' | 'coches' | 'piezas' | 'taller' | 'existencias' | 'novedades' | 'permisos' | 'huellas'>;
 const INICIAL = COCHE_INICIAL.deFabrica.id;
 /** El de quien empieza, y el de las partidas de antes de que hubiera coches. */
 export const garajeInicial = (): Garaje =>
-  ({ coche: INICIAL, coches: { [INICIAL]: cocheNuevo(INICIAL) }, piezas: [], taller: {}, existencias: {}, permisos: 0, huellas: {} });
+  ({ coche: INICIAL, coches: { [INICIAL]: cocheNuevo(INICIAL) }, piezas: [], taller: {}, existencias: {}, novedades: [], permisos: 0, huellas: {} });
 
 export function partidaNueva(inicio: string): Partida {
   const { vidas, dinero, bolsa } = jugadorInicial();
@@ -100,10 +104,10 @@ export function usarCoche(partida: Partida, coche: string): Partida {
 }
 
 /** Llena el maletero con lo que hay en él y en el taller, y deja allí lo demás. */
-function acomodar(partida: Partida): Partida {
+export function acomodar(partida: Partida): Partida {
   const { maletero } = vehiculoDe(partida);
   const bolsa = { ...partida.bolsa };
-  const taller = { ...partida.taller };
+  const taller: Partial<Record<ItemContable, number>> = { ...partida.taller };
   for (const item of EN_MALETERO) {
     const hay = bolsa[item] + (taller[item] ?? 0);
     bolsa[item] = Math.min(hay, maletero);

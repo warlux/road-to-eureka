@@ -33,6 +33,8 @@ export interface Escenario {
   /** El techo del túnel, tal como se ve en el juego: su rectángulo entero. */
   readonly techo: HTMLCanvasElement;
   readonly carro: CanvasImageSource;
+  /** Los colores del coche. */
+  readonly tono: { readonly vivo: string; readonly oscuro: string };
 }
 
 const { alto: ALTO, largo: LARGO, lamparas: CADA, letras: LETRAS } = VIAJE;
@@ -46,7 +48,7 @@ const hex = (c: string, a = 1): RGBA => [1, 3, 5].map((i) => parseInt(c.slice(i,
 const COLOR = {
   techo: hex(ESTILO_V1.tunel.techo), luz: hex(ESTILO_V1.tunel.luz), neon: hex(ESTILO_V1.pasillo.activo), negro: hex('#0c0a0b'),
   rotulo: hex(ESTILO_V1.tunel.rotulo), apagada: hex('#4a3426'), encendida: hex('#fff6c8'), lampara: hex('#ffc35a'), blanco: hex('#ffffff'),
-  rojo: hex('#c41219'), rojoOscuro: hex('#7a0b10'), cristal: hex('#26323d'), rueda: hex('#141212'), viga: hex('#2a1c15'),
+  cristal: hex('#26323d'), rueda: hex('#141212'), viga: hex('#2a1c15'),
 };
 const CIELO: RGB = [0.49, 0.8, 0.95];
 
@@ -191,6 +193,7 @@ export class Viaje3D {
   readonly #fijo: WebGLBuffer;
   readonly #vivo: WebGLBuffer;
   readonly #rumbo: 1 | -1;
+  readonly #tono: Escenario['tono'];
 
   /** Lanza un error si no hay WebGL: entonces se pasa sin viaje. */
   constructor(donde: HTMLCanvasElement, escenario: Escenario) {
@@ -198,6 +201,7 @@ export class Viaje3D {
     if (!gl) throw new Error('Sin WebGL');
     this.#gl = gl;
     this.#rumbo = escenario.rumbo;
+    this.#tono = escenario.tono;
     this.#programa = compilar(gl);
     this.#fijo = gl.createBuffer()!;
     this.#vivo = gl.createBuffer()!;
@@ -206,7 +210,8 @@ export class Viaje3D {
       ctx.fillStyle = '#fff';
       ctx.fillRect(0, 0, 1, 1);
     });
-    const suaves: readonly Textura[] = ['cerca', 'lejos', 'halo', 'techo'];
+    // El coche inicial es de px gordos; los demás, no.
+    const suaves: readonly Textura[] = ['cerca', 'lejos', 'halo', 'techo', ...(carro instanceof HTMLCanvasElement ? ['carro' as const] : [])];
     const imagenes: Readonly<Record<Textura, CanvasImageSource>> = { cerca: cerca.imagen, lejos: lejos.imagen, techo, carro, ladrillo: ladrillos(), asfalto: asfalto(), halo: halo(), liso: pixel };
     for (const [clave, imagen] of Object.entries(imagenes) as [Textura, CanvasImageSource][]) this.#texturas.set(clave, this.#subir(imagen, suaves.includes(clave), clave === 'ladrillo' || clave === 'asfalto'));
     this.#construir(escenario);
@@ -426,11 +431,12 @@ export class Viaje3D {
       m.caja([Math.min(x0, x1), Math.max(x0, x1)], [l0, l1], [z0, z1], tapa, lados, modo, 0.6);
     };
     for (const a of [-8.5, 3.5]) for (const l of [-9.5, 6.5]) caja(a, a + 5, l, l + 3, 0, 5, COLOR.rueda, COLOR.rueda);
-    caja(-10, 9.5, -7, 7, 1.5, 7.6, COLOR.rojo, COLOR.rojo);
+    const [vivo, oscuro] = [hex(this.#tono.vivo), hex(this.#tono.oscuro)];
+    caja(-10, 9.5, -7, 7, 1.5, 7.6, vivo, vivo);
     for (const l of [-6, 3.5]) caja(-10.4, -10, l, l + 2.5, 4, 6, hex('#ff3b30'), hex('#ff3b30'), BRILLA);
     if (Math.abs(ojo[0] * r - s) < 24) return;
     caja(-6, 3, -5, 5, 7.6, 11, COLOR.cristal, COLOR.cristal);
-    caja(-5, 1.5, -4.6, 4.6, 11, 11.8, COLOR.rojoOscuro, COLOR.rojoOscuro);
+    caja(-5, 1.5, -4.6, 4.6, 11, 11.8, oscuro, oscuro);
   }
 
   /** Su dibujo de siempre, visto desde arriba: es lo único que se ve de él antes de levantarse. */
