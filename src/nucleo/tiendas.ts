@@ -4,7 +4,7 @@ import { siguienteAzar } from './azar.ts';
 import { COCHES, cocheDe, precioMejora, PRECIO_REPARAR, type Coche, type Mejora } from './coches.ts';
 import { EN_MALETERO, type Mercancia } from './items.ts';
 import { alcanzables, type Completados, type Overworld } from './overworld.ts';
-import { acomodar, cocheNuevo, usarCoche, vehiculoDe, type Existencias, type Partida } from './partida.ts';
+import { cocheNuevo, usarCoche, vehiculoDe, type Existencias, type Partida } from './partida.ts';
 
 export const PRECIO_ITEM: Readonly<Record<Mercancia, number>> = { salto: 10_000, escudo: 20_000, sierra: 30_000, tnt: 30_000, permiso: 50_000 };
 /** En el orden en que se enseña. */
@@ -93,9 +93,8 @@ export function mejorar(partida: Partida, mejora: Mejora): Partida {
   if (precio === null || partida.dinero < precio) return partida;
   const suyo = partida.coches[partida.coche]!;
   // Una pieza más de coraza se pone puesta, no hueca. Las que ya faltaban siguen faltando.
-  const nuevo = { coraza: suyo.coraza + (mejora === 'coraza' ? 1 : 0), mejoras: { ...suyo.mejoras, [mejora]: suyo.mejoras[mejora] + 1 } };
-  // Con más maletero, lo que estuviera guardado en el taller y ahora quepa se lo lleva.
-  return acomodar({ ...pagar(partida, precio), coches: { ...partida.coches, [partida.coche]: nuevo } });
+  const nuevo = { ...suyo, coraza: suyo.coraza + (mejora === 'coraza' ? 1 : 0), mejoras: { ...suyo.mejoras, [mejora]: suyo.mejoras[mejora] + 1 } };
+  return { ...pagar(partida, precio), coches: { ...partida.coches, [partida.coche]: nuevo } };
 }
 
 // ---------- Tienda de coches ----------
@@ -113,7 +112,7 @@ export function porQueNoCoche(partida: Partida, coche: Coche): NoSeVende | null 
   return partida.dinero < coche.precio ? 'noAlcanza' : null;
 }
 
-/** Se compra y se sale conduciéndolo. El de antes se queda en el taller. */
+/** Se compra y se sale conduciéndolo. El de antes sigue siendo suyo, con lo que no haya cabido en el nuevo. */
 export function comprarCoche(partida: Partida, coche: Coche): Partida {
   if (porQueNoCoche(partida, coche)) return partida;
   const { id } = coche.deFabrica;

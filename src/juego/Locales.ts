@@ -1,8 +1,7 @@
 // Las tiendas y el taller por dentro (etapa 2, secciones 3 y 5): qué enseña cada uno y qué dice quien atiende. Las reglas de qué se puede
 // comprar están en `nucleo/tiendas.ts`, y el marco, en `Local.ts`.
-import { cocheDe, COCHES, MEJORAS, PRECIO_REPARAR, PUESTOS, SIN_MEJORAS, vehiculoCon, type Coche, type Mejora } from '../nucleo/coches.ts';
-import { VELOCIDAD_CARRO } from '../nucleo/constantes.ts';
-import type { Mercancia } from '../nucleo/items.ts';
+import { cocheDe, COCHES, MEJORAS, PRECIO_REPARAR, puntosDeVelocidad, PUESTOS, SIN_MEJORAS, vehiculoCon, type Coche, type Mejora } from '../nucleo/coches.ts';
+import { EN_MALETERO, type Mercancia } from '../nucleo/items.ts';
 import type { Lugar } from '../nucleo/overworld.ts';
 import { usarCoche, vehiculoDe, type Partida } from '../nucleo/partida.ts';
 import {
@@ -14,7 +13,7 @@ import { deEstas, TALLER, VENDEDOR, VENDEDORA } from './frases.ts';
 import { iconoMenu } from './iconosMenu.ts';
 import imagenCoraza from './imagenes/coraza.png';
 import imagenEnergia from './imagenes/energia.png';
-import { perfilCoche } from './imagenCoche.ts';
+import { perfilCoche, type Exhibido } from './imagenCoche.ts';
 import { IMAGENES_ITEMS } from './imagenesItems.ts';
 import { botonLocal, Local, precio, type Sonidos, type Vista } from './Local.ts';
 
@@ -25,42 +24,74 @@ export interface AccionesLocales {
 }
 
 const NOMBRE_ITEM: Readonly<Record<Mercancia, string>> = { salto: 'Salto', escudo: 'Escudo', sierra: 'Sierra', tnt: 'TNT', permiso: 'Permiso de chatarrería' };
-const NOMBRE_MEJORA: Readonly<Record<Mejora, string>> = { energia: 'Energía', coraza: 'Coraza', velocidad: 'Velocidad', maletero: 'Maletero' };
+type Atributo = Mejora | 'llantas';
+const ATRIBUTOS: readonly Atributo[] = ['energia', 'coraza', 'velocidad', 'maletero', 'llantas'];
+const NOMBRE_ATRIBUTO: Readonly<Record<Atributo, string>> = { energia: 'Energía', coraza: 'Coraza', velocidad: 'Velocidad', maletero: 'Maletero', llantas: 'Llantas' };
 const NOMBRE_RESISTENCIA = { choque: 'los choques', explosion: 'las explosiones', fuego: 'el fuego', hielo: 'el hielo' } as const;
 
-const dibujoDe = (que: Mejora | 'llantas'): HTMLElement =>
+const dibujoDe = (que: Atributo): HTMLElement =>
   que === 'energia' ? icono(imagenEnergia, 'unidad') : que === 'coraza' ? icono(imagenCoraza, 'unidad') : que === 'llantas' ? icono(IMAGENES_ITEMS.llanta) : iconoMenu(que);
 
-/** Lo que se puede comparar de dos coches. La velocidad, respecto a la del inicial. */
-const numerosDe = (v: Vehiculo): Readonly<Record<Mejora | 'llantas', number>> =>
-  ({ energia: v.energiaMax, coraza: v.corazaMax, velocidad: Math.round((100 * v.velocidad) / VELOCIDAD_CARRO), maletero: v.maletero, llantas: v.llantas });
-const textoDe = (que: Mejora | 'llantas', n: number): string => (que === 'velocidad' ? `${n} %` : String(n));
-const TODOS_LOS_NUMEROS = ['energia', 'coraza', 'velocidad', 'maletero', 'llantas'] as const;
+/** Lo que se puede comparar de dos coches. */
+const numerosDe = (v: Vehiculo): Readonly<Record<Atributo, number>> =>
+  ({ energia: v.energiaMax, coraza: v.corazaMax, velocidad: puntosDeVelocidad(v), maletero: v.maletero, llantas: v.llantas });
+/** Lo más que llega a tener un coche de cada cosa, con todas sus mejoras: la barra llena. */
+const TOPE = Object.fromEntries(ATRIBUTOS.map((a) => [a, Math.max(...COCHES.map((c) => numerosDe(vehiculoCon(c, c.admite))[a]))])) as Readonly<Record<Atributo, number>>;
 
-/** Los números de un coche y, si se le compara con otro, en qué gana y en qué pierde. */
-function numeros(v: Vehiculo, con: Vehiculo | null = null): HTMLElement {
-  const lista = elemento('ul', 'numeros');
-  const [suyos, otros] = [numerosDe(v), con && numerosDe(con)];
-  for (const que of TODOS_LOS_NUMEROS) {
-    const fila = elemento('li');
-    const nombre = que === 'llantas' ? 'Llantas' : NOMBRE_MEJORA[que];
-    fila.title = nombre;
-    fila.append(dibujoDe(que), elemento('b', '', textoDe(que, suyos[que])));
-    const mas = otros ? suyos[que] - otros[que] : 0;
-    if (mas) fila.append(elemento('em', mas > 0 ? 'gana' : 'pierde', `${mas > 0 ? '+' : '−'}${Math.abs(mas)}`));
-    fila.setAttribute('aria-label', `${nombre}: ${textoDe(que, suyos[que])}`);
-    lista.append(fila);
-  }
-  return lista;
+/** Una barra que termina en diagonal. En amarillo, lo que hay; en azul, lo que se ganaría, y a rayas rojas, lo que se perdería. `hasta`: lo que mide su hueco. */
+function barra(que: Atributo, hay: number, seria: number, hasta: number): HTMLElement {
+  const b = elemento('span', 'barra');
+  const trozo = (clase: string, de: number, a: number): HTMLElement => {
+    const i = elemento('i', clase);
+    i.style.setProperty('--de', `${(100 * de) / TOPE[que]}%`);
+    i.style.setProperty('--a', `${(100 * a) / TOPE[que]}%`);
+    return i;
+  };
+  b.append(trozo('hueco', 0, hasta), trozo('hay', 0, Math.min(hay, seria)));
+  if (seria !== hay) b.append(trozo(seria > hay ? 'gana' : 'pierde', Math.min(hay, seria), Math.max(hay, seria)));
+  return b;
 }
 
-const resiste = ({ resistencias }: Vehiculo): HTMLElement[] => (resistencias.length ? [elemento('p', 'resiste', `Resiste ${resistencias.map((r) => NOMBRE_RESISTENCIA[r]).join(' y ')}`)] : []);
+/** Lo que se ve de un atributo: su dibujo, su nombre, su barra y su número, con lo que cambia al lado. `cifra`: el número grande. */
+function atributo(que: Atributo, hay: number, seria: number, cifra: number, hasta = TOPE[que]): HTMLElement[] {
+  const numero = elemento('span', 'cifra');
+  numero.append(elemento('b', '', String(cifra)));
+  if (seria !== hay) numero.append(elemento('em', seria > hay ? 'gana' : 'pierde', `${seria > hay ? '+' : '−'}${Math.abs(seria - hay)}`));
+  return [dibujoDe(que), elemento('span', 'que', NOMBRE_ATRIBUTO[que]), barra(que, hay, seria, hasta), numero];
+}
 
-/** Tantas marcas como caben, con las puestas llenas. */
-function marcas(puestas: number, caben: number): HTMLElement {
-  const m = elemento('span', 'puntos');
-  m.append(...Array.from({ length: caben }, (_, i) => elemento('i', i < puestas ? 'si' : '')));
-  return m;
+/** Un coche con su nombre y, si aguanta algo mejor que los demás, qué. */
+function escaparate(cual: Exhibido, nombre: string, vehiculo: Vehiculo | null): HTMLElement {
+  const e = elemento('div', 'escaparate');
+  const placa = elemento('div', 'placa');
+  placa.append(elemento('strong', '', nombre));
+  if (vehiculo?.resistencias.length) placa.append(elemento('span', 'resiste', `Resiste ${vehiculo.resistencias.map((r) => NOMBRE_RESISTENCIA[r]).join(' y ')}`));
+  e.append(placa, perfilCoche(cual));
+  return e;
+}
+
+/** Un coche de la lista de la izquierda. `guarda`: lo que espera en su maletero. */
+function enLista(clave: string, cual: Exhibido, nombre: string, accion: () => void, { clase = '', elegido = false, esSuyo = false, guarda = [], voz = nombre }: { clase?: string; elegido?: boolean; esSuyo?: boolean; guarda?: readonly HTMLElement[]; voz?: string }): HTMLElement {
+  const texto = elemento('span', 'texto-boton');
+  const espera = elemento('span', 'guarda');
+  espera.append(...guarda);
+  texto.append(elemento('span', 'nombre', nombre), ...(guarda.length ? [espera] : []));
+  const b = botonLocal(clave, [perfilCoche(cual), texto, ...(esSuyo ? [iconoMenu('hecho')] : [])], accion, { clase: `de-lista ${clase}`.trim(), nombre: voz });
+  if (elegido) b.setAttribute('aria-current', 'true');
+  return b;
+}
+
+/** Los sitios que tiene el maletero para un item: los ocupados, con él dentro. Un permiso no ocupa sitio: se ven los que se tienen. */
+function sitios(item: Mercancia, lleva: number, cabe: number): HTMLElement {
+  const s = elemento('span', 'sitios');
+  s.setAttribute('role', 'img');
+  s.setAttribute('aria-label', cabe === Infinity ? `Tienes ${lleva}` : `Llevas ${lleva} de ${cabe}`);
+  s.append(...Array.from({ length: cabe === Infinity ? Math.min(5, lleva) : cabe }, (_, i) => {
+    const sitio = elemento('i', i < lleva ? 'si' : '');
+    if (i < lleva) sitio.append(icono(IMAGENES_ITEMS[item]));
+    return sitio;
+  }));
+  return s;
 }
 
 export class Locales {
@@ -127,9 +158,8 @@ export class Locales {
       const articulo = elemento('div', `articulo${quedan ? '' : ' agotado'}`);
       const vitrina = elemento('div', 'vitrina');
       vitrina.append(icono(IMAGENES_ITEMS[item]), ...(quedan ? [elemento('span', 'quedan', quedan === 1 ? 'Queda 1' : `Quedan ${quedan}`)] : [elemento('span', 'quedan', 'Agotado')]));
-      const tienes = elemento('small', lleva >= cabe ? 'lleno' : '', cabe === Infinity ? `Tienes ${lleva}` : `Llevas ${lleva} de ${cabe}`);
       articulo.append(
-        vitrina, elemento('strong', '', NOMBRE_ITEM[item]), tienes,
+        vitrina, elemento('strong', '', NOMBRE_ITEM[item]), sitios(item, lleva, cabe),
         botonLocal(item, [precio(PRECIO_ITEM[item])], () =>
           this.#hacer(comprarItem(this.#acciones.partida(), tienda, item), 'comprar', no === null ? VENDEDOR.compra[item] : no === 'agotado' ? VENDEDOR.agotado : no === 'noCabe' ? VENDEDOR.noCabe : VENDEDOR.noAlcanza),
         { clase: 'comprar', apagado: no !== null, nombre: `Comprar ${NOMBRE_ITEM[item]}` }),
@@ -147,12 +177,7 @@ export class Locales {
     const suyo = coches[coche]!;
     const modelo = cocheDe(coche)!;
     const vehiculo = vehiculoDe(partida);
-    const rampa = elemento('div', 'rampa');
-    const rotulo = elemento('div', 'rotulo-coche');
-    rotulo.append(elemento('strong', '', modelo.nombre), numeros(vehiculo), ...resiste(vehiculo));
-    rampa.append(perfilCoche({ coche }), rotulo);
-
-    const contenido: HTMLElement[] = [rampa];
+    const contenido: HTMLElement[] = [escaparate({ coche }, modelo.nombre, vehiculo)];
     if (vehiculo.corazaMax) {
       const faltan = piezasQueFaltan(partida);
       const alcanza = Math.min(faltan, Math.floor(dinero / PRECIO_REPARAR));
@@ -162,26 +187,35 @@ export class Locales {
         this.#hacer(reparar(this.#acciones.partida()), 'reparar', !faltan ? TALLER.entero : !alcanza ? TALLER.noAlcanza : alcanza < faltan ? TALLER.reparaAlgo : TALLER.repara),
       { clase: `reparar${faltan && alcanza ? ' hace-falta' : ''}`, apagado: !alcanza }));
     }
-    const mejoras = elemento('div', 'mejoras');
-    mejoras.append(...MEJORAS.filter((m) => modelo.admite[m]).map((m) => {
+    const [tiene, tendria] = [numerosDe(vehiculo), numerosDe(vehiculoCon(modelo, modelo.admite))];
+    const lista = elemento('div', 'atributos');
+    lista.append(...ATRIBUTOS.filter((a) => tendria[a]).map((a) => {
+      const m = MEJORAS.find((x) => x === a);
+      if (!m || !modelo.admite[m]) {
+        const fijo = elemento('div', 'atributo');
+        fijo.append(...atributo(a, tiene[a], tiene[a], tiene[a], tendria[a]));
+        return fijo;
+      }
       const cuesta = precioDeMejorar(partida, m);
-      const despues = cuesta === null ? null : numerosDe(vehiculoCon(modelo, { ...suyo.mejoras, [m]: suyo.mejoras[m] + 1 }))[m];
-      const cambio = elemento('em', '', despues === null ? textoDe(m, numerosDe(vehiculo)[m]) : `${textoDe(m, numerosDe(vehiculo)[m])} → ${textoDe(m, despues)}`);
-      const texto = elemento('span', 'texto-boton', NOMBRE_MEJORA[m]);
-      texto.append(cambio);
-      return botonLocal(m, [dibujoDe(m), texto, marcas(suyo.mejoras[m], modelo.admite[m]), cuesta === null ? elemento('span', 'al-maximo', 'Al máximo') : precio(cuesta)], () =>
+      const seria = cuesta === null ? tiene[m] : numerosDe(vehiculoCon(modelo, { ...suyo.mejoras, [m]: suyo.mejoras[m] + 1 }))[m];
+      return botonLocal(m, [...atributo(m, tiene[m], seria, tiene[m], tendria[m]), cuesta === null ? elemento('span', 'al-maximo', 'Al máximo') : precio(cuesta)], () =>
         this.#hacer(mejorar(this.#acciones.partida(), m), 'mejorar', cuesta === null ? TALLER.tope : dinero < cuesta ? TALLER.noAlcanza : TALLER.mejora[m]),
-      { clase: 'mejora', apagado: cuesta === null || dinero < cuesta });
+      { clase: 'atributo', apagado: cuesta === null || dinero < cuesta });
     }));
-    contenido.push(mejoras);
-    const propios = COCHES.filter((c) => tieneCoche(partida, c.deFabrica.id));
-    if (propios.length > 1) {
-      const fila = elemento('div', 'mis-coches');
-      fila.append(...propios.map(({ nombre, deFabrica: { id } }) => botonLocal(`coche-${id}`, [perfilCoche({ coche: id }), elemento('span', '', nombre)], () =>
-        this.#hacer(usarCoche(this.#acciones.partida(), id), 'estrenar', id === coche ? TALLER.puesto : TALLER.cambia), { clase: `mi-coche${id === coche ? ' puesto' : ''}`, nombre: id === coche ? `${nombre}, el que llevas` : `Cambiar a ${nombre}` })));
-      contenido.push(fila);
-    }
-    return { titulo: 'Taller', clase: 'de-taller', quien: 'mecanico', frase: this.#frase, dinero, contenido };
+    contenido.push(lista);
+    return { titulo: 'Taller', clase: 'de-taller', quien: 'mecanico', frase: this.#frase, dinero, contenido, lista: this.#misCoches(partida) };
+  }
+
+  /** Los que se tienen. Al elegir uno, sube a la rampa y es el que se lleva. Junto a cada uno, lo que espera en su maletero. */
+  #misCoches(partida: Partida): HTMLElement[] {
+    return COCHES.filter((c) => tieneCoche(partida, c.deFabrica.id)).map(({ nombre, deFabrica: { id } }) => {
+      const elegido = id === partida.coche;
+      const { guarda = {} } = partida.coches[id]!;
+      return enLista(`coche-${id}`, { coche: id }, nombre, () => this.#hacer(usarCoche(this.#acciones.partida(), id), 'estrenar', elegido ? TALLER.puesto : TALLER.cambia), {
+        elegido, voz: elegido ? `${nombre}, el que llevas` : `Cambiar a ${nombre}`,
+        guarda: EN_MALETERO.flatMap((item) => Array.from({ length: guarda[item] ?? 0 }, () => icono(IMAGENES_ITEMS[item]))),
+      });
+    });
   }
 
   // ---------- Tienda de coches ----------
@@ -191,42 +225,41 @@ export class Locales {
     return COCHES.filter((c) => c.precio && !tieneCoche(partida, c.deFabrica.id)).sort((a, b) => a.puesto - b.puesto)[0]?.puesto ?? 2;
   }
 
-  #pasar(pasos: -1 | 1): void {
-    // El 1 es el inicial, que no se vende.
-    const cuantos = PUESTOS - 1;
-    this.#puesto = 2 + ((this.#puesto - 2 + pasos + cuantos) % cuantos);
-    const modelo = COCHES.find((c) => c.puesto === this.#puesto);
+  /** Enseña el de ese puesto, y ella dice algo de él. */
+  #ver(puesto: number): void {
+    this.#puesto = puesto;
+    const modelo = COCHES.find((c) => c.puesto === puesto);
     const partida = this.#acciones.partida();
     this.#decir(!modelo ? VENDEDORA.porVenir : !tienePieza(partida, modelo) ? [VENDEDORA.pista[modelo.deFabrica.id]!] : modelo.pieza && !tieneCoche(partida, modelo.deFabrica.id) ? VENDEDORA.conPieza : [VENDEDORA.presenta[modelo.deFabrica.id]!]);
     this.#acciones.sonar('menuMover');
-    this.#local.refrescar();
+    // Queda elegido el botón de comprar: la lista se recorre con arriba y abajo sin estar en ella.
+    this.#local.refrescar(modelo ? 'coche' : `puesto-${puesto}`);
   }
 
   #coches(): Vista {
     const partida = this.#acciones.partida();
+    // El 1 es el inicial, que no se vende.
+    const cuantos = PUESTOS - 1;
+    const exhibido = (c: Coche | undefined): Exhibido => (!c ? 'porVenir' : tienePieza(partida, c) ? { coche: c.deFabrica.id } : 'lona');
+    const lista = Array.from({ length: cuantos }, (_, i) => {
+      const [puesto, c] = [i + 2, COCHES.find((x) => x.puesto === i + 2)];
+      const esSuyo = c !== undefined && tieneCoche(partida, c.deFabrica.id);
+      return enLista(`puesto-${puesto}`, exhibido(c), c?.nombre ?? '', () => this.#ver(puesto), {
+        elegido: puesto === this.#puesto, clase: c ? '' : 'por-venir', voz: c ? `${c.nombre}${esSuyo ? ', es tuyo' : ''}` : 'Próximamente', esSuyo,
+      });
+    });
     const modelo = COCHES.find((c) => c.puesto === this.#puesto);
-    const pasar = (pasos: -1 | 1): void => this.#pasar(pasos);
-    const escaparate = elemento('div', 'escaparate');
-    const tapado = modelo !== undefined && !tienePieza(partida, modelo);
-    escaparate.append(
-      botonLocal('antes', [elemento('span', '', '‹')], () => pasar(-1), { clase: 'flecha', nombre: 'El anterior' }),
-      perfilCoche(!modelo ? 'porVenir' : tapado ? 'lona' : { coche: modelo.deFabrica.id }),
-      botonLocal('despues', [elemento('span', '', '›')], () => pasar(1), { clase: 'flecha', nombre: 'El siguiente' }),
-    );
-    const puestos = elemento('div', 'puestos');
-    puestos.append(...Array.from({ length: PUESTOS - 1 }, (_, i) => {
-      const c = COCHES.find((x) => x.puesto === i + 2);
-      return elemento('i', `${i + 2 === this.#puesto ? 'aqui' : ''}${c && tieneCoche(partida, c.deFabrica.id) ? ' mio' : ''}${c ? '' : ' falta'}`.trim());
-    }));
     return {
-      titulo: 'Tienda de coches', clase: 'de-coches', quien: 'vendedora', frase: this.#frase, dinero: partida.dinero, pasar,
-      contenido: [escaparate, puestos, elemento('strong', 'nombre-coche', modelo ? modelo.nombre : 'Próximamente'), ...(modelo ? this.#ficha(partida, modelo, tapado) : [])],
+      titulo: 'Tienda de coches', clase: 'de-coches', quien: 'vendedora', frase: this.#frase, dinero: partida.dinero, lista,
+      pasar: (pasos) => this.#ver(2 + ((this.#puesto - 2 + pasos + cuantos) % cuantos)),
+      contenido: modelo ? this.#ficha(partida, modelo, exhibido(modelo)) : [escaparate('porVenir', 'Próximamente', null)],
     };
   }
 
-  /** Lo que se sabe de un coche, y el botón de llevárselo. */
-  #ficha(partida: Partida, modelo: Coche, tapado: boolean): HTMLElement[] {
+  /** Lo que se sabe de un coche, comparado con el que se lleva, y el botón de llevárselo. */
+  #ficha(partida: Partida, modelo: Coche, cual: Exhibido): HTMLElement[] {
     const { id } = modelo.deFabrica;
+    const tapado = cual === 'lona';
     const esSuyo = tieneCoche(partida, id);
     const no = porQueNoCoche(partida, modelo);
     const vehiculo = vehiculoCon(modelo, esSuyo ? partida.coches[id]!.mejoras : SIN_MEJORAS);
@@ -235,6 +268,13 @@ export class Locales {
       ? botonLocal('coche', [elemento('span', 'texto-boton', puesto ? 'Es el que llevas' : 'Llevármelo')], () => this.#hacer(usarCoche(this.#acciones.partida(), id), 'estrenar', puesto ? VENDEDORA.yaLoLleva : VENDEDORA.cambia), { clase: 'llevar', apagado: puesto })
       : botonLocal('coche', [elemento('span', 'texto-boton', tapado ? 'Falta su pieza' : 'Comprar'), precio(modelo.precio)], () =>
         this.#hacer(comprarCoche(this.#acciones.partida(), modelo), 'estrenar', no === null ? VENDEDORA.compra : no === 'faltaPieza' ? [VENDEDORA.pista[id]!] : VENDEDORA.noAlcanza), { clase: 'llevar', apagado: no !== null });
-    return [...(tapado ? [] : [numeros(vehiculo, puesto ? null : vehiculoDe(partida)), ...resiste(vehiculo)]), boton];
+    const [este, suyo] = [numerosDe(vehiculo), numerosDe(vehiculoDe(partida))];
+    const atributos = elemento('div', 'atributos');
+    atributos.append(...ATRIBUTOS.filter((a) => este[a] || suyo[a]).map((a) => {
+      const fila = elemento('div', 'atributo');
+      fila.append(...atributo(a, suyo[a], este[a], este[a]));
+      return fila;
+    }));
+    return [escaparate(cual, modelo.nombre, tapado ? null : vehiculo), ...(tapado ? [] : [atributos]), boton];
   }
 }

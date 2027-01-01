@@ -13,6 +13,8 @@ export interface CochePropio {
   /** Las piezas que le quedan. No vuelven solas: hay que repararlo. */
   readonly coraza: number;
   readonly mejoras: Mejoras;
+  /** Lo que se quedó en su maletero al cambiarlo por otro con menos sitio (etapa 2, 3.2). Si falta, nada. Lo del coche que se lleva va en la `bolsa`. */
+  readonly guarda?: Cuantos;
 }
 
 /** Cómo se dejó un nivel. Las pistas van por su casilla (`"9,24"`): así sigue valiendo si se edita. */
@@ -53,8 +55,6 @@ export interface Partida {
   readonly coches: Readonly<Record<string, CochePropio>>;
   /** Piezas únicas encontradas, cada una por el `id` del coche que la pide (etapa 2, 3.6). */
   readonly piezas: readonly string[];
-  /** Lo que se dejó en el taller porque no cabía en el coche (etapa 2, 3.2). */
-  readonly taller: Cuantos;
   /** Lo que le queda a cada tienda, por su nodo del mapa. La que no está tiene lo del principio (etapa 2, 3.5). */
   readonly existencias: Readonly<Record<string, Existencias>>;
   /** Tiendas a las que ha llegado algo que aún no se ha ido a ver. */
@@ -69,11 +69,11 @@ export interface Partida {
 export const cocheNuevo = (id: string): CochePropio => ({ coraza: cocheDe(id)!.deFabrica.corazaMax, mejoras: SIN_MEJORAS });
 
 /** Lo de la partida que llega con la etapa 2. */
-export type Garaje = Pick<Partida, 'coche' | 'coches' | 'piezas' | 'taller' | 'existencias' | 'novedades' | 'permisos' | 'huellas'>;
+export type Garaje = Pick<Partida, 'coche' | 'coches' | 'piezas' | 'existencias' | 'novedades' | 'permisos' | 'huellas'>;
 const INICIAL = COCHE_INICIAL.deFabrica.id;
 /** El de quien empieza, y el de las partidas de antes de que hubiera coches. */
 export const garajeInicial = (): Garaje =>
-  ({ coche: INICIAL, coches: { [INICIAL]: cocheNuevo(INICIAL) }, piezas: [], taller: {}, existencias: {}, novedades: [], permisos: 0, huellas: {} });
+  ({ coche: INICIAL, coches: { [INICIAL]: cocheNuevo(INICIAL) }, piezas: [], existencias: {}, novedades: [], permisos: 0, huellas: {} });
 
 export function partidaNueva(inicio: string): Partida {
   const { vidas, dinero, bolsa } = jugadorInicial();
@@ -97,24 +97,20 @@ export function jugadorDe(partida: Partida): Jugador {
   return { vehiculo, energia: vehiculo.energiaMax, coraza: Math.min(coches[coche]!.coraza, vehiculo.corazaMax), vidas, dinero, bolsa: { ...bolsa, llanta: vehiculo.llantas, llaveN: 0 } };
 }
 
-/** Cambia a otro de los que se tienen. Lo que no le quepa se queda en el taller, y lo que hubiera allí y sí le quepa se lo lleva. */
+/** Cambia a otro de los que se tienen. Todo pasa a su maletero, con lo que ya guardara, y lo que no le quepa se queda en el de antes. */
 export function usarCoche(partida: Partida, coche: string): Partida {
-  if (coche === partida.coche || !Object.hasOwn(partida.coches, coche)) return partida;
-  return acomodar({ ...partida, coche });
-}
-
-/** Llena el maletero con lo que hay en él y en el taller, y deja allí lo demás. */
-export function acomodar(partida: Partida): Partida {
-  const { maletero } = vehiculoDe(partida);
+  const { coche: anterior, coches } = partida;
+  if (coche === anterior || !Object.hasOwn(coches, coche)) return partida;
+  const { maletero } = vehiculoDe({ coche, coches });
+  const [{ guarda: suyo = {}, ...nuevo }, { guarda: habia = {}, ...viejo }] = [coches[coche]!, coches[anterior]!];
   const bolsa = { ...partida.bolsa };
-  const taller: Partial<Record<ItemContable, number>> = { ...partida.taller };
+  const sobra: Partial<Record<ItemContable, number>> = { ...habia };
   for (const item of EN_MALETERO) {
-    const hay = bolsa[item] + (taller[item] ?? 0);
+    const hay = bolsa[item] + (suyo[item] ?? 0);
     bolsa[item] = Math.min(hay, maletero);
-    if (hay > maletero) taller[item] = hay - maletero;
-    else delete taller[item];
+    if (hay > maletero) sobra[item] = (sobra[item] ?? 0) + hay - maletero;
   }
-  return { ...partida, bolsa, taller };
+  return { ...partida, coche, bolsa, coches: { ...coches, [anterior]: Object.keys(sobra).length ? { ...viejo, guarda: sobra } : viejo, [coche]: nuevo } };
 }
 
 export const estaCompletado = ({ completados }: Partida, nivel: string): boolean => completados.includes(nivel);

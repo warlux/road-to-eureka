@@ -48,25 +48,28 @@ export const GRUA = {
 
 // ---------- Tiendas y taller ----------
 
-/** El de los items: se preocupa por quien compra y no quiere que salga sin escudo. */
+/** El de los items: un desvelado al que nada le corre prisa. `afuera`: lo que dice en el mapa a quien para delante. */
 export const VENDEDOR = {
-  saluda: ['Pasa, pasa. ¿Ya comiste?', 'Qué bueno que viniste. Ya me tenías con pendiente.', 'Revisa bien qué te falta antes de irte, por favor.', 'Con calma. Yo te espero.'],
-  sinEscudo: ['¿Andas sin escudo? Ay, no. Llévate uno.', 'Sin escudo no te dejo ir tranquilo.'],
-  llegoMercancia: ['Me acaba de llegar mercancía. Te aparté lo mejor, por si acaso.', 'Llegó algo nuevo a la tienda. Date una vuelta antes de arriesgarte.'],
+  afuera: ['¿Qué onda? Pasa, la puerta está abierta desde ayer.', 'Ey, tengo saltos, escudos y mucho sueño. ¿Entras?', 'Pásale. Creo que hoy sí abrimos.'],
+  novedad: ['Ey, llegó algo nuevo. Ven a ver qué es.'],
+  saluda: ['¿Qué onda? Mira con calma, aquí nadie tiene prisa.', 'Llegaste justo cuando me iba a despertar.', '¿Ya amaneció? Bueno, tú ve lo que quieras.', 'Agarra lo que te guste. Bueno, y luego lo pagas.'],
+  sinEscudo: ['¿Andas sin escudo? Qué valiente. Yo me llevaría uno.', 'Sin escudo, ¿eh? Yo tampoco encuentro el mío.'],
+  llegoMercancia: ['Me llegó una caja a la tienda. No sé qué es, pero se ve bueno.', 'Hay cosas nuevas en la tienda. Me las encontré al despertar.'],
   compra: {
-    salto: ['Guárdalo para cuando de verdad haga falta.', 'En las rampas llega más lejos. Con cuidado, eh.'],
-    escudo: ['Así me quedo más tranquilo. Enciéndelo antes, no después.', 'Ese sí. Con ese ya puedo dormir.'],
-    sierra: ['Ojo con los dedos.', 'Corta hasta un puente. Ni se te ocurra estar encima.'],
-    tnt: ['La dejas y te alejas. No te quedes a mirar.', 'Trátala con cariño, que es muy sensible.'],
-    permiso: ['Ese papel vale oro. No lo vayas a perder.'],
+    salto: ['Saltas y no miras para abajo. A mí me funciona.', 'Con eso vuelas. Un ratito, pero vuelas.'],
+    escudo: ['Enciéndelo antes del golpe, no después. Ya lo comprobé.', 'Con ese no te enteras de nada. Como yo los lunes.'],
+    sierra: ['Corta hasta un puente. No te pares encima, créeme.', 'Ojo con los dedos. Yo cuento los míos cada mañana.'],
+    tnt: ['La dejas y te vas. Rápido, eso sí.', 'Hace un ruidazo. Hasta a mí me despierta.'],
+    permiso: ['Ese papel lo busca medio mundo. Yo lo usaba de separador.'],
   },
-  noAlcanza: ['Todavía no te alcanza. Aquí te lo guardo.', 'Te falta un poco. Junta con calma, sin arriesgarte.'],
-  noCabe: ['Ya no te cabe otro. No vayas tan cargado, que pesa.'],
-  agotado: ['De eso ya no me queda. Perdón.'],
+  noAlcanza: ['Te falta un poco. Tranquilo, de aquí no me muevo.', 'Todavía no te alcanza. Cuando sea, yo sigo aquí.'],
+  noCabe: ['Ya no te cabe otro. Viaja ligero, como yo.'],
+  agotado: ['De eso ya no queda. O no me acuerdo de dónde lo puse.'],
 } as const;
 
 /** La de los coches: elegante, con mucho encanto, y le interesa más la cartera que quien la lleva. */
 export const VENDEDORA = {
+  afuera: ['Hola, corazón. Adentro hay algo que te va a quedar perfecto.', '¿Vas a seguir en ese? Ven, que te enseño algo mejor.', 'Qué puntual. Te estaba esperando.'],
   saluda: ['Hola, corazón. Pasa, que mirar es gratis.', 'Tienes buen gusto. ¿Tienes también con qué pagarlo?', 'Justo pensaba en ti. Bueno, en tu cartera.'],
   compra: ['Qué bien te queda. Se nota hasta en el aire.', 'Un placer hacer negocios contigo, corazón.'],
   cambia: ['Buena elección. Ese color te favorece.', 'Estrénalo otra vez. Nadie se va a enterar.'],
@@ -84,8 +87,9 @@ export const VENDEDORA = {
   conPieza: ['¿De dónde la sacaste? No me digas. Quítale la lona.'],
 } as const;
 
-/** El mecánico, en su taller. */
+/** El mecánico, en su taller. Desde el mapa se le oye, pero no se le ve: está debajo de un coche. */
 export const TALLER = {
+  afuera: ['¡Pasa! Estoy aquí abajo, debajo de un coche.', '¡Ya te oí llegar! Ese motor pide cariño.', '¡Entra, entra! Y pásame la llave del doce.'],
   saluda: ['A ver, cuéntame qué le hiciste.', 'Súbelo a la rampa, que lo reviso.', 'Este coche todavía tiene mucho camino.'],
   abollado: ['Uy, a esa coraza le faltan pedazos. Te la dejo lista.', 'Alguien anduvo chocando. Ven, lo arreglamos.'],
   repara: ['Listo. Como nuevo, o casi.', 'Ya quedó. Ahora sí, a la carretera.'],

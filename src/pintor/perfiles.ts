@@ -3,7 +3,7 @@
 import { disco, TINTA, type Ctx } from './casa.ts';
 
 /** Lo que ocupan: `x` a cada lado del centro, `alto` hacia arriba y `bajo` hacia abajo, para la sombra. */
-export const PERFIL = { x: 112, alto: 100, bajo: 12 } as const;
+export const PERFIL = { x: 112, alto: 103, bajo: 12 } as const;
 
 const CRISTAL = '#a5dcf4';
 const CROMO = '#d5dde1';

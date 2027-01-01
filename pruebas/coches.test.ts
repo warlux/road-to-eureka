@@ -4,7 +4,7 @@ import { describe, expect, test } from 'vitest';
 import { cocheDePrueba } from '../src/juego/cochePrueba.ts';
 import { analizar } from '../src/nucleo/analisis.ts';
 import { COCHE_INICIAL, cocheDe, COCHES, MEJORAS, precioMejora, PUESTOS, SIN_MEJORAS, TOPES, vehiculoCon, type Mejoras } from '../src/nucleo/coches.ts';
-import { VELOCIDAD_CARRO, VELOCIDAD_JEFE } from '../src/nucleo/constantes.ts';
+import { CARRO, VELOCIDAD_CARRO, VELOCIDAD_JEFE } from '../src/nucleo/constantes.ts';
 import { leerNivel } from '../src/nucleo/nivel.ts';
 import { jugadorInicial, type Jugador } from '../src/nucleo/sim/estado.ts';
 import { velocidadCarro } from '../src/nucleo/sim/Simulacion.ts';
@@ -102,6 +102,11 @@ describe('llantas', () => {
       expect(va(v, n), `${nombre} con ${n}`).toBeLessThanOrEqual(v.velocidad);
     }
   });
+});
+
+test('dentro de un nivel, todos ocupan y chocan igual', () => {
+  const corto = leerNivel(readFileSync('src/datos/niveles/n1.json', 'utf8').replaceAll('\r\n', '\n'));
+  for (const [nombre, v] of TODOS) expect(new Conductor(corto, jugadorInicial({}, v)).estado.carro, nombre).toMatchObject({ w: CARRO, h: CARRO });
 });
 
 describe('todos los niveles se completan con cualquiera', () => {

@@ -4,10 +4,10 @@ import { CARRO, PISTA } from '../nucleo/constantes.ts';
 import type { PistaNivel } from '../nucleo/nivel.ts';
 import type { EstadoSim, SoloLectura } from '../nucleo/sim/estado.ts';
 import { CONTORNO_ITEM, DESCUBRIR_MS, ITEM_APAGADO, PUAS } from './ajustes.ts';
-import { dibujoEn, escalaDe, IMAGENES_ITEMS, muroDe, type DibujoItem, type DibujoPista } from './imagenesItems.ts';
+import { dibujoEn, escalaDe, IMAGENES_ITEMS, muroDe, peajeDe, peajeEn, type DibujoItem, type DibujoPista } from './imagenesItems.ts';
 import { pintarMuro } from '../pintor/muro.ts';
 import type { Destino } from '../pintor/pintor.ts';
-import { pintarPeaje, pintarPuas } from '../pintor/restos.ts';
+import { pintarPeaje, pintarPuas, tumbarPeaje } from '../pintor/restos.ts';
 import { Asomo } from './restos.ts';
 import { estadoBloque } from './vision.ts';
 
@@ -25,7 +25,7 @@ export function dibujoDe(pistas: readonly PistaNivel[], estado: SoloLectura<Esta
   const item = estado.repuestos[i] ?? pistas[i]!.item;
   const gastado = estado.itemsGastados[i];
   if (!item || gastado === 'destruido' || estadoBloque(estado, bloque) === 'oculto') return null;
-  if (item === 'peaje' && gastado) return 'peajePagado';
+  if (item === 'peaje' && gastado) return peajeEn(pistas[i]!, 'peajePagado');
   if (gastado) return null; // queda su resto: `restos.ts`
   return dibujoEn(pistas[i]!, item);
 }
@@ -141,7 +141,7 @@ export class CapaItems {
     // Con pocas alturas basta: así son unas pocas texturas para todas las del nivel.
     const alto = Math.round(this.#asomo.de(i) * PUAS.tamanos) / PUAS.tamanos;
     imagen.setVisible(estadoBloque(estado, bloque) !== 'oculto' && (item === 'peaje' || alto > 0));
-    if (imagen.visible) imagen.setTexture(alto === 1 ? this.#textura(item) : this.#texturaAsomo(item, alto));
+    if (imagen.visible) imagen.setTexture(alto === 1 ? this.#textura(dibujoEn(this.#pistas[i]!, item)!) : this.#texturaAsomo(item, alto, peajeEn(this.#pistas[i]!, 'peaje') !== 'peaje'));
   }
 
   /** El item de la pista `i` sale del suelo. */
@@ -172,25 +172,33 @@ export class CapaItems {
 
   #textura(dibujo: DibujoPista): string {
     const muro = muroDe(dibujo);
+    const peaje = peajeDe(dibujo);
     return this.#conContorno(claveImagen(dibujo), () => {
-      if (!muro) return this.#original(dibujo as DibujoItem);
+      if (!muro && !peaje) return this.#original(dibujo as DibujoItem);
       const lienzo = document.createElement('canvas');
       lienzo.width = lienzo.height = PISTA;
-      pintarMuro(lienzo.getContext('2d')!, muro.item, muro.camino);
+      if (muro) pintarMuro(lienzo.getContext('2d')!, muro.item, muro.camino);
+      else tumbarPeaje(lienzo.getContext('2d')!, this.#original(peaje!));
       return lienzo;
     }, (PISTA * (1 - escalaDe(dibujo))) / 2);
   }
 
-  /** Unas púas o un peaje a medio salir. */
-  #texturaAsomo(item: 'clavos' | 'peaje', alto: number): string {
-    return this.#conContorno(`${claveImagen(item)}-${alto}`, () => {
+  /** Unas púas o un peaje a medio salir. `tumbado`: el peaje está en un camino de norte a sur. */
+  #texturaAsomo(item: 'clavos' | 'peaje', alto: number, tumbado: boolean): string {
+    return this.#conContorno(`${claveImagen(item)}-${alto}${item === 'peaje' && tumbado ? '-V' : ''}`, () => {
       const ESCALA = 4;
-      const lienzo = document.createElement('canvas');
-      lienzo.width = lienzo.height = 100 * ESCALA;
-      const ctx = lienzo.getContext('2d')!;
+      const nuevo = (): [HTMLCanvasElement, CanvasRenderingContext2D] => {
+        const lienzo = document.createElement('canvas');
+        lienzo.width = lienzo.height = PISTA * ESCALA;
+        return [lienzo, lienzo.getContext('2d')!];
+      };
+      const [lienzo, ctx] = nuevo();
       if (item === 'clavos') pintarPuas(ctx, this.#original('clavos'), alto, ESCALA);
       else pintarPeaje(ctx, this.#original('peaje'), this.#original('peajePagado'), alto, ESCALA);
-      return lienzo;
+      if (item === 'clavos' || !tumbado) return lienzo;
+      const [otro, suyo] = nuevo();
+      tumbarPeaje(suyo, lienzo);
+      return otro;
     });
   }
 

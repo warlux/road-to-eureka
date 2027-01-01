@@ -13,6 +13,7 @@ import { COMPUERTA, type FormaPista, type Lado } from '../nucleo/pistas.ts';
 import { LARGO_TUNEL, pintarPista, pintarTablero, pintarTunel, uniforme, type Destino } from '../pintor/pintor.ts';
 import { ESTILO_V1, type Estilo } from '../pintor/estilo.ts';
 import { pintarMuro } from '../pintor/muro.ts';
+import { tumbarPeaje } from '../pintor/restos.ts';
 import { coloresDe } from './bloques.ts';
 import { clave, esDeTunel } from './comandos.ts';
 import { casillasDe, type Sello } from './sellos.ts';
@@ -46,6 +47,7 @@ const RECTA: Pick<FormaPista, 'brazos'> = { brazos: ['E', 'O'] };
 export class Imagenes {
   readonly #todas = new Map<string, HTMLImageElement>();
   readonly #muros = new Map<string, HTMLCanvasElement>();
+  #peajeTumbado: HTMLCanvasElement | null = null;
 
   constructor(alCargar: () => void) {
     for (const [nombre, ruta] of Object.entries({ ...IMAGENES_ITEMS, inicio: imagenInicio, jefe1: imagenJefe })) {
@@ -70,7 +72,17 @@ export class Imagenes {
     return lienzo;
   }
 
-  /** Dibuja el objeto en su casilla. `false` si no tiene dibujo propio. `pista`: en la que está, que un muro cruza. */
+  /** El peaje de un camino de norte a sur. */
+  #tumbar(peaje: HTMLImageElement): HTMLCanvasElement {
+    if (!this.#peajeTumbado) {
+      this.#peajeTumbado = document.createElement('canvas');
+      this.#peajeTumbado.width = this.#peajeTumbado.height = PISTA;
+      tumbarPeaje(this.#peajeTumbado.getContext('2d')!, peaje);
+    }
+    return this.#peajeTumbado;
+  }
+
+  /** Dibuja el objeto en su casilla. `false` si no tiene dibujo propio. `pista`: en la que está, que un muro o un peaje cruzan. */
   pintar(ctx: Ctx, nombre: ItemId | 'inicio', { x, y, lado }: Destino, pista: Pick<FormaPista, 'brazos'> = RECTA): boolean {
     if (nombre !== 'inicio' && esMuralla(nombre)) {
       ctx.imageSmoothingQuality = 'high';
@@ -84,7 +96,8 @@ export class Imagenes {
     const [w, h] = nombre === 'jefe1' ? [JEFE / PISTA, JEFE / PISTA] : nombre === 'robaObjetos' ? [LADRON.ancho, LADRON.alto] : [escalaDe(nombre), escalaDe(nombre)];
     const { x: cx, y: cy } = nombre === 'robaObjetos' ? LADRON.centro : { x: 0, y: 0 };
     ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(imagen, x + (0.5 - (0.5 + cx / PISTA) * w) * lado, y + (0.5 - (0.5 + cy / PISTA) * h) * lado, w * lado, h * lado);
+    const dibujo = nombre === 'peaje' && ejeDelCamino(pista) === 'V' ? this.#tumbar(imagen) : imagen;
+    ctx.drawImage(dibujo, x + (0.5 - (0.5 + cx / PISTA) * w) * lado, y + (0.5 - (0.5 + cy / PISTA) * h) * lado, w * lado, h * lado);
     return true;
   }
 }

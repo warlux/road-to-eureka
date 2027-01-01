@@ -91,7 +91,8 @@ export class EscenaMundo extends Phaser.Scene {
   #fondo!: Imagen;
   /** Lo que hay junto a la carretera: la escuela de manejo, su mecánico y la casa de la que se sale. */
   #decorados: { readonly imagen: Imagen; readonly x: number; readonly y: number; readonly escala: number }[] = [];
-  #mecanico: Imagen | null = null;
+  /** De dónde sale lo que dice quien atiende en cada nodo, en px del mapa: de encima de su cabeza, o del tejado si está dentro. */
+  readonly #bocas = new Map<string, { readonly x: number; readonly y: number }>();
   /** Quienes esperan de pie: se les nota respirar. */
   #respiran: Imagen[] = [];
   /** Quienes despiden al que se va, con los dos dibujos de cada uno. */
@@ -157,24 +158,31 @@ export class EscenaMundo extends Phaser.Scene {
       const [x, y] = [practica.x + CENTRO - ESCUELA.x, practica.y + CENTRO - ESCUELA.y];
       const taller = practica.lugar === 'taller';
       this.#decorar(this.#dibujo(taller ? 'escuela-taller' : 'escuela', ESCUELA.ancho, ESCUELA.alto, (ctx) => pintarEscuela(ctx, taller)).setOrigin(0).setDepth(CAPA.decorado), x, y);
-      this.#mecanico = this.#dibujo('mecanico', 2 * MECANICO.x, MECANICO.alto, (ctx) => {
+      const mecanico = this.#dibujo('mecanico', 2 * MECANICO.x, MECANICO.alto, (ctx) => {
         ctx.translate(MECANICO.x, MECANICO.alto);
         pintarMecanico(ctx);
       }).setOrigin(0.5, 1).setDepth(CAPA.mecanico);
-      this.#respiran.push(this.#mecanico);
-      this.#decorar(this.#mecanico, x + ESCUELA.mecanico.x, y + ESCUELA.mecanico.y, TALLA_MECANICO);
+      this.#respiran.push(mecanico);
+      this.#decorar(mecanico, x + ESCUELA.mecanico.x, y + ESCUELA.mecanico.y, TALLA_MECANICO);
+      this.#bocas.set(practica.id, { x: x + ESCUELA.mecanico.x, y: y + ESCUELA.mecanico.y - MECANICO.alto * TALLA_MECANICO });
     }
-    for (const { lugar, casa, x, y } of this.#opciones.mundo.nodos) {
+    for (const { id, lugar, casa, x, y } of this.#opciones.mundo.nodos) {
       if (!lugar || !casa) continue;
       const dibujo = this.#dibujo(`sitio-${lugar}-${casa}`, SITIO.ancho, SITIO.alto, (ctx) => pintarSitio(ctx, lugar, casa));
       this.#decorar(dibujo.setOrigin(0).setDepth(CAPA.decorado), x + CENTRO - (casa === 'E' ? SITIO.x : SITIO.ancho - SITIO.x), y + CENTRO - SITIO.y);
       const quien = QUIEN_ATIENDE[lugar];
-      if (!quien) continue;
+      const s = casa === 'E' ? 1 : -1;
+      if (!quien) {
+        this.#bocas.set(id, { x: x + CENTRO + s * (CASA_SITIO.desde + CASA_SITIO.hasta) / 2, y: y + CENTRO + CASA_SITIO.arriba });
+        continue;
+      }
       const persona = this.#dibujo(quien.clave, 2 * quien.x, quien.alto, (ctx) => {
         ctx.translate(quien.x, quien.alto);
         quien.pintar(ctx);
       }).setOrigin(0.5, 1).setDepth(CAPA.mecanico);
-      this.#decorar(persona, x + CENTRO + (casa === 'E' ? 1 : -1) * A_LA_PUERTA.x, y + CENTRO + A_LA_PUERTA.y, A_LA_PUERTA.talla);
+      const pies = { x: x + CENTRO + s * A_LA_PUERTA.x, y: y + CENTRO + A_LA_PUERTA.y };
+      this.#decorar(persona, pies.x, pies.y, A_LA_PUERTA.talla);
+      this.#bocas.set(id, { x: pies.x, y: pies.y - quien.alto * A_LA_PUERTA.talla });
       this.#respiran.push(persona);
     }
     // Una partida empieza a la puerta de casa.
@@ -265,13 +273,13 @@ export class EscenaMundo extends Phaser.Scene {
     return this.#opciones.viaje;
   }
 
-  /** La gorra del mecánico, en px de la página respecto a la esquina del canvas: de ahí sale lo que dice. */
-  get mecanicoEnPagina(): { x: number; y: number } | null {
-    if (!this.#mecanico) return null;
-    const { x, y, displayHeight } = this.#mecanico;
+  /** De dónde sale lo que dice quien atiende en ese nodo, en px de la página respecto a la esquina del canvas. `null` si no atiende nadie. */
+  bocaEnPagina({ id }: NodoMundo): { x: number; y: number } | null {
+    const boca = this.#bocas.get(id);
+    if (!boca) return null;
     const { scrollX, scrollY } = this.cameras.main;
     const { zoom } = this.scale;
-    return { x: (x - scrollX) * zoom, y: (y - displayHeight - scrollY) * zoom };
+    return { x: (boca.x * this.#escala - scrollX) * zoom, y: (boca.y * this.#escala - scrollY) * zoom };
   }
 
   /** Mientras no se ha visto abrirse, el camino sigue pareciendo cerrado. */

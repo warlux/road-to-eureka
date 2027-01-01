@@ -6,7 +6,7 @@ import type { EstadoNodo, Lugar, NodoMundo } from '../nucleo/overworld.ts';
 import type { Nivel } from '../nucleo/nivel.ts';
 import { botonSuelto, elemento, icono } from './dom.ts';
 import type { EscenaMundo } from './EscenaMundo.ts';
-import { BIENVENIDA, REPASO } from './frases.ts';
+import { BIENVENIDA, deEstas, REPASO, TALLER, VENDEDOR, VENDEDORA } from './frases.ts';
 import { iconoMenu } from './iconosMenu.ts';
 import imagenCarro from './imagenes/carro.png';
 import imagenCoraza from './imagenes/coraza.png';
@@ -63,6 +63,8 @@ export class FichaMundo {
   /** Qué hace Escape con el menú abierto. */
   #atras: () => void = () => {};
   #firma = '';
+  /** Lo que dice quien atiende en el nodo en el que se está. `de`: a qué responde, para no cambiarlo mientras tanto. */
+  #dicho = { de: '', frase: '' };
   #escena: EscenaMundo | null = null;
 
   constructor(niveles: ReadonlyMap<string, Nivel>, teclas: Teclas, opciones: Opciones, acciones: AccionesMundo) {
@@ -227,16 +229,29 @@ export class FichaMundo {
     this.#teclaEntrar.hidden = !parada;
   }
 
-  /** El mecánico recibe a quien llega a su escuela. Sale de él, y lo sigue si se mueve el mapa. */
-  #hablar(escena: EscenaMundo, { completados }: Partida, parada: NodoMundo | null): void {
+  /** El mecánico recibe a quien llega a su escuela, y quien atiende, a quien llega a su tienda. Sale de él, y lo sigue si se mueve el mapa. */
+  #hablar(escena: EscenaMundo, partida: Partida, parada: NodoMundo | null): void {
     // Con un menú abierto asomaría por detrás.
-    const de = parada?.practica && !this.enMenu ? escena.mecanicoEnPagina : null;
+    const de = parada && !this.enMenu ? escena.bocaEnPagina(parada) : null;
     this.#burbuja.hidden = !de;
+    if (!parada) this.#dicho = { de: '', frase: this.#dicho.frase };
     if (!de) return;
-    const texto = completados.includes(parada!.nivel!) ? REPASO : BIENVENIDA;
+    const texto = this.#saludo(parada!, partida);
+    this.#burbuja.dataset.casa = parada!.casa ?? '';
     if (this.#burbuja.textContent !== texto) this.#burbuja.replaceChildren(elemento('p', '', texto));
     this.#burbuja.style.left = `${de.x}px`;
     this.#burbuja.style.top = `${de.y}px`;
+  }
+
+  #saludo({ id, practica, nivel, lugar }: NodoMundo, { completados, novedades }: Partida): string {
+    if (practica) return completados.includes(nivel!) ? REPASO : BIENVENIDA;
+    const nuevo = novedades.includes(id);
+    const de = `${id} ${nuevo}`;
+    if (this.#dicho.de !== de) {
+      const frases = lugar === 'items' ? (nuevo ? VENDEDOR.novedad : VENDEDOR.afuera) : lugar === 'coches' ? VENDEDORA.afuera : TALLER.afuera;
+      this.#dicho = { de, frase: deEstas(frases, Math.random(), this.#dicho.frase) };
+    }
+    return this.#dicho.frase;
   }
 
   /** Vidas, dinero y, solo si se tiene algo más, eso. La energía no: al entrar en un nivel está llena. La coraza sí, porque no vuelve sola. */

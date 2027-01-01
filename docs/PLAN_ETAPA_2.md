@@ -34,7 +34,7 @@ El dinero ya se recoge, pero no sirve para nada. Con esta etapa sirve para elegi
 | E12 | **Maletero:** cada coche lleva un número limitado de items |
 | E13 | La tienda de items vende saltos, sierras, TNT y escudos. **Nunca llaves.** Cada tienda trae sus existencias, que no se reponen |
 | E14 | Tres clases de sitio: tienda de items, tienda de coches y taller. Están en el mapa, y hay **varios talleres** para no ir y venir |
-| E15 | El taller lo lleva el mecánico. La tienda de items, un flaco moreno con gorra, diligente y preocupado. La de coches, una rubia glamurosa e interesada |
+| E15 | El taller lo lleva el mecánico. La tienda de items, un moreno muy flaco y muy largo, con gorra, despreocupado y con cara de no haber dormido. La de coches, una rubia glamurosa e interesada, con el pelo suelto, vestido rojo y mirada de zorro |
 | E16 | La primera tienda, después del Nivel 2. La de coches, después del 3 o del 4 |
 | E17 | **Los niveles no se repiten,** salvo con un item raro, el **permiso de chatarrería**: deja volver a jugar un nivel ya pasado, donde ya no está lo que se recogió, salvo la llave para EUREKA |
 | E18 | Primera entrega: **4 coches nuevos**. Los demás salen como una sombra genérica, «Próximamente» |
@@ -74,7 +74,7 @@ Un golpe pasa por este orden: **escudo** encendido (anula el golpe entero) → *
 - Las llaves no ocupan sitio. Las negras se quedan en su nivel (E24); la fantasma se conserva de un nivel a otro, como ahora.
 - Un límite en total sería peligroso: con el maletero lleno de saltos no se podría recoger la sierra que hace falta para salir.
 - El maletero más pequeño es de 3. El analizador avisa si un nivel obliga a llevar más de 3 iguales a la vez.
-- Al cambiar a un coche con menos sitio, lo que no quepa se queda guardado en el taller.
+- Al cambiar a un coche con menos sitio, lo que no quepa **se queda en el de antes** (pedido por el autor; primero iba al taller) y espera ahí hasta que se vuelva a él. En el taller se ve junto a cada coche lo que guarda.
 
 ### 3.3 Coches
 
@@ -84,12 +84,15 @@ Primera entrega. `Mejoras` dice cuántas admite cada coche de cada clase; un 0 e
 
 | Coche | Precio | Energía | Coraza | Llantas | Velocidad | Maletero | Mejoras (energía · coraza · velocidad · maletero) |
 |---|---|---|---|---|---|---|---|
-| Inicial | — | 3 | 0 | 4 | 100 % | 3 | 1 · **0** · 2 · 0 |
-| Utilitario | 100 000 | 3 | 1 | 4 | 110 % | 3 | 1 · 1 · 3 · 0 |
-| Familiar | 160 000 | 4 | 1 | 4 | 100 % | 4 | 1 · 1 · 3 · 1 |
-| Todoterreno | 250 000 | 4 | 2 | 6 | 75 % | 4 | 1 · 2 · 3 · 0 |
-| Deportivo en llamas | 4 300 000 y su pieza | 5 | 4 | 4 | 120 % | 3 | 1 · 2 · 4 · 0. Resiste al fuego |
+| Carcacha, el inicial | — | 3 | 0 | 4 | 100 % | 3 | 1 · **0** · 2 · 0 |
+| Pulga, el utilitario | 100 000 | 3 | 1 | 4 | 110 % | 3 | 1 · 1 · 3 · 0 |
+| Trotamundos, el familiar | 160 000 | 4 | 1 | 4 | 100 % | 4 | 1 · 1 · 3 · 1 |
+| Mastodonte, el todoterreno | 250 000 | 4 | 2 | 6 | 75 % | 4 | 1 · 2 · 3 · 0 |
+| Salamandra, el deportivo en llamas | 4 300 000 y su pieza | 5 | 4 | 4 | 120 % | 3 | 1 · 2 · 4 · 0. Resiste al fuego |
 
+- **Su nombre** es lo que lee quien juega; lo que es cada uno, y su `id` en el código, no cambia.
+- **La velocidad se enseña en puntos,** no en porcentaje: 20 los del inicial, 1 por cada 5 %. Así son números enteros, y cada mejora suma uno.
+- **Dentro de un nivel todos miden lo mismo** que el inicial, 12 × 15 px, y todos chocan como un cuadro de 20. Por el mapa y en las pantallas, cada uno con su tamaño.
 - Los cinco que faltan hasta 10 van entre el todoterreno y el de fuego. El de hielo es el penúltimo.
 - **Precio:** cada coche, 1,6 veces el anterior, redondeado.
 - **Topes para siempre,** con mejoras incluidas: 6 de energía, 6 de coraza y 140 % de velocidad, casi la de un disparo del jefe.
@@ -130,7 +133,7 @@ Los tres coches cotidianos suman 510 000: tras el Nivel 4 se pueden tener los tr
 - Solo a tiendas a las que ya se puede llegar. Si aún no hay ninguna, no llega nada ni se avisa.
 - Propuesta de reparto: salto 40 %, escudo 25 %, TNT 20 %, sierra 15 %. Muy de vez en cuando, en su lugar, un permiso de chatarrería.
 - Se decide y se guarda en el mismo instante en que se completa el nivel. Así, cerrar y abrir el juego no cambia lo que ha tocado.
-- **El aviso** sale al volver al mapa y lo da el vendedor de la gorra, preocupado como siempre, por ejemplo «Me acaba de llegar mercancía. Te aparté lo mejor, por si acaso». La tienda lleva una marca en el mapa hasta que se entra en ella.
+- **El aviso** sale al volver al mapa y lo da el vendedor de la gorra, a su manera, por ejemplo «Me llegó una caja a la tienda. No sé qué es, pero se ve bueno». La tienda lleva una marca en el mapa hasta que se entra en ella.
 
 ### 3.6 Piezas únicas
 
@@ -193,9 +196,11 @@ Decidido por el autor al verlo:
 ## 5. Personajes y pantallas
 
 - **Quien vende habla** con las mismas burbujas y el mismo tono que el mecánico: frases cortas, sin dos puntos, español latinoamericano.
-- **El de los items** se preocupa por quien compra y no quiere que salga sin escudo. **La de los coches** es elegante, con mucho encanto, y le interesa más la cartera que quien la lleva; no se la sexualiza.
+- **El de los items** anda desvelado y nada le corre prisa. **La de los coches** es elegante, con mucho encanto, y le interesa más la cartera que quien la lleva; no se la sexualiza.
+- **En el mapa, al parar delante,** quien atiende dice algo desde la puerta, como el mecánico en su escuela. En el taller se le oye, pero no se le ve: está debajo de un coche.
 - **Una sola pantalla de tienda** para las tres: quien vende, su frase, lo que ofrece y el dinero. Con teclado, ratón y dedo, y según D46, limpia.
-- **La de coches** enseña uno cada vez, grande, y cómo cambian sus números respecto al que se lleva.
+- **La de coches y el taller** llevan a la izquierda la lista de coches, de arriba abajo; en medio, el elegido, pequeño, y cada atributo en su fila, y a la derecha, quien atiende. Cada atributo es una barra que termina en diagonal: amarillo lo que hay, azul lo que se ganaría y a rayas rojas lo que se perdería. En la tienda se compara con el que se lleva; en el taller, con la siguiente mejora, y el hueco de la barra llega hasta donde admite ese coche.
+- **Cuántos se llevan de cada item** se ve sin palabras: los sitios del maletero, llenos o vacíos.
 - **En el mapa,** arriba, la coraza que queda, «2/3», junto a las vidas: no vuelve sola, así que hay que saberlo antes de entrar.
 - **Marcador:** la coraza va debajo de la energía, con el cuadro azul que en v1 era el estabilizador. Sin coraza posible no sale. Con un celular de pie, si entre las dos pasan de 4, sale una de cada con su número.
 
@@ -243,13 +248,13 @@ Todo se ve solo con `?dev` hasta T13.2, con su propia partida (`partida:dev`). S
   **Hecho, a falta de que lo pruebe el autor.** Un permiso cuesta 50 000 y llega el 4 % de las veces. A la tienda que se acaba de abrir no llega nada: ya trae lo suyo.
 - [ ] **T12.2 Taller.** *(O, high)* Reparar, mejorar y cambiar de coche.
   Aceptación: visto bueno del autor; cada precio se ve antes de pagar.
-  **Hecho, a falta de que lo pruebe el autor.** Si el dinero no alcanza para reparar todo, repara lo que puede. Una placa nueva viene puesta.
+  **Hecho, a falta de que lo pruebe el autor.** Se cambia de coche en la lista de la izquierda, y el elegido sube a la rampa. Si el dinero no alcanza para reparar todo, repara lo que puede. Una placa nueva viene puesta.
 - [ ] **T12.3 Los 4 coches, dibujados.** *(O, high)* En el nivel por los cuatro lados y saltando, en el mapa y en la tienda. Dibujos propios.
   Aceptación: visto bueno del autor; se distinguen a primera vista a su tamaño en el nivel.
   **Hecho, a falta de que lo pruebe el autor.** Desde arriba en `pintor/coches.ts`, para el mapa y los niveles, y de perfil en `pintor/perfiles.ts`, para las pantallas.
 - [ ] **T12.4 Tienda de coches.** *(O, high)* Con su vendedora, la lona, las piezas y las sombras.
   Aceptación: visto bueno del autor; sin la pieza no se puede comprar aunque sobre dinero.
-  **Hecho, a falta de que lo pruebe el autor.** Al comprar un coche se sale conduciéndolo, y el de antes se queda en el taller. Los números se comparan con los del que se lleva. Para probar sin jugarlo todo, `?dev&abierto&dinero=5000000&piezas`.
+  **Hecho, a falta de que lo pruebe el autor.** Al comprar un coche se sale conduciéndolo, y el de antes sigue siendo suyo. Los números se comparan con los del que se lleva. Para probar sin jugarlo todo, `?dev&abierto&dinero=5000000&piezas`.
 
 ### Fase 13 — Equilibrio
 

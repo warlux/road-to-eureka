@@ -1,5 +1,5 @@
 // El marco de las tiendas y del taller (etapa 2, sección 5): una sola pantalla para los tres. A un lado, quien atiende y lo que dice; al otro, lo
-// que ofrece, y arriba, el dinero. Se maneja con el teclado, con el ratón o con el dedo. Lo que va dentro lo pone cada vista.
+// que ofrece, con una lista si hay que elegir, y arriba, el dinero. Se maneja con el teclado, con el ratón o con el dedo. Lo que va dentro lo pone cada vista.
 import { ayudaTecla, elemento, icono } from './dom.ts';
 import { iconoMenu } from './iconosMenu.ts';
 import { IMAGENES_ITEMS } from './imagenesItems.ts';
@@ -17,7 +17,9 @@ export interface Vista {
   readonly frase: string;
   readonly dinero: number;
   readonly contenido: readonly HTMLElement[];
-  /** Con izquierda y derecha se hace esto, en vez de ir de un botón a otro. */
+  /** Entre qué se elige: va a la izquierda, de arriba abajo, y entonces quien atiende está a la derecha. */
+  readonly lista?: readonly HTMLElement[];
+  /** Con arriba y abajo se hace esto, en vez de ir de un botón a otro. */
   readonly pasar?: (pasos: -1 | 1) => void;
 }
 
@@ -114,11 +116,15 @@ export class Local {
       this.#sonar('menuVolver');
       this.cerrar();
     }, { clase: 'salir' });
-    const cuerpo = elemento('div', 'cuerpo');
-    cuerpo.append(atiende, mostrador);
-    const bajado = ventana.querySelector('.cuerpo')?.scrollTop ?? 0;
+    const cuerpo = elemento('div', `cuerpo${vista.lista ? ' con-lista' : ''}`);
+    const lista = elemento('div', 'lista');
+    lista.append(...(vista.lista ?? []));
+    cuerpo.append(...(vista.lista ? [lista, mostrador, atiende] : [atiende, mostrador]));
+    const [bajado, listaBajada] = ['.cuerpo', '.lista'].map((c) => ventana.querySelector(c)?.scrollTop ?? 0) as [number, number];
     ventana.replaceChildren(cabecera, cuerpo, salir);
     cuerpo.scrollTop = bajado; // en un celular puede estar deslizado
+    lista.scrollTop = listaBajada;
+    lista.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' });
     const botones = this.#botones();
     for (const b of botones) {
       b.addEventListener('pointerenter', (e) => {
@@ -138,7 +144,7 @@ export class Local {
     if (!this.#vista || e.altKey || e.ctrlKey || e.metaKey) return;
     const lado = LADOS[e.code];
     if (lado) {
-      if (lado[0] && this.#vista.pasar) this.#vista.pasar(lado[0] as -1 | 1);
+      if (lado[1] && this.#vista.pasar) this.#vista.pasar(lado[1] as -1 | 1);
       else this.#mover(lado);
     } else if (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space') {
       if (!e.repeat && performance.now() - this.#abierto > ESPERA_MS) (this.#botones().find((b) => b === document.activeElement) ?? null)?.click();

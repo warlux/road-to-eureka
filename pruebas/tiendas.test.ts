@@ -5,7 +5,7 @@ import { TALLER, VENDEDOR, VENDEDORA } from '../src/juego/frases.ts';
 import { leerPartida, escribirPartida } from '../src/juego/guardado.ts';
 import { MUNDO, MUNDO_DEV, NIVELES } from '../src/juego/niveles.ts';
 import { siguienteAzar } from '../src/nucleo/azar.ts';
-import { cocheDe, COCHES, MEJORAS, PRECIO_REPARAR, precioMejora, PUESTOS, SIN_MEJORAS, type Coche } from '../src/nucleo/coches.ts';
+import { cocheDe, COCHES, MEJORAS, PRECIO_REPARAR, precioMejora, PUESTOS, puntosDeVelocidad, SIN_MEJORAS, vehiculoCon, type Coche } from '../src/nucleo/coches.ts';
 import { EN_MALETERO, ITEMS, type Mercancia } from '../src/nucleo/items.ts';
 import { anotarPieza, jugadorDe, partidaNueva, usarCoche, vehiculoDe, type Partida } from '../src/nucleo/partida.ts';
 import {
@@ -60,12 +60,16 @@ describe('tienda de items', () => {
         const que = entre(8);
         p = que < 5 ? comprarItem(p, TIENDA, MERCANCIAS[que]!) : que === 5 ? reparar(p) : que === 6 ? mejorar(p, MEJORAS[entre(4)]!) : comprarCoche(p, EN_VENTA[entre(EN_VENTA.length)]!);
         expect(p.dinero).toBeGreaterThanOrEqual(0);
-        for (const item of EN_MALETERO) expect(p.bolsa[item]).toBeLessThanOrEqual(vehiculoDe(p).maletero);
+        for (const item of EN_MALETERO) {
+          expect(p.bolsa[item]).toBeLessThanOrEqual(vehiculoDe(p).maletero);
+          for (const id of Object.keys(p.coches)) expect(p.coches[id]!.guarda?.[item] ?? 0, id).toBeLessThanOrEqual(vehiculoDe({ coche: id, coches: p.coches }).maletero);
+        }
+        expect(p.coches[p.coche]!.guarda).toBeUndefined();
         expect(piezasQueFaltan(p)).toBeGreaterThanOrEqual(0);
       }
       for (const m of MERCANCIAS) {
         const [quedan, habia] = [existenciasDe(p, TIENDA)[m] ?? 0, existenciasDe(antes, TIENDA)[m] ?? 0];
-        const tiene = (q: Partida): number => (m === 'permiso' ? q.permisos : q.bolsa[m] + (q.taller[m] ?? 0));
+        const tiene = (q: Partida): number => (m === 'permiso' ? q.permisos : q.bolsa[m] + Object.values(q.coches).reduce((s, c) => s + (c.guarda?.[m] ?? 0), 0));
         expect(quedan).toBeGreaterThanOrEqual(0);
         expect(tiene(p) - tiene(antes)).toBe(habia - quedan);
       }
@@ -148,12 +152,19 @@ describe('taller', () => {
     expect(mejorar(pobre, 'energia')).toBe(pobre);
   });
 
-  test('con más maletero, lo que esperaba en el taller se viene', () => {
-    const familiar = { ...nueva.coches, familiar: { coraza: 1, mejoras: SIN_MEJORAS } };
-    const p = con(100_000, { coche: 'familiar', coches: familiar, bolsa: { ...nueva.bolsa, salto: 4 }, taller: { salto: 2 } });
-    const mejor = mejorar(p, 'maletero');
-    expect(mejor.bolsa.salto).toBe(5);
-    expect(mejor.taller).toEqual({ salto: 1 });
+  test('mejorar o reparar un coche no toca lo que guardan los demás', () => {
+    const coches = { inicial: { coraza: 0, mejoras: SIN_MEJORAS, guarda: { salto: 2 } }, familiar: { coraza: 0, mejoras: SIN_MEJORAS } };
+    const p = reparar(mejorar(con(100_000, { coche: 'familiar', coches, bolsa: { ...nueva.bolsa, salto: 4 } }), 'maletero'));
+    expect(p.bolsa.salto).toBe(4);
+    expect(p.coches).toMatchObject({ inicial: { guarda: { salto: 2 } }, familiar: { coraza: 1, mejoras: { maletero: 1 } } });
+  });
+
+  test('la velocidad se enseña en puntos enteros, y cada mejora suma uno', () => {
+    expect(COCHES.map((c) => puntosDeVelocidad(c.deFabrica))).toEqual([20, 22, 20, 15, 24]);
+    for (const c of COCHES) for (let n = 0; n < c.admite.velocidad; n++) {
+      const con = (velocidad: number): number => puntosDeVelocidad(vehiculoCon(c, { ...SIN_MEJORAS, velocidad }));
+      expect(con(n + 1) - con(n), c.nombre).toBe(1);
+    }
   });
 });
 

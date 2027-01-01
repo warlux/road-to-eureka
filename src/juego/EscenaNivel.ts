@@ -50,7 +50,7 @@ import { CapaRestos } from './CapaRestos.ts';
 import { CapaSenales } from './CapaSenales.ts';
 import { Efectos } from './Efectos.ts';
 import { dibujoEn } from './imagenesItems.ts';
-import { ANCHO_COCHE, LADO_COCHE, pintarCocheNivel } from './imagenCoche.ts';
+import { LADO_COCHE, pintarCocheNivel } from './imagenCoche.ts';
 import imagenCarro from './imagenes/carro.png';
 import imagenCesped from './imagenes/cesped.png';
 import imagenSierra from './imagenes/sierra.png';
@@ -139,7 +139,7 @@ export class EscenaNivel extends Phaser.Scene {
   #sombra!: Imagen;
   #sierra!: Imagen;
   #carro!: Imagen;
-  /** Lo que mide el dibujo del coche, en px de mundo, respecto a los de su imagen. */
+  /** Px de mundo de cada px de la imagen del coche. */
   #talla = 1;
   #escudo!: CapaEscudo;
   /** Centro del carro tal como se dibuja, en casillas. */
@@ -239,7 +239,7 @@ export class EscenaNivel extends Phaser.Scene {
     this.#pintarLaberinto(false);
   }
 
-  /** El dibujo del coche con el que se entra. El inicial es el de v1, a 20 px; los demás se pintan aquí, con detalle. */
+  /** El dibujo del coche con el que se entra. El inicial es el de v1, a 20 px; los demás se pintan aquí, con más detalle y el mismo tamaño. */
   #ponerCoche(id: string): void {
     const suyo = id !== VEHICULO_V1.id;
     const clave = suyo ? `carro-${id}` : 'carro';
@@ -248,9 +248,9 @@ export class EscenaNivel extends Phaser.Scene {
       pintarCocheNivel(textura.getContext(), id);
       textura.refresh();
     }
-    this.#talla = suyo ? ANCHO_COCHE / LADO_COCHE : 1;
-    // El de v1 ocupa las filas 2 a 16 de 20: así gira sobre su centro.
-    for (const imagen of [this.#carro, this.#sombra]) imagen.setTexture(clave).setOrigin(0.5, suyo ? 0.5 : 0.475);
+    this.#talla = suyo ? CARRO / LADO_COCHE : 1;
+    // Todos ocupan las filas 2 a 16 de 20: así giran sobre su centro.
+    for (const imagen of [this.#carro, this.#sombra]) imagen.setTexture(clave).setOrigin(0.5, 0.475);
   }
 
   /** Rueda por una rampa. */

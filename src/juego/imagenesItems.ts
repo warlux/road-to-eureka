@@ -54,14 +54,22 @@ export const escalaDe = (dibujo: string): number => ESCALA[dibujo as DibujoItem]
 
 /** Un muro tal como queda en su pista: `X` es donde el camino gira o se cruza. */
 export type DibujoMuro = `${Muralla}-${Tablero | 'X'}`;
+/** Un peaje en un camino de norte a sur: su cadena lo cruza de lado a lado. */
+export type DibujoPeaje = `${'peaje' | 'peajePagado'}-V`;
 /** Todo lo que se ve en el centro de una pista. */
-export type DibujoPista = DibujoItem | DibujoMuro;
+export type DibujoPista = DibujoItem | DibujoMuro | DibujoPeaje;
 
 /** Con qué se dibuja un objeto en su pista, o `null` si no tiene dibujo aquí. */
 export function dibujoEn(p: Pick<FormaPista, 'brazos'>, item: ItemId): DibujoPista | null {
   if (esMuralla(item)) return `${item}-${ejeDelCamino(p) ?? 'X'}`;
+  if (item === 'peaje') return peajeEn(p, 'peaje');
   return item in IMAGENES_ITEMS ? (item as DibujoItem) : null;
 }
+
+/** El peaje de una pista, cerrado o ya pagado. */
+export const peajeEn = (p: Pick<FormaPista, 'brazos'>, cual: 'peaje' | 'peajePagado'): DibujoItem | DibujoPeaje => (ejeDelCamino(p) === 'V' ? `${cual}-V` : cual);
+/** La imagen de la que sale un peaje de norte a sur, o `null` si es otro dibujo. */
+export const peajeDe = (dibujo: DibujoPista): 'peaje' | 'peajePagado' | null => (dibujo === 'peaje-V' ? 'peaje' : dibujo === 'peajePagado-V' ? 'peajePagado' : null);
 
 /** El muro y el eje de su pista, o `null` si es otro dibujo. */
 export function muroDe(dibujo: DibujoPista): { readonly item: Muralla; readonly camino: Tablero | null } | null {
