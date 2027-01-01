@@ -13,7 +13,7 @@ export const MERCANCIAS: readonly Mercancia[] = [...EN_MALETERO, 'permiso'];
 const AL_ABRIR: Existencias = { salto: 3, escudo: 2, sierra: 1, tnt: 2 };
 
 /** Por qué no se puede comprar algo. */
-export type NoSeVende = 'agotado' | 'noCabe' | 'noAlcanza' | 'yaEsTuyo' | 'faltaPieza';
+export type NoSeVende = 'agotado' | 'noCabe' | 'noAlcanza' | 'yaEsTuyo' | 'faltaPieza' | 'tapado';
 
 const pagar = (partida: Partida, precio: number): Partida => ({ ...partida, dinero: partida.dinero - precio });
 
@@ -103,12 +103,20 @@ export function mejorar(partida: Partida, mejora: Mejora): Partida {
 export const EN_VENTA: readonly Coche[] = COCHES.filter((c) => c.precio > 0).sort((a, b) => a.puesto - b.puesto);
 
 export const tieneCoche = ({ coches }: Partida, id: string): boolean => Object.hasOwn(coches, id);
-/** Tiene su pieza única, o no la pide. */
+/** Ha encontrado su pieza única, o no la pide. */
 export const tienePieza = ({ piezas }: Partida, { pieza, deFabrica }: Coche): boolean => pieza === null || piezas.includes(deFabrica.id);
+
+/** Sin su lona: no pide pieza, o ya se le ha entregado. */
+export const estaDestapado = (partida: Partida, coche: Coche): boolean =>
+  coche.pieza === null || partida.destapados.includes(coche.deFabrica.id) || tieneCoche(partida, coche.deFabrica.id);
+
+/** Entrega en la tienda la pieza de ese coche. Desde entonces se sabe todo de él, y se puede comprar. */
+export const entregarPieza = (partida: Partida, coche: Coche): Partida =>
+  (estaDestapado(partida, coche) || !tienePieza(partida, coche) ? partida : { ...partida, destapados: [...partida.destapados, coche.deFabrica.id] });
 
 export function porQueNoCoche(partida: Partida, coche: Coche): NoSeVende | null {
   if (tieneCoche(partida, coche.deFabrica.id)) return 'yaEsTuyo';
-  if (!tienePieza(partida, coche)) return 'faltaPieza';
+  if (!estaDestapado(partida, coche)) return tienePieza(partida, coche) ? 'tapado' : 'faltaPieza';
   return partida.dinero < coche.precio ? 'noAlcanza' : null;
 }
 

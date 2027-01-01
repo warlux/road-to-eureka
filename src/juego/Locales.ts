@@ -5,10 +5,11 @@ import { EN_MALETERO, type Mercancia } from '../nucleo/items.ts';
 import type { Lugar } from '../nucleo/overworld.ts';
 import { usarCoche, vehiculoDe, type Partida } from '../nucleo/partida.ts';
 import {
-  comprarCoche, comprarItem, existenciasDe, mejorar, MERCANCIAS, piezasQueFaltan, porQueNoCoche, porQueNoItem, precioDeMejorar, PRECIO_ITEM, reparar, tieneCoche, tieneDe, tienePieza, verMercancia,
+  comprarCoche, comprarItem, entregarPieza, estaDestapado, existenciasDe, mejorar, MERCANCIAS, piezasQueFaltan, porQueNoCoche, porQueNoItem, precioDeMejorar, PRECIO_ITEM, reparar, tieneCoche, tieneDe, tienePieza, verMercancia,
 } from '../nucleo/tiendas.ts';
 import type { Vehiculo } from '../nucleo/vehiculos.ts';
 import { elemento, icono } from './dom.ts';
+import { estreno } from './Estreno.ts';
 import { deEstas, TALLER, VENDEDOR, VENDEDORA } from './frases.ts';
 import { iconoMenu } from './iconosMenu.ts';
 import imagenCoraza from './imagenes/coraza.png';
@@ -59,13 +60,31 @@ function atributo(que: Atributo, partes: Partes, junto: HTMLElement | null = nul
   return [dibujoDe(que), elemento('span', 'que', NOMBRE_ATRIBUTO[que]), medidor(que, partes), cuanto];
 }
 
-/** Un coche con su nombre y, si aguanta algo mejor que los demás, qué. */
-function escaparate(cual: Exhibido, nombre: string, vehiculo: Vehiculo | null): HTMLElement {
+const BRILLOS = 9;
+/** Lo que tarda en irse la lona y en verse después todo lo del coche. */
+const DESTAPAR_MS = 2900;
+
+/** Un coche con su nombre y, si aguanta algo mejor que los demás, qué. `seDestapa`: se le está quitando la lona. */
+function escaparate(cual: Exhibido, nombre: string, vehiculo: Vehiculo | null, seDestapa = false): HTMLElement {
   const e = elemento('div', 'escaparate');
   const placa = elemento('div', 'placa');
   placa.append(elemento('strong', '', nombre));
+  const exhibe = elemento('div', 'exhibe');
+  exhibe.append(perfilCoche(cual));
+  if (seDestapa) {
+    // Encima, su lona, que se va, y los brillos que deja.
+    e.classList.add('destapa');
+    exhibe.append(perfilCoche('lona', 'lona'), ...Array.from({ length: BRILLOS }, (_, i) => {
+      const b = elemento('i', 'brillo');
+      b.style.setProperty('--n', String(i));
+      // Repartidos por todo el coche, sin dos juntos.
+      b.style.left = `${4 + 88 * ((i * 0.618) % 1)}%`;
+      b.style.top = `${16 + 60 * ((i * 0.37) % 1)}%`;
+      return b;
+    }));
+  }
   if (vehiculo?.resistencias.length) placa.append(elemento('span', 'resiste', `Resiste ${vehiculo.resistencias.map((r) => NOMBRE_RESISTENCIA[r]).join(' y ')}`));
-  e.append(placa, perfilCoche(cual));
+  e.append(placa, exhibe);
   return e;
 }
 
@@ -99,6 +118,8 @@ export class Locales {
   #frase = '';
   /** El coche que se está viendo en la tienda, por su puesto. */
   #puesto = 2;
+  /** Se acaba de entregar su pieza: la próxima vez que se pinte, se le quita la lona. */
+  #destapa = false;
 
   constructor(donde: HTMLElement, acciones: AccionesLocales) {
     this.#acciones = acciones;
@@ -113,6 +134,10 @@ export class Locales {
     this.#local.cerrar();
   }
 
+  atras(): void {
+    this.#local.atras();
+  }
+
   /** `nodo`: el del mapa en el que está. `salir`: se llama al cerrarlo. */
   abrir(lugar: Lugar, nodo: string, salir: () => void = () => {}): void {
     const partida = this.#acciones.partida();
@@ -125,8 +150,9 @@ export class Locales {
       this.#decir(piezasQueFaltan(partida) ? TALLER.abollado : TALLER.saluda);
       this.#local.abrir(() => this.#taller(), salir);
     } else {
-      this.#decir(VENDEDORA.saluda);
-      this.#puesto = this.#primeroQueFalta(partida);
+      const pendiente = COCHES.find((c) => tienePieza(partida, c) && !estaDestapado(partida, c));
+      this.#decir(pendiente ? VENDEDORA.conPieza : VENDEDORA.saluda);
+      this.#puesto = pendiente?.puesto ?? this.#primeroQueFalta(partida);
       this.#local.abrir(() => this.#coches(), salir, 'coche');
     }
   }
@@ -231,7 +257,7 @@ export class Locales {
     this.#puesto = puesto;
     const modelo = COCHES.find((c) => c.puesto === puesto);
     const partida = this.#acciones.partida();
-    this.#decir(!modelo ? VENDEDORA.porVenir : !tienePieza(partida, modelo) ? [VENDEDORA.pista[modelo.deFabrica.id]!] : modelo.pieza && !tieneCoche(partida, modelo.deFabrica.id) ? VENDEDORA.conPieza : [VENDEDORA.presenta[modelo.deFabrica.id]!]);
+    this.#decir(!modelo ? VENDEDORA.porVenir : estaDestapado(partida, modelo) ? [VENDEDORA.presenta[modelo.deFabrica.id]!] : tienePieza(partida, modelo) ? VENDEDORA.conPieza : [VENDEDORA.pista[modelo.deFabrica.id]!]);
     this.#acciones.sonar('menuMover');
     // Queda elegido el botón de comprar: la lista se recorre con arriba y abajo sin estar en ella.
     this.#local.refrescar(modelo ? 'coche' : `puesto-${puesto}`);
@@ -241,38 +267,58 @@ export class Locales {
     const partida = this.#acciones.partida();
     // El 1 es el inicial, que no se vende.
     const cuantos = PUESTOS - 1;
-    const exhibido = (c: Coche | undefined): Exhibido => (!c ? 'porVenir' : tienePieza(partida, c) ? { coche: c.deFabrica.id } : 'lona');
+    const exhibido = (c: Coche | undefined): Exhibido => (!c ? 'porVenir' : estaDestapado(partida, c) ? { coche: c.deFabrica.id } : 'lona');
     const lista = Array.from({ length: cuantos }, (_, i) => {
       const [puesto, c] = [i + 2, COCHES.find((x) => x.puesto === i + 2)];
       const esSuyo = c !== undefined && tieneCoche(partida, c.deFabrica.id);
       return enLista(`puesto-${puesto}`, exhibido(c), c?.nombre ?? '', () => this.#ver(puesto), {
         elegido: puesto === this.#puesto, clase: c ? '' : 'por-venir', voz: c ? `${c.nombre}${esSuyo ? ', es tuyo' : ''}` : 'Próximamente', esSuyo,
+        // Su pieza está en el bolsillo: se puede entregar.
+        guarda: c && tienePieza(partida, c) && !estaDestapado(partida, c) ? [icono(IMAGENES_ITEMS.pieza)] : [],
       });
     });
     const modelo = COCHES.find((c) => c.puesto === this.#puesto);
+    const seDestapa = this.#destapa;
+    this.#destapa = false;
     return {
+      ...(seDestapa && { espera: DESTAPAR_MS }),
       titulo: 'Tienda de coches', clase: 'de-coches', quien: 'vendedora', frase: this.#frase, dinero: partida.dinero, lista,
       pasar: (pasos) => this.#ver(2 + ((this.#puesto - 2 + pasos + cuantos) % cuantos)),
-      contenido: modelo ? this.#ficha(partida, modelo, exhibido(modelo)) : [escaparate('porVenir', 'Próximamente', null)],
+      contenido: modelo ? this.#ficha(partida, modelo, exhibido(modelo), seDestapa) : [escaparate('porVenir', 'Próximamente', null)],
     };
   }
 
+  /** Bajo su lona no se sabe ni lo que cuesta. Con su pieza, se cambia por quitársela. */
+  #tapado(partida: Partida, modelo: Coche): HTMLElement[] {
+    const hay = tienePieza(partida, modelo);
+    return [escaparate('lona', modelo.nombre, null), botonLocal('coche', [icono(IMAGENES_ITEMS.pieza), elemento('span', 'texto-boton', hay ? 'Entregar la pieza' : 'Falta su pieza')], () => {
+      this.#destapa = hay;
+      this.#hacer(entregarPieza(this.#acciones.partida(), modelo), 'destapar', hay ? VENDEDORA.destapa : [VENDEDORA.pista[modelo.deFabrica.id]!]);
+    }, { clase: 'llevar', apagado: !hay })];
+  }
+
+  #comprar(modelo: Coche): void {
+    const partida = this.#acciones.partida();
+    const despues = comprarCoche(partida, modelo);
+    this.#hacer(despues, 'cocheNuevo', despues === partida ? VENDEDORA.noAlcanza : VENDEDORA.compra);
+    if (despues !== partida) this.#local.celebrar(estreno(modelo.deFabrica.id, modelo.nombre));
+  }
+
   /** Lo que se sabe de un coche, comparado con el que se lleva, y el botón de llevárselo. */
-  #ficha(partida: Partida, modelo: Coche, cual: Exhibido): HTMLElement[] {
+  #ficha(partida: Partida, modelo: Coche, cual: Exhibido, seDestapa: boolean): HTMLElement[] {
+    if (cual === 'lona') return this.#tapado(partida, modelo);
     const { id } = modelo.deFabrica;
-    const tapado = cual === 'lona';
     const esSuyo = tieneCoche(partida, id);
-    const no = porQueNoCoche(partida, modelo);
     const vehiculo = vehiculoCon(modelo, esSuyo ? partida.coches[id]!.mejoras : SIN_MEJORAS);
     const puesto = partida.coche === id;
     const boton = esSuyo
       ? botonLocal('coche', [elemento('span', 'texto-boton', puesto ? 'Es el que llevas' : 'Llevármelo')], () => this.#hacer(usarCoche(this.#acciones.partida(), id), 'estrenar', puesto ? VENDEDORA.yaLoLleva : VENDEDORA.cambia), { clase: 'llevar', apagado: puesto })
-      : botonLocal('coche', [elemento('span', 'texto-boton', tapado ? 'Falta su pieza' : 'Comprar'), precio(modelo.precio)], () =>
-        this.#hacer(comprarCoche(this.#acciones.partida(), modelo), 'estrenar', no === null ? VENDEDORA.compra : no === 'faltaPieza' ? [VENDEDORA.pista[id]!] : VENDEDORA.noAlcanza), { clase: 'llevar', apagado: no !== null });
+      : botonLocal('coche', [elemento('span', 'texto-boton', 'Comprar'), precio(modelo.precio)], () => this.#comprar(modelo), { clase: 'llevar', apagado: porQueNoCoche(partida, modelo) !== null });
     const [este, mejorado, suyo] = [numerosDe(vehiculo), numerosDe(vehiculoCon(modelo, modelo.admite)), numerosDe(vehiculoDe(partida))];
-    const atributos = elemento('div', 'atributos');
-    atributos.append(...ATRIBUTOS.filter((a) => mejorado[a] || suyo[a]).map((a) => {
+    const atributos = elemento('div', `atributos${seDestapa ? ' destapa' : ''}`);
+    atributos.append(...ATRIBUTOS.filter((a) => mejorado[a] || suyo[a]).map((a, i) => {
       const fila = elemento('div', 'atributo');
+      fila.style.setProperty('--n', String(i));
       const mas = este[a] - suyo[a];
       const frente = elemento('span', `frente ${mas > 0 ? 'mejor' : 'peor'}`, mas ? `${mas > 0 ? '▲' : '▼'}${Math.abs(mas)}` : '');
       frente.title = 'Frente al coche que llevas';
@@ -287,6 +333,6 @@ export class Locales {
       claves.append(c);
     }
     atributos.append(claves);
-    return [escaparate(cual, modelo.nombre, tapado ? null : vehiculo), ...(tapado ? [] : [atributos]), boton];
+    return [escaparate(cual, modelo.nombre, vehiculo, seDestapa), atributos, boton];
   }
 }

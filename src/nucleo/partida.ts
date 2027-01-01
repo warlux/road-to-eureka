@@ -55,6 +55,8 @@ export interface Partida {
   readonly coches: Readonly<Record<string, CochePropio>>;
   /** Piezas únicas encontradas, cada una por el `id` del coche que la pide (etapa 2, 3.6). */
   readonly piezas: readonly string[];
+  /** Coches a los que ya se les ha entregado su pieza en la tienda: hasta entonces siguen bajo su lona. */
+  readonly destapados: readonly string[];
   /** Lo que le queda a cada tienda, por su nodo del mapa. La que no está tiene lo del principio (etapa 2, 3.5). */
   readonly existencias: Readonly<Record<string, Existencias>>;
   /** Tiendas a las que ha llegado algo que aún no se ha ido a ver. */
@@ -69,11 +71,11 @@ export interface Partida {
 export const cocheNuevo = (id: string): CochePropio => ({ coraza: cocheDe(id)!.deFabrica.corazaMax, mejoras: SIN_MEJORAS });
 
 /** Lo de la partida que llega con la etapa 2. */
-export type Garaje = Pick<Partida, 'coche' | 'coches' | 'piezas' | 'existencias' | 'novedades' | 'permisos' | 'huellas'>;
+export type Garaje = Pick<Partida, 'coche' | 'coches' | 'piezas' | 'destapados' | 'existencias' | 'novedades' | 'permisos' | 'huellas'>;
 const INICIAL = COCHE_INICIAL.deFabrica.id;
 /** El de quien empieza, y el de las partidas de antes de que hubiera coches. */
 export const garajeInicial = (): Garaje =>
-  ({ coche: INICIAL, coches: { [INICIAL]: cocheNuevo(INICIAL) }, piezas: [], existencias: {}, novedades: [], permisos: 0, huellas: {} });
+  ({ coche: INICIAL, coches: { [INICIAL]: cocheNuevo(INICIAL) }, piezas: [], destapados: [], existencias: {}, novedades: [], permisos: 0, huellas: {} });
 
 export function partidaNueva(inicio: string): Partida {
   const { vidas, dinero, bolsa } = jugadorInicial();

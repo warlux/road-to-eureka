@@ -84,7 +84,8 @@ export const VENDEDORA = {
   } as Readonly<Record<string, string>>,
   /** Dónde está la pieza única de cada coche: una pista, no un mapa. */
   pista: { llamas: 'Ese no se vende sin su pieza. Dicen que se cayó debajo de un puente.' } as Readonly<Record<string, string>>,
-  conPieza: ['¿De dónde la sacaste? No me digas. Quítale la lona.'],
+  conPieza: ['¿Esa es la pieza? Dámela, corazón, y le quito la lona.', 'No me digas de dónde la sacaste. Solo dámela.'],
+  destapa: ['Ahí lo tienes. Ya puedes cerrar la boca, corazón.', 'Un trato es un trato. Míralo bien, que mirar sigue siendo gratis.'],
 } as const;
 
 /** El mecánico, en su taller. Desde el mapa se le oye, pero no se le ve: está debajo de un coche. */

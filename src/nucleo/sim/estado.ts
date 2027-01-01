@@ -188,6 +188,8 @@ export interface EstadoSim {
   jugador: Jugador;
   /** Item que se usa al pulsar la tecla. Siempre es uno que se tiene; `null` si no se tiene ninguno (5.13). */
   seleccionado: ItemContable | null;
+  /** Gastó el último del que llevaba elegido, y aún no ha elegido otro. */
+  seQuedoSin: boolean;
   carro: Carro;
   /** Lados hacia los que se ha empujado en este paso sin avanzar nada (5.9). Vacío en vuelo, muerto o aturdido. */
   topes: Lado[];

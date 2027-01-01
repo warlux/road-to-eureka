@@ -31,15 +31,26 @@ export const tiene = ({ jugador: { bolsa } }: SoloLectura<EstadoSim>, item: Item
 export function siguienteItem(estado: EstadoSim): void {
   const desde = estado.seleccionado ? SELECTOR.indexOf(estado.seleccionado) : -1;
   estado.seleccionado = SELECTOR.map((_, i) => SELECTOR[(desde + 1 + i) % SELECTOR.length]!).find((item) => tiene(estado, item)) ?? null;
+  estado.seQuedoSin = false;
 }
 
 export function elegirItem(estado: EstadoSim, item: ItemContable): void {
-  if (SELECTOR.includes(item) && tiene(estado, item)) estado.seleccionado = item;
+  if (!SELECTOR.includes(item) || !tiene(estado, item)) return;
+  estado.seleccionado = item;
+  estado.seQuedoSin = false;
 }
 
-/** Al gastar el último, pasa al siguiente que se tenga; al coger algo sin tener nada elegido, lo elige. */
+/**
+ * Al gastar el último del elegido no queda ninguno: pasar a otro haría usarlo sin querer. Sigue así hasta que se elija. Con la bolsa vacía, lo
+ * primero que se coge sí queda elegido, igual que al empezar.
+ */
 export function revisarEleccion(estado: EstadoSim): void {
-  if (!estado.seleccionado || !tiene(estado, estado.seleccionado)) siguienteItem(estado);
+  if (estado.seleccionado && !tiene(estado, estado.seleccionado)) {
+    estado.seleccionado = null;
+    estado.seQuedoSin = true;
+  }
+  if (!SELECTOR.some((item) => tiene(estado, item))) estado.seQuedoSin = false;
+  else if (!estado.seleccionado && !estado.seQuedoSin) siguienteItem(estado);
 }
 
 export function usarItem(mundo: Mundo): void {

@@ -516,7 +516,7 @@ Pedido por el autor; se adelanta desde la fase 9. Efectos cortos con carácter d
 Pedido por el autor tras jugar la fase 5: con prisa, pasar por casillas vacías cuesta caro.
 
 - **Solo se elige lo que se tiene.** `Q` salta las casillas con 0. Sin nada en la bolsa no hay nada elegido (`seleccionado: null`), y ninguna casilla se resalta.
-- **Se elige solo cuando es evidente.** Al coger algo sin tener nada elegido, queda elegido. Al gastar el último, pasa al siguiente que se tenga.
+- **Se elige solo cuando es evidente.** Al empezar, y al coger algo con la bolsa vacía, queda elegido. Al gastar el último del elegido **no queda ninguno** (pedido por el autor al probar la etapa 2; antes pasaba al siguiente que se tuviera, y era fácil usarlo sin querer). Así sigue, aunque se coja otra cosa, hasta que se elija con `Q`, que va al primero que se tenga, o con su tecla.
 - **Directo.** Las teclas `1` a `5` eligen cada casilla, si no está vacía. La casilla enseña su número, pequeño.
 - La casilla de llaves cuenta como llena con cualquiera de las dos llaves.
 - **Detalles de la primera versión (T5.4).** También valen `1` a `5` del teclado numérico. Elegir una casilla vacía no hace nada, y usar sin nada elegido solo avisa con su sonido. Con una sola casilla llena no se ofrece `Q`.

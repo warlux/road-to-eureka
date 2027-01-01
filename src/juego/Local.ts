@@ -6,7 +6,7 @@ import { IMAGENES_ITEMS } from './imagenesItems.ts';
 import { textoDinero } from './resumenHud.ts';
 import { retrato, type Quien } from './retrato.ts';
 
-export type Sonidos = 'menuMover' | 'menuAceptar' | 'menuVolver' | 'abrir' | 'cerrar' | 'vacio' | 'comprar' | 'reparar' | 'mejorar' | 'estrenar';
+export type Sonidos = 'menuMover' | 'menuAceptar' | 'menuVolver' | 'abrir' | 'cerrar' | 'vacio' | 'comprar' | 'reparar' | 'mejorar' | 'estrenar' | 'destapar' | 'cocheNuevo';
 
 /** Lo que enseña un local ahora mismo. Se vuelve a pedir después de cada cosa que se hace en él. */
 export interface Vista {
@@ -21,7 +21,12 @@ export interface Vista {
   readonly lista?: readonly HTMLElement[];
   /** Con arriba y abajo se hace esto, en vez de ir de un botón a otro. */
   readonly pasar?: (pasos: -1 | 1) => void;
+  /** Ms en los que no se puede pulsar nada, mientras algo se mueve: lo que sale debajo del dedo es otro botón. */
+  readonly espera?: number;
 }
+
+/** Lo menos que dura una celebración antes de poder saltarla, lo que dura si no se salta y lo que tarda en irse. */
+const FIESTA = { minimoMs: 700, duraMs: 4300, saleMs: 520 } as const;
 
 /** Al abrirse no atiende la tecla de aceptar: quien llega pulsándola no compra sin querer. */
 const ESPERA_MS = 400;
@@ -56,12 +61,20 @@ export class Local {
   #pintar: (() => Vista) | null = null;
   #vista: Vista | null = null;
   #salir: () => void = () => {};
+  /** Cuándo se abrió, y hasta cuándo no se atiende a los botones. */
   #abierto = 0;
+  #quietoHasta = 0;
+  #fiesta: { readonly caja: HTMLElement; readonly empezo: number; readonly reloj: number } | null = null;
 
   constructor(donde: HTMLElement, sonar: (que: Sonidos) => void) {
     this.#sonar = sonar;
     this.#velo.hidden = true;
     donde.append(this.#velo);
+    this.#velo.addEventListener('click', (e) => {
+      if (this.#fiesta) this.#terminarFiesta();
+      else if (performance.now() >= this.#quietoHasta) return;
+      e.stopPropagation();
+    }, { capture: true });
     window.addEventListener('keydown', (e) => this.#tecla(e));
   }
 
@@ -81,8 +94,39 @@ export class Local {
     this.#sonar('abrir');
   }
 
+  /** Algo que celebrar: lo tapa todo un momento, y se va solo o al pulsar. */
+  celebrar(caja: HTMLElement): void {
+    this.#quitarFiesta();
+    this.#velo.append(caja);
+    this.#fiesta = { caja, empezo: performance.now(), reloj: window.setTimeout(() => this.#terminarFiesta(true), FIESTA.duraMs) };
+  }
+
+  #terminarFiesta(ya = false): void {
+    const fiesta = this.#fiesta;
+    if (!fiesta || fiesta.caja.classList.contains('sale') || (!ya && performance.now() - fiesta.empezo < FIESTA.minimoMs)) return;
+    fiesta.caja.classList.add('sale');
+    window.clearTimeout(fiesta.reloj);
+    window.setTimeout(() => {
+      if (this.#fiesta === fiesta) this.#quitarFiesta();
+    }, FIESTA.saleMs);
+  }
+
+  #quitarFiesta(): void {
+    if (!this.#fiesta) return;
+    window.clearTimeout(this.#fiesta.reloj);
+    this.#fiesta.caja.remove();
+    this.#fiesta = null;
+  }
+
+  /** Escape: termina lo que se esté celebrando o, si no, sale. */
+  atras(): void {
+    if (this.#fiesta) this.#terminarFiesta();
+    else this.cerrar();
+  }
+
   cerrar(): void {
     if (!this.#pintar) return;
+    this.#quitarFiesta();
     this.#pintar = null;
     this.#vista = null;
     this.#velo.hidden = true;
@@ -95,6 +139,7 @@ export class Local {
     if (!this.#pintar) return;
     const antes = this.#vista;
     const vista = (this.#vista = this.#pintar());
+    this.#quietoHasta = performance.now() + (vista.espera ?? 0);
     const ventana = this.#velo.firstElementChild as HTMLElement;
     ventana.className = `menu local ${vista.clase}`;
     ventana.setAttribute('role', 'dialog');
@@ -146,7 +191,10 @@ export class Local {
   #tecla(e: KeyboardEvent): void {
     if (!this.#vista || e.altKey || e.ctrlKey || e.metaKey) return;
     const lado = LADOS[e.code];
-    if (lado) {
+    if (this.#fiesta) {
+      if (!lado && !['Enter', 'NumpadEnter', 'Space'].includes(e.code)) return;
+      if (!e.repeat) this.#terminarFiesta();
+    } else if (lado) {
       if (lado[1] && this.#vista.pasar) this.#vista.pasar(lado[1] as -1 | 1);
       else this.#mover(lado);
     } else if (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space') {

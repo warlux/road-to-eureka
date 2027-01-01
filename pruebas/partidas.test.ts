@@ -211,12 +211,23 @@ function vigilarArmas(c: Conductor, nuevos: readonly Evento[], fallo: (motivo: s
 }
 const SIN_ARMAS = new WeakMap<Conductor, number>();
 
-/** Nunca hay elegido algo que no se tiene, y solo no hay nada elegido con la bolsa vacía (5.13). */
+/** Lo elegido en el paso anterior, y cuántos había de cada cosa. */
+const ELEGIAN = new WeakMap<object, { readonly elegido: string | null; readonly cuantos: Readonly<Record<string, number>> }>();
+
+/**
+ * Nunca hay elegido algo que no se tiene. Con algo en la bolsa, solo no hay nada elegido si en este mismo paso se ha acabado algo, o si antes
+ * tampoco lo había (5.13).
+ */
 function vigilarEleccion({ estado }: Conductor, fallo: (motivo: string) => never): void {
   const { bolsa } = estado.jugador;
   const cuantos = { salto: bolsa.salto, escudo: bolsa.escudo, sierra: bolsa.sierra, tnt: bolsa.tnt, llaveN: bolsa.llaveN + bolsa.llaveFantasma };
   const elegido = estado.seleccionado as keyof typeof cuantos | null;
-  if (elegido ? !cuantos[elegido] : Object.values(cuantos).some((n) => n > 0)) fallo(`Elegido ${elegido}`);
+  const hayAlgo = (c: Readonly<Record<string, number>>): boolean => Object.values(c).some((n) => n > 0);
+  const antes = ELEGIAN.get(estado);
+  // En un mismo paso se puede pasar a otro con Q y gastarlo: cuenta cualquiera que se haya acabado.
+  const seAcabo = antes !== undefined && (antes.elegido ? Object.entries(cuantos).some(([item, n]) => !n && antes.cuantos[item]! > 0) : hayAlgo(antes.cuantos));
+  if (elegido ? !cuantos[elegido] : hayAlgo(cuantos) && !seAcabo) fallo(`Elegido ${elegido}`);
+  ELEGIAN.set(estado, { elegido, cuantos });
 }
 
 /** Cada sierra gastada hace como mucho un daño: a un jefe, a un obstáculo o a un puente. */

@@ -162,6 +162,9 @@ export const TONO_COCHE: Readonly<Record<string, { readonly vivo: string; readon
   llamas: { vivo: '#26252c', oscuro: '#ff4a1a' },
 };
 
+/** El que más luce de cada uno, para celebrarlo. */
+export const LUCE_COCHE: Readonly<Record<string, string>> = { inicial: '#ed1c24', utilitario: '#2b9ad6', familiar: '#3f9d6a', todoterreno: '#eda01c', llamas: '#ff5a1a' };
+
 const DIBUJOS: Readonly<Record<string, (ctx: Ctx) => void>> = { utilitario, familiar, todoterreno, llamas };
 
 /** El coche `id`, en su cuadro de `CARRO_MUNDO` px. Uno que no se conoce se ve como el inicial. */

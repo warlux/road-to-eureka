@@ -1,6 +1,6 @@
 // Quienes atienden las tiendas (etapa 2, E15). De frente, de cuerpo entero, con el origen entre los pies, como el mecánico y del mismo trazo.
-// El de los items es moreno, muy flaco y muy largo, con gorra y el pelo ondulado: un desvelado de buen humor al que nada le corre prisa. La de los coches es rubia, lleva el pelo
-// suelto y un vestido rojo, y mira más la cartera que a quien la lleva.
+// El de los items es moreno, muy flaco y muy largo, con gorra y el pelo ondulado: un desvelado de buen humor al que nada le corre prisa. La de los coches es rubia y
+// coqueta, con el pelo suelto y un vestido rojo ceñido al talle, y mira más la cartera que a quien la lleva.
 import { TINTA, type Ctx } from './casa.ts';
 
 /** Lo que ocupan: `x` es la mitad de su ancho. */
@@ -209,104 +209,111 @@ export function pintarVendedor(ctx: Ctx): void {
 
 export function pintarVendedora(ctx: Ctx): void {
   const { forma, oval, linea, miembro } = pinceles(ctx);
-  const [piel, sombra, oro, oroOscuro, oroClaro] = ['#f7d0b2', '#dd9f7c', '#f6c945', '#c98f16', '#ffe694'];
-  const [rojo, rojoOscuro, rojoClaro, labios] = ['#d81f2f', '#98101f', '#f25a5f', '#c4122f'];
+  const [piel, sombra, oro, oroOscuro, oroClaro] = ['#fbd8bf', '#e9ab8c', '#f9d056', '#d39b20', '#fff0b5'];
+  const [rojo, rojoOscuro, rojoClaro, labios] = ['#dc2436', '#9e1224', '#f4666c', '#e03a58'];
   ctx.save();
-  // La melena, suelta: cae por la espalda en ondas.
-  forma('#e3ab2b', () => {
-    ctx.moveTo(-18, -118);
-    ctx.bezierCurveTo(-22, -110, -29, -103, -29.5, -94);
-    ctx.bezierCurveTo(-30, -86, -25, -82, -28, -73);
-    ctx.bezierCurveTo(-23, -67, -14, -69, -10, -76);
-    ctx.lineTo(20, -76);
-    ctx.lineTo(18, -118);
+  // La melena, suelta, por detrás del cuello.
+  forma('#e2aa30', () => {
+    ctx.moveTo(-16, -124);
+    ctx.bezierCurveTo(-23, -112, -22, -100, -22, -94);
+    ctx.bezierCurveTo(-22, -87, -17, -85, -13, -88);
+    ctx.lineTo(13, -88);
+    ctx.bezierCurveTo(18, -85, 23, -87, 22, -94);
+    ctx.bezierCurveTo(22, -100, 23, -112, 16, -124);
     ctx.closePath();
   });
-  // Piernas y tacones.
+  // Piernas finas y tacones.
   for (const s of [-1, 1]) {
-    miembro(piel, 5.6, [s * 6, -30, s * 7, -18, s * 6, -8]);
+    miembro(piel, 4.6, [s * 5, -30, s * 6.2, -18, s * 5, -8]);
     forma(rojoOscuro, () => {
-      ctx.moveTo(s * 2, -8);
-      ctx.lineTo(s * 10, -8);
-      ctx.lineTo(s * 14.5, -1.6);
-      ctx.lineTo(s * 13.5, 0);
-      ctx.lineTo(s * 7, -1);
-      ctx.lineTo(s * 4, 0);
+      ctx.moveTo(s * 1.8, -8);
+      ctx.lineTo(s * 8.4, -8);
+      ctx.lineTo(s * 12.6, -1.6);
+      ctx.lineTo(s * 11.8, 0);
+      ctx.lineTo(s * 6, -1);
+      ctx.lineTo(s * 3.4, 0);
       ctx.closePath();
-    }, 1.8);
+    }, 1.7);
   }
-  // La mano en la cadera.
-  miembro(piel, 5.8, [14.5, -85, 33, -72, 18.5, -56]);
-  miembro(piel, 5.8, [-14.5, -85, -35, -68, -35, -87]);
-  // Hombros y escote.
+  // Una mano en la cadera, con el codo hacia fuera: entre el brazo y el talle queda aire.
+  miembro(piel, 4.6, [12.5, -86, 36, -73, 16.5, -53]);
+  miembro(piel, 4.6, [-12.5, -86, -34, -71, -33.5, -90]);
   forma(piel, () => {
-    ctx.moveTo(-4.6, -94);
-    ctx.quadraticCurveTo(-15, -92, -17.4, -84);
-    ctx.lineTo(-13, -70);
-    ctx.lineTo(13, -70);
-    ctx.lineTo(17.4, -84);
-    ctx.quadraticCurveTo(15, -92, 4.6, -94);
+    ctx.moveTo(-4, -95);
+    ctx.quadraticCurveTo(-12.6, -93.6, -14.6, -87);
+    ctx.lineTo(-10.6, -74);
+    ctx.lineTo(10.6, -74);
+    ctx.lineTo(14.6, -87);
+    ctx.quadraticCurveTo(12.6, -93.6, 4, -95);
     ctx.closePath();
   });
-  linea(sombra, 1.5, () => {
-    ctx.moveTo(0, -81.5);
-    ctx.lineTo(0, -75);
+  linea(sombra, 1.3, () => {
+    ctx.moveTo(0, -83);
+    ctx.lineTo(0, -78);
   });
-  // El vestido: escote de corazón, talle ceñido y vuelo desde la cadera.
+  // El vestido: escote de corazón, talle de avispa y falda con un poco de vuelo.
   forma(rojo, () => {
-    ctx.moveTo(-14.4, -90.5);
-    ctx.bezierCurveTo(-12.6, -82.5, -4.4, -84.5, 0, -74.5);
-    ctx.bezierCurveTo(4.4, -84.5, 12.6, -82.5, 14.4, -90.5);
-    ctx.bezierCurveTo(20, -86, 22, -79, 20, -73.5);
-    ctx.bezierCurveTo(18, -68, 13, -66.5, 11, -63);
-    ctx.quadraticCurveTo(16.5, -56, 17.5, -48);
-    ctx.quadraticCurveTo(17.5, -36, 21, -25);
-    ctx.quadraticCurveTo(0, -18.5, -21, -25);
-    ctx.quadraticCurveTo(-17.5, -36, -17.5, -48);
-    ctx.quadraticCurveTo(-16.5, -56, -11, -63);
-    ctx.bezierCurveTo(-13, -66.5, -18, -68, -20, -73.5);
-    ctx.bezierCurveTo(-22, -79, -20, -86, -14.4, -90.5);
+    ctx.moveTo(-11.8, -91.6);
+    ctx.bezierCurveTo(-10.6, -84.6, -4, -86.6, 0, -77.4);
+    ctx.bezierCurveTo(4, -86.6, 10.6, -84.6, 11.8, -91.6);
+    ctx.bezierCurveTo(16.2, -88, 17, -82, 15.6, -77);
+    ctx.bezierCurveTo(14, -72, 8, -70, 7.2, -63.5);
+    ctx.bezierCurveTo(7.8, -57.5, 15.4, -54.5, 16.2, -46.5);
+    ctx.bezierCurveTo(16.8, -38, 18.4, -33, 20.4, -26);
+    ctx.quadraticCurveTo(0, -19.6, -20.4, -26);
+    ctx.bezierCurveTo(-18.4, -33, -16.8, -38, -16.2, -46.5);
+    ctx.bezierCurveTo(-15.4, -54.5, -7.8, -57.5, -7.2, -63.5);
+    ctx.bezierCurveTo(-8, -70, -14, -72, -15.6, -77);
+    ctx.bezierCurveTo(-17, -82, -16.2, -88, -11.8, -91.6);
     ctx.closePath();
   });
   for (const s of [-1, 1]) {
-    linea(rojoOscuro, 1.7, () => {
-      ctx.moveTo(s * 15.6, -69.6);
-      ctx.quadraticCurveTo(s * 7, -65.4, s * 1.4, -72);
+    linea(rojoOscuro, 1.4, () => {
+      ctx.moveTo(s * 12, -73.6);
+      ctx.quadraticCurveTo(s * 5.6, -70.6, s * 1.4, -75);
     });
-    linea(rojoClaro, 1.9, () => {
-      ctx.moveTo(s * 15.4, -80.6);
-      ctx.quadraticCurveTo(s * 11.4, -81.4, s * 8.2, -79.2);
+    linea(rojoClaro, 1.6, () => {
+      ctx.moveTo(s * 12.2, -82.4);
+      ctx.quadraticCurveTo(s * 9.2, -83, s * 6.8, -81.4);
     });
   }
-  for (const [x, a] of [[-7, -10], [3, 4], [10, 14]] as const) linea(rojoOscuro, 1.7, () => {
-    ctx.moveTo(x, -50);
-    ctx.quadraticCurveTo(x * 1.05, -38, a, -26);
+  for (const [x, hasta] of [[-6, -9.5], [1.6, 2.4], [8.4, 12.4]] as const) linea(rojoOscuro, 1.5, () => {
+    ctx.moveTo(x, -49);
+    ctx.quadraticCurveTo(x * 1.05, -38, hasta, -27);
   });
-  forma(rojoOscuro, () => {
-    ctx.moveTo(-11, -64.6);
-    ctx.quadraticCurveTo(0, -61, 11, -64.6);
-    ctx.lineTo(11.8, -60.4);
-    ctx.quadraticCurveTo(0, -56.6, -11.8, -60.4);
+  forma('#ffd75e', () => {
+    ctx.moveTo(-7.4, -65.4);
+    ctx.quadraticCurveTo(0, -62.6, 7.4, -65.4);
+    ctx.lineTo(7.6, -61.8);
+    ctx.quadraticCurveTo(0, -59, -7.6, -61.8);
     ctx.closePath();
-  }, 1.6);
-  // Cuello y una cadena fina, con su dije.
-  forma(sombra, () => {
-    ctx.moveTo(-4.4, -102);
-    ctx.lineTo(4.4, -102);
-    ctx.lineTo(5, -92.6);
-    ctx.quadraticCurveTo(0, -90, -5, -92.6);
+  }, 1.5);
+  // Cuello largo y una cadena fina.
+  forma(piel, () => {
+    ctx.moveTo(-3.6, -103);
+    ctx.lineTo(3.6, -103);
+    ctx.lineTo(4.4, -93);
+    ctx.lineTo(-4.4, -93);
     ctx.closePath();
   }, 0);
-  for (const s of [-1, 1]) linea(TINTA, 2, () => {
-    ctx.moveTo(s * 4.6, -100);
-    ctx.quadraticCurveTo(s * 4.4, -95, s * 7, -93.2);
+  forma(sombra, () => {
+    ctx.moveTo(-3.8, -101);
+    ctx.lineTo(3.8, -101);
+    ctx.quadraticCurveTo(1.6, -96.4, -3.9, -97);
+    ctx.closePath();
+  }, 0);
+  for (const s of [-1, 1]) linea(TINTA, 1.9, () => {
+    ctx.moveTo(s * 3.8, -101);
+    ctx.quadraticCurveTo(s * 3.8, -96, s * 6, -94.4);
   });
-  linea('#d9a520', 1.5, () => {
-    ctx.moveTo(-7, -92);
-    ctx.quadraticCurveTo(0, -80.6, 7, -92);
+  linea('#d9a520', 1.3, () => {
+    ctx.moveTo(-6, -93);
+    ctx.quadraticCurveTo(0, -84, 6, -93);
   });
-  oval('#ffd75e', 0, -84.6, 2, 2.4, 1.2);
-  // La otra mano deja colgar una llave, con su aro.
+  oval('#ffd75e', 0, -87.4, 1.6, 1.9, 1.1);
+  // De la otra mano cuelga una llave, con su aro.
+  ctx.save();
+  ctx.translate(1.5, -3);
   for (const [color, ancho] of [[TINTA, 3.8], ['#cfd6da', 1.6]] as const) linea(color, ancho, () => ctx.arc(-41.5, -94, 4.6, 0, 2 * Math.PI));
   forma('#ffcf3f', () => {
     ctx.moveTo(-45.5, -79);
@@ -319,98 +326,97 @@ export function pintarVendedora(ctx: Ctx): void {
   }, 1.5);
   oval('#ffcf3f', -44, -83, 5.2, 5.6, 1.7);
   oval('#fff6ef', -44, -84.6, 1.7, 1.7, 1.2);
-  oval(piel, -35, -92, 4.8, 5, 1.9);
-  oval(piel, 17.6, -55, 4.4, 4.2, 1.9);
-  // Cara fina, de pómulos altos y barbilla en punta.
+  ctx.restore();
+  oval(piel, -33.6, -94.6, 4.2, 4.5, 1.8);
+  oval(piel, 15.4, -52, 3.9, 3.7, 1.8);
+  // La cabeza, un poco ladeada.
+  ctx.save();
+  ctx.translate(0, -100);
+  ctx.rotate(0.06);
+  ctx.translate(0, 100);
   forma(piel, () => {
-    ctx.moveTo(-14, -121);
-    ctx.bezierCurveTo(-14.4, -108, -8, -99, 0, -96.6);
-    ctx.bezierCurveTo(8, -99, 14.4, -108, 14, -121);
-    ctx.bezierCurveTo(13, -134, -13, -134, -14, -121);
+    ctx.moveTo(-13, -118);
+    ctx.bezierCurveTo(-13.6, -106, -7.4, -98.6, 0, -97.4);
+    ctx.bezierCurveTo(7.4, -98.6, 13.6, -106, 13, -118);
+    ctx.bezierCurveTo(12, -137, -12, -137, -13, -118);
     ctx.closePath();
   });
   for (const s of [-1, 1]) {
-    // Ojos de zorro: rasgados, hacia arriba por fuera y medio cerrados.
-    forma('#ffffff', () => {
-      ctx.moveTo(s * 2.4, -112.2);
-      ctx.quadraticCurveTo(s * 6, -118.4, s * 12, -117.8);
-      ctx.quadraticCurveTo(s * 9.4, -111.4, s * 5.4, -111);
-      ctx.quadraticCurveTo(s * 3.6, -111, s * 2.4, -112.2);
+    oval('#fbb9ac', s * 8.4, -106.6, 2.6, 1.5, 0);
+    // Ojos grandes y claros, con las pestañas hacia arriba.
+    oval('#ffffff', s * 5.9, -112.6, 3.7, 3.7, 0);
+    oval('#3a9d8c', s * 5.9 + 0.5, -112.4, 2.6, 2.9, 0);
+    oval(TINTA, s * 5.9 + 0.5, -112.4, 1.35, 1.7, 0);
+    oval('#ffffff', s * 5.9 + 1.4, -113.6, 0.95, 0.95, 0);
+    oval('#ffffff', s * 5.9 - 0.5, -111.2, 0.5, 0.5, 0);
+    // Párpados un poco caídos: mirada tranquila.
+    forma('#f2bfa3', () => {
+      ctx.moveTo(s * 2, -113.6);
+      ctx.bezierCurveTo(s * 2.6, -117.4, s * 8.8, -118, s * 9.9, -114.2);
+      ctx.quadraticCurveTo(s * 6, -116.2, s * 2, -113.6);
       ctx.closePath();
     }, 0);
-    oval('#2f8f5b', s * 6.9 + 0.5, -114, 2.1, 2.5, 0);
-    oval(TINTA, s * 6.9 + 0.5, -114, 1, 1.6, 0);
-    oval('#ffffff', s * 6.9 + 1.2, -115, 0.65, 0.65, 0);
-    linea('#d98a8f', 2.2, () => {
-      ctx.moveTo(s * 5, -117.8);
-      ctx.quadraticCurveTo(s * 8, -120, s * 12, -120);
+    linea(TINTA, 1.35, () => {
+      ctx.moveTo(s * 2.3, -113.5);
+      ctx.quadraticCurveTo(s * 6, -116.3, s * 9.9, -114);
+      ctx.lineTo(s * 11.5, -115.6);
     });
-    forma(TINTA, () => {
-      ctx.moveTo(s * 1.9, -111.7);
-      ctx.quadraticCurveTo(s * 6, -118.9, s * 11.4, -118.2);
-      ctx.lineTo(s * 15, -121.6);
-      ctx.quadraticCurveTo(s * 13.4, -116.8, s * 11.2, -116.4);
-      ctx.quadraticCurveTo(s * 6, -116.6, s * 1.9, -111.7);
-      ctx.closePath();
-    }, 0);
-    linea(TINTA, 0.9, () => {
-      ctx.moveTo(s * 11.6, -117);
-      ctx.quadraticCurveTo(s * 9.4, -111, s * 5.2, -110.7);
+    linea(oroOscuro, 1.2, () => {
+      const alza = s > 0 ? -1.3 : 0;
+      ctx.moveTo(s * 3.2, -120.8 + alza);
+      ctx.quadraticCurveTo(s * 7.2, -122.8 + alza, s * 10.8, -119.6 + alza);
     });
-    // Cejas finas, una más alta.
-    linea(oroOscuro, 1.8, () => {
-      const alza = s > 0 ? -2.4 : 0;
-      ctx.moveTo(s * 3.4, -122.2 + alza * 0.8);
-      ctx.quadraticCurveTo(s * 7.8, -125.4 + alza, s * 12.4, -121 + alza);
-    });
-    oval('#f5b4a0', s * 9.2, -107, 2.5, 1.3, 0, -s * 0.4);
   }
-  linea(sombra, 1.5, () => {
-    ctx.moveTo(0.5, -111);
-    ctx.quadraticCurveTo(1.9, -107.4, -0.5, -107);
+  linea(sombra, 1.3, () => {
+    ctx.moveTo(0.3, -108.2);
+    ctx.quadraticCurveTo(1.5, -106.6, -0.2, -106.2);
   });
-  // Sonrisa pícara: cerrada, y solo sube por un lado.
+  // Sonrisa coqueta: labios llenos, y un lado que sube más.
   forma(labios, () => {
-    ctx.moveTo(-3.8, -102.8);
-    ctx.quadraticCurveTo(-1.6, -104.5, 0.3, -103.7);
-    ctx.quadraticCurveTo(2.2, -105, 6, -105);
-    ctx.quadraticCurveTo(3.8, -99.9, 0.6, -100);
-    ctx.quadraticCurveTo(-2.2, -100.2, -3.8, -102.8);
+    ctx.moveTo(-3.6, -103.6);
+    ctx.quadraticCurveTo(-1.5, -104.7, 0.1, -103.9);
+    ctx.quadraticCurveTo(1.8, -104.9, 4.4, -104.6);
+    ctx.quadraticCurveTo(2.8, -100.6, 0.3, -100.8);
+    ctx.quadraticCurveTo(-2, -101, -3.6, -103.6);
     ctx.closePath();
   }, 0);
-  linea('#7c0a1c', 1, () => {
-    ctx.moveTo(-4.4, -103.1);
-    ctx.quadraticCurveTo(1.4, -101, 7, -105.8);
+  linea('#a31838', 0.9, () => {
+    ctx.moveTo(-4, -103.9);
+    ctx.quadraticCurveTo(0.6, -101.8, 5.2, -105.2);
   });
-  linea(sombra, 1.2, () => ctx.arc(6.6, -105.2, 2, -0.9, 0.7));
-  oval(TINTA, -5.8, -100.6, 0.65, 0.65, 0);
-  // El pelo cae sobre un lado de la frente y por delante de los hombros.
+  oval(TINTA, -6, -101.2, 0.55, 0.55, 0);
+  // El pelo por delante: raya a un lado, flequillo y ondas que se abren en los hombros.
   forma(oro, () => {
-    ctx.moveTo(-4.6, -132);
-    ctx.bezierCurveTo(-8, -126, -14, -124, -13.8, -111);
-    ctx.bezierCurveTo(-13, -99, -13.4, -93, -19, -83);
-    ctx.bezierCurveTo(-25, -81.6, -29, -87, -26, -95);
-    ctx.bezierCurveTo(-22, -104, -25, -110, -23, -119);
-    ctx.bezierCurveTo(-22, -135, -13, -143.4, 1, -143.4);
-    ctx.bezierCurveTo(17, -143.4, 24, -133, 24, -119);
-    ctx.bezierCurveTo(24, -109, 31, -103, 31.5, -93);
-    ctx.bezierCurveTo(32, -84, 26, -79, 29, -69);
-    ctx.bezierCurveTo(23.6, -68.4, 20.6, -76, 19.6, -84);
-    ctx.bezierCurveTo(18.6, -92, 13.6, -98, 14, -107);
-    ctx.bezierCurveTo(15.4, -119, 12, -128, -4.6, -132);
+    ctx.moveTo(-5, -131);
+    ctx.bezierCurveTo(-7, -124, -12.6, -122.6, -13.2, -113);
+    ctx.bezierCurveTo(-13.6, -107, -10.6, -102, -12.8, -96.6);
+    ctx.bezierCurveTo(-14.6, -91.6, -12, -88.6, -14, -84.6);
+    ctx.bezierCurveTo(-18, -82.4, -25, -83.6, -27.6, -89);
+    ctx.bezierCurveTo(-23.6, -91, -28, -98, -24.4, -104);
+    ctx.bezierCurveTo(-21.4, -109.6, -25.4, -116, -21.6, -125);
+    ctx.bezierCurveTo(-17.4, -138.4, -8.6, -142, 2, -142);
+    ctx.bezierCurveTo(14.6, -142, 22.6, -134, 22, -122);
+    ctx.bezierCurveTo(21.6, -114.6, 27, -110.6, 24.8, -102.6);
+    ctx.bezierCurveTo(23.2, -96.6, 28.6, -93, 29.6, -87);
+    ctx.bezierCurveTo(25, -82, 17.6, -82.6, 14.6, -86);
+    ctx.bezierCurveTo(16, -91, 11.6, -95, 13.2, -101);
+    ctx.bezierCurveTo(14.6, -106, 13.8, -109, 13.6, -112);
+    ctx.bezierCurveTo(12.8, -121.6, 7.6, -128, -5, -131);
     ctx.closePath();
   });
   linea(oroClaro, 2.4, () => {
-    ctx.moveTo(-10.6, -130);
-    ctx.quadraticCurveTo(-4, -138.6, 6, -137.4);
+    ctx.moveTo(-11.6, -129.6);
+    ctx.quadraticCurveTo(-5, -137.4, 5, -136.6);
   });
-  linea(oroOscuro, 1.5, () => {
-    ctx.moveTo(4, -131.4);
-    ctx.bezierCurveTo(15, -128, 18.6, -118, 16.6, -108);
+  linea(oroOscuro, 1.4, () => {
+    ctx.moveTo(1, -131.6);
+    ctx.bezierCurveTo(11, -129, 16.6, -121, 16.6, -111);
   });
-  for (const [x, hacia, baja] of [[-18.6, -20, -89], [21, 27, -78]] as const) linea(oroOscuro, 1.6, () => {
-    ctx.moveTo(x, -113);
-    ctx.bezierCurveTo(x, -102, hacia * 1.14, -96, hacia * 0.86, baja);
+  for (const s of [-1, 1]) linea(oroOscuro, 1.4, () => {
+    ctx.moveTo(s * 18, -117);
+    ctx.bezierCurveTo(s * 16.4, -109, s * 21.6, -105, s * 18.6, -98);
+    ctx.quadraticCurveTo(s * 17, -93, s * 20.6, -87.6);
   });
+  ctx.restore();
   ctx.restore();
 }

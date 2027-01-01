@@ -173,9 +173,15 @@ function partirCasilla(casilla: HTMLElement, normales: number, fantasmas: number
   }
 }
 
+function tecla(nombre: string, que: string): HTMLElement {
+  const span = elemento('span', 'ayuda');
+  span.append(elemento('kbd', '', nombre), ` ${que}`);
+  return span;
+}
+
 /** Nombre del item elegido y sus teclas. Con la bolsa vacía no hay nada que decir. */
 function rotulo(r: ResumenHud): HTMLElement[] {
-  if (!r.elegido) return [];
+  if (!r.elegido) return casillasLlenas(r) ? [tecla('Q', 'elegir')] : [];
   const { cantidad } = r.items.find((i) => i.item === r.elegido)!;
   const nombre = r.elegido === 'llaveN' && r.fantasmas !== null ? 'Llaves' : `${NOMBRES[r.elegido]} × ${cantidad}`;
   return [elemento('strong', '', nombre), ...ayudas(r, cantidad)];
@@ -184,11 +190,6 @@ function rotulo(r: ResumenHud): HTMLElement[] {
 /** Las teclas, junto al item elegido. */
 function ayudas(r: ResumenHud, cantidad: number): HTMLElement[] {
   const usar = r.elegido === 'escudo' ? (r.escudoActivo ? 'apagar' : 'encender') : 'usar';
-  const tecla = (nombre: string, que: string): HTMLElement => {
-    const span = elemento('span', 'ayuda');
-    span.append(elemento('kbd', '', nombre), ` ${que}`);
-    return span;
-  };
   return [...(cantidad ? [tecla('Espacio', usar)] : []), ...(casillasLlenas(r) > 1 ? [tecla('Q', 'cambiar')] : [])];
 }
 

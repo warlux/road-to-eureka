@@ -492,6 +492,21 @@ const RECETAS = {
       ...notas([69, 73, 76, 81], 90, 160, { onda: 'triangle', vol: 0.18 }, { desde: 380, ultima: 520 }),
     ],
   },
+  cocheNuevo: {
+    que: 'Un coche recién comprado: llega, toca la bocina y suena una fanfarria corta',
+    capas: [
+      { onda: 'sawtooth', tono: [130, 62], vol: 0.1, dura: 950, ataque: 60, filtro: { tipo: 'lowpass', hz: [900, 320] } },
+      ...notas([69, 69], 150, 110, { onda: 'triangle', vol: 0.17 }, { desde: 820, ultima: 180 }),
+      ...notas([72, 76, 79, 84], 95, 190, { onda: 'triangle', vol: 0.16 }, { desde: 1080, ultima: 520 }),
+    ],
+  },
+  destapar: {
+    que: 'Se quita la lona de un coche: la tela que corre y un brillo que sube',
+    capas: [
+      { onda: 'ruido', tono: [0.5, 1.5], vol: 0.13, desde: 150, dura: 700, ataque: 260, filtro: { tipo: 'bandpass', hz: [420, 2600], q: 0.8 } },
+      ...notas([76, 81, 85, 88, 93], 100, 220, { onda: 'sine', vol: 0.13 }, { desde: 850, ultima: 600 }),
+    ],
+  },
   grua: {
     que: 'La grúa arranca con el carro a cuestas: dos toques de bocina y un motor con sus años',
     capas: [

@@ -34,7 +34,7 @@ El dinero ya se recoge, pero no sirve para nada. Con esta etapa sirve para elegi
 | E12 | **Maletero:** cada coche lleva un número limitado de items |
 | E13 | La tienda de items vende saltos, sierras, TNT y escudos. **Nunca llaves.** Cada tienda trae sus existencias, que no se reponen |
 | E14 | Tres clases de sitio: tienda de items, tienda de coches y taller. Están en el mapa, y hay **varios talleres** para no ir y venir |
-| E15 | El taller lo lleva el mecánico. La tienda de items, un moreno muy flaco y muy largo, con gorra, despreocupado, de pelo ondulado, buena sonrisa y cara de recién levantado. La de coches, una rubia glamurosa e interesada, con el pelo suelto, vestido rojo y mirada de zorro |
+| E15 | El taller lo lleva el mecánico. La tienda de items, un moreno muy flaco y muy largo, con gorra, despreocupado, de pelo ondulado, buena sonrisa y cara de recién levantado. La de coches, una rubia glamurosa e interesada, joven y coqueta, con el pelo suelto y un vestido rojo ceñido al talle |
 | E16 | La primera tienda, después del Nivel 2. La de coches, después del 3 o del 4 |
 | E17 | **Los niveles no se repiten,** salvo con un item raro, el **permiso de chatarrería**: deja volver a jugar un nivel ya pasado, donde ya no está lo que se recogió, salvo la llave para EUREKA |
 | E18 | Primera entrega: **4 coches nuevos**. Los demás salen como una sombra genérica, «Próximamente» |
@@ -138,7 +138,7 @@ Los tres coches cotidianos suman 510 000: tras el Nivel 4 se pueden tener los tr
 ### 3.6 Piezas únicas
 
 - Son secretos (5.11 del otro plan): se guardan al encontrarlas, aunque el nivel no se complete.
-- El coche se ve en la tienda tapado con una lona, con su precio, y la vendedora da una pista de dónde está la pieza. Al traerla, la lona se quita.
+- El coche se ve en la tienda tapado con una lona, sin precio ni atributos, y la vendedora da una pista de dónde está la pieza. Al traerla hay que **entregarla**: la lona se quita a la vista, los atributos salen uno a uno y desde entonces se ve lo que cuesta (pedido por el autor).
 - Las sombras de «Próximamente» son otra cosa: iguales todas, sin precio ni pista.
 - Quien complete un nivel sin encontrar su pieza puede volver por ella con un permiso de chatarrería (3.8).
 
@@ -254,7 +254,7 @@ Todo se ve solo con `?dev` hasta T13.2, con su propia partida (`partida:dev`). S
   **Hecho, a falta de que lo pruebe el autor.** Desde arriba en `pintor/coches.ts`, para el mapa y los niveles, y de perfil en `pintor/perfiles.ts`, para las pantallas.
 - [ ] **T12.4 Tienda de coches.** *(O, high)* Con su vendedora, la lona, las piezas y las sombras.
   Aceptación: visto bueno del autor; sin la pieza no se puede comprar aunque sobre dinero.
-  **Hecho, a falta de que lo pruebe el autor.** Al comprar un coche se sale conduciéndolo, y el de antes sigue siendo suyo. Los números se comparan con los del que se lleva. Para probar sin jugarlo todo, `?dev&abierto&dinero=5000000&piezas`.
+  **Hecho, a falta de que lo pruebe el autor.** Comprar uno se celebra a pantalla completa (`juego/Estreno.ts`): entra rodando, dice su nombre y caen papelitos; se salta al pulsar. Al comprar un coche se sale conduciéndolo, y el de antes sigue siendo suyo. Los números se comparan con los del que se lleva. Para probar sin jugarlo todo, `?dev&abierto&dinero=5000000&piezas`.
 
 ### Fase 13 — Equilibrio
 

@@ -196,7 +196,7 @@ export class FichaMundo {
 
   /** Escape: abre el menú o, dentro de él, vuelve un paso. */
   atras(): void {
-    if (this.#locales.abierto) return this.#locales.cerrar();
+    if (this.#locales.abierto) return this.#locales.atras();
     if (!this.enMenu) return this.abrirMenu();
     this.#acciones.sonar('menuVolver');
     this.#atras();

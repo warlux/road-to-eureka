@@ -9,7 +9,7 @@ import { cocheDe, COCHES, MEJORAS, PRECIO_REPARAR, precioMejora, PUESTOS, puntos
 import { EN_MALETERO, ITEMS, type Mercancia } from '../src/nucleo/items.ts';
 import { anotarPieza, jugadorDe, partidaNueva, usarCoche, vehiculoDe, type Partida } from '../src/nucleo/partida.ts';
 import {
-  comprarCoche, comprarItem, EN_VENTA, existenciasDe, llegaMercancia, mejorar, MERCANCIAS, piezasQueFaltan, porQueNoCoche, porQueNoItem, precioDeMejorar, PRECIO_ITEM, reparar, tieneCoche, verMercancia,
+  comprarCoche, comprarItem, entregarPieza, EN_VENTA, estaDestapado, existenciasDe, llegaMercancia, mejorar, MERCANCIAS, piezasQueFaltan, porQueNoCoche, porQueNoItem, precioDeMejorar, PRECIO_ITEM, reparar, tieneCoche, verMercancia,
 } from '../src/nucleo/tiendas.ts';
 
 const nueva = partidaNueva('cruce');
@@ -177,12 +177,21 @@ describe('tienda de coches', () => {
     expect(porQueNoCoche(p, coche('familiar'))).toBe('noAlcanza');
   });
 
-  test('sin la pieza no se puede comprar, aunque sobre dinero', () => {
+  test('sin entregar la pieza no se puede comprar, aunque sobre dinero', () => {
     const rico = con(9_000_000);
     expect(porQueNoCoche(rico, coche('llamas'))).toBe('faltaPieza');
     expect(comprarCoche(rico, coche('llamas'))).toBe(rico);
+    expect(entregarPieza(rico, coche('llamas'))).toBe(rico);
+    // Con ella en la mano sigue tapado: hay que entregarla.
     const conPieza = anotarPieza(rico, coche('llamas').pieza!);
-    expect(tieneCoche(comprarCoche(conPieza, coche('llamas')), 'llamas')).toBe(true);
+    expect(porQueNoCoche(conPieza, coche('llamas'))).toBe('tapado');
+    expect(comprarCoche(conPieza, coche('llamas'))).toBe(conPieza);
+    const destapado = entregarPieza(conPieza, coche('llamas'));
+    expect(destapado).toEqual({ ...conPieza, destapados: ['llamas'] });
+    expect(entregarPieza(destapado, coche('llamas'))).toBe(destapado);
+    expect(tieneCoche(comprarCoche(destapado, coche('llamas')), 'llamas')).toBe(true);
+    // Los demás no llevan lona.
+    for (const c of EN_VENTA) expect(estaDestapado(nueva, c), c.nombre).toBe(c.pieza === null);
   });
 
   test('cada pieza está en un nivel que existe, y de cada coche se dice algo', () => {
