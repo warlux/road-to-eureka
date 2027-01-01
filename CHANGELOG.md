@@ -2,6 +2,18 @@
 
 Lo que cambia en el juego, contado para quien lo juega. Lo más nuevo va arriba.
 
+## 0.2.4 · 1 de enero de 2027
+
+Vencer a un jefe deja huella.
+
+### Lo más nuevo
+
+- Cuando vences a un jefe, sus restos se quedan en la pista, justo donde cayó.
+
+### Lo que cambia
+
+- La llave que suelta el jefe brilla, para que la encuentres enseguida.
+
 ## 0.2.3 · 1 de enero de 2027
 
 Detalles que se sienten al jugar.

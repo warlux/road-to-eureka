@@ -210,10 +210,10 @@ Todo se ve solo con `?dev` hasta T13.2, con su propia partida (`partida:dev`). S
   **Hecho y probado por el autor.** El formato no cambia de versión: solo se añaden datos, y lo que falta vale lo de una partida nueva. La prueba usa una partida escrita por la `0.2.2`. Cambiar de coche (`usarCoche`) reparte los items entre el maletero y el taller. El mapa enseña la coraza que queda. Con `?dev&coche=…`, ese coche se regala a la partida de desarrollo y ya es suyo. Comprar, mejorar y reparar llegan con las tiendas (fase 12).
 - [x] **T10.5 Reiniciar, salir y GAME OVER.** *(O, medium)* 3.7, con la grúa, y las llaves negras de E24.
   Aceptación: el aviso lo dice antes; la grúa cobra lo que anuncia, y sin oro nada; en cada nivel se empieza sin llaves negras, y todos se pueden completar así; desde cualquier situación sin salida de un nivel se puede seguir jugando; en la escuela y en Mis niveles no cuesta nada.
-  **Hecho y probado por el autor.** Va en la misma rama que T10.4. Un nivel de desarrollo ya completado, como la arena, se repite gratis. Hasta que salga la etapa 2, en la web todo sigue como antes (`ETAPA_2`, en `juego/modo.ts`): reiniciar no cuesta, las llaves negras se conservan y el GAME OVER ofrece reintentar.
-- [ ] **T10.6 Permiso de chatarrería.** *(O, high)* 3.8, en el núcleo y en el mapa.
+  **Hecho y probado por el autor.** Va en la misma rama que T10.4. Hasta que salga la etapa 2, en la web todo sigue como antes (`ETAPA_2`, en `juego/modo.ts`): reiniciar no cuesta, las llaves negras se conservan y el GAME OVER ofrece reintentar.
+- [x] **T10.6 Permiso de chatarrería.** *(O, high)* 3.8, en el núcleo y en el mapa.
   Aceptación: con dos visitas a un nivel no se consigue más dinero ni más items de los que tiene; todos los niveles se pueden completar también reciclados, llevando un salto donde haga falta.
-  **Hecho, a falta de que lo pruebe el autor.** Falta el papel como objeto de un nivel, que llega con los niveles provisionales (T11.2), y en las tiendas (T12.1.1). Mientras, se piden en la dirección: `?dev&permisos=3`. La Arena del jefe también pide permiso para repetirse, para poder ver sus restos; para practicar sin él, `?nivel=n0`.
+  **Hecho y probado por el autor.** Falta el papel como objeto de un nivel, que llega con los niveles provisionales (T11.2), y en las tiendas (T12.1.1). Mientras, se piden en la dirección: `?dev&permisos=3`. La Arena del jefe también pide permiso para repetirse, para poder ver sus restos; para practicar sin él, `?nivel=n0`.
 
 ### Fase 11 — Mapa
 
