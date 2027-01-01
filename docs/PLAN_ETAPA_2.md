@@ -226,9 +226,9 @@ Todo se ve solo con `?dev` hasta T13.2, con su propia partida (`partida:dev`). S
 
 ### Fase 11 — Mapa
 
-- [ ] **T11.1 Sitios en el mapa.** *(O, medium)* Nodos con `lugar`, sus casas y sus letreros.
+- [x] **T11.1 Sitios en el mapa.** *(O, medium)* Nodos con `lugar`, sus casas y sus letreros.
   Aceptación: se llega y se entra con teclado, ratón y dedo; sin `?dev` el mapa es el de ahora.
-  **Hecho, a falta de que lo pruebe el autor.** Están en `datos/overworld.json` como nodos de desarrollo, con los de los Niveles 3 a 6, que aún no existen. Al entrar, cada sitio dice que todavía no ha abierto, hasta que lleguen sus pantallas (fase 12). Mientras no haya Niveles 2 a 4, se llega con `?dev&abierto`, que abre todos los caminos sin dar nada por completado.
+  **Hecho y probado por el autor.** Están en `datos/overworld.json` como nodos de desarrollo, con los de los Niveles 3 a 6, que aún no existen. Al entrar, cada sitio dice que todavía no ha abierto, hasta que lleguen sus pantallas (fase 12). Mientras no haya Niveles 2 a 4, se llega con `?dev&abierto`, que abre todos los caminos sin dar nada por completado.
 - [ ] **T11.2 Niveles 2, 3 y 4 provisionales.** *(S, medium)* Sencillos, con el dinero de 3.5, una pieza en el 4 y un permiso de chatarrería escondido, que es un objeto nuevo para el núcleo y para el editor.
   Aceptación: el analizador no da avisos importantes, y se completan con el coche inicial.
 

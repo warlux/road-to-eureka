@@ -2,6 +2,14 @@
 
 Lo que cambia en el juego, contado para quien lo juega. Lo más nuevo va arriba.
 
+## 0.2.5 · 1 de enero de 2027
+
+Un mapa más grande.
+
+### Lo que cambia
+
+- El mapa tiene los mismos caminos de siempre, pero con más espacio. Con `M` o arrastrando puedes verlo entero.
+
 ## 0.2.4 · 1 de enero de 2027
 
 Vencer a un jefe deja huella.
