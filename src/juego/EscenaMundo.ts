@@ -131,10 +131,10 @@ export class EscenaMundo extends Phaser.Scene {
   }
 
   create(): void {
-    const { ancho, alto, carreteras } = this.#opciones.mundo;
+    const { ancho, alto, carreteras, plazas } = this.#opciones.mundo;
     if (!this.textures.exists('mundo')) {
       const textura = this.textures.createCanvas('mundo', ancho, alto)!;
-      pintarCarreteras(textura.getContext(), carreteras);
+      pintarCarreteras(textura.getContext(), carreteras, plazas);
       textura.refresh();
     }
     this.#fondo = this.add.image(0, 0, 'mundo').setOrigin(0).setDepth(CAPA.mapa);

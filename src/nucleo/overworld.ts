@@ -51,6 +51,8 @@ export interface Overworld {
    * Puede haber más carretera que nodos, y salirse del mapa.
    */
   readonly carreteras: readonly (readonly PuntoMundo[])[];
+  /** Carreteras que acaban en una plaza: el centro de cada una, que es el último punto de la suya. */
+  readonly plazas: readonly PuntoMundo[];
   readonly nodos: readonly NodoMundo[];
 }
 
@@ -73,7 +75,7 @@ const esObjeto = (v: unknown): v is Objeto => typeof v === 'object' && v !== nul
 const esLado = (v: unknown): v is Lado => LADOS.includes(v as Lado);
 const texto = (v: unknown): string => (v === undefined ? 'nada' : JSON.stringify(v));
 
-const CLAVES_MAPA = ['version', 'ancho', 'alto', 'inicio', 'carreteras', 'nodos'];
+const CLAVES_MAPA = ['version', 'ancho', 'alto', 'inicio', 'carreteras', 'plazas', 'nodos'];
 const CLAVES_NODO = ['id', 'x', 'y', 'nivel', 'lugar', 'casa', 'nombre', 'repetible', 'proximamente', 'practica', 'desarrollo', 'salidas'];
 const CLAVES_SALIDA = ['a', 'tras'];
 
@@ -101,6 +103,12 @@ export function leerOverworld(json: unknown): Overworld {
     if (!Array.isArray(c) || c.length < 2 || !c.every(esPunto)) errores.push(`carreteras[${i}]: se esperaban dos puntos o más y hay ${texto(c)}`);
     // Cada tramo avanza a lo ancho o a lo alto, y solo en una de las dos.
     else if (c.slice(1).some(([x, y], k) => (x === c[k]![0]) === (y === c[k]![1]))) errores.push(`carreteras[${i}]: tiene un tramo que no es recto`);
+  }
+
+  const plazas = Array.isArray(json.plazas) ? json.plazas : [];
+  if (!Array.isArray(json.plazas)) errores.push(`plazas: se esperaba una lista y hay ${texto(json.plazas)}`);
+  for (const [i, p] of plazas.entries() as Iterable<[number, unknown]>) {
+    if (!carreteras.some((c) => Array.isArray(c) && texto(c.at(-1)) === texto(p))) errores.push(`plazas[${i}]: ninguna carretera acaba en ${texto(p)}`);
   }
 
   const nodos: NodoMundo[] = [];
@@ -158,7 +166,7 @@ export function leerOverworld(json: unknown): Overworld {
     }
   }
   if (errores.length) throw new ErrorOverworld(errores);
-  return { ancho, alto, inicio: json.inicio as string, carreteras: carreteras as Overworld['carreteras'], nodos };
+  return { ancho, alto, inicio: json.inicio as string, carreteras: carreteras as Overworld['carreteras'], plazas: plazas as Overworld['plazas'], nodos };
 }
 
 /** El mapa que se juega: sin los nodos de desarrollo ni los caminos que llevan a ellos, y, hasta que salga la etapa 2, sin sus sitios (T13.2). */

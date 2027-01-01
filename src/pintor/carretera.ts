@@ -1,5 +1,5 @@
 // La carretera del mapa del mundo (plan, 6.4), dibujada a partir de su trazado: asfalto, bordillo de circuito y rayas en medio. El mismo
-// aspecto que tenía en la imagen de v1. Para cambiar el mapa basta con cambiar `carreteras` en `datos/overworld.json`.
+// aspecto que tenía en la imagen de v1. Para cambiar el mapa basta con cambiar `carreteras` y `plazas` en `datos/overworld.json`.
 import type { PuntoMundo as Punto } from '../nucleo/overworld.ts';
 import type { Ctx } from './casa.ts';
 import { azar } from './tierra.ts';
@@ -8,7 +8,7 @@ import { azar } from './tierra.ts';
 export type Carretera = readonly Punto[];
 
 /** En px del mapa. `asfalto` y `total`, a cada lado del centro: la diferencia es el bordillo, con su filo negro. */
-export const CARRETERA = { asfalto: 40, total: 50, franja: 50, raya: { largo: 34, hueco: 15, ancho: 6, margen: 14 } } as const;
+export const CARRETERA = { asfalto: 40, total: 50, franja: 50, /** Lo que se abre una plaza a cada lado de su carretera: así es un octógono regular. */ plaza: 57, raya: { largo: 34, hueco: 15, ancho: 6, margen: 14 } } as const;
 const CESPED = '#22b14c';
 /** De dentro afuera: el filo negro y el relieve. */
 const BORDILLO = {
@@ -20,7 +20,7 @@ const RELIEVE = [0, 0.1, 0.3, 0.5, 0.65, 0.85, 1] as const;
 const rumbo = ([x0, y0]: Punto, [x1, y1]: Punto): Punto => [Math.sign(x1 - x0), Math.sign(y1 - y0)];
 
 /** Los contornos del asfalto, cerrados y sin puntos de más. Recorriéndolos, el asfalto queda siempre a la derecha. */
-export function contornos(carreteras: readonly Carretera[]): Punto[][] {
+export function contornos(carreteras: readonly Carretera[], plazas: readonly Punto[] = []): Punto[][] {
   const m = CARRETERA.asfalto;
   const cajas = carreteras.flatMap((c) => c.slice(1).map(([x, y], i) => {
     const [a, b] = c[i]!;
@@ -53,7 +53,24 @@ export function contornos(carreteras: readonly Carretera[]): Punto[][] {
     const n = puntos.length;
     vueltas.push(puntos.filter((p, i) => rumbo(puntos[(i + n - 1) % n]!, p).join() !== rumbo(p, puntos[(i + 1) % n]!).join()));
   }
-  return vueltas;
+  return plazas.reduce((v, centro) => v.map((puntos) => conPlaza(puntos, centro)), vueltas);
+}
+
+/** Cambia el final recto de la carretera que acaba en `centro` por un octógono. */
+function conPlaza(puntos: readonly Punto[], [cx, cy]: Punto): Punto[] {
+  const [m, c] = [CARRETERA.asfalto, CARRETERA.plaza];
+  const n = puntos.length;
+  const esquina = ([x, y]: Punto): boolean => Math.abs(x - cx) === m && Math.abs(y - cy) === m;
+  const i = puntos.findIndex((p, k) => esquina(p) && esquina(puntos[(k + 1) % n]!));
+  if (i < 0) return [...puntos];
+  const [[ax, ay], [bx, by]] = [puntos[i]!, puntos[(i + 1) % n]!];
+  // `u`: hacia donde iba la carretera. `w`: hacia el lado por el que llega el contorno.
+  const [ux, uy] = [(ax + bx - 2 * cx) / (2 * m), (ay + by - 2 * cy) / (2 * m)];
+  const [wx, wy] = [(ax - bx) / (2 * m), (ay - by) / (2 * m)];
+  const octogono = ([[m, -m - c], [m + c, -m], [m + c, m], [m, m + c], [-m, m + c], [-m - c, m], [-m - c, -m], [-m, -m - c]] as const)
+    .map(([w, u]): Punto => [cx + wx * w + ux * u, cy + wy * w + uy * u]);
+  const resto = Array.from({ length: n - 2 }, (_, k) => puntos[(i + 2 + k) % n]!);
+  return [...octogono, ...resto];
 }
 
 /** Los tramos rectos, partidos donde se cruzan con otra carretera: las rayas dejan libre cada cruce. */
@@ -94,34 +111,41 @@ function asfalto(ctx: Ctx): void {
   for (let x = 0; x < width; x += L) for (let y = 0; y < height; y += L) if (x || y) ctx.drawImage(ctx.canvas, 0, 0, L, L, x, y, L, L);
 }
 
-/** El bordillo de un contorno, a franjas rojas y blancas. La misma franja dobla cada esquina. */
+/** El bordillo de un contorno, a franjas rojas y blancas. La misma franja dobla cada esquina. Los lados pueden ir en cualquier dirección. */
 function bordillo(ctx: Ctx, puntos: readonly Punto[]): void {
   const n = puntos.length;
   const ancho = CARRETERA.total - CARRETERA.asfalto;
   const de = (i: number): Punto => puntos[(i + n) % n]!;
-  /** Hacia fuera del asfalto, desde el lado que empieza en el punto `i`. */
+  const medida = (i: number): number => Math.hypot(de(i + 1)[0] - de(i)[0], de(i + 1)[1] - de(i)[1]);
+  /** Hacia dónde va el lado que empieza en el punto `i`, y hacia fuera del asfalto desde él. */
+  const hacia = (i: number): Punto => [(de(i + 1)[0] - de(i)[0]) / medida(i), (de(i + 1)[1] - de(i)[1]) / medida(i)];
   const fuera = (i: number): Punto => {
-    const [dx, dy] = rumbo(de(i), de(i + 1));
+    const [dx, dy] = hacia(i);
     return [dy, -dx];
   };
-  const esquina = (i: number): Punto => {
+  /** Donde se juntan, a `d` px del asfalto, los dos lados de un punto. */
+  const esquina = (i: number, d: number): Punto => {
     const [[x, y], [ax, ay], [bx, by]] = [de(i), fuera(i - 1), fuera(i)];
-    return [x + (ax + bx) * ancho, y + (ay + by) * ancho];
+    const k = d / (1 + ax * bx + ay * by);
+    return [x + (ax + bx) * k, y + (ay + by) * k];
+  };
+  const trazar = (puntos: readonly Punto[]): void => {
+    ctx.beginPath();
+    for (const [x, y] of puntos) ctx.lineTo(x, y);
+    ctx.closePath();
   };
   let roja = true;
   for (let i = 0; i < n; i++) {
     const [a, b, f] = [de(i), de(i + 1), fuera(i)];
-    const [dx, dy] = rumbo(a, b);
-    const largo = Math.abs(b[0] - a[0]) + Math.abs(b[1] - a[1]);
+    const [dx, dy] = hacia(i);
+    const largo = medida(i);
     let franjas = Math.max(1, Math.round(largo / CARRETERA.franja));
     // La última tiene que acabar del color con el que empezó la primera.
     if (i === n - 1 && (franjas % 2 === 1) !== roja) franjas += franjas > 1 && largo / CARRETERA.franja < franjas ? -1 : 1;
     ctx.save();
-    ctx.beginPath();
     // Empieza un poco antes, sobre el lado anterior: si no, el césped asomaría por la costura de la esquina.
-    const [e0, e1] = [esquina(i), esquina(i + 1)];
-    for (const [x, y] of [[a[0] - dx, a[1] - dy], b, e1, [e0[0] - dx, e0[1] - dy]] as const) ctx.lineTo(x, y);
-    ctx.closePath();
+    const [e0, e1] = [esquina(i, ancho), esquina(i + 1, ancho)];
+    trazar([[a[0] - dx, a[1] - dy], b, e1, [e0[0] - dx, e0[1] - dy]]);
     ctx.clip();
     for (let k = 0; k < franjas; k++) {
       const pintura = ctx.createLinearGradient(a[0], a[1], a[0] + f[0] * ancho, a[1] + f[1] * ancho);
@@ -131,22 +155,23 @@ function bordillo(ctx: Ctx, puntos: readonly Punto[]): void {
       ctx.fillStyle = pintura;
       // La primera y la última llegan hasta el final de su esquina.
       const [s0, s1] = [k ? (k * largo) / franjas : -ancho, k < franjas - 1 ? ((k + 1) * largo) / franjas : largo + ancho];
-      const [x0, y0, x1, y1] = [a[0] + dx * s0, a[1] + dy * s0, a[0] + dx * s1 + f[0] * ancho, a[1] + dy * s1 + f[1] * ancho];
-      ctx.fillRect(Math.min(x0, x1), Math.min(y0, y1), Math.abs(x1 - x0), Math.abs(y1 - y0));
+      const punto = (s: number, d: number): Punto => [a[0] + dx * s + f[0] * d, a[1] + dy * s + f[1] * d];
+      trazar([punto(s0, 0), punto(s1, 0), punto(s1, ancho), punto(s0, ancho)]);
+      ctx.fill();
       if (k < franjas - 1) roja = !roja;
     }
-    ctx.fillStyle = '#000';
-    const filo = (p: number, q: number, d: number): [number, number] => [Math.min(p, q) - (d ? 1 : 0), Math.abs(q - p) + (d ? 2 : 0)];
-    const [[x, w], [y, h]] = [filo(a[0], b[0], dx), filo(a[1], b[1], dy)];
-    ctx.fillRect(f[0] < 0 ? x - 1 : x, f[1] < 0 ? y - 1 : y, w || 1, h || 1);
     ctx.restore();
+    ctx.fillStyle = '#000';
+    trazar([a, b, esquina(i + 1, 1), esquina(i, 1)]);
+    ctx.fill();
   }
 }
 
-function rayas(ctx: Ctx, [a, b]: readonly [Punto, Punto]): void {
+/** `plaza`: la recta acaba en una, y las rayas no entran en ella. */
+function rayas(ctx: Ctx, [a, b]: readonly [Punto, Punto], plaza: boolean): void {
   const { largo, hueco, ancho, margen } = CARRETERA.raya;
   const [dx, dy] = rumbo(a, b);
-  const sitio = Math.abs(b[0] - a[0]) + Math.abs(b[1] - a[1]) - 2 * margen;
+  const sitio = Math.abs(b[0] - a[0]) + Math.abs(b[1] - a[1]) - 2 * margen - (plaza ? CARRETERA.asfalto + CARRETERA.plaza - margen : 0);
   const cuantas = Math.floor((sitio + hueco) / (largo + hueco));
   // Centradas: lo que sobra se reparte entre los dos extremos.
   const empieza = margen + (sitio - cuantas * (largo + hueco) + hueco) / 2;
@@ -159,9 +184,9 @@ function rayas(ctx: Ctx, [a, b]: readonly [Punto, Punto]): void {
 }
 
 /** Llena el lienzo, que mide lo que el mapa y no lleva ninguna transformación: césped y carreteras. */
-export function pintarCarreteras(ctx: Ctx, carreteras: readonly Carretera[]): void {
+export function pintarCarreteras(ctx: Ctx, carreteras: readonly Carretera[], plazas: readonly Punto[]): void {
   asfalto(ctx);
-  const vueltas = contornos(carreteras);
+  const vueltas = contornos(carreteras, plazas);
   // El césped tapa todo lo que no es carretera.
   ctx.beginPath();
   ctx.rect(-100, -100, ctx.canvas.width + 200, ctx.canvas.height + 200);
@@ -171,6 +196,6 @@ export function pintarCarreteras(ctx: Ctx, carreteras: readonly Carretera[]): vo
   }
   ctx.fillStyle = CESPED;
   ctx.fill('evenodd');
-  for (const recta of rectas(carreteras)) rayas(ctx, recta);
+  for (const recta of rectas(carreteras)) rayas(ctx, recta, plazas.some((p) => p.join() === recta[1].join()));
   for (const puntos of vueltas) bordillo(ctx, puntos);
 }
