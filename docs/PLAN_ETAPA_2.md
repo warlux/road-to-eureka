@@ -34,7 +34,7 @@ El dinero ya se recoge, pero no sirve para nada. Con esta etapa sirve para elegi
 | E12 | **Maletero:** cada coche lleva un número limitado de items |
 | E13 | La tienda de items vende saltos, sierras, TNT y escudos. **Nunca llaves.** Cada tienda trae sus existencias, que no se reponen |
 | E14 | Tres clases de sitio: tienda de items, tienda de coches y taller. Están en el mapa, y hay **varios talleres** para no ir y venir |
-| E15 | El taller lo lleva el mecánico. La tienda de items, un moreno muy flaco y muy largo, con gorra, despreocupado y con cara de no haber dormido. La de coches, una rubia glamurosa e interesada, con el pelo suelto, vestido rojo y mirada de zorro |
+| E15 | El taller lo lleva el mecánico. La tienda de items, un moreno muy flaco y muy largo, con gorra, despreocupado, de pelo ondulado, buena sonrisa y cara de recién levantado. La de coches, una rubia glamurosa e interesada, con el pelo suelto, vestido rojo y mirada de zorro |
 | E16 | La primera tienda, después del Nivel 2. La de coches, después del 3 o del 4 |
 | E17 | **Los niveles no se repiten,** salvo con un item raro, el **permiso de chatarrería**: deja volver a jugar un nivel ya pasado, donde ya no está lo que se recogió, salvo la llave para EUREKA |
 | E18 | Primera entrega: **4 coches nuevos**. Los demás salen como una sombra genérica, «Próximamente» |
@@ -199,7 +199,7 @@ Decidido por el autor al verlo:
 - **El de los items** anda desvelado y nada le corre prisa. **La de los coches** es elegante, con mucho encanto, y le interesa más la cartera que quien la lleva; no se la sexualiza.
 - **En el mapa, al parar delante,** quien atiende dice algo desde la puerta, como el mecánico en su escuela. En el taller se le oye, pero no se le ve: está debajo de un coche.
 - **Una sola pantalla de tienda** para las tres: quien vende, su frase, lo que ofrece y el dinero. Con teclado, ratón y dedo, y según D46, limpia.
-- **La de coches y el taller** llevan a la izquierda la lista de coches, de arriba abajo; en medio, el elegido, pequeño, y cada atributo en su fila, y a la derecha, quien atiende. Cada atributo es una barra que termina en diagonal: amarillo lo que hay, azul lo que se ganaría y a rayas rojas lo que se perdería. En la tienda se compara con el que se lleva; en el taller, con la siguiente mejora, y el hueco de la barra llega hasta donde admite ese coche.
+- **La de coches y el taller** llevan a la izquierda la lista de coches, de arriba abajo; en medio, el elegido, pequeño, y cada atributo en su fila, y a la derecha, quien atiende. Cada atributo es una barra que termina en diagonal, y **entera es lo más que se puede llegar a tener en el juego,** así que a un coche mejorado del todo no tiene por qué llenársele. En amarillo, lo que hay. En el taller, en azul, lo que suma la mejora siguiente; lo que ya no se puede mejorar queda apagado. En la tienda, a rayas celestes, hasta dónde llega con todas las mejoras, y con una flecha, cuánto gana o pierde frente al que se lleva.
 - **Cuántos se llevan de cada item** se ve sin palabras: los sitios del maletero, llenos o vacíos.
 - **En el mapa,** arriba, la coraza que queda, «2/3», junto a las vidas: no vuelve sola, así que hay que saberlo antes de entrar.
 - **Marcador:** la coraza va debajo de la energía, con el cuadro azul que en v1 era el estabilizador. Sin coraza posible no sale. Con un celular de pie, si entre las dos pasan de 4, sale una de cada con su número.

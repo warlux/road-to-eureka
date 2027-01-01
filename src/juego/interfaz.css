@@ -2822,7 +2822,7 @@ html:not(.con-dedo) .solo-dedo {
 }
 .local .con-lista {
   /* Siempre igual de alta: si no, la lista se movería al pasar de un coche a otro. */
-  flex: 0 1 26.5rem;
+  flex: 0 1 27.25rem;
   grid-template-columns: minmax(max-content, 12rem) 1fr 13rem;
   gap: 1.25rem;
 }
@@ -3132,7 +3132,7 @@ html:not(.con-dedo) .solo-dedo {
   --cifra: max(3.75rem, 2.875em);
   --precio: max(6.5rem, 5.75em);
 
-  grid-template-columns: 1.875rem max(5.25rem, 4.75em) 1fr var(--cifra);
+  grid-template-columns: 1.875rem max(5.25rem, 4.75em) 1fr var(--cifra) max(2.25rem, 1.875em);
   align-items: center;
   gap: 0.625rem;
   box-sizing: border-box;
@@ -3151,12 +3151,15 @@ html:not(.con-dedo) .solo-dedo {
 .menu.local button.atributo {
   min-height: 2.625rem;
 }
+/* Sin la sombra de los demás iconos: con fondo, le dibujaría un borde alrededor. */
 .local .atributo > .icono,
-.local .atributo > .dibujo {
+.local .atributo > .dibujo,
+.menu.local .reparar > .icono {
   width: 1.875rem;
   height: 1.875rem;
   border-radius: 0.5rem;
   background-color: var(--crema);
+  filter: none;
 }
 .local .atributo > .icono:not(.unidad) {
   background-size: 3.75rem;
@@ -3171,61 +3174,120 @@ html:not(.con-dedo) .solo-dedo {
 .local .al-maximo {
   justify-self: end;
 }
-/* La barra termina en diagonal, y lo que se gana o se pierde va en su corte. */
-.local .barra {
+/* La barra termina en diagonal. Su contorno rodea todo el largo: entera es lo más que se puede tener en el juego. */
+.local .medidor {
   --corte: 0.5625rem;
+  --borde: #4a3a20;
+  --contorno: drop-shadow(0.09375rem 0 0 var(--borde)) drop-shadow(-0.09375rem 0 0 var(--borde)) drop-shadow(0 0.09375rem 0 var(--borde)) drop-shadow(0 -0.09375rem 0 var(--borde));
 
   position: relative;
-  height: 1.125rem;
+  height: 1rem;
+  filter: var(--contorno);
 }
-.local .barra i {
+.local .medidor i,
+.local .medidor i::before {
   position: absolute;
-  top: 0;
-  bottom: 0;
-  left: var(--de);
-  width: calc(var(--a) - var(--de));
-  background: linear-gradient(#ffe588, #ffc21a 50%, #eda600);
+  inset: 0 auto 0 0;
   clip-path: polygon(0 0, 100% 0, calc(100% - var(--corte)) 100%, 0 100%);
 }
-.local .barra .hueco {
-  top: -0.1875rem;
-  bottom: -0.1875rem;
-  left: -0.1875rem;
-  width: calc(var(--a) + 0.5rem);
-  border-radius: 0.1875rem;
-  background: #4a3a20;
+.local .medidor .fondo {
+  width: 100%;
+  background: #e8dcbd;
 }
-.local .barra .gana,
-.local .barra .pierde {
-  left: calc(var(--de) - var(--corte) + 0.125rem);
-  width: calc(var(--a) - var(--de) + var(--corte) - 0.125rem);
-  background: linear-gradient(#9fdcff, #2f95f5 50%, #1869cf);
-  clip-path: polygon(var(--corte) 0, 100% 0, calc(100% - var(--corte)) 100%, 0 100%);
+/* Cada parte acaba en una raya oscura, menos si llega al final: ahí ya está el contorno. */
+.local .medidor i:not(.fondo) {
+  background: var(--borde);
 }
-.local .barra .pierde {
-  background: repeating-linear-gradient(120deg, #e8604f 0 0.1875rem, #7a2c20 0.1875rem 0.4375rem);
+.local .medidor i:not(.fondo)::before {
+  content: '';
+  right: 0.125rem;
+  background: var(--color);
 }
-.local .cifra {
+.local .medidor .entera::before {
+  right: 0;
+}
+.local :is(.medidor, .claves) .hay {
+  --color: linear-gradient(#ffe588, #ffc21a 50%, #eda600);
+}
+.local .medidor .gana {
+  --color: linear-gradient(#9fdcff, #2f95f5 50%, #1869cf);
+}
+/* Lo que todavía no es, pero puede ser. */
+.local :is(.medidor, .claves) .potencial {
+  --color: repeating-linear-gradient(120deg, #a9d8fb 0 0.1875rem, #d6eefe 0.1875rem 0.4375rem);
+}
+.local .cuanto {
   display: flex;
   align-items: baseline;
   gap: 0.3125rem;
   font-variant-numeric: tabular-nums;
 }
-.local .cifra b {
+.local .cuanto b {
   min-width: 1.25rem;
   font-size: max(13px, 1.25rem);
   text-align: right;
 }
-.local .cifra em {
+.local .cuanto em {
+  color: #1462c0;
   font-size: max(11px, 1rem);
   font-style: normal;
   font-weight: 800;
+  white-space: nowrap;
 }
-.local .cifra .gana {
-  color: #1462c0;
+.local .frente {
+  font-size: max(11px, 0.9375rem);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
 }
-.local .cifra .pierde {
+.local .mejor {
+  color: #1b7f37;
+}
+.local .peor {
   color: #b3231b;
+}
+.local .claves {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.125rem 1rem;
+  color: var(--suave);
+  font-size: max(11px, 0.875rem);
+  font-weight: 600;
+}
+.local .claves span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3125rem;
+}
+.local .claves i {
+  font-style: normal;
+}
+.local .claves i:not(.flechas) {
+  width: 1.25rem;
+  height: 0.6875rem;
+  box-sizing: border-box;
+  border: 0.09375rem solid #4a3a20;
+  border-radius: 0.125rem;
+  background: var(--color);
+}
+.local .claves .flechas {
+  letter-spacing: -0.1em;
+}
+/* Lo que no se puede mejorar está para saberlo, en segundo plano. */
+.menu.local .quieto {
+  min-height: 2.0625rem;
+  border-radius: 0.625rem;
+  background: #33240f1c;
+  filter: grayscale(0.7);
+  opacity: 0.55;
+}
+.local .quieto > .icono,
+.local .quieto > .dibujo {
+  background-color: transparent;
+}
+.local .apagado .medidor {
+  opacity: 0.6;
 }
 .menu.local .hace-falta {
   border-color: var(--verde-canto);
@@ -3235,12 +3297,6 @@ html:not(.con-dedo) .solo-dedo {
 }
 .menu.local .hace-falta:focus {
   outline: 3px solid #ffc21a;
-}
-.menu.local .reparar > .icono {
-  width: 1.875rem;
-  height: 1.875rem;
-  border-radius: 0.5rem;
-  background-color: var(--crema);
 }
 .local .al-maximo {
   color: #7d6c48;
@@ -3370,7 +3426,7 @@ html:not(.con-dedo) .solo-dedo {
     display: none;
   }
   .menu.local .atributo {
-    grid-template-columns: 1.875rem 1fr var(--cifra);
+    grid-template-columns: 1.875rem 1fr var(--cifra) max(2.25rem, 1.875em);
   }
   .local.de-taller .atributo {
     grid-template-columns: 1.875rem 1fr var(--cifra) var(--precio);

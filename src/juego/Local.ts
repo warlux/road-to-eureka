@@ -133,7 +133,10 @@ export class Local {
         b.focus({ preventScroll: true });
       });
     }
-    (botones.find((b) => b.dataset.clave === elegido) ?? botones.find((b) => b.dataset.clave !== 'salir' && !b.classList.contains('apagado')) ?? botones.at(-1))?.focus({ preventScroll: true });
+    // Al abrir, lo primero que se puede hacer. Si el botón en el que se estaba ya no está, el que se lleva de la lista: pulsarlo otra vez no hace nada.
+    const puesto = botones.find((b) => b.hasAttribute('aria-current'));
+    const primero = botones.find((b) => mostrador.contains(b) && !b.classList.contains('apagado'));
+    (botones.find((b) => b.dataset.clave === elegido) ?? (antes ? puesto : primero) ?? puesto ?? primero ?? botones.at(-1))?.focus({ preventScroll: true });
   }
 
   #botones(): HTMLButtonElement[] {

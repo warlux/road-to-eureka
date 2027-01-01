@@ -35,29 +35,28 @@ const dibujoDe = (que: Atributo): HTMLElement =>
 /** Lo que se puede comparar de dos coches. */
 const numerosDe = (v: Vehiculo): Readonly<Record<Atributo, number>> =>
   ({ energia: v.energiaMax, coraza: v.corazaMax, velocidad: puntosDeVelocidad(v), maletero: v.maletero, llantas: v.llantas });
-/** Lo más que llega a tener un coche de cada cosa, con todas sus mejoras: la barra llena. */
+/** Lo más que se puede llegar a tener en el juego de cada cosa: la barra entera. A un coche mejorado del todo no tiene por qué llenársele. */
 const TOPE = Object.fromEntries(ATRIBUTOS.map((a) => [a, Math.max(...COCHES.map((c) => numerosDe(vehiculoCon(c, c.admite))[a]))])) as Readonly<Record<Atributo, number>>;
 
-/** Una barra que termina en diagonal. En amarillo, lo que hay; en azul, lo que se ganaría, y a rayas rojas, lo que se perdería. `hasta`: lo que mide su hueco. */
-function barra(que: Atributo, hay: number, seria: number, hasta: number): HTMLElement {
-  const b = elemento('span', 'barra');
-  const trozo = (clase: string, de: number, a: number): HTMLElement => {
-    const i = elemento('i', clase);
-    i.style.setProperty('--de', `${(100 * de) / TOPE[que]}%`);
-    i.style.setProperty('--a', `${(100 * a) / TOPE[que]}%`);
+/** Hasta dónde llega cada color de una barra: lo que `hay`, lo que habría si `gana` la mejora siguiente y el `potencial`, con todas. */
+type Partes = { readonly hay: number; readonly gana?: number; readonly potencial?: number };
+
+/** Una barra que termina en diagonal. Todas las partes empiezan en cero, la más larga al fondo: de cada una se ve lo que asoma bajo las demás. */
+function medidor(que: Atributo, partes: Partes): HTMLElement {
+  const m = elemento('span', 'medidor');
+  m.append(elemento('i', 'fondo'), ...Object.entries(partes).filter(([parte, n]) => n > (parte === 'hay' ? 0 : partes.hay)).sort(([, a], [, b]) => b - a).map(([parte, n]) => {
+    const i = elemento('i', `${parte}${n === TOPE[que] ? ' entera' : ''}`);
+    i.style.width = `${(100 * n) / TOPE[que]}%`;
     return i;
-  };
-  b.append(trozo('hueco', 0, hasta), trozo('hay', 0, Math.min(hay, seria)));
-  if (seria !== hay) b.append(trozo(seria > hay ? 'gana' : 'pierde', Math.min(hay, seria), Math.max(hay, seria)));
-  return b;
+  }));
+  return m;
 }
 
-/** Lo que se ve de un atributo: su dibujo, su nombre, su barra y su número, con lo que cambia al lado. `cifra`: el número grande. */
-function atributo(que: Atributo, hay: number, seria: number, cifra: number, hasta = TOPE[que]): HTMLElement[] {
-  const numero = elemento('span', 'cifra');
-  numero.append(elemento('b', '', String(cifra)));
-  if (seria !== hay) numero.append(elemento('em', seria > hay ? 'gana' : 'pierde', `${seria > hay ? '+' : '−'}${Math.abs(seria - hay)}`));
-  return [dibujoDe(que), elemento('span', 'que', NOMBRE_ATRIBUTO[que]), barra(que, hay, seria, hasta), numero];
+/** Lo que se ve de un atributo: su dibujo, su nombre, su barra y su número. `junto`: lo que va pegado al número. */
+function atributo(que: Atributo, partes: Partes, junto: HTMLElement | null = null): HTMLElement[] {
+  const cuanto = elemento('span', 'cuanto');
+  cuanto.append(elemento('b', '', String(partes.hay)), ...(junto ? [junto] : []));
+  return [dibujoDe(que), elemento('span', 'que', NOMBRE_ATRIBUTO[que]), medidor(que, partes), cuanto];
 }
 
 /** Un coche con su nombre y, si aguanta algo mejor que los demás, qué. */
@@ -187,20 +186,22 @@ export class Locales {
         this.#hacer(reparar(this.#acciones.partida()), 'reparar', !faltan ? TALLER.entero : !alcanza ? TALLER.noAlcanza : alcanza < faltan ? TALLER.reparaAlgo : TALLER.repara),
       { clase: `reparar${faltan && alcanza ? ' hace-falta' : ''}`, apagado: !alcanza }));
     }
-    const [tiene, tendria] = [numerosDe(vehiculo), numerosDe(vehiculoCon(modelo, modelo.admite))];
+    const tiene = numerosDe(vehiculo);
     const lista = elemento('div', 'atributos');
-    lista.append(...ATRIBUTOS.filter((a) => tendria[a]).map((a) => {
+    lista.append(...ATRIBUTOS.filter((a) => tiene[a] || (a !== 'llantas' && modelo.admite[a])).map((a) => {
       const m = MEJORAS.find((x) => x === a);
-      if (!m || !modelo.admite[m]) {
-        const fijo = elemento('div', 'atributo');
-        fijo.append(...atributo(a, tiene[a], tiene[a], tiene[a], tendria[a]));
-        return fijo;
+      const cuesta = m ? precioDeMejorar(partida, m) : null;
+      if (!m || cuesta === null) {
+        // No se puede mejorar, o ya no más: está para saberlo, y no llama la atención.
+        const quieto = elemento('div', 'atributo quieto');
+        quieto.append(...atributo(a, { hay: tiene[a] }), ...(m && modelo.admite[m] ? [elemento('span', 'al-maximo', 'Al máximo')] : []));
+        return quieto;
       }
-      const cuesta = precioDeMejorar(partida, m);
-      const seria = cuesta === null ? tiene[m] : numerosDe(vehiculoCon(modelo, { ...suyo.mejoras, [m]: suyo.mejoras[m] + 1 }))[m];
-      return botonLocal(m, [...atributo(m, tiene[m], seria, tiene[m], tendria[m]), cuesta === null ? elemento('span', 'al-maximo', 'Al máximo') : precio(cuesta)], () =>
-        this.#hacer(mejorar(this.#acciones.partida(), m), 'mejorar', cuesta === null ? TALLER.tope : dinero < cuesta ? TALLER.noAlcanza : TALLER.mejora[m]),
-      { clase: 'atributo', apagado: cuesta === null || dinero < cuesta });
+      const mejoras = { ...suyo.mejoras, [m]: suyo.mejoras[m] + 1 };
+      const gana = numerosDe(vehiculoCon(modelo, mejoras))[m];
+      return botonLocal(m, [...atributo(m, { hay: tiene[m], gana }, elemento('em', '', `+${gana - tiene[m]}`)), precio(cuesta)], () =>
+        this.#hacer(mejorar(this.#acciones.partida(), m), 'mejorar', dinero < cuesta ? TALLER.noAlcanza : mejoras[m] === modelo.admite[m] ? TALLER.tope : TALLER.mejora[m]),
+      { clase: 'atributo', apagado: dinero < cuesta });
     }));
     contenido.push(lista);
     return { titulo: 'Taller', clase: 'de-taller', quien: 'mecanico', frase: this.#frase, dinero, contenido, lista: this.#misCoches(partida) };
@@ -268,13 +269,24 @@ export class Locales {
       ? botonLocal('coche', [elemento('span', 'texto-boton', puesto ? 'Es el que llevas' : 'Llevármelo')], () => this.#hacer(usarCoche(this.#acciones.partida(), id), 'estrenar', puesto ? VENDEDORA.yaLoLleva : VENDEDORA.cambia), { clase: 'llevar', apagado: puesto })
       : botonLocal('coche', [elemento('span', 'texto-boton', tapado ? 'Falta su pieza' : 'Comprar'), precio(modelo.precio)], () =>
         this.#hacer(comprarCoche(this.#acciones.partida(), modelo), 'estrenar', no === null ? VENDEDORA.compra : no === 'faltaPieza' ? [VENDEDORA.pista[id]!] : VENDEDORA.noAlcanza), { clase: 'llevar', apagado: no !== null });
-    const [este, suyo] = [numerosDe(vehiculo), numerosDe(vehiculoDe(partida))];
+    const [este, mejorado, suyo] = [numerosDe(vehiculo), numerosDe(vehiculoCon(modelo, modelo.admite)), numerosDe(vehiculoDe(partida))];
     const atributos = elemento('div', 'atributos');
-    atributos.append(...ATRIBUTOS.filter((a) => este[a] || suyo[a]).map((a) => {
+    atributos.append(...ATRIBUTOS.filter((a) => mejorado[a] || suyo[a]).map((a) => {
       const fila = elemento('div', 'atributo');
-      fila.append(...atributo(a, suyo[a], este[a], este[a]));
+      const mas = este[a] - suyo[a];
+      const frente = elemento('span', `frente ${mas > 0 ? 'mejor' : 'peor'}`, mas ? `${mas > 0 ? '▲' : '▼'}${Math.abs(mas)}` : '');
+      frente.title = 'Frente al coche que llevas';
+      fila.append(...atributo(a, { hay: este[a], potencial: mejorado[a] }, mejorado[a] > este[a] ? elemento('em', '', `/ ${mejorado[a]}`) : null), frente);
       return fila;
     }));
+    // Qué es cada color.
+    const claves = elemento('div', 'claves');
+    for (const [clase, texto] of [['hay', esSuyo ? 'Como lo tienes' : 'De fábrica'], ['potencial', 'Con todas las mejoras'], ...(puesto ? [] : [['flechas', 'Frente al tuyo'] as const])] as const) {
+      const c = elemento('span');
+      c.append(elemento('i', clase, clase === 'flechas' ? '▲▼' : ''), texto);
+      claves.append(c);
+    }
+    atributos.append(claves);
     return [escaparate(cual, modelo.nombre, tapado ? null : vehiculo), ...(tapado ? [] : [atributos]), boton];
   }
 }

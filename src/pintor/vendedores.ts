@@ -1,5 +1,5 @@
 // Quienes atienden las tiendas (etapa 2, E15). De frente, de cuerpo entero, con el origen entre los pies, como el mecánico y del mismo trazo.
-// El de los items es moreno, muy flaco y muy largo, con gorra: un desvelado al que nada le corre prisa. La de los coches es rubia, lleva el pelo
+// El de los items es moreno, muy flaco y muy largo, con gorra y el pelo ondulado: un desvelado de buen humor al que nada le corre prisa. La de los coches es rubia, lleva el pelo
 // suelto y un vestido rojo, y mira más la cartera que a quien la lleva.
 import { TINTA, type Ctx } from './casa.ts';
 
@@ -54,28 +54,21 @@ export function pintarVendedor(ctx: Ctx): void {
       ctx.lineTo(s * 9 + 6, -3);
     });
   }
-  linea('#a9b6c8', 1.6, () => {
-    ctx.moveTo(6.6, -34);
-    ctx.lineTo(12, -33);
-    ctx.moveTo(7, -31);
-    ctx.lineTo(11.6, -30);
-  });
   // Un brazo cuelga, con su taza; el otro saluda con dos dedos.
   miembro(piel, 5.4, [-12, -96, -24, -78, -20, -62]);
-  // El pelo, por detrás: largo y sin peinar.
+  // El pelo, por detrás: una melena ondulada hasta la mandíbula.
   forma(pelo, () => {
-    ctx.moveTo(-13, -148);
-    ctx.quadraticCurveTo(-19, -130, -17, -116);
-    ctx.lineTo(-13.5, -119);
-    ctx.lineTo(-12.5, -113);
-    ctx.lineTo(-8, -118);
-    ctx.lineTo(9, -118);
-    ctx.lineTo(13, -112.5);
-    ctx.lineTo(14.5, -119);
-    ctx.lineTo(18.5, -116.5);
-    ctx.quadraticCurveTo(19, -130, 14, -148);
+    ctx.moveTo(-12, -148);
+    for (const [cx, cy, x, y] of [[-21, -145, -17.5, -138], [-24, -133, -18.5, -128], [-25, -122, -18, -117.5], [-20, -109, -12, -112.5], [-8, -109, -6, -115]] as const) ctx.quadraticCurveTo(cx, cy, x, y);
+    ctx.lineTo(7, -115);
+    for (const [cx, cy, x, y] of [[9, -109, 13, -112.5], [21, -109, 19, -117.5], [26, -122, 19.5, -128], [25, -133, 18.5, -138], [22, -145, 13, -148]] as const) ctx.quadraticCurveTo(cx, cy, x, y);
     ctx.closePath();
   }, 1.8);
+  for (const s of [-1, 1]) linea('#5a3d2c', 1.4, () => {
+    ctx.moveTo(s * 16, -141);
+    ctx.bezierCurveTo(s * 20.5, -135, s * 14, -129, s * 18.5, -123);
+    ctx.quadraticCurveTo(s * 20, -118, s * 14.5, -115.5);
+  });
   // Cuello largo, con su nuez.
   forma(sombra, () => ctx.rect(-4, -112, 8.4, 17));
   linea('#70441f', 1.6, () => ctx.arc(0.6, -104.5, 2, -1.2, 1.4));
@@ -146,29 +139,25 @@ export function pintarVendedor(ctx: Ctx): void {
     ctx.closePath();
   });
   for (const s of [-1, 1]) {
-    // Mejillas hundidas.
-    linea(sombra, 1.7, () => {
-      ctx.moveTo(s * 9.6, -121);
-      ctx.quadraticCurveTo(s * 7, -116.6, s * 7.6, -112.6);
+    // Ojos entrecerrados, de recién levantado.
+    linea(sombra, 1.3, () => {
+      ctx.moveTo(s * 5.8 - 3.4, -123.6);
+      ctx.quadraticCurveTo(s * 5.8, -122, s * 5.8 + 3.4, -123.6);
     });
-    // Ojeras, y los ojos a medio abrir: uno más que el otro.
-    forma('#7d4f4a', () => ctx.ellipse(s * 5.8, -126, 4.4, 3, 0, 0, Math.PI), 0);
-    oval('#fff8ee', s * 5.8, -129, 4.3, 3.9, 0);
-    oval(TINTA, s * 5.8 + 0.5, -127.6, 1.8, 2, 0);
-    const baja = s > 0 ? -128.2 : -129.2;
-    forma(sombra, () => {
+    oval('#fff8ee', s * 5.8, -128.8, 4.3, 4, 0);
+    oval('#3b2415', s * 5.8 + 0.4, -128, 2.2, 2.5, 0);
+    oval('#ffffff', s * 5.8 + 1.2, -129, 0.75, 0.75, 0);
+    const baja = s > 0 ? -129.6 : -130.2;
+    forma('#96612f', () => {
       ctx.moveTo(s * 5.8 - 4.7, baja);
-      ctx.bezierCurveTo(s * 5.8 - 4.4, -134.6, s * 5.8 + 4.4, -134.6, s * 5.8 + 4.7, baja);
+      ctx.bezierCurveTo(s * 5.8 - 4.4, -134.8, s * 5.8 + 4.4, -134.8, s * 5.8 + 4.7, baja);
       ctx.closePath();
     }, 0);
-    linea(TINTA, 1.9, () => {
-      ctx.moveTo(s * 5.8 - 5, baja);
-      ctx.lineTo(s * 5.8 + 5, baja);
+    linea(TINTA, 1.8, () => {
+      ctx.moveTo(s * 5.8 - 4.8, baja + 0.3);
+      ctx.quadraticCurveTo(s * 5.8, baja - 0.9, s * 5.8 + 4.8, baja + 0.3);
     });
-    linea('#5d3530', 1.2, () => {
-      ctx.moveTo(s * 5.8 - 3.6, -123.8);
-      ctx.quadraticCurveTo(s * 5.8, -121.9, s * 5.8 + 3.6, -123.8);
-    });
+    oval('#bd7a4c', s * 8, -119.4, 2.4, 1.4, 0);
     // Cejas altas y planas: le da igual.
     linea(pelo, 2.4, () => {
       const alza = s > 0 ? -2 : 0;
@@ -180,31 +169,17 @@ export function pintarVendedor(ctx: Ctx): void {
     ctx.moveTo(-0.6, -128);
     ctx.quadraticCurveTo(-4, -118.8, 1.4, -119);
   });
-  // Sonrisa de lado, con un diente menos.
-  forma('#5a1f1a', () => {
-    ctx.moveTo(-5.6, -114.4);
-    ctx.quadraticCurveTo(1.4, -113.4, 8, -117);
-    ctx.quadraticCurveTo(5, -108.6, -1, -109.6);
-    ctx.quadraticCurveTo(-4.4, -110.4, -5.6, -114.4);
+  // Sonrisa amplia y tranquila, un poco de lado.
+  forma('#fffaf0', () => {
+    ctx.moveTo(-6.4, -115);
+    ctx.quadraticCurveTo(0.8, -112.8, 7.8, -116.4);
+    ctx.quadraticCurveTo(5.6, -107.8, 0, -108.2);
+    ctx.quadraticCurveTo(-4.8, -108.6, -6.4, -115);
     ctx.closePath();
-  }, 1.5);
-  forma('#fdf3d4', () => {
-    ctx.moveTo(-4.4, -114);
-    ctx.lineTo(0, -113.8);
-    ctx.lineTo(0, -111.8);
-    ctx.lineTo(-3.2, -112);
-    ctx.closePath();
-    ctx.moveTo(2.8, -114);
-    ctx.lineTo(6.8, -115.8);
-    ctx.lineTo(5.2, -112.8);
-    ctx.lineTo(2.8, -112);
-    ctx.closePath();
-  }, 0);
-  // Barba de tres días y una perilla rala.
-  for (const [x, y] of [[-6.6, -109.4], [-4.4, -107.2], [4.8, -107.4], [6.8, -110], [-7.6, -112.4]] as const) oval('#5f3b1e', x, y, 0.55, 0.55, 0);
-  for (const x of [-1.6, 0.3, 2.2]) linea(pelo, 1.4, () => {
-    ctx.moveTo(x, -106.2);
-    ctx.lineTo(x * 1.2 - 0.3, -101.6);
+  }, 1.6);
+  linea(sombra, 1.3, () => {
+    ctx.moveTo(8.6, -118.6);
+    ctx.quadraticCurveTo(10, -116.6, 8.6, -114.8);
   });
   // La gorra, echada para atrás, y un mechón que se escapa.
   forma(naranja, () => {
@@ -223,9 +198,9 @@ export function pintarVendedor(ctx: Ctx): void {
     ctx.closePath();
   });
   forma(pelo, () => {
-    ctx.moveTo(-9, -143.6);
-    ctx.quadraticCurveTo(-9.4, -138, -12.6, -134.6);
-    ctx.quadraticCurveTo(-14.4, -139, -13.4, -142.4);
+    ctx.moveTo(-4, -143.6);
+    ctx.bezierCurveTo(-4, -138.6, -10, -140.4, -10.4, -135.4);
+    ctx.bezierCurveTo(-15.6, -136.6, -14.4, -141, -13, -142.6);
     ctx.closePath();
   }, 1.2);
   ctx.restore();
@@ -262,7 +237,8 @@ export function pintarVendedora(ctx: Ctx): void {
   }
   // La mano en la cadera.
   miembro(piel, 5.8, [14.5, -85, 33, -72, 18.5, -56]);
-  // Hombros y escote: el vestido deja ver el cuello y se cierra en pico.
+  miembro(piel, 5.8, [-14.5, -85, -35, -68, -35, -87]);
+  // Hombros y escote.
   forma(piel, () => {
     ctx.moveTo(-4.6, -94);
     ctx.quadraticCurveTo(-15, -92, -17.4, -84);
@@ -272,26 +248,36 @@ export function pintarVendedora(ctx: Ctx): void {
     ctx.quadraticCurveTo(15, -92, 4.6, -94);
     ctx.closePath();
   });
-  // El vestido, entallado, con vuelo desde la cadera.
+  linea(sombra, 1.5, () => {
+    ctx.moveTo(0, -81.5);
+    ctx.lineTo(0, -75);
+  });
+  // El vestido: escote de corazón, talle ceñido y vuelo desde la cadera.
   forma(rojo, () => {
     ctx.moveTo(-14.4, -90.5);
-    ctx.quadraticCurveTo(-9.5, -80, 0, -70.5);
-    ctx.quadraticCurveTo(9.5, -80, 14.4, -90.5);
-    ctx.quadraticCurveTo(18, -86, 16.4, -78);
-    ctx.quadraticCurveTo(13.4, -70, 11, -63);
+    ctx.bezierCurveTo(-12.6, -82.5, -4.4, -84.5, 0, -74.5);
+    ctx.bezierCurveTo(4.4, -84.5, 12.6, -82.5, 14.4, -90.5);
+    ctx.bezierCurveTo(20, -86, 22, -79, 20, -73.5);
+    ctx.bezierCurveTo(18, -68, 13, -66.5, 11, -63);
     ctx.quadraticCurveTo(16.5, -56, 17.5, -48);
     ctx.quadraticCurveTo(17.5, -36, 21, -25);
     ctx.quadraticCurveTo(0, -18.5, -21, -25);
     ctx.quadraticCurveTo(-17.5, -36, -17.5, -48);
     ctx.quadraticCurveTo(-16.5, -56, -11, -63);
-    ctx.quadraticCurveTo(-13.4, -70, -16.4, -78);
-    ctx.quadraticCurveTo(-18, -86, -14.4, -90.5);
+    ctx.bezierCurveTo(-13, -66.5, -18, -68, -20, -73.5);
+    ctx.bezierCurveTo(-22, -79, -20, -86, -14.4, -90.5);
     ctx.closePath();
   });
-  linea(rojoClaro, 2, () => {
-    ctx.moveTo(-13.2, -82);
-    ctx.quadraticCurveTo(-11.4, -73, -8.6, -66);
-  });
+  for (const s of [-1, 1]) {
+    linea(rojoOscuro, 1.7, () => {
+      ctx.moveTo(s * 15.6, -69.6);
+      ctx.quadraticCurveTo(s * 7, -65.4, s * 1.4, -72);
+    });
+    linea(rojoClaro, 1.9, () => {
+      ctx.moveTo(s * 15.4, -80.6);
+      ctx.quadraticCurveTo(s * 11.4, -81.4, s * 8.2, -79.2);
+    });
+  }
   for (const [x, a] of [[-7, -10], [3, 4], [10, 14]] as const) linea(rojoOscuro, 1.7, () => {
     ctx.moveTo(x, -50);
     ctx.quadraticCurveTo(x * 1.05, -38, a, -26);
@@ -320,7 +306,6 @@ export function pintarVendedora(ctx: Ctx): void {
     ctx.quadraticCurveTo(0, -80.6, 7, -92);
   });
   oval('#ffd75e', 0, -84.6, 2, 2.4, 1.2);
-  miembro(piel, 5.8, [-14.5, -85, -35, -68, -35, -87]);
   // La otra mano deja colgar una llave, con su aro.
   for (const [color, ancho] of [[TINTA, 3.8], ['#cfd6da', 1.6]] as const) linea(color, ancho, () => ctx.arc(-41.5, -94, 4.6, 0, 2 * Math.PI));
   forma('#ffcf3f', () => {
@@ -403,15 +388,15 @@ export function pintarVendedora(ctx: Ctx): void {
   forma(oro, () => {
     ctx.moveTo(-4.6, -132);
     ctx.bezierCurveTo(-8, -126, -14, -124, -13.8, -111);
-    ctx.bezierCurveTo(-13, -98, -9.6, -90, -15, -77);
-    ctx.bezierCurveTo(-23, -76, -29, -84, -26, -94);
+    ctx.bezierCurveTo(-13, -99, -13.4, -93, -19, -83);
+    ctx.bezierCurveTo(-25, -81.6, -29, -87, -26, -95);
     ctx.bezierCurveTo(-22, -104, -25, -110, -23, -119);
     ctx.bezierCurveTo(-22, -135, -13, -143.4, 1, -143.4);
     ctx.bezierCurveTo(17, -143.4, 24, -133, 24, -119);
     ctx.bezierCurveTo(24, -109, 31, -103, 31.5, -93);
     ctx.bezierCurveTo(32, -84, 26, -79, 29, -69);
-    ctx.bezierCurveTo(18, -67, 11.4, -74, 13, -84);
-    ctx.bezierCurveTo(15, -92, 13.4, -98, 14, -107);
+    ctx.bezierCurveTo(23.6, -68.4, 20.6, -76, 19.6, -84);
+    ctx.bezierCurveTo(18.6, -92, 13.6, -98, 14, -107);
     ctx.bezierCurveTo(15.4, -119, 12, -128, -4.6, -132);
     ctx.closePath();
   });
@@ -423,7 +408,7 @@ export function pintarVendedora(ctx: Ctx): void {
     ctx.moveTo(4, -131.4);
     ctx.bezierCurveTo(15, -128, 18.6, -118, 16.6, -108);
   });
-  for (const [x, hacia, baja] of [[-18.6, -19, -83], [21, 25, -76]] as const) linea(oroOscuro, 1.6, () => {
+  for (const [x, hacia, baja] of [[-18.6, -20, -89], [21, 27, -78]] as const) linea(oroOscuro, 1.6, () => {
     ctx.moveTo(x, -113);
     ctx.bezierCurveTo(x, -102, hacia * 1.14, -96, hacia * 0.86, baja);
   });
