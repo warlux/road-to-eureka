@@ -2,6 +2,7 @@
 import { COCHES, MEJORAS, SIN_MEJORAS, type Mejora } from '../nucleo/coches.ts';
 import type { ItemContable } from '../nucleo/items.ts';
 import { alcanzables, type Overworld } from '../nucleo/overworld.ts';
+import type { Gastado } from '../nucleo/sim/estado.ts';
 import { garajeInicial, partidaNueva, type CochePropio, type Cuantos, type Garaje, type Partida } from '../nucleo/partida.ts';
 
 export const CLAVE_PARTIDA = 'partida';
@@ -31,8 +32,10 @@ function leerCuantos(datos: unknown, conocidos: readonly string[]): Cuantos | nu
 /** Lo que tiene que ver con los coches (etapa 2). Lo que falta, porque la partida es de antes, es lo de una nueva. `null` si no se entiende. */
 function leerGaraje(datos: Objeto, items: readonly string[]): Garaje | null {
   const nuevo = garajeInicial();
-  const { coche = nuevo.coche, coches = nuevo.coches, piezas = nuevo.piezas, taller = nuevo.taller, existencias = nuevo.existencias } = datos;
-  if (typeof coche !== 'string' || !esObjeto(coches) || !sonTextos(piezas) || !esObjeto(existencias)) return null;
+  const { coche = nuevo.coche, coches = nuevo.coches, piezas = nuevo.piezas, taller = nuevo.taller, existencias = nuevo.existencias, permisos = nuevo.permisos, gastado = nuevo.gastado } = datos;
+  if (typeof coche !== 'string' || !esObjeto(coches) || !sonTextos(piezas) || !esObjeto(existencias) || !esCantidad(permisos) || !esObjeto(gastado)) return null;
+  const esGastado = (v: unknown): v is Record<string, Gastado> => esObjeto(v) && Object.values(v).every((g) => g === 'usado' || g === 'destruido');
+  if (!Object.values(gastado).every(esGastado)) return null;
   const guardado = leerCuantos(taller, items);
   const tiendas = Object.entries(existencias).map(([tienda, hay]) => [tienda, leerCuantos(hay, items)] as const);
   if (!guardado || tiendas.some(([, hay]) => !hay)) return null;
@@ -57,6 +60,8 @@ function leerGaraje(datos: Objeto, items: readonly string[]): Garaje | null {
     piezas: [...new Set(piezas)],
     taller: guardado,
     existencias: Object.fromEntries(tiendas) as Record<string, Cuantos>,
+    permisos,
+    gastado: gastado as Record<string, Record<string, Gastado>>,
   };
 }
 

@@ -41,8 +41,8 @@ const MINIMAPA_CON_DEDO = 0.72;
 
 /** Lo que se juega quien deja un nivel a medias o pierde (etapa 2, 3.7). */
 export interface Riesgo {
-  /** Una vida menos en la partida. */
-  readonly perderVida: () => void;
+  /** Una vida menos en la partida, por reiniciar o salir a medias. Sin ella no cuesta ninguna: ha vuelto con un permiso (3.8). */
+  readonly perderVida?: () => void;
   /** Lo que cobraría la grúa. */
   readonly cobra: number;
   /** Paga la grúa. */
@@ -363,8 +363,8 @@ export class Interfaz {
   }
 
   #confirmarSalida(): void {
-    const riesgo = this.#acciones.riesgo?.();
-    if (riesgo) return this.#confirmarAbandono('salir', riesgo);
+    const perderVida = this.#acciones.riesgo?.()?.perderVida;
+    if (perderVida) return this.#confirmarAbandono('salir', perderVida);
     const aviso = this.#acciones.avisoSalida();
     if (!aviso) return this.#salir(this.#acciones.salirAlMapa);
     this.#enSuLugar(
@@ -390,13 +390,13 @@ export class Interfaz {
   };
 
   #confirmarReinicio(): void {
-    const riesgo = this.#acciones.riesgo?.();
-    if (riesgo) this.#confirmarAbandono('reiniciar', riesgo);
+    const perderVida = this.#acciones.riesgo?.()?.perderVida;
+    if (perderVida) this.#confirmarAbandono('reiniciar', perderVida);
     else this.#reiniciar();
   }
 
   /** Dejarlo a medias cuesta una vida. Con la última, es un GAME OVER. */
-  #confirmarAbandono(que: 'reiniciar' | 'salir', { perderVida }: Riesgo): void {
+  #confirmarAbandono(que: 'reiniciar' | 'salir', perderVida: () => void): void {
     const { sim } = this.#escena!;
     const { vidas } = sim.estado.jugador;
     const dejar = (): void => {
@@ -424,7 +424,7 @@ export class Interfaz {
   #datosMenu(pantalla: 'pausa' | Fin): DatosMenu {
     switch (pantalla) {
       case 'pausa': {
-        const ultima = this.#escena!.sim.estado.jugador.vidas === 0 && this.#acciones.riesgo?.() && { nota: GAME_OVER };
+        const ultima = this.#escena!.sim.estado.jugador.vidas === 0 && this.#acciones.riesgo?.()?.perderVida && { nota: GAME_OVER };
         return {
           titulo: 'Pausa',
           clase: 'pausa',

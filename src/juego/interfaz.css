@@ -1471,6 +1471,13 @@ kbd {
   border-radius: 0.375rem;
   background-color: #9fb09c;
 }
+.pieza-mundo.permiso .dibujo {
+  width: 1.625rem;
+  height: 1.625rem;
+  border-radius: 0.3125rem;
+  background: #f6e7bd;
+  color: #4a3710;
+}
 .pieza-mundo .carro,
 .pieza-mundo .coraza {
   background-size: 1.625rem;
@@ -1523,6 +1530,12 @@ kbd {
 .donde .dibujo svg {
   width: 1.125rem;
   height: 1.125rem;
+}
+.donde .dibujo.papel {
+  margin-left: 0.25rem;
+  border-radius: 0.3125rem;
+  background: #f6e7bd;
+  color: #4a3710;
 }
 .donde .marcas {
   margin: 0 0 0 0.25rem;

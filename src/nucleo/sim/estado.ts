@@ -148,6 +148,9 @@ export interface ItemSuelto extends Caja {
 /** Lo que puede dañar al jugador. */
 export type Origen = ItemId | Proyectil['tipo'] | 'jefe';
 
+/** Qué le ha pasado a un item que ya no actúa: se ha recogido o ha estallado, o lo ha roto la sierra. */
+export type Gastado = 'usado' | 'destruido';
+
 /** Cómo ha terminado la partida. */
 export type Fin = 'gameOver' | 'nivelCompleto';
 
@@ -203,7 +206,7 @@ export interface EstadoSim {
    * Items que ya no actúan, por su pista. Los permanentes vuelven a actuar al activarse su bloque; hasta
    * entonces, los usados se siguen viendo y los que destruyó la sierra, no.
    */
-  itemsGastados: Record<number, 'usado' | 'destruido'>;
+  itemsGastados: Record<number, Gastado>;
   /** Ha tenido alguna vez la llave fantasma. Hasta entonces, nada de lo que ve el jugador la menciona (5.9). */
   conoceFantasma: boolean;
   /** Lo recogido en este nivel desde el último robo. */

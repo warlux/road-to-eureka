@@ -161,7 +161,10 @@ Los tres coches cotidianos suman 510 000: tras el Nivel 4 se pueden tener los tr
 - **Lo que vuelve:** las llaves negras, con los túneles cerrados otra vez. La de EUREKA no se distingue de las demás, así que vuelven todas. Si la daba un jefe, él ya no está y la llave espera en su sitio.
 - **Lo que se dejó la primera vez** sigue ahí: monedas, items y secretos. Por eso el dinero de todo el juego no crece (3.5).
 - Los secretos y las piezas cuentan al encontrarlos; el dinero y los items, solo al completarlo. No trae existencias nuevas a las tiendas.
-- **Salir de un nivel reciclado no quita vida.** Puede faltar un salto que ya se gastó, y el permiso ya costó lo suyo.
+- **Salir de un nivel reciclado no quita vida,** y reiniciarlo tampoco. Puede faltar un salto que ya se gastó, y el permiso ya costó lo suyo: salir lo pierde, y el aviso lo dice. Quedarse sin vidas sí es un GAME OVER.
+- **Los puentes rotos vuelven enteros,** y el mapa de dentro se descubre otra vez, como en cualquier visita.
+- **Si no queda nada que buscar,** ni items, ni dinero, ni secretos, el mapa lo dice y no gasta el permiso.
+- **Un nivel completado antes de que esto se apuntara** no guarda qué se dejó: se da todo por recogido, menos los secretos que falten.
 
 ## 4. En el mapa
 
@@ -210,12 +213,13 @@ Todo se ve solo con `?dev` hasta T13.2, con su propia partida (`partida:dev`). S
   **Hecho y probado por el autor.** Va en la misma rama que T10.4. Un nivel de desarrollo ya completado, como la arena, se repite gratis. Hasta que salga la etapa 2, en la web todo sigue como antes (`ETAPA_2`, en `juego/modo.ts`): reiniciar no cuesta, las llaves negras se conservan y el GAME OVER ofrece reintentar.
 - [ ] **T10.6 Permiso de reciclaje.** *(O, high)* 3.8, en el núcleo y en el mapa.
   Aceptación: con dos visitas a un nivel no se consigue más dinero ni más items de los que tiene; todos los niveles se pueden completar también reciclados, llevando un salto donde haga falta.
+  **Hecho, a falta de que lo pruebe el autor.** Falta el papel como objeto de un nivel, que llega con los niveles provisionales (T11.2), y en las tiendas (T12.1.1). Mientras, se piden en la dirección: `?dev&permisos=3`.
 
 ### Fase 11 — Mapa
 
 - [ ] **T11.1 Sitios en el mapa.** *(O, medium)* Nodos con `lugar`, sus casas y sus letreros.
   Aceptación: se llega y se entra con teclado, ratón y dedo; sin `?dev` el mapa es el de ahora.
-- [ ] **T11.2 Niveles 2, 3 y 4 provisionales.** *(S, medium)* Sencillos, con el dinero de 3.5 y una pieza en el 4.
+- [ ] **T11.2 Niveles 2, 3 y 4 provisionales.** *(S, medium)* Sencillos, con el dinero de 3.5, una pieza en el 4 y un permiso de reciclaje escondido, que es un objeto nuevo para el núcleo y para el editor.
   Aceptación: el analizador no da avisos importantes, y se completan con el coche inicial.
 
 ### Fase 12 — Tiendas

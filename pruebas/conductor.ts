@@ -21,10 +21,10 @@ export class Conductor {
   readonly nivel: Nivel;
   readonly laberinto: Laberinto;
 
-  constructor(nivel: Nivel, jugador: Jugador = jugadorInicial(), semilla = 1) {
+  constructor(nivel: Nivel, jugador: Jugador = jugadorInicial(), semilla = 1, gastados?: ConstructorParameters<typeof Simulacion>[3]) {
     this.nivel = nivel;
     this.laberinto = crearLaberinto(nivel);
-    this.sim = new Simulacion(nivel, jugador, semilla);
+    this.sim = new Simulacion(nivel, jugador, semilla, gastados);
   }
 
   get estado() {

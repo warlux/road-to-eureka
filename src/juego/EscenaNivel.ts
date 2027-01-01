@@ -9,7 +9,7 @@ import { alLargo, ejeTunel, esEntrada, interiorDe, type Buscar, type Casilla, ty
 import { ITEMS } from '../nucleo/items.ts';
 import { LADOS, OPUESTO, PUERTA, VECINO } from '../nucleo/pistas.ts';
 import { muerto, pasosMuerto } from '../nucleo/sim/danio.ts';
-import type { Entrada, Evento, Jugador } from '../nucleo/sim/estado.ts';
+import type { Gastado, Entrada, Evento, Jugador } from '../nucleo/sim/estado.ts';
 import { aturdido } from '../nucleo/sim/choque.ts';
 import { esCarga } from '../nucleo/sim/proyectiles.ts';
 import { cajaSierra, sierraActiva } from '../nucleo/sim/recoger.ts';
@@ -62,6 +62,8 @@ export interface OpcionesNivel {
   readonly nivel: Nivel;
   /** Como está al entrar al nivel. Se pide otra vez al reiniciar, y no se modifica. */
   readonly jugador: () => Jugador;
+  /** Lo que ya no está, por su pista, si se vuelve a un nivel completado. También se pide al reiniciar. */
+  readonly gastados?: () => Readonly<Record<number, Gastado>>;
   /** Se llama una vez por paso. */
   readonly leerEntrada: () => Entrada;
   /** Mientras devuelva `true`, la escena se queda quieta. */
@@ -210,8 +212,8 @@ export class EscenaNivel extends Phaser.Scene {
 
   /** Empieza el nivel desde cero. `abre`: como al reaparecer, desde la oscuridad. */
   empezar(abre = false): void {
-    const { nivel, jugador } = this.#opciones;
-    this.sim = new Simulacion(nivel, jugador(), Date.now());
+    const { nivel, jugador, gastados } = this.#opciones;
+    this.sim = new Simulacion(nivel, jugador(), Date.now(), gastados?.());
     this.#bucle = new Bucle();
     this.#estallado = false;
     this.ultimaMuerte = null;

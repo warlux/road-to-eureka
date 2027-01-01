@@ -2,9 +2,9 @@
 // Cada función devuelve una partida nueva; quien la guarda decide cuándo (`src/juego/guardado.ts`).
 import { COCHE_INICIAL, cocheDe, SIN_MEJORAS, vehiculoCon, type Mejoras } from './coches.ts';
 import { VIDAS_INICIALES } from './constantes.ts';
-import { EN_MALETERO, type ItemContable } from './items.ts';
+import { EN_MALETERO, esDanino, ITEMS, seGana, type ItemContable, type ItemId } from './items.ts';
 import type { Nivel } from './nivel.ts';
-import { jugadorInicial, type EstadoSim, type Jugador, type SoloLectura } from './sim/estado.ts';
+import { jugadorInicial, type EstadoSim, type Gastado, type Jugador, type SoloLectura } from './sim/estado.ts';
 import type { Vehiculo } from './vehiculos.ts';
 
 /** Un coche que se tiene. */
@@ -40,17 +40,21 @@ export interface Partida {
   readonly taller: Cuantos;
   /** Lo que le queda a cada tienda, por su nodo del mapa. La que no está tiene lo del principio (etapa 2, 3.5). */
   readonly existencias: Readonly<Record<string, Cuantos>>;
+  /** Permisos de reciclaje (etapa 2, 3.8). */
+  readonly permisos: number;
+  /** Lo que ya no está en cada nivel completado, por su casilla (`"9,24"`): así sigue valiendo si se edita el nivel. */
+  readonly gastado: Readonly<Record<string, Readonly<Record<string, Gastado>>>>;
 }
 
 /** Un coche recién comprado, con toda su coraza. */
 export const cocheNuevo = (id: string): CochePropio => ({ coraza: cocheDe(id)!.deFabrica.corazaMax, mejoras: SIN_MEJORAS });
 
-/** Lo de la partida que tiene que ver con los coches y las tiendas. */
-export type Garaje = Pick<Partida, 'coche' | 'coches' | 'piezas' | 'taller' | 'existencias'>;
+/** Lo de la partida que llega con la etapa 2. */
+export type Garaje = Pick<Partida, 'coche' | 'coches' | 'piezas' | 'taller' | 'existencias' | 'permisos' | 'gastado'>;
 const INICIAL = COCHE_INICIAL.deFabrica.id;
 /** El de quien empieza, y el de las partidas de antes de que hubiera coches. */
 export const garajeInicial = (): Garaje =>
-  ({ coche: INICIAL, coches: { [INICIAL]: cocheNuevo(INICIAL) }, piezas: [], taller: {}, existencias: {} });
+  ({ coche: INICIAL, coches: { [INICIAL]: cocheNuevo(INICIAL) }, piezas: [], taller: {}, existencias: {}, permisos: 0, gastado: {} });
 
 export function partidaNueva(inicio: string): Partida {
   const { vidas, dinero, bolsa } = jugadorInicial();
@@ -98,12 +102,13 @@ export const estaCompletado = ({ completados }: Partida, nivel: string): boolean
 
 /**
  * Completa un nivel. La primera vez se conserva lo que se lleva; repetirlo no cambia nada, ni a mejor ni a peor: si no,
- * los items de un nivel repetible no se acabarían nunca.
+ * los items de un nivel repetible no se acabarían nunca. `reciclado`: ha vuelto con un permiso, y solo había lo que dejó.
  */
-export function completar(partida: Partida, nivel: string, { vidas, dinero, bolsa, coraza }: SoloLectura<Jugador>): Partida {
-  if (estaCompletado(partida, nivel)) return partida;
+export function completar(partida: Partida, nivel: string, { vidas, dinero, bolsa, coraza }: SoloLectura<Jugador>, reciclado = false): Partida {
+  const ya = estaCompletado(partida, nivel);
+  if (ya && !reciclado) return partida;
   const { coche, coches } = partida;
-  return { ...partida, vidas, dinero, bolsa: { ...bolsa }, completados: [...partida.completados, nivel], coches: { ...coches, [coche]: { ...coches[coche]!, coraza } } };
+  return { ...partida, vidas, dinero, bolsa: { ...bolsa }, completados: ya ? partida.completados : [...partida.completados, nivel], coches: { ...coches, [coche]: { ...coches[coche]!, coraza } } };
 }
 
 /** Completa un nivel de práctica: solo se apunta que se ha hecho. */
@@ -151,3 +156,45 @@ export function secretosDe(partida: Partida, nivel: Nivel): { encontrados: numbe
   const encontrados = hay.filter((claves) => claves.some((c) => partida.secretos[nivel.id]?.includes(c))).length;
   return { encontrados, total: estaCompletado(partida, nivel.id) ? hay.length : null };
 }
+
+// ---------------------------------------------------------------------------
+// Permiso de reciclaje (etapa 2, 3.8): volver a un nivel completado, donde solo queda lo que se dejó.
+// ---------------------------------------------------------------------------
+
+/** Lo que no vuelve si ya se recogió o se rompió. Las llaves negras sí, con sus túneles cerrados, y lo permanente se rearma solo. */
+const noVuelve = (item: ItemId | undefined): item is ItemId => item !== undefined && item !== 'llaveN' && !ITEMS[item].permanente && (seGana(item) || esDanino(item) || item === 'jefe1');
+
+/** Apunta lo que ya no está al completar un nivel. Un arma que apareció en la pelea ocupa el sitio de otra que se gastó. */
+export function anotarGastado(partida: Partida, { id, pistas }: Nivel, { itemsGastados, repuestos, jefes }: Pick<SoloLectura<EstadoSim>, 'itemsGastados' | 'repuestos' | 'jefes'>): Partida {
+  const como = (item: ItemId, i: number): Gastado | undefined =>
+    item === 'jefe1' ? (jefes.some((j) => j.casa === i) ? undefined : 'usado') : (itemsGastados[i] ?? (repuestos[i] ? 'usado' : undefined));
+  const suyo = Object.fromEntries(pistas.flatMap(({ x, y, item }, i) => {
+    const fin = noVuelve(item) && como(item, i);
+    return fin ? [[`${x},${y}`, fin]] : [];
+  }));
+  return { ...partida, gastado: { ...partida.gastado, [id]: suyo } };
+}
+
+/**
+ * Lo que ya no está en un nivel completado, por su pista. Si se completó antes de que esto se apuntara no se sabe qué se dejó: se da todo por
+ * recogido, para que no se pueda ganar dos veces, menos los secretos que falten por encontrar.
+ */
+export function gastadosDe(partida: Partida, { id, pistas }: Nivel): Record<number, Gastado> {
+  const suyo = Object.hasOwn(partida.gastado, id) ? partida.gastado[id]! : null;
+  const falta = (x: number, y: number): boolean => ![`item ${x},${y}`, `${x},${y}`].some((c) => partida.secretos[id]?.includes(c));
+  return Object.fromEntries(pistas.flatMap(({ x, y, item, itemSecreto }, i) => {
+    if (!noVuelve(item)) return [];
+    const fin = suyo ? (Object.hasOwn(suyo, `${x},${y}`) ? suyo[`${x},${y}`] : undefined) : itemSecreto && falta(x, y) ? undefined : 'usado';
+    return fin ? [[i, fin]] : [];
+  }));
+}
+
+/** Queda algo por lo que volver a un nivel completado: items, dinero o secretos. */
+export function quedaAlgo(partida: Partida, nivel: Nivel): boolean {
+  const gastados = gastadosDe(partida, nivel);
+  const { encontrados, total } = secretosDe(partida, nivel);
+  return (total ?? Infinity) > encontrados || nivel.pistas.some(({ item }, i) => noVuelve(item) && seGana(item) && item !== 'llanta' && !gastados[i]);
+}
+
+/** Gasta un permiso al entrar. */
+export const gastarPermiso = (partida: Partida): Partida => ({ ...partida, permisos: partida.permisos - 1 });

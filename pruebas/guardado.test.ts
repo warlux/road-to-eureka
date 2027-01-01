@@ -9,6 +9,7 @@ const avanzada: Partida = {
   nodo: 'n2', vidas: 1, dinero: 125_000, bolsa: { ...nueva.bolsa, salto: 3, llanta: 2, llaveFantasma: 1 }, completados: ['n0', 'n1'], secretos: { n1: ['9,24'] },
   coche: 'todoterreno', coches: { ...nueva.coches, todoterreno: { coraza: 1, mejoras: { energia: 1, coraza: 2, velocidad: 0, maletero: 0 } } },
   piezas: ['llamas'], taller: { tnt: 2 }, existencias: { items1: { salto: 2, escudo: 0 }, items2: {} },
+  permisos: 2, gastado: { n1: { '9,24': 'usado', '4,34': 'destruido' }, n0: {} },
 };
 /** Escrita por la versión 0.2.2, tal cual: antes de que hubiera coches. */
 const DE_022 = '{"version":1,"nodo":"n1","vidas":2,"dinero":115000,"bolsa":{"salto":5,"escudo":1,"sierra":0,"tnt":2,"llanta":3,"llaveN":1,"llaveFantasma":1},"completados":["n1"],"secretos":{"n1":["item 9,24","pista 6,17"]}}';
@@ -56,7 +57,7 @@ describe('coches (etapa 2)', () => {
   test('una partida de la 0.2 se lee sin perder nada, con el coche de siempre, y se puede seguir guardando', () => {
     const { version: _, ...antes } = JSON.parse(DE_022) as Partida & { version: number };
     const leida = partida(DE_022);
-    expect(leida).toEqual({ ...antes, coche: 'inicial', coches: { inicial: { coraza: 0, mejoras: { energia: 0, coraza: 0, velocidad: 0, maletero: 0 } } }, piezas: [], taller: {}, existencias: {} });
+    expect(leida).toEqual({ ...antes, coche: 'inicial', coches: { inicial: { coraza: 0, mejoras: { energia: 0, coraza: 0, velocidad: 0, maletero: 0 } } }, piezas: [], taller: {}, existencias: {}, permisos: 0, gastado: {} });
     expect(partida(escribirPartida(leida))).toEqual(leida);
     const { salto, llanta, dinero, energia } = { ...jugadorDe(leida), ...jugadorDe(leida).bolsa };
     expect({ salto, llanta, dinero, energia }).toEqual({ salto: 5, llanta: 4, dinero: 115_000, energia: 3 });
@@ -104,6 +105,7 @@ describe('datos que no valen', () => {
     ['completados con números', con({ completados: [1] })], ['secretos sin lista', con({ secretos: { n1: 2 } })], ['sin secretos', con({ secretos: null })],
     ['coche que no es texto', con({ coche: 3 })], ['coches en lista', con({ coches: [] })], ['coche sin coraza', con({ coches: { inicial: { mejoras: {} } } })], ['coraza negativa', con({ coches: { llamas: { coraza: -1, mejoras: {} } } })],
     ['mejoras como texto', con({ coches: { llamas: { coraza: 1, mejoras: { energia: 'x' } } } })], ['piezas con números', con({ piezas: [1] })], ['taller con texto', con({ taller: { tnt: 'x' } })], ['existencias sin cantidades', con({ existencias: { items1: 4 } })],
+    ['permisos negativos', con({ permisos: -1 })], ['gastado sin niveles', con({ gastado: [] })], ['gastado que no se entiende', con({ gastado: { n1: { '9,24': 'perdido' } } })],
   ])('%s: se dice que no se puede leer, sin romper nada', (_, texto) => {
     expect(leerPartida(texto, MUNDO)).toEqual({ estado: 'ilegible' });
   });

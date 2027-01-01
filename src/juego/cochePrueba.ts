@@ -46,3 +46,9 @@ export function cocheRegalado(direccion: string): ((partida: Partida) => Partida
     return usarCoche(suyo === tenia ? partida : { ...partida, coches: { ...partida.coches, [id]: suyo } }, id);
   };
 }
+
+/** Permisos de reciclaje con los que empieza la partida de desarrollo: `?dev&permisos=3`. */
+export function permisosDePrueba(direccion: string): number {
+  const n = Number.parseInt(new URLSearchParams(direccion).get('permisos') ?? '', 10);
+  return n > 0 ? Math.min(9, n) : 0;
+}
