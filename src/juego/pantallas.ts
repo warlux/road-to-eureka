@@ -35,6 +35,9 @@ export const menuGameOver = ({ reintentar, volverAlMenu }: { readonly reintentar
   opciones: [{ texto: 'Reintentar', icono: 'reiniciar', tono: 'principal', accion: reintentar }, { texto: salida, icono: 'volver', accion: volverAlMenu }],
 });
 
+/** Lo que dice el botón que se lleva la última vida. */
+export const GAME_OVER = 'GAME OVER';
+
 /** Antes de reiniciar o de salir a medias, cuando cuesta una vida (etapa 2, 3.7). `vidas`: las que quedan, sin contar la que se está jugando. */
 export function menuAbandonar(que: 'reiniciar' | 'salir', vidas: number, { seguir, dejar }: { readonly seguir: () => void; readonly dejar: () => void }): DatosMenu {
   const reinicia = que === 'reiniciar';
@@ -44,10 +47,10 @@ export function menuAbandonar(que: 'reiniciar' | 'salir', vidas: number, { segui
     clase: 'confirmar',
     lineas: vidas
       ? [reinicia ? 'Te cuesta una vida.' : 'Pierdes lo de este intento y una vida.', despues ? (despues === 1 ? 'Te quedará 1.' : `Te quedarán ${despues}.`) : 'Te quedarás con la última.']
-      : ['Es tu última vida.', `Si ${reinicia ? 'reinicias' : 'sales'}, es GAME OVER.`],
+      : ['Es tu última vida.'],
     opciones: [
       { texto: 'Seguir jugando', icono: 'jugar', tecla: 'Esc', vuelve: true, accion: seguir },
-      { texto: reinicia ? 'Reiniciar' : 'Salir al mapa', icono: reinicia ? 'reiniciar' : 'mapa', tono: 'peligro', accion: dejar },
+      { texto: reinicia ? 'Reiniciar' : 'Salir al mapa', icono: reinicia ? 'reiniciar' : 'mapa', tono: 'peligro', ...(!vidas && { nota: GAME_OVER }), accion: dejar },
     ],
   };
 }
@@ -58,7 +61,7 @@ export const menuGrua = (cobra: number, { llamar, terminar }: { readonly llamar:
   clase: 'game-over',
   ...(contenido && { contenido }),
   opciones: [
-    { texto: 'Continuar', icono: 'grua', tono: 'principal', detalle: cobra ? `${textoDinero(cobra)} monedas` : 'Hoy es gratis', accion: llamar },
+    { texto: 'Continuar', icono: 'grua', tono: 'principal', ...(cobra && { detalle: `${textoDinero(cobra)} monedas` }), accion: llamar },
     { texto: 'Terminar la partida', icono: 'borrar', accion: terminar },
   ],
 });

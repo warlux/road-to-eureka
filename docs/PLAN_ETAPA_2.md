@@ -142,9 +142,9 @@ Los tres coches cotidianos suman 510 000: tras el Nivel 4 se pueden tener los tr
 ### 3.7 Reiniciar, salir y perder
 
 - **Reiniciar o salir a medias** quita una vida y lo demás vuelve a como estaba al entrar. El aviso lo dice antes de confirmar. Es una de las que quedan dentro del nivel: las que se hayan perdido en el intento no vuelven. Las dos veces se ve cómo se pierde, igual que en un choque mortal, antes de empezar de cero o de ir al mapa (pedido por el autor: si no, no se sentía).
-- Con la última vida, es un GAME OVER.
+- Con la última vida, es un GAME OVER, y lo dicen en rojo los botones de reiniciar y de salir, en la pausa y al confirmar.
 - **En el GAME OVER se elige:**
-  - **Continuar,** con la grúa. Cobra el 20 % del oro con el que se entró al nivel, porque lo recogido en el intento ya se ha perdido. Se vuelve al punto de partida del mapa, como al empezar una partida, con 3 vidas y todo lo demás como al entrar: niveles completados, coches y bolsa. El botón solo dice «Continuar», con el dibujo de la grúa y lo que cuesta.
+  - **Continuar,** con la grúa. Cobra el 20 % del oro con el que se entró al nivel, porque lo recogido en el intento ya se ha perdido. Se vuelve al punto de partida del mapa, como al empezar una partida, con 3 vidas y todo lo demás como al entrar: niveles completados, coches y bolsa. El botón solo dice «Continuar», con el dibujo de la grúa y, si cobra, lo que cuesta.
   - **En el mapa se ve cómo lo lleva** (pedido por el autor): la grúa del mecánico engancha el coche en el nivel, lo remolca rápido por el camino, lo deja a la puerta de casa y se va a su taller (`juego/remolque.ts`, `pintor/grua.ts`). Con movimiento reducido, ya está en casa.
   - **Terminar la partida.** Se borra y se vuelve a la portada. Pide confirmación, y nunca pasa sin elegirlo.
 - Un porcentaje siempre se puede pagar. Sin oro, la grúa sale gratis, y el mecánico lo dice con gracia. Quien se quede sin nada seguramente preferirá empezar otra partida, y al autor le parece bien, pero lo decide quien juega.

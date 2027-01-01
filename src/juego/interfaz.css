@@ -861,6 +861,19 @@ kbd {
   background: #ffffff26;
   color: #fff;
 }
+/* GAME OVER: lo que pasa si se pulsa con la última vida. */
+.menu:is(.pausa, .confirmar) button small {
+  padding: 0.1875rem 0.4375rem;
+  border-radius: 0.375rem;
+  background: #cf2a21;
+  color: #fff;
+  font-size: max(11px, 0.6875rem);
+  font-weight: 800;
+}
+.menu.confirmar .peligro:focus small {
+  background: #fff;
+  color: #b3231b;
+}
 .menu button:disabled {
   border-style: dashed;
   background: none;

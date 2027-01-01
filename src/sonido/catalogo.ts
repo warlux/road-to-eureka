@@ -116,9 +116,14 @@ const RECETAS = {
 
   // ---------- Perder ----------
   pocaEnergia: {
-    que: 'Queda la última unidad de energía: dos pitidos que se repiten mientras dure',
-    cadaMs: 1150,
-    capas: [...notas([86, 81], 105, 95, { onda: 'square', vol: 0.038, aguanta: 0.5 }), ...notas([74, 69], 105, 95, { onda: 'triangle', vol: 0.105, aguanta: 0.5 })],
+    que: 'Queda la última unidad de energía: dos notas redondas que se repiten mientras dure',
+    cadaMs: 1400,
+    // Senos, que no llevan armónicos, y entrando poco a poco: nada de filo ni de metal.
+    capas: [
+      { onda: 'sine', tono: 523, vol: 0.1, dura: 210, ataque: 25, aguanta: 0.2 },
+      { onda: 'sine', tono: 392, vol: 0.1, desde: 170, dura: 290, ataque: 25, aguanta: 0.2 },
+      { onda: 'sine', tono: 196, vol: 0.05, desde: 170, dura: 290, ataque: 30, aguanta: 0.2 },
+    ],
   },
   peaje: {
     que: 'Peaje: la caja cobra',

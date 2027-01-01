@@ -29,7 +29,7 @@ import type { Rect } from './guia.ts';
 import { Menu, type DatosMenu, type Opcion } from './Menu.ts';
 import type { Opciones } from './Opciones.ts';
 import { botinDe, textoDelRobo } from './robo.ts';
-import { menuAbandonar, menuGameOver, menuGrua, menuTerminar, pantallaSegun, siguientePantalla, type Aviso, type Pantalla } from './pantallas.ts';
+import { GAME_OVER, menuAbandonar, menuGameOver, menuGrua, menuTerminar, pantallaSegun, siguientePantalla, type Aviso, type Pantalla } from './pantallas.ts';
 import { mecanicoDice } from './retrato.ts';
 import { resumenHud } from './resumenHud.ts';
 import type { Teclas } from './teclas.ts';
@@ -423,17 +423,19 @@ export class Interfaz {
 
   #datosMenu(pantalla: 'pausa' | Fin): DatosMenu {
     switch (pantalla) {
-      case 'pausa':
+      case 'pausa': {
+        const ultima = this.#escena!.sim.estado.jugador.vidas === 0 && this.#acciones.riesgo?.() && { nota: GAME_OVER };
         return {
           titulo: 'Pausa',
           clase: 'pausa',
           opciones: [
             { texto: 'Seguir', icono: 'jugar', tono: 'principal', tecla: 'Esc', accion: () => this.#ir('juego') },
-            { texto: 'Reiniciar nivel', icono: 'reiniciar', accion: () => this.#confirmarReinicio() },
+            { texto: 'Reiniciar nivel', icono: 'reiniciar', ...ultima, accion: () => this.#confirmarReinicio() },
             { texto: 'Opciones', icono: 'opciones', accion: () => this.#abrirOpciones() },
-            this.#acciones.salida ? { texto: this.#acciones.salida, icono: 'volver', accion: () => this.#salir(this.#acciones.salirAlMapa) } : { texto: 'Salir al mapa', icono: 'mapa', accion: () => this.#confirmarSalida() },
+            this.#acciones.salida ? { texto: this.#acciones.salida, icono: 'volver', accion: () => this.#salir(this.#acciones.salirAlMapa) } : { texto: 'Salir al mapa', icono: 'mapa', ...ultima, accion: () => this.#confirmarSalida() },
           ],
         };
+      }
       case 'gameOver': {
         const riesgo = this.#acciones.riesgo?.();
         if (riesgo) return this.#menuGrua(riesgo);
