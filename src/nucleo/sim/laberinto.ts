@@ -183,7 +183,7 @@ function cambiarBloque({ laberinto: { pistas }, estado }: Mundo, bloque: string)
   estado.bloqueActivo = bloque;
   for (const clave of Object.keys(estado.itemsGastados)) {
     const { bloque: suyo, item } = pistas[Number(clave)]!;
-    if (suyo === bloque && item && ITEMS[item].permanente) delete estado.itemsGastados[Number(clave)];
+    if (suyo === bloque && item && ITEMS[item].permanente && !estado.fijos.includes(Number(clave))) delete estado.itemsGastados[Number(clave)];
   }
 }
 

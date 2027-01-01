@@ -127,9 +127,10 @@ describe('qué está abierto', () => {
     expect(estados(['n1'])).toEqual({ p0: 'abierto', n1: 'completado', n0: 'abierto', n2: 'proximamente' });
   });
 
-  test('n0 no abre nada y se repite siempre; n1, una vez completado, no', () => {
+  test('n0 no abre nada; completados, ninguno de los dos se repite sin permiso', () => {
     expect(alcanzables(mundo, ['n0'])).toEqual(alcanzables(mundo, []));
-    expect(sePuedeEntrar(mundo, nodo('n0'), ['n0'])).toBe(true);
+    expect(sePuedeEntrar(mundo, nodo('n0'), [])).toBe(true);
+    expect(sePuedeEntrar(mundo, nodo('n0'), ['n0'])).toBe(false);
     expect(sePuedeEntrar(mundo, nodo('n1'), [])).toBe(true);
     expect(sePuedeEntrar(mundo, nodo('n1'), ['n1'])).toBe(false);
     for (const id of ['p1', 'n2']) expect(sePuedeEntrar(mundo, nodo(id), ['n1'])).toBe(false);

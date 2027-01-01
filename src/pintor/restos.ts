@@ -6,8 +6,8 @@ import { siguienteAzar } from '../nucleo/azar.ts';
 import { PISTA } from '../nucleo/constantes.ts';
 import type { Destino } from './pintor.ts';
 
-export type Resto = 'agujeros' | 'tocones' | 'quemadura' | 'bombaRota' | 'cascotes' | 'escombros' | 'cadena' | 'peajeRoto' | 'jirones';
-export const RESTOS: readonly Resto[] = ['agujeros', 'tocones', 'quemadura', 'bombaRota', 'cascotes', 'escombros', 'cadena', 'peajeRoto', 'jirones'];
+export type Resto = 'agujeros' | 'tocones' | 'quemadura' | 'bombaRota' | 'cascotes' | 'escombros' | 'cadena' | 'peajeRoto' | 'jirones' | 'chatarra';
+export const RESTOS: readonly Resto[] = ['agujeros', 'tocones', 'quemadura', 'bombaRota', 'cascotes', 'escombros', 'cadena', 'peajeRoto', 'jirones', 'chatarra'];
 
 /** Aspectos distintos de un mismo resto: dos muros seguidos no caen igual. */
 export const VARIANTES = 3;
@@ -122,6 +122,31 @@ function cadena(ctx: Ctx, azar: Azar, desde: number, hasta: number, opacidad = 1
   ctx.restore();
 }
 
+/** Una oruga suelta: sus eslabones, en fila hasta donde se partió. */
+function oruga(ctx: Ctx, azar: Azar, x: number, y: number, giro: number, eslabones: number): void {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(giro);
+  let [px, py, vuelta] = [0, (-eslabones * 3.3) / 2, 0];
+  for (let i = 0; i < eslabones; i++) {
+    // Hacia el final se tuerce: se salió de sus ruedas.
+    if (i > eslabones * 0.55) vuelta += azar(0.08, 0.3);
+    px -= Math.sin(vuelta) * 3.3;
+    py += Math.cos(vuelta) * 3.3;
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.rotate(vuelta);
+    ctx.fillStyle = '#191d1a';
+    ctx.fillRect(-3.9, -1.3, 7.8, 2.8);
+    ctx.fillStyle = i % 2 ? '#3d463f' : '#333b35';
+    ctx.fillRect(-3.3, -1, 6.6, 1.5);
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+const CHAPA = { claros: ['#4c8259', '#3f7049', '#5a9066'], canto: '#1b3322' } as const;
+
 const PINTAR: Readonly<Record<Resto, (ctx: Ctx, azar: Azar) => void>> = {
   agujeros,
 
@@ -198,6 +223,42 @@ const PINTAR: Readonly<Record<Resto, (ctx: Ctx, azar: Azar) => void>> = {
       for (let i = 0; i < 4; i++) trozo(ctx, bx + azar(-5, 5), by + azar(-3, 3), azar(-1, 1), [[-2.4, -1.5], [1.8, -1.9], [2.4, 1.3], [-1.6, 1.7]], i % 2 ? '#4b5288' : '#3b417a', '#1a1c3a');
     }
     for (const y of [36, 65]) trozo(ctx, 48 + azar(-3, 3), y, azar(-1.3, 1.3), [[-3.6, -1.4], [3, -1.4], [3.6, 0], [3, 1.4], [-3.6, 1.4]], '#7b7b74', '#33332c');
+  },
+
+  /** Un jefe vencido: su sitio quemado, las orugas fuera, el casco reventado y el cañón doblado. */
+  chatarra(ctx, azar) {
+    mancha(ctx, azar, 29, '26, 17, 10', 0.72);
+    oruga(ctx, azar, C - azar(15, 17), C + azar(-3, 1), azar(-0.3, -0.1), 8);
+    oruga(ctx, azar, C + azar(14, 16), C + azar(1, 5), azar(0.15, 0.4), 6);
+    // El casco, en tres planchas separadas.
+    const plancha = (x: number, y: number, giro: number, puntos: readonly Punto[], i: number): void => trozo(ctx, C + x, C + y, giro, puntos, CHAPA.claros[i % CHAPA.claros.length]!, CHAPA.canto);
+    plancha(azar(-6, -4), azar(7, 9), azar(-0.35, 0), [[-7, -5.5], [5, -6], [7.5, -1], [4, 5], [-6, 5.5]], 0);
+    plancha(azar(5, 7), azar(6, 8), azar(0.2, 0.6), [[-3.5, -4.5], [3.5, -5], [5, 3], [-1, 5]], 1);
+    plancha(azar(3, 6), azar(-13, -10), azar(-0.8, -0.3), [[-6, -2.5], [4.5, -3.5], [6, 2], [-4.5, 3.5]], 2);
+    // La torreta, volcada, con su escotilla abierta.
+    const [tx, ty] = [C + azar(-3, -1), C + azar(-4, -2)];
+    for (const [r, dy, color] of [[7.6, 1.2, CHAPA.canto], [7.6, 0, '#47794f'], [5.4, 0, '#3a6743'], [3, 0.4, '#101510']] as const) elipse(ctx, tx, ty + dy, r, r * 0.94, color);
+    // El cañón, doblado por la mitad.
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    const [cx, cy, dobla] = [tx - 4, ty - 6, azar(0.9, 1.4)];
+    for (const [ancho, color, baja] of [[4.6, '#1b2a20', 0.9], [3.4, '#5b6b60', 0], [1.1, '#8b9a8f', -0.6]] as const) {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = ancho;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy + baja);
+      ctx.lineTo(cx - 4, cy - 7 + baja);
+      ctx.lineTo(cx - 4 - 9 * Math.sin(dobla), cy - 7 - 9 * Math.cos(dobla) + baja);
+      ctx.stroke();
+    }
+    // Tuercas, una rueda y ceniza.
+    for (let i = 0; i < 9; i++) {
+      const a = ((i + azar(-0.4, 0.4)) / 9) * 2 * Math.PI;
+      const d = azar(17, 25);
+      trozo(ctx, C + Math.cos(a) * d, C + Math.sin(a) * d * 0.9, azar(0, 3), [[-1.7, -1], [1.5, -0.9], [1.1, 1.2], [-1.2, 1]], i % 3 ? '#59655c' : CHAPA.claros[1], '#1c231e');
+    }
+    const [rx, ry] = [C + azar(8, 12), C + azar(-5, -2)];
+    for (const [r, color] of [[3.6, '#161a17'], [2.5, '#4a554d'], [1, '#161a17']] as const) elipse(ctx, rx, ry, r, r * 0.92, color);
   },
 
   /** El ladrón se ha ido: su sombra morada y unos hilos del manto. */

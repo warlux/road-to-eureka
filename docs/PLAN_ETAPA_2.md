@@ -36,7 +36,7 @@ El dinero ya se recoge, pero no sirve para nada. Con esta etapa sirve para elegi
 | E14 | Tres clases de sitio: tienda de items, tienda de coches y taller. Están en el mapa, y hay **varios talleres** para no ir y venir |
 | E15 | El taller lo lleva el mecánico. La tienda de items, un flaco moreno con gorra, diligente y preocupado. La de coches, una rubia glamurosa e interesada |
 | E16 | La primera tienda, después del Nivel 2. La de coches, después del 3 o del 4 |
-| E17 | **Los niveles no se repiten,** salvo con un item raro, el **permiso de reciclaje**: deja volver a jugar un nivel ya pasado, donde ya no está lo que se recogió, salvo la llave para EUREKA |
+| E17 | **Los niveles no se repiten,** salvo con un item raro, el **permiso de chatarrería**: deja volver a jugar un nivel ya pasado, donde ya no está lo que se recogió, salvo la llave para EUREKA |
 | E18 | Primera entrega: **4 coches nuevos**. Los demás salen como una sombra genérica, «Próximamente» |
 | E19 | Los niveles provisionales se ven solo con `?dev` |
 | E20 | Más adelante, un item que repara un par de piezas de coraza, sin pasar del máximo del coche |
@@ -128,7 +128,7 @@ Los tres coches cotidianos suman 510 000: tras el Nivel 4 se pueden tener los tr
 **Existencias nuevas (E22).** Al completar un nivel por primera vez llegan 1 o 2 items a una tienda.
 
 - Solo a tiendas a las que ya se puede llegar. Si aún no hay ninguna, no llega nada ni se avisa.
-- Propuesta de reparto: salto 40 %, escudo 25 %, TNT 20 %, sierra 15 %. Muy de vez en cuando, en su lugar, un permiso de reciclaje.
+- Propuesta de reparto: salto 40 %, escudo 25 %, TNT 20 %, sierra 15 %. Muy de vez en cuando, en su lugar, un permiso de chatarrería.
 - Se decide y se guarda en el mismo instante en que se completa el nivel. Así, cerrar y abrir el juego no cambia lo que ha tocado.
 - **El aviso** sale al volver al mapa y lo da el vendedor de la gorra, preocupado como siempre, por ejemplo «Me acaba de llegar mercancía. Te aparté lo mejor, por si acaso». La tienda lleva una marca en el mapa hasta que se entra en ella.
 
@@ -137,7 +137,7 @@ Los tres coches cotidianos suman 510 000: tras el Nivel 4 se pueden tener los tr
 - Son secretos (5.11 del otro plan): se guardan al encontrarlas, aunque el nivel no se complete.
 - El coche se ve en la tienda tapado con una lona, con su precio, y la vendedora da una pista de dónde está la pieza. Al traerla, la lona se quita.
 - Las sombras de «Próximamente» son otra cosa: iguales todas, sin precio ni pista.
-- Quien complete un nivel sin encontrar su pieza puede volver por ella con un permiso de reciclaje (3.8).
+- Quien complete un nivel sin encontrar su pieza puede volver por ella con un permiso de chatarrería (3.8).
 
 ### 3.7 Reiniciar, salir y perder
 
@@ -153,18 +153,18 @@ Los tres coches cotidianos suman 510 000: tras el Nivel 4 se pueden tener los tr
 - **Gratis:** la Escuela de manejo, Mis niveles y las pruebas del editor, que no tocan la partida.
 - **Cerrar la pestaña no quita vidas.** El celular cierra pestañas por su cuenta, y castigaría a quien solo contestó una llamada. Queda como una forma de saltarse la regla, y se acepta.
 
-### 3.8 Permiso de reciclaje
+### 3.8 Permiso de chatarrería
 
 - Es un papel del taller. Se usa **en el mapa**, sobre un nivel completado, y se gasta al entrar. No ocupa maletero ni sale entre los items del nivel.
 - **Se encuentra** en muy pocos niveles y, con suerte, en las existencias nuevas de una tienda.
-- **Lo que ya no está:** todo lo que se recogió, y también lo que se rompió o explotó la primera vez. Si volviera el muro pero no la sierra, el nivel no tendría salida. El núcleo ya lleva esa cuenta (`itemsGastados`): basta con guardarla.
-- **Lo que vuelve:** las llaves negras, con los túneles cerrados otra vez. La de EUREKA no se distingue de las demás, así que vuelven todas. Si la daba un jefe, él ya no está y la llave espera en su sitio.
-- **Lo que se dejó la primera vez** sigue ahí: monedas, items y secretos. Por eso el dinero de todo el juego no crece (3.5).
+- **Todo está como se dejó** (pedido por el autor): las zonas que ya se habían descubierto, lo que se recogió, los obstáculos que se activaron, lo que se rompió, también los puentes, y los abismos que se vieron. Lo activado no se rearma en esa visita, ni las púas ni el peaje. Si volviera el muro pero no la sierra, el nivel no tendría salida.
+- **Lo que vuelve:** las llaves negras, con los túneles cerrados otra vez. La de EUREKA no se distingue de las demás, así que vuelven todas. El carro sale del inicio.
+- **Un jefe vencido sigue vencido.** Donde cayó quedan sus restos, y encima, su llave.
+- **Lo que se dejó** sigue ahí: monedas, items y secretos. Por eso el dinero de todo el juego no crece (3.5).
 - Los secretos y las piezas cuentan al encontrarlos; el dinero y los items, solo al completarlo. No trae existencias nuevas a las tiendas.
 - **Salir de un nivel reciclado no quita vida,** y reiniciarlo tampoco. Puede faltar un salto que ya se gastó, y el permiso ya costó lo suyo: salir lo pierde, y el aviso lo dice. Quedarse sin vidas sí es un GAME OVER.
-- **Los puentes rotos vuelven enteros,** y el mapa de dentro se descubre otra vez, como en cualquier visita.
 - **Si no queda nada que buscar,** ni items, ni dinero, ni secretos, el mapa lo dice y no gasta el permiso.
-- **Un nivel completado antes de que esto se apuntara** no guarda qué se dejó: se da todo por recogido, menos los secretos que falten.
+- **Un nivel completado antes de que esto se apuntara** no guarda qué se dejó: se da todo por recogido y a los jefes por vencidos, menos los secretos que falten.
 
 ## 4. En el mapa
 
@@ -211,15 +211,15 @@ Todo se ve solo con `?dev` hasta T13.2, con su propia partida (`partida:dev`). S
 - [x] **T10.5 Reiniciar, salir y GAME OVER.** *(O, medium)* 3.7, con la grúa, y las llaves negras de E24.
   Aceptación: el aviso lo dice antes; la grúa cobra lo que anuncia, y sin oro nada; en cada nivel se empieza sin llaves negras, y todos se pueden completar así; desde cualquier situación sin salida de un nivel se puede seguir jugando; en la escuela y en Mis niveles no cuesta nada.
   **Hecho y probado por el autor.** Va en la misma rama que T10.4. Un nivel de desarrollo ya completado, como la arena, se repite gratis. Hasta que salga la etapa 2, en la web todo sigue como antes (`ETAPA_2`, en `juego/modo.ts`): reiniciar no cuesta, las llaves negras se conservan y el GAME OVER ofrece reintentar.
-- [ ] **T10.6 Permiso de reciclaje.** *(O, high)* 3.8, en el núcleo y en el mapa.
+- [ ] **T10.6 Permiso de chatarrería.** *(O, high)* 3.8, en el núcleo y en el mapa.
   Aceptación: con dos visitas a un nivel no se consigue más dinero ni más items de los que tiene; todos los niveles se pueden completar también reciclados, llevando un salto donde haga falta.
-  **Hecho, a falta de que lo pruebe el autor.** Falta el papel como objeto de un nivel, que llega con los niveles provisionales (T11.2), y en las tiendas (T12.1.1). Mientras, se piden en la dirección: `?dev&permisos=3`.
+  **Hecho, a falta de que lo pruebe el autor.** Falta el papel como objeto de un nivel, que llega con los niveles provisionales (T11.2), y en las tiendas (T12.1.1). Mientras, se piden en la dirección: `?dev&permisos=3`. La Arena del jefe también pide permiso para repetirse, para poder ver sus restos; para practicar sin él, `?nivel=n0`.
 
 ### Fase 11 — Mapa
 
 - [ ] **T11.1 Sitios en el mapa.** *(O, medium)* Nodos con `lugar`, sus casas y sus letreros.
   Aceptación: se llega y se entra con teclado, ratón y dedo; sin `?dev` el mapa es el de ahora.
-- [ ] **T11.2 Niveles 2, 3 y 4 provisionales.** *(S, medium)* Sencillos, con el dinero de 3.5, una pieza en el 4 y un permiso de reciclaje escondido, que es un objeto nuevo para el núcleo y para el editor.
+- [ ] **T11.2 Niveles 2, 3 y 4 provisionales.** *(S, medium)* Sencillos, con el dinero de 3.5, una pieza en el 4 y un permiso de chatarrería escondido, que es un objeto nuevo para el núcleo y para el editor.
   Aceptación: el analizador no da avisos importantes, y se completan con el coche inicial.
 
 ### Fase 12 — Tiendas

@@ -1,9 +1,11 @@
 // Dibuja lo que queda tras el golpe (plan, T5.7): va por encima de la pista y por debajo de todo lo que está vivo.
 import type * as Phaser from 'phaser';
+import { JEFE_CAJA, PISTA } from '../nucleo/constantes.ts';
 import type { PistaNivel } from '../nucleo/nivel.ts';
 import type { EstadoSim, SoloLectura } from '../nucleo/sim/estado.ts';
+import { GIRO } from '../pintor/pintor.ts';
 import { pintarResto, VARIANTES, type Resto } from '../pintor/restos.ts';
-import { ITEM_APAGADO } from './ajustes.ts';
+import { DERROTA, ITEM_APAGADO } from './ajustes.ts';
 import type { Texturas } from './CapaItems.ts';
 import { esperaDe, restoDe } from './restos.ts';
 import { estadoBloque } from './vision.ts';
@@ -21,6 +23,8 @@ export class CapaRestos {
   readonly #imagenes = new Map<number, { readonly imagen: Imagen; opacidad: number }>();
   /** Ms que lleva cada resto recién hecho, negativos mientras espera a verse. */
   readonly #nuevos = new Map<number, number>();
+  /** La chatarra de cada jefe vencido, por su casa. `t`: ms que lleva, negativos mientras dura su explosión. */
+  readonly #jefes = new Map<number, { readonly imagen: Imagen; opacidad: number; t: number }>();
 
   constructor(escena: Phaser.Scene, pistas: readonly PistaNivel[], texturas: Texturas, capa: number) {
     this.#escena = escena;
@@ -34,10 +38,13 @@ export class CapaRestos {
     for (const { imagen } of this.#imagenes.values()) imagen.destroy();
     this.#imagenes.clear();
     this.#nuevos.clear();
+    for (const { imagen } of this.#jefes.values()) imagen.destroy();
+    this.#jefes.clear();
   }
 
   /** Cuando cambia lo que se ve del laberinto. `lado`: tamaño de una casilla. */
   colocar(estado: SoloLectura<EstadoSim>, lado: number): void {
+    this.#colocarJefes(estado, lado);
     const quedan = new Set<number>();
     for (const clave of Object.keys(estado.itemsGastados)) {
       const i = Number(clave);
@@ -63,6 +70,31 @@ export class CapaRestos {
     }
   }
 
+  /** La chatarra queda donde cayó, no en el centro de una pista, y vuelta hacia donde iba. */
+  #colocarJefes(estado: SoloLectura<EstadoSim>, lado: number): void {
+    for (const { casa, x, y, mira } of estado.vencidos) {
+      const visto = estadoBloque(estado, this.#pistas[casa]!.bloque);
+      let ficha = this.#jefes.get(casa);
+      if (!ficha) this.#jefes.set(casa, (ficha = { imagen: this.#escena.add.image(0, 0, '__DEFAULT').setDepth(this.#capa), opacidad: 1, t: ENTRA_MS }));
+      ficha.opacidad = visto === 'activo' ? 1 : ITEM_APAGADO.opacidad;
+      ficha.imagen
+        .setTexture(this.#textura('chatarra', casa % VARIANTES))
+        .setPosition(((x + JEFE_CAJA.w / 2) / PISTA) * lado, ((y + JEFE_CAJA.h / 2) / PISTA) * lado)
+        .setRotation(GIRO[mira])
+        .setTint(visto === 'activo' ? 0xffffff : ITEM_APAGADO.tinte)
+        .setAlpha(ficha.t < ENTRA_MS ? 0 : ficha.opacidad)
+        .setVisible(visto !== 'oculto');
+    }
+  }
+
+  /** Acaba de caer un jefe: su chatarra se ve cuando termina de estallar. */
+  caer(casa: number): void {
+    const ficha = this.#jefes.get(casa);
+    if (!ficha) return;
+    ficha.t = -DERROTA.estallaMs;
+    ficha.imagen.setAlpha(0);
+  }
+
   /** Lo de la pista `i` acaba de ocurrir: su resto espera a que termine lo que lo deja, `espera` ms si se sabe. */
   nacer(i: number, estado: SoloLectura<EstadoSim>, espera?: number): void {
     const fin = estado.itemsGastados[i];
@@ -74,6 +106,11 @@ export class CapaRestos {
 
   /** En cada fotograma. */
   avanzar(delta: number): void {
+    for (const ficha of this.#jefes.values()) {
+      if (ficha.t >= ENTRA_MS) continue;
+      ficha.t += delta;
+      ficha.imagen.setAlpha(ficha.opacidad * Math.min(1, Math.max(0, ficha.t / ENTRA_MS)));
+    }
     for (const [i, lleva] of this.#nuevos) {
       const t = lleva + delta;
       const ficha = this.#imagenes.get(i);

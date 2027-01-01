@@ -182,7 +182,7 @@ export class FichaMundo {
     const partida = { ...actual, completados: escena.completadosVisibles };
     // Al explorar, la vista no está donde el coche: abajo queda solo el botón para volver.
     const parada = escena.explorando ? null : escena.parada;
-    const firma = JSON.stringify([{ ...partida, gastado: null }, parada?.id]); // lo gastado es mucho, y aquí no cambia
+    const firma = JSON.stringify([{ ...partida, huellas: null }, parada?.id]); // las huellas son largas, y aquí no cambian
     if (firma !== this.#firma) {
       this.#firma = firma;
       this.#mostrarLoQueLleva(partida);
@@ -221,16 +221,16 @@ export class FichaMundo {
       pieza(icono(imagenCarro, 'carro'), String(vidas), 'Vidas'),
       ...(corazaMax ? [pieza(icono(imagenCoraza, 'coraza'), `${coraza}/${corazaMax}`, `Coraza: ${coraza} de ${corazaMax}`)] : []),
       pieza(icono(IMAGENES_ITEMS.moneda), textoDinero(dinero), 'Dinero'),
-      ...(ETAPA_2 && partida.permisos ? [pieza(iconoMenu('reciclar'), String(partida.permisos), 'Permisos de reciclaje', 'permiso')] : []),
+      ...(ETAPA_2 && partida.permisos ? [pieza(iconoMenu('chatarra'), String(partida.permisos), 'Permisos de chatarrería', 'permiso')] : []),
       ...items.map((i) => pieza(icono(IMAGENES_ITEMS[i]), String(bolsa[i]), NOMBRES[i], 'objeto')),
     );
   }
 
   /** La señal de que se puede volver con un permiso. */
   #papel(): HTMLElement {
-    const papel = iconoMenu('reciclar');
+    const papel = iconoMenu('chatarra');
     papel.classList.add('papel');
-    papel.title = 'Puedes volver con un permiso de reciclaje';
+    papel.title = 'Puedes volver con un permiso de chatarrería';
     return papel;
   }
 

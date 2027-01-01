@@ -1,10 +1,11 @@
 // Lo que se conserva de un nivel a otro (plan, 6.6; plan de la etapa 2, 3): progreso, bolsa, vidas, coches y sitio en el mapa. Son datos planos.
 // Cada función devuelve una partida nueva; quien la guarda decide cuándo (`src/juego/guardado.ts`).
 import { COCHE_INICIAL, cocheDe, SIN_MEJORAS, vehiculoCon, type Mejoras } from './coches.ts';
-import { VIDAS_INICIALES } from './constantes.ts';
+import { JEFE_CAJA, PISTA, VIDAS_INICIALES } from './constantes.ts';
 import { EN_MALETERO, esDanino, ITEMS, seGana, type ItemContable, type ItemId } from './items.ts';
-import type { Nivel } from './nivel.ts';
-import { jugadorInicial, type EstadoSim, type Gastado, type Jugador, type SoloLectura } from './sim/estado.ts';
+import type { Casilla, Nivel } from './nivel.ts';
+import { esHueco } from './pistas.ts';
+import { jugadorInicial, type Antes, type EstadoSim, type Gastado, type Jugador, type SoloLectura, type Vencido } from './sim/estado.ts';
 import type { Vehiculo } from './vehiculos.ts';
 
 /** Un coche que se tiene. */
@@ -12,6 +13,20 @@ export interface CochePropio {
   /** Las piezas que le quedan. No vuelven solas: hay que repararlo. */
   readonly coraza: number;
   readonly mejoras: Mejoras;
+}
+
+/** Cómo se dejó un nivel. Las pistas van por su casilla (`"9,24"`): así sigue valiendo si se edita. */
+export interface Huella {
+  /** Lo que se recogió, se activó o se rompió. */
+  readonly gastado: Readonly<Record<string, Gastado>>;
+  /** Bloques descubiertos, en su orden. */
+  readonly zonas: readonly string[];
+  /** Puentes rotos. */
+  readonly puentes: readonly string[];
+  /** Abismos y agua que se vieron al caer en ellos. */
+  readonly huecos: readonly string[];
+  /** Jefes vencidos: dónde estaban y dónde cayeron. */
+  readonly vencidos: readonly (Omit<Vencido, 'casa'> & { readonly casa: string })[];
 }
 
 /** Cuántos hay de cada cosa. Lo que no está es que no hay. */
@@ -40,21 +55,21 @@ export interface Partida {
   readonly taller: Cuantos;
   /** Lo que le queda a cada tienda, por su nodo del mapa. La que no está tiene lo del principio (etapa 2, 3.5). */
   readonly existencias: Readonly<Record<string, Cuantos>>;
-  /** Permisos de reciclaje (etapa 2, 3.8). */
+  /** Permisos de chatarrería (etapa 2, 3.8). */
   readonly permisos: number;
-  /** Lo que ya no está en cada nivel completado, por su casilla (`"9,24"`): así sigue valiendo si se edita el nivel. */
-  readonly gastado: Readonly<Record<string, Readonly<Record<string, Gastado>>>>;
+  /** Cómo se dejó cada nivel al completarlo. */
+  readonly huellas: Readonly<Record<string, Huella>>;
 }
 
 /** Un coche recién comprado, con toda su coraza. */
 export const cocheNuevo = (id: string): CochePropio => ({ coraza: cocheDe(id)!.deFabrica.corazaMax, mejoras: SIN_MEJORAS });
 
 /** Lo de la partida que llega con la etapa 2. */
-export type Garaje = Pick<Partida, 'coche' | 'coches' | 'piezas' | 'taller' | 'existencias' | 'permisos' | 'gastado'>;
+export type Garaje = Pick<Partida, 'coche' | 'coches' | 'piezas' | 'taller' | 'existencias' | 'permisos' | 'huellas'>;
 const INICIAL = COCHE_INICIAL.deFabrica.id;
 /** El de quien empieza, y el de las partidas de antes de que hubiera coches. */
 export const garajeInicial = (): Garaje =>
-  ({ coche: INICIAL, coches: { [INICIAL]: cocheNuevo(INICIAL) }, piezas: [], taller: {}, existencias: {}, permisos: 0, gastado: {} });
+  ({ coche: INICIAL, coches: { [INICIAL]: cocheNuevo(INICIAL) }, piezas: [], taller: {}, existencias: {}, permisos: 0, huellas: {} });
 
 export function partidaNueva(inicio: string): Partida {
   const { vidas, dinero, bolsa } = jugadorInicial();
@@ -158,42 +173,71 @@ export function secretosDe(partida: Partida, nivel: Nivel): { encontrados: numbe
 }
 
 // ---------------------------------------------------------------------------
-// Permiso de reciclaje (etapa 2, 3.8): volver a un nivel completado, donde solo queda lo que se dejó.
+// Permiso de chatarrería (etapa 2, 3.8): volver a un nivel completado, que está tal como se dejó.
 // ---------------------------------------------------------------------------
 
-/** Lo que no vuelve si ya se recogió o se rompió. Las llaves negras sí, con sus túneles cerrados, y lo permanente se rearma solo. */
-const noVuelve = (item: ItemId | undefined): item is ItemId => item !== undefined && item !== 'llaveN' && !ITEMS[item].permanente && (seGana(item) || esDanino(item) || item === 'jefe1');
+const casilla = ({ x, y }: Casilla): string => `${x},${y}`;
+/** Lo que sigue gastado si ya lo estaba. Las llaves negras no: vuelven, con sus túneles cerrados. */
+const seGasta = (item: ItemId | undefined): item is ItemId => item !== undefined && item !== 'llaveN' && (seGana(item) || esDanino(item));
 
-/** Apunta lo que ya no está al completar un nivel. Un arma que apareció en la pelea ocupa el sitio de otra que se gastó. */
-export function anotarGastado(partida: Partida, { id, pistas }: Nivel, { itemsGastados, repuestos, jefes }: Pick<SoloLectura<EstadoSim>, 'itemsGastados' | 'repuestos' | 'jefes'>): Partida {
-  const como = (item: ItemId, i: number): Gastado | undefined =>
-    item === 'jefe1' ? (jefes.some((j) => j.casa === i) ? undefined : 'usado') : (itemsGastados[i] ?? (repuestos[i] ? 'usado' : undefined));
-  const suyo = Object.fromEntries(pistas.flatMap(({ x, y, item }, i) => {
-    const fin = noVuelve(item) && como(item, i);
-    return fin ? [[`${x},${y}`, fin]] : [];
-  }));
-  return { ...partida, gastado: { ...partida.gastado, [id]: suyo } };
+/** Apunta cómo queda un nivel al completarlo. Un arma que apareció en la pelea ocupa el sitio de otra que se gastó. */
+export function anotarHuella(partida: Partida, { id, pistas }: Nivel, estado: Pick<SoloLectura<EstadoSim>, 'itemsGastados' | 'repuestos' | 'descubiertos' | 'puentesRotos' | 'huecosVistos' | 'vencidos'>): Partida {
+  const { itemsGastados, repuestos, descubiertos, puentesRotos, huecosVistos, vencidos } = estado;
+  const de = (i: number): string => casilla(pistas[i]!);
+  const huella: Huella = {
+    gastado: Object.fromEntries(pistas.flatMap((p, i) => {
+      const fin = itemsGastados[i] ?? (repuestos[i] ? 'usado' : undefined);
+      return fin && seGasta(p.item) ? [[casilla(p), fin]] : [];
+    })),
+    zonas: [...descubiertos],
+    puentes: puentesRotos.map(de),
+    huecos: huecosVistos.map(de),
+    vencidos: vencidos.map((v) => ({ ...v, casa: de(v.casa) })),
+  };
+  return { ...partida, huellas: { ...partida.huellas, [id]: huella } };
 }
 
 /**
- * Lo que ya no está en un nivel completado, por su pista. Si se completó antes de que esto se apuntara no se sabe qué se dejó: se da todo por
- * recogido, para que no se pueda ganar dos veces, menos los secretos que falten por encontrar.
+ * Cómo está un nivel completado al volver a él. Si se completó antes de que esto se apuntara no se sabe qué se dejó: se da todo por recogido
+ * y a los jefes por vencidos, para que nada se pueda ganar dos veces, menos los secretos que falten por encontrar.
  */
-export function gastadosDe(partida: Partida, { id, pistas }: Nivel): Record<number, Gastado> {
-  const suyo = Object.hasOwn(partida.gastado, id) ? partida.gastado[id]! : null;
-  const falta = (x: number, y: number): boolean => ![`item ${x},${y}`, `${x},${y}`].some((c) => partida.secretos[id]?.includes(c));
-  return Object.fromEntries(pistas.flatMap(({ x, y, item, itemSecreto }, i) => {
-    if (!noVuelve(item)) return [];
-    const fin = suyo ? (Object.hasOwn(suyo, `${x},${y}`) ? suyo[`${x},${y}`] : undefined) : itemSecreto && falta(x, y) ? undefined : 'usado';
-    return fin ? [[i, fin]] : [];
-  }));
+export function comoSeDejo(partida: Partida, { id, pistas }: Nivel): Antes {
+  const en = new Map(pistas.map((p, i) => [casilla(p), i]));
+  const indices = (lista: readonly string[]): number[] => lista.flatMap((c) => en.get(c) ?? []);
+  const enSuCasa = (casa: number): Vencido => ({ casa, x: (pistas[casa]!.x + 0.5) * PISTA - JEFE_CAJA.w / 2, y: (pistas[casa]!.y + 0.5) * PISTA - JEFE_CAJA.h / 2, mira: 'N' });
+  const huella = Object.hasOwn(partida.huellas, id) ? partida.huellas[id]! : null;
+  if (!huella) {
+    const falta = (c: string): boolean => ![`item ${c}`, c].some((clave) => partida.secretos[id]?.includes(clave));
+    return {
+      gastados: Object.fromEntries(pistas.flatMap((p, i) => (seGasta(p.item) && !ITEMS[p.item].permanente && !(p.itemSecreto && falta(casilla(p))) ? [[i, 'usado']] : []))),
+      descubiertos: [], puentesRotos: [], huecosVistos: [],
+      vencidos: pistas.flatMap((p, i) => (p.item === 'jefe1' ? [enSuCasa(i)] : [])),
+    };
+  }
+  const bloques = new Set(pistas.map((p) => p.bloque));
+  return {
+    gastados: Object.fromEntries(Object.entries(huella.gastado).flatMap(([c, fin]) => {
+      const i = en.get(c);
+      return i !== undefined && seGasta(pistas[i]!.item) ? [[i, fin]] : [];
+    })),
+    descubiertos: huella.zonas.filter((z) => bloques.has(z)),
+    puentesRotos: indices(huella.puentes).filter((i) => pistas[i]!.tablero),
+    huecosVistos: indices(huella.huecos),
+    vencidos: huella.vencidos.flatMap(({ casa, x, y, mira }) => {
+      const i = en.get(casa);
+      if (i === undefined || pistas[i]!.item !== 'jefe1') return [];
+      // Si el nivel se ha editado y donde cayó ya no hay pista, su llave no se podría recoger.
+      const aqui = pistas[en.get(`${Math.floor((x + JEFE_CAJA.w / 2) / PISTA)},${Math.floor((y + JEFE_CAJA.h / 2) / PISTA)}`) ?? -1];
+      return [aqui && !esHueco(aqui) ? { casa: i, x, y, mira } : enSuCasa(i)];
+    }),
+  };
 }
 
 /** Queda algo por lo que volver a un nivel completado: items, dinero o secretos. */
 export function quedaAlgo(partida: Partida, nivel: Nivel): boolean {
-  const gastados = gastadosDe(partida, nivel);
+  const { gastados } = comoSeDejo(partida, nivel);
   const { encontrados, total } = secretosDe(partida, nivel);
-  return (total ?? Infinity) > encontrados || nivel.pistas.some(({ item }, i) => noVuelve(item) && seGana(item) && item !== 'llanta' && !gastados[i]);
+  return (total ?? Infinity) > encontrados || nivel.pistas.some(({ item }, i) => seGasta(item) && seGana(item) && item !== 'llanta' && !gastados[i]);
 }
 
 /** Gasta un permiso al entrar. */

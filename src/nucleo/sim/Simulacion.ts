@@ -4,10 +4,10 @@ import { moverEje, type Caja } from '../geometria.ts';
 import type { Nivel } from '../nivel.ts';
 import { aturdido, rebotando, rebotar } from './choque.ts';
 import { avanzarMuerte, llantasQueFaltan, morir, muerto } from './danio.ts';
-import type { Entrada, EstadoSim, Evento, Gastado, Jugador, Mundo, SoloLectura } from './estado.ts';
+import type { Antes, Entrada, EstadoSim, Evento, Jugador, Mundo, SoloLectura } from './estado.ts';
 import { moverCompuertas } from './compuertas.ts';
 import { rearmar } from './rearme.ts';
-import { actualizarModo, avanzarJefes, chocarConJefes, crearJefes, herirJefes, limpiarJefes, llavesDeVencidos, volverACasa } from './jefe.ts';
+import { actualizarModo, avanzarJefes, chocarConJefes, crearJefes, herirJefes, limpiarJefes, llaveDe, volverACasa } from './jefe.ts';
 import { actualizarPista, caerDelTablero, crearLaberinto, murosCerca, posicionInicial, type Laberinto } from './laberinto.ts';
 import { avanzarProyectiles, daniarJugador, limpiarProyectiles } from './proyectiles.ts';
 import { elegirItem, golpearFrente, recogerSueltos, revisarEleccion, siguienteItem, tocarCentro, usarItem } from './recoger.ts';
@@ -32,10 +32,10 @@ export class Simulacion {
   /** En el paso siguiente muere. */
   #rendicion = false;
 
-  /** `jugador` no se modifica: sus valores al terminar están en `estado.jugador`. `gastados`: lo que ya no está, por su pista, si no es la primera vez. */
-  constructor(nivel: Nivel, jugador: Jugador, semilla: number, gastados: Readonly<Record<number, Gastado>> = {}) {
+  /** `jugador` no se modifica: sus valores al terminar están en `estado.jugador`. `antes`: cómo se dejó, si se vuelve a un nivel completado. */
+  constructor(nivel: Nivel, jugador: Jugador, semilla: number, antes: Antes | null = null) {
     const laberinto = crearLaberinto(nivel);
-    const estado = estadoInicial(laberinto, jugador, semilla, gastados);
+    const estado = estadoInicial(laberinto, jugador, semilla, antes);
     this.#mundo = { laberinto, estado, eventos: [] };
     this.estado = estado;
   }
@@ -112,7 +112,7 @@ function combatir(mundo: Mundo): void {
   moverCompuertas(mundo);
 }
 
-function estadoInicial(laberinto: Laberinto, jugador: Jugador, semilla: number, gastados: Readonly<Record<number, Gastado>>): EstadoSim {
+function estadoInicial(laberinto: Laberinto, jugador: Jugador, semilla: number, antes: Antes | null): EstadoSim {
   const { x, y } = posicionInicial(laberinto);
   const { bloque } = laberinto.pistas[laberinto.inicio]!;
   const estado: EstadoSim = {
@@ -129,9 +129,9 @@ function estadoInicial(laberinto: Laberinto, jugador: Jugador, semilla: number, 
     fase: 'activo',
     puerta: null,
     compuertas: [],
-    descubiertos: [bloque],
+    descubiertos: [...new Set([bloque, ...(antes?.descubiertos ?? [])])],
     ejePuente: null,
-    puentesRotos: [],
+    puentesRotos: [...(antes?.puentesRotos ?? [])],
     tunelesAbiertos: [],
     aturdidoHasta: 0,
     invencibleHasta: 0,
@@ -139,17 +139,19 @@ function estadoInicial(laberinto: Laberinto, jugador: Jugador, semilla: number, 
     reboteDesde: 0,
     sierraHasta: 0,
     escudoActivo: false,
-    itemsGastados: { ...gastados },
+    itemsGastados: { ...antes?.gastados },
+    fijos: Object.keys(antes?.gastados ?? {}).map(Number),
     conoceFantasma: jugador.bolsa.llaveFantasma > 0,
     ganado: { dinero: 0, salto: 0, escudo: 0, sierra: 0, tnt: 0, llanta: 0, llaveN: 0, llaveFantasma: 0 },
     hallados: {},
     reapareceEn: null,
-    huecosVistos: [],
+    huecosVistos: [...(antes?.huecosVistos ?? [])],
     secretos: [],
     itemsSecretos: [],
     proyectiles: [],
-    jefes: crearJefes(laberinto.pistas, gastados),
-    sueltos: llavesDeVencidos(laberinto.pistas, gastados),
+    jefes: crearJefes(laberinto.pistas, antes?.vencidos),
+    vencidos: [...(antes?.vencidos ?? [])],
+    sueltos: (antes?.vencidos ?? []).map(llaveDe),
     rearme: null,
     repuestos: {},
   };

@@ -76,10 +76,10 @@ export const menuTerminar = ({ volver, terminar }: { readonly volver: () => void
   opciones: [{ texto: 'Volver', icono: 'volver', tecla: 'Esc', vuelve: true, accion: volver }, { texto: 'Terminar la partida', icono: 'borrar', tono: 'peligro', accion: terminar }],
 });
 
-/** En un nivel completado, con permisos de reciclaje (etapa 2, 3.8). `permisos`: los que se tienen. */
+/** En un nivel completado, con permisos de chatarrería (etapa 2, 3.8). `permisos`: los que se tienen. */
 export const menuReciclar = (permisos: number, { usar, volver }: { readonly usar: () => void; readonly volver: () => void }): DatosMenu => ({
-  titulo: '¿Usar un permiso?',
+  titulo: 'Permiso de chatarrería',
   clase: 'confirmar',
-  lineas: ['Vuelves a entrar y encuentras lo que dejaste.', permisos === 1 ? 'Es el último.' : quedara(permisos - 1)],
-  opciones: [{ texto: 'Ahora no', icono: 'volver', tecla: 'Esc', vuelve: true, accion: volver }, { texto: 'Usar el permiso', icono: 'reciclar', accion: usar }],
+  lineas: ['Vuelves a entrar, y todo está como lo dejaste.', permisos === 1 ? 'Es el último.' : quedara(permisos - 1)],
+  opciones: [{ texto: 'Ahora no', icono: 'volver', tecla: 'Esc', vuelve: true, accion: volver }, { texto: 'Usarlo', icono: 'chatarra', accion: usar }],
 });

@@ -2,8 +2,8 @@
 import { COCHES, MEJORAS, SIN_MEJORAS, type Mejora } from '../nucleo/coches.ts';
 import type { ItemContable } from '../nucleo/items.ts';
 import { alcanzables, type Overworld } from '../nucleo/overworld.ts';
-import type { Gastado } from '../nucleo/sim/estado.ts';
-import { garajeInicial, partidaNueva, type CochePropio, type Cuantos, type Garaje, type Partida } from '../nucleo/partida.ts';
+import { LADOS } from '../nucleo/pistas.ts';
+import { garajeInicial, partidaNueva, type CochePropio, type Cuantos, type Garaje, type Huella, type Partida } from '../nucleo/partida.ts';
 
 export const CLAVE_PARTIDA = 'partida';
 /** La del modo de desarrollo, para no mezclarla con la de jugar. */
@@ -29,13 +29,16 @@ function leerCuantos(datos: unknown, conocidos: readonly string[]): Cuantos | nu
   return leidos.every(([, n]) => esCantidad(n)) ? Object.fromEntries(leidos) : null;
 }
 
+/** Cómo se dejó un nivel, entero y sin nada raro. */
+const esHuella = (v: unknown): v is Huella =>
+  esObjeto(v) && esObjeto(v.gastado) && Object.values(v.gastado).every((g) => g === 'usado' || g === 'destruido') && sonTextos(v.zonas) && sonTextos(v.puentes) && sonTextos(v.huecos)
+  && Array.isArray(v.vencidos) && v.vencidos.every((j) => esObjeto(j) && typeof j.casa === 'string' && Number.isFinite(j.x) && Number.isFinite(j.y) && LADOS.some((l) => l === j.mira));
+
 /** Lo que tiene que ver con los coches (etapa 2). Lo que falta, porque la partida es de antes, es lo de una nueva. `null` si no se entiende. */
 function leerGaraje(datos: Objeto, items: readonly string[]): Garaje | null {
   const nuevo = garajeInicial();
-  const { coche = nuevo.coche, coches = nuevo.coches, piezas = nuevo.piezas, taller = nuevo.taller, existencias = nuevo.existencias, permisos = nuevo.permisos, gastado = nuevo.gastado } = datos;
-  if (typeof coche !== 'string' || !esObjeto(coches) || !sonTextos(piezas) || !esObjeto(existencias) || !esCantidad(permisos) || !esObjeto(gastado)) return null;
-  const esGastado = (v: unknown): v is Record<string, Gastado> => esObjeto(v) && Object.values(v).every((g) => g === 'usado' || g === 'destruido');
-  if (!Object.values(gastado).every(esGastado)) return null;
+  const { coche = nuevo.coche, coches = nuevo.coches, piezas = nuevo.piezas, taller = nuevo.taller, existencias = nuevo.existencias, permisos = nuevo.permisos, huellas = nuevo.huellas } = datos;
+  if (typeof coche !== 'string' || !esObjeto(coches) || !sonTextos(piezas) || !esObjeto(existencias) || !esCantidad(permisos) || !esObjeto(huellas) || !Object.values(huellas).every(esHuella)) return null;
   const guardado = leerCuantos(taller, items);
   const tiendas = Object.entries(existencias).map(([tienda, hay]) => [tienda, leerCuantos(hay, items)] as const);
   if (!guardado || tiendas.some(([, hay]) => !hay)) return null;
@@ -61,7 +64,7 @@ function leerGaraje(datos: Objeto, items: readonly string[]): Garaje | null {
     taller: guardado,
     existencias: Object.fromEntries(tiendas) as Record<string, Cuantos>,
     permisos,
-    gastado: gastado as Record<string, Record<string, Gastado>>,
+    huellas: huellas as Record<string, Huella>,
   };
 }
 

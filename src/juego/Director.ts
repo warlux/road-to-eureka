@@ -4,7 +4,7 @@ import type * as Phaser from 'phaser';
 import portada from '../datos/portada.json';
 import { leerNivel, sePuedeEmpezar, type Nivel } from '../nucleo/nivel.ts';
 import { empezarViaje, sePuedeEntrar, type NodoMundo, type Overworld } from '../nucleo/overworld.ts';
-import { abandonar, anotarGastado, anotarSecretos, completar, costoGrua, estaCompletado, gastadosDe, gastarPermiso, haAvanzado, jugadorDe, llamarGrua, partidaNueva, practicar, quedaAlgo, secretosDe, trasGameOver, type Partida } from '../nucleo/partida.ts';
+import { abandonar, anotarHuella, anotarSecretos, comoSeDejo, completar, costoGrua, estaCompletado, gastarPermiso, haAvanzado, jugadorDe, llamarGrua, partidaNueva, practicar, quedaAlgo, secretosDe, trasGameOver, type Partida } from '../nucleo/partida.ts';
 import { jugadorInicial, type Jugador } from '../nucleo/sim/estado.ts';
 import { recuentoSecretos } from '../nucleo/sim/secretos.ts';
 import { propios } from '../propios/navegador.ts';
@@ -39,7 +39,7 @@ interface EnNivel {
   readonly cuenta: boolean;
   /** Se practica desde cero: de la partida solo cambia que se ha hecho, y los secretos que se encuentren. */
   readonly practica?: boolean;
-  /** Ha vuelto a un nivel completado con un permiso: solo está lo que dejó (etapa 2, 3.8). */
+  /** Ha vuelto a un nivel completado con un permiso: está como lo dejó (etapa 2, 3.8). */
   readonly reciclado?: boolean;
   /** Es uno de Mis niveles. `texto`: el que se está jugando, por si entretanto se cambia. */
   readonly propio?: { readonly id: string; readonly texto: string };
@@ -433,7 +433,7 @@ export class Director {
         const suyo = segunEtapa((deLaPartida ? null : this.#cochePrueba?.(jugador())) ?? jugador(), cuenta && !mas.practica ? this.#partida : undefined);
         return this.#ayudas?.ajustar(suyo) ?? suyo;
       },
-      ...(mas.reciclado && { gastados: () => gastadosDe(this.#partida, nivel) }),
+      ...(mas.reciclado && { antes: () => comoSeDejo(this.#partida, nivel) }),
       leerEntrada: () => this.#teclas.leer(),
       enPausa: () => this.#transicion.cerrando || this.#interfaz.enPausa,
       alDibujar: (e, fotograma) => {
@@ -467,7 +467,7 @@ export class Director {
 
   #completar({ nivel, reciclado = false }: EnNivel, estado: EscenaNivel['sim']['estado']): Partida {
     const cuenta = reciclado || !estaCompletado(this.#partida, nivel.id);
-    return completar(cuenta ? anotarGastado(this.#partida, nivel, estado) : this.#partida, nivel.id, estado.jugador, reciclado);
+    return completar(cuenta ? anotarHuella(this.#partida, nivel, estado) : this.#partida, nivel.id, estado.jugador, reciclado);
   }
 
   /** Practicando, probando o repitiendo no se pierde nada. */
