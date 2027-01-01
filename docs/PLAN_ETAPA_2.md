@@ -26,7 +26,7 @@ El dinero ya se recoge, pero no sirve para nada. Con esta etapa sirve para elegi
 | E4 | Una **resistencia** resta 1 a cada daño de su tipo: el de 1 no hace nada y el de 2 hace 1 |
 | E5 | El escudo no lleva resistencias |
 | E6 | Unos 10 vehículos, de lo cotidiano a lo extravagante. Los primeros solo se distinguen por energía y coraza. El último es un deportivo en llamas; hay otro de hielo |
-| E7 | La velocidad cambia poco de uno a otro, pero cambia. También pueden cambiar las llantas |
+| E7 | La velocidad cambia de uno a otro lo bastante para que se note: si la del inicial es 1, la del más lento es 0,75 y la del más rápido, 1,2; con todas sus mejoras de velocidad, 0,9 y 1,4. También pueden cambiar las llantas |
 | E8 | Precio exponencial |
 | E9 | Los de gama alta piden además una **pieza única**, una por coche, escondida como secreto en un nivel |
 | E10 | Cada coche tiene sus propias mejoras, independientes entre sí, y **su número máximo de mejoras**. Cuestan más cuanto mejor es el coche |
@@ -84,22 +84,23 @@ Primera entrega. `Mejoras` dice cuántas admite cada coche de cada clase; un 0 e
 
 | Coche | Precio | Energía | Coraza | Llantas | Velocidad | Maletero | Mejoras (energía · coraza · velocidad · maletero) |
 |---|---|---|---|---|---|---|---|
-| Inicial | — | 3 | 0 | 4 | 100 % | 3 | 1 · **0** · 1 · 0 |
-| Utilitario | 100 000 | 3 | 1 | 4 | 100 % | 3 | 1 · 1 · 1 · 0 |
-| Familiar | 160 000 | 4 | 1 | 4 | 96 % | 4 | 1 · 1 · 0 · 1 |
-| Todoterreno | 250 000 | 4 | 2 | 6 | 94 % | 4 | 1 · 2 · 1 · 0 |
-| Deportivo en llamas | 4 300 000 y su pieza | 5 | 4 | 4 | 110 % | 3 | 1 · 2 · 0 · 0. Resiste al fuego |
+| Inicial | — | 3 | 0 | 4 | 100 % | 3 | 1 · **0** · 2 · 0 |
+| Utilitario | 100 000 | 3 | 1 | 4 | 110 % | 3 | 1 · 1 · 3 · 0 |
+| Familiar | 160 000 | 4 | 1 | 4 | 100 % | 4 | 1 · 1 · 3 · 1 |
+| Todoterreno | 250 000 | 4 | 2 | 6 | 75 % | 4 | 1 · 2 · 3 · 0 |
+| Deportivo en llamas | 4 300 000 y su pieza | 5 | 4 | 4 | 120 % | 3 | 1 · 2 · 4 · 0. Resiste al fuego |
 
 - Los cinco que faltan hasta 10 van entre el todoterreno y el de fuego. El de hielo es el penúltimo.
 - **Precio:** cada coche, 1,6 veces el anterior, redondeado.
-- **Topes para siempre,** con mejoras incluidas: 6 de energía, 6 de coraza y 115 % de velocidad.
-- **Pinchazos:** hoy cada llanta que falta frena un 10 %, con 4. Con 6 debe frenar menos cada una: perderlas todas frena siempre lo mismo.
+- **Topes para siempre,** con mejoras incluidas: 6 de energía, 6 de coraza y 140 % de velocidad, casi la de un disparo del jefe.
+- **Pinchazos:** hoy cada llanta que falta frena un 10 %, con 4. Con 6 debe frenar menos cada una: perderlas todas frena siempre lo mismo. Pero por pinchado que vaya, ningún coche baja de 104 px/s, un poco más que un jefe: si no, los lentos no podrían escapar de él.
 - **Por qué el de fuego en la primera entrega:** es lo que se sueña con comprar y se ve desde el primer día, y ya hay fuego con el que probarlo, el del jefe.
 
 ### 3.4 Mejoras y reparación
 
 - Energía o coraza, +1. Velocidad, +5 %. Maletero, +1 de cada.
-- **Precio de una mejora:** el 20 % de lo que cuesta el coche; la segunda de la misma clase, el doble. En el inicial, 20 000.
+- Con todas las de velocidad, el todoterreno llega al 90 %, el inicial al 110 %, el familiar al 115 %, el utilitario al 125 % y el deportivo al 140 %.
+- **Precio de una mejora** (propuesta)**:** el 20 % de lo que cuesta el coche, y las de velocidad, que son más y suman poco, el 10 %. La segunda de la misma clase cuesta el doble que la primera; la tercera, el triple; la cuarta, el cuádruple. En el inicial, como si costara 100 000.
 - **Reparar:** 5000 por pieza, igual en todos los coches. Se puede pagar solo una parte.
 
 ### 3.5 Dinero
@@ -193,8 +194,9 @@ Todo se ve solo con `?dev` hasta T13.2, con su propia partida (`partida:dev`). S
 - [x] **T10.1 Coraza, resistencias y tipos de daño.** *(O, high)* 3.1, en el núcleo y en el marcador.
   Aceptación: pruebas de cada orden y de cada tipo; con el coche inicial, todas las partidas grabadas dan lo mismo que antes.
   **Hecho y probado por el autor.** Con el coche inicial, 6003 partidas al azar (14 millones de pasos) van igual que antes, paso a paso. Mientras no haya tiendas, el coche se pide en la dirección, `?dev&coraza=3&resiste=fuego` (`juego/cochePrueba.ts`, que se quita en T12.4).
-- [ ] **T10.2 Coches y mejoras como datos.** *(O, medium)* 3.3 y 3.4, sin dibujos nuevos. Llantas y freno según el coche.
+- [x] **T10.2 Coches y mejoras como datos.** *(O, medium)* 3.3 y 3.4, sin dibujos nuevos. Llantas y freno según el coche.
   Aceptación: ningún coche con todas sus mejoras pasa de los topes; todos los niveles se pueden completar con cualquiera de ellos.
+  **Hecho y probado por el autor.** El catálogo y los precios están en `nucleo/coches.ts`. Con cada coche, con mejoras y sin ellas, un piloto completa todos los niveles, también sin ninguna llanta, y gana a los jefes. La primera propuesta, del 94 % al 110 %, no se notaba al conducir; las de ahora son las que eligió el autor tras probarlas. Con el inicial, 7159 partidas al azar (16,7 millones de pasos) van igual que antes. Se prueban en la dirección, `?dev&coche=todoterreno&mejorado`.
 - [ ] **T10.3 Maletero.** *(O, medium)* 3.2 y el aviso del analizador.
   Aceptación: con el maletero lleno el item se queda en la pista; ningún nivel del juego pide más de 3 iguales.
 - [ ] **T10.4 Partida guardada.** *(O, high)* Coches, coraza, mejoras, piezas, existencias y lo que se deja en el taller.
@@ -241,6 +243,7 @@ Todo se ve solo con `?dev` hasta T13.2, con su propia partida (`partida:dev`). S
   - Como nada se repite, hay una puntuación máxima posible. No se dice: que la descubra quien quiera.
   - Solo el número, pequeño, con ceros delante y sin nombre. Hay que ver dónde cabe en un celular de pie.
 - El item que repara coraza (E20), los cinco coches que faltan y un coche cuyo escudo aguante dos golpes.
+- **Detalle del jefe, visto en T10.2.** Si el carro tiembla en el borde de dos casillas a las que se llega por caminos igual de cortos, el jefe se da la vuelta una y otra vez y no avanza ni dispara. Jugando es muy difícil que pase. Se arregla haciendo que, tras dar la vuelta, recorra al menos una casilla.
 
 ## 7. Preguntas pendientes
 

@@ -168,7 +168,9 @@ export function crearAyudas(): Ayudas {
   let escena: EscenaNivel | undefined;
 
   const ajustes = leerAjustes();
-  const conVelocidad = (jugador: Jugador): Jugador => ({ ...jugador, vehiculo: { ...jugador.vehiculo, velocidad: ajustes.velocidad } });
+  /** La del coche con el que se ha entrado. El panel dice la del inicial, y las demás cambian en proporción. */
+  let suya = DE_FABRICA.velocidad;
+  const conVelocidad = (jugador: Jugador): Jugador => ({ ...jugador, vehiculo: { ...jugador.vehiculo, velocidad: (suya * ajustes.velocidad) / DE_FABRICA.velocidad } });
   const aplicarAjustes = (): void => {
     for (const clave of Object.keys(EN_PRUEBA) as (keyof typeof EN_PRUEBA)[]) EN_PRUEBA[clave] = ajustes[clave];
     if (!escena) return;
@@ -196,7 +198,10 @@ export function crearAyudas(): Ayudas {
     directo: nivel
       ? { nivel, jugador: () => ({ ...jugadorInicial(bolsa), ...(parametros.has('vidas') && { vidas: cantidad('vidas') }) }) }
       : null,
-    ajustar: conVelocidad,
+    ajustar(jugador) {
+      suya = jugador.vehiculo.velocidad;
+      return conVelocidad(jugador);
+    },
     alCerrar() {
       escena = undefined;
       delete window.__juego;

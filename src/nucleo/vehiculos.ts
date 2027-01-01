@@ -1,4 +1,4 @@
-// Atributos de cada vehículo (plan, 6.1; plan de la etapa 2, 3.1 y 3.3). Cada vehículo es una fila de datos.
+// Lo que tiene un coche dentro de un nivel, ya con sus mejoras (plan, 6.1; plan de la etapa 2, 3.1). El catálogo está en `coches.ts`.
 import { VELOCIDAD_CARRO } from './constantes.ts';
 
 /** De qué es un golpe. */
@@ -19,14 +19,18 @@ export interface Vehiculo {
   readonly corazaMax: number;
   /** Cada una quita una unidad a los golpes de su tipo. */
   readonly resistencias: readonly Resistencia[];
+  /** Cuántos items de cada clase caben. Todavía no limita nada (T10.3). */
+  readonly maletero: number;
 }
 
+/** El coche inicial, que es el de v1. */
 export const VEHICULO_V1: Vehiculo = {
-  id: 'v1',
+  id: 'inicial',
   energiaMax: 3,
   llantas: 4,
   potenciaSalto: 0,
   velocidad: VELOCIDAD_CARRO,
   corazaMax: 0,
   resistencias: [],
+  maletero: 3,
 };

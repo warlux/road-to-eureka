@@ -86,15 +86,16 @@ describe('valores del plan', () => {
     expect(c.ITEM_SUELTO_CAJA).toEqual({ w: 40, h: 40 });
   });
 
-  test('vehículo v1 y jugador inicial', () => {
+  test('coche inicial, que es el de v1, y vidas', () => {
     expect(VEHICULO_V1).toEqual({
-      id: 'v1',
+      id: 'inicial',
       energiaMax: 3,
       llantas: 4,
       potenciaSalto: 0,
       velocidad: 188,
       corazaMax: 0,
       resistencias: [],
+      maletero: 3,
     });
     expect(c.VIDAS_INICIALES).toBe(3);
   });

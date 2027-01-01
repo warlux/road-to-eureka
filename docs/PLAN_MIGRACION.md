@@ -215,7 +215,8 @@ road-to-eureka/                      repositorio nuevo, junto a JuegoWarlux en e
 │  │  ├─ geometria.ts                Caja, moverEje, contiene, intersecta
 │  │  ├─ pistas.ts                   brazos, flechas, solidosFijos, desdeModeloV1
 │  │  ├─ items.ts                    tabla de items (sección 6.2)
-│  │  ├─ vehiculos.ts                atributos de cada vehículo (sección 6.1)
+│  │  ├─ vehiculos.ts                atributos de un vehículo dentro de un nivel (sección 6.1)
+│  │  ├─ coches.ts                   catálogo de coches, mejoras y precios (etapa 2, 3.3)
 │  │  ├─ nivel.ts                    tipos, lectura y validación del JSON v2
 │  │  ├─ analisis.ts                 ruta a la meta, callejones, inalcanzables, llaves
 │  │  ├─ mapa.ts                     datos y encuadre del minimapa (5.8)
