@@ -18,7 +18,7 @@
     { "id": "n1", "x": 970, "y": 2810, "nivel": "n1", "nombre": "Nivel 1", "salidas": { "N": { "a": "p1", "tras": "n1" }, "O": { "a": "n0" }, "S": { "a": "cruce" } } },
     { "id": "n0", "x": 570, "y": 2810, "nivel": "n0", "nombre": "Arena del jefe", "desarrollo": true, "salidas": { "E": { "a": "n1" } } },
     { "id": "p1", "x": 970, "y": 2590, "salidas": { "S": { "a": "n1" }, "O": { "a": "n2" } } },
-    { "id": "n2", "x": 570, "y": 2590, "nivel": "n2", "nombre": "Nivel 2", "proximamente": true, "salidas": { "N": { "a": "items", "tras": "n2" }, "E": { "a": "p1" } } },
+    { "id": "n2", "x": 570, "y": 2590, "nivel": "n2", "nombre": "Nivel 2", "proximamente": true, "provisional": true, "salidas": { "N": { "a": "items", "tras": "n2" }, "E": { "a": "p1" } } },
     { "id": "items", "x": 570, "y": 2290, "lugar": "items", "casa": "E", "nombre": "Tienda de items", "desarrollo": true, "salidas": { "N": { "a": "b1" }, "S": { "a": "n2" } } },
     { "id": "b1", "x": 570, "y": 2010, "desarrollo": true, "salidas": { "S": { "a": "items" }, "E": { "a": "p4" }, "O": { "a": "p2" } } },
     { "id": "p2", "x": 210, "y": 2010, "desarrollo": true, "salidas": { "N": { "a": "n3" }, "E": { "a": "b1" } } },

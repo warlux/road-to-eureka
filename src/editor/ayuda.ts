@@ -151,6 +151,8 @@ export const OBJETOS: Readonly<Record<ItemNivel, string>> = {
   llanta: 'Arregla un pinchazo y devuelve velocidad al carro. Si no le falta ninguna, se queda en la pista.',
   llaveN: 'Abre un túnel, sea de llave o EUREKA, y se gasta. Pon tantas como túneles haya que abrir.',
   llaveFantasma: 'Se recoge y se guarda en la bolsa. ¿Qué abre? Eso, de momento, es un misterio.',
+  permiso: 'Un papel del taller. Deja volver a entrar en un nivel ya completado, que está como se dejó.',
+  pieza: 'La pide uno de los coches de la tienda. Solo vale en el nivel que tiene la suya, y se guarda al encontrarla.',
   bomba: 'Estalla al tocarla y quita energía. Se esquiva saltando o se quita con la sierra.',
   muro: 'Chocar con él lo rompe, pero quita energía. Se pasa sin daño con un salto o con la sierra.',
   muroGrande: 'Como el muro, pero duele el doble.',

@@ -4,7 +4,7 @@ import type * as Phaser from 'phaser';
 import portada from '../datos/portada.json';
 import { leerNivel, sePuedeEmpezar, type Nivel } from '../nucleo/nivel.ts';
 import { empezarViaje, sePuedeEntrar, sinBarreras, type NodoMundo, type Overworld } from '../nucleo/overworld.ts';
-import { abandonar, anotarHuella, anotarSecretos, comoSeDejo, completar, costoGrua, estaCompletado, gastarPermiso, haAvanzado, jugadorDe, llamarGrua, partidaNueva, practicar, quedaAlgo, secretosDe, trasGameOver, type Partida } from '../nucleo/partida.ts';
+import { abandonar, anotarHuella, anotarPieza, anotarSecretos, comoSeDejo, completar, costoGrua, estaCompletado, gastarPermiso, haAvanzado, jugadorDe, llamarGrua, partidaNueva, practicar, quedaAlgo, secretosDe, sinSuPieza, trasGameOver, type Partida } from '../nucleo/partida.ts';
 import { jugadorInicial, type Jugador } from '../nucleo/sim/estado.ts';
 import { recuentoSecretos } from '../nucleo/sim/secretos.ts';
 import { propios } from '../propios/navegador.ts';
@@ -448,7 +448,7 @@ export class Director {
         const suyo = segunEtapa((deLaPartida ? null : this.#cochePrueba?.(jugador())) ?? jugador(), cuenta && !mas.practica ? this.#partida : undefined);
         return this.#ayudas?.ajustar(suyo) ?? suyo;
       },
-      ...(mas.reciclado && { antes: () => comoSeDejo(this.#partida, nivel) }),
+      ...(mas.reciclado ? { antes: () => comoSeDejo(this.#partida, nivel) } : cuenta && !mas.practica ? { antes: () => sinSuPieza(this.#partida, nivel) } : {}),
       leerEntrada: () => this.#teclas.leer(),
       enPausa: () => this.#transicion.cerrando || this.#interfaz.enPausa,
       alDibujar: (e, fotograma) => {
@@ -473,8 +473,10 @@ export class Director {
 
   /** Lo que pasa en el nivel y se conserva. */
   #anotar(en: EnNivel, { sim: { estado } }: EscenaNivel, { eventos }: Fotograma): void {
-    for (const { tipo } of eventos) {
-      if (tipo === 'secretoEncontrado') this.#partida = anotarSecretos(this.#partida, en.nivel, estado);
+    for (const e of eventos) {
+      const { tipo } = e;
+      if (tipo === 'itemRecogido' && e.item === 'pieza' && !en.practica) this.#partida = anotarPieza(this.#partida, en.nivel.id);
+      else if (tipo === 'secretoEncontrado') this.#partida = anotarSecretos(this.#partida, en.nivel, estado);
       else if (tipo === 'gameOver' && !en.practica && !this.#riesgo()) this.#partida = trasGameOver(this.#partida);
       else if (tipo === 'nivelCompleto') this.#partida = en.practica ? practicar(this.#partida, en.nivel.id) : this.#completar(en, estado);
     }
@@ -482,7 +484,7 @@ export class Director {
 
   #completar({ nivel, reciclado = false }: EnNivel, estado: EscenaNivel['sim']['estado']): Partida {
     const cuenta = reciclado || !estaCompletado(this.#partida, nivel.id);
-    return completar(cuenta ? anotarHuella(this.#partida, nivel, estado) : this.#partida, nivel.id, estado.jugador, reciclado);
+    return completar(cuenta ? anotarHuella(this.#partida, nivel, estado) : this.#partida, nivel.id, estado.jugador, { reciclado, permisos: estado.hallados.permiso ?? 0 });
   }
 
   /** Practicando, probando o repitiendo no se pierde nada. */

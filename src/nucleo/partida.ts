@@ -1,6 +1,6 @@
 // Lo que se conserva de un nivel a otro (plan, 6.6; plan de la etapa 2, 3): progreso, bolsa, vidas, coches y sitio en el mapa. Son datos planos.
 // Cada función devuelve una partida nueva; quien la guarda decide cuándo (`src/juego/guardado.ts`).
-import { COCHE_INICIAL, cocheDe, SIN_MEJORAS, vehiculoCon, type Mejoras } from './coches.ts';
+import { COCHE_INICIAL, cocheDe, COCHES, SIN_MEJORAS, vehiculoCon, type Mejoras } from './coches.ts';
 import { JEFE_CAJA, PISTA, VIDAS_INICIALES } from './constantes.ts';
 import { EN_MALETERO, esDanino, ITEMS, seGana, type ItemContable, type ItemId } from './items.ts';
 import type { Casilla, Nivel } from './nivel.ts';
@@ -117,13 +117,14 @@ export const estaCompletado = ({ completados }: Partida, nivel: string): boolean
 
 /**
  * Completa un nivel. La primera vez se conserva lo que se lleva; repetirlo no cambia nada, ni a mejor ni a peor: si no,
- * los items de un nivel repetible no se acabarían nunca. `reciclado`: ha vuelto con un permiso, y solo había lo que dejó.
+ * los items de un nivel repetible no se acabarían nunca. `reciclado`: ha vuelto con un permiso, y solo había lo que dejó. `permisos`: los
+ * que ha encontrado.
  */
-export function completar(partida: Partida, nivel: string, { vidas, dinero, bolsa, coraza }: SoloLectura<Jugador>, reciclado = false): Partida {
+export function completar(partida: Partida, nivel: string, { vidas, dinero, bolsa, coraza }: SoloLectura<Jugador>, { reciclado = false, permisos = 0 } = {}): Partida {
   const ya = estaCompletado(partida, nivel);
   if (ya && !reciclado) return partida;
   const { coche, coches } = partida;
-  return { ...partida, vidas, dinero, bolsa: { ...bolsa }, completados: ya ? partida.completados : [...partida.completados, nivel], coches: { ...coches, [coche]: { ...coches[coche]!, coraza } } };
+  return { ...partida, vidas, dinero, bolsa: { ...bolsa }, permisos: partida.permisos + permisos, completados: ya ? partida.completados : [...partida.completados, nivel], coches: { ...coches, [coche]: { ...coches[coche]!, coraza } } };
 }
 
 /** Completa un nivel de práctica: solo se apunta que se ha hecho. */
@@ -144,6 +145,24 @@ export const llamarGrua = (partida: Partida, casa: string): Partida => ({ ...par
 
 /** Antes de la etapa 2, tras un GAME OVER se vuelve a empezar con las vidas del principio, o con las que tuviera al entrar si eran más. */
 export const trasGameOver = (partida: Partida): Partida => ({ ...partida, vidas: Math.max(partida.vidas, VIDAS_INICIALES) });
+
+// Piezas únicas (etapa 2, 3.6): se guardan al encontrarlas, aunque el nivel no se complete.
+
+/** El coche que pide la pieza que hay en un nivel. */
+const cocheDeLaPieza = (nivel: string): string | undefined => COCHES.find((c) => c.pieza === nivel)?.deFabrica.id;
+
+/** Ha encontrado la de ese nivel. */
+export function anotarPieza(partida: Partida, nivel: string): Partida {
+  const coche = cocheDeLaPieza(nivel);
+  return coche === undefined || partida.piezas.includes(coche) ? partida : { ...partida, piezas: [...partida.piezas, coche] };
+}
+
+/** Cómo se entra a un nivel sin completar del que ya se tiene la pieza: igual que siempre, pero sin ella. `null` si no cambia nada. */
+export function sinSuPieza(partida: Partida, { id, pistas }: Nivel): Antes | null {
+  if (!partida.piezas.includes(cocheDeLaPieza(id) ?? '')) return null;
+  const suyas = pistas.flatMap((p, i) => (p.item === 'pieza' ? [[i, 'usado'] as const] : []));
+  return suyas.length ? { gastados: Object.fromEntries(suyas), descubiertos: [], puentesRotos: [], huecosVistos: [], vencidos: [] } : null;
+}
 
 /** Las formas en que una partida puede decir que ha encontrado cada secreto de un nivel: la de ahora y, si es el que había antes, la de entonces. */
 const secretosPosibles = ({ pistas }: Pick<Nivel, 'pistas'>): string[][] =>

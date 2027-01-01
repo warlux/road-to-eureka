@@ -61,6 +61,7 @@ export class Hud {
   /** Donde se ve cuánto se tiene de `item`. */
   destino(item: ItemId): HTMLElement {
     if (ITEMS[item].efecto.tipo === 'dinero') return this.#dinero.previousElementSibling as HTMLElement;
+    if (ITEMS[item].efecto.tipo === 'hallazgo') return this.#barra; // se guarda con lo demás, pero no tiene marcador
     if (item === 'llanta') return this.#llantas.previousElementSibling as HTMLElement;
     const casilla = this.#barra.children[SELECTOR.indexOf(item === 'llaveFantasma' ? 'llaveN' : (item as ItemContable))]!;
     return (casilla.querySelector(item === 'llaveFantasma' ? '.icono.segunda' : '.icono') ?? casilla) as HTMLElement;
@@ -68,6 +69,7 @@ export class Hud {
 
   /** Destello en la casilla de lo que acaba de llegar. */
   iluminar(item: ItemId): void {
+    if (ITEMS[item].efecto.tipo === 'hallazgo') return;
     const donde = this.destino(item);
     destello((donde.closest('.casilla') ?? donde.nextElementSibling) as HTMLElement, donde.closest('.casilla') ? 'llega' : 'sube');
   }

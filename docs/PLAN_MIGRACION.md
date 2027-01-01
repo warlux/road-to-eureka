@@ -776,6 +776,8 @@ Zona de contacto: el centro de la pista (30–70). «Permanente» = se rearma al
 | `pasarNivel` | Completa el nivel | sí | no |
 | `jefe1` | No se recoge: marca dónde aparece el jefe | no | no |
 | `cartel` | No se recoge: se lee al pasar (5.23). No es de v1 | sí | no |
+| `permiso` | Un permiso de chatarrería más al completar el nivel (etapa 2, 3.8). No va a la bolsa. No es de v1 | no | no |
+| `pieza` | La pieza única de un coche, que se guarda al encontrarla (etapa 2, 3.6). No va a la bolsa. No es de v1 | no | no |
 
 Uso de items (orden del selector: salto, escudo, sierra, tnt, llaves; la llave fantasma comparte casilla con la normal y no se anuncia, ver 5.9):
 

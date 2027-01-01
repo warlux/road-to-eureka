@@ -72,8 +72,9 @@ const TABLA: [ItemId, Efecto, boolean, boolean][] = [
 
 describe('tabla de items', () => {
   test('tiene exactamente los items de 6.2', () => {
-    // El cartel es el único que no es de v1 (5.23).
-    expect(Object.keys(ITEMS).sort()).toEqual([...TABLA.map(([id]) => id), 'cartel'].sort());
+    // No son de v1 el cartel (5.23) ni los dos hallazgos de la etapa 2.
+    expect(Object.keys(ITEMS).sort()).toEqual([...TABLA.map(([id]) => id), 'cartel', 'permiso', 'pieza'].sort());
+    for (const i of ['permiso', 'pieza'] as const) expect(ITEMS[i]).toEqual({ efecto: { tipo: 'hallazgo' }, permanente: false, sierraLoDestruye: false });
     expect(ITEMS.cartel).toEqual({ efecto: { tipo: 'cartel' }, permanente: false, sierraLoDestruye: false });
   });
 

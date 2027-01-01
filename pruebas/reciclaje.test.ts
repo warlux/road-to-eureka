@@ -72,7 +72,7 @@ describe('con dos visitas no se consigue nada dos veces', () => {
     expect(p).toMatchObject({ dinero: 110_000, bolsa: { salto: 1, tnt: 1 } });
     const otra = jugar(volver(n, comoSeDejo(p, n), jugadorDe(p))).mundo.estado;
     expect(otra.hallados).toEqual({ llaveN: 1 });
-    const luego = completar(anotarHuella(p, n, otra), n.id, otra.jugador, true);
+    const luego = completar(anotarHuella(p, n, otra), n.id, otra.jugador, { reciclado: true });
     expect(luego).toMatchObject({ dinero: 110_000, bolsa: { salto: 1, tnt: 1 }, completados: [n.id], huellas: p.huellas });
   });
 });
@@ -197,7 +197,7 @@ describe('la partida', () => {
     const p = { ...nueva, completados: [n.id], dinero: 1000 };
     const alSalir = { ...jugadorDe(p), dinero: 11_000, vidas: 2 };
     expect(completar(p, n.id, alSalir)).toBe(p);
-    expect(completar(p, n.id, alSalir, true)).toMatchObject({ dinero: 11_000, vidas: 2, completados: [n.id] });
+    expect(completar(p, n.id, alSalir, { reciclado: true })).toMatchObject({ dinero: 11_000, vidas: 2, completados: [n.id] });
   });
 
   test('la pregunta dice cuántos quedarán, y lo primero que sale elegido es no gastarlo', () => {

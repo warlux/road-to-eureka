@@ -18,14 +18,14 @@ export interface Aviso {
 export function ganancia(item: ItemId): number | null {
   const { efecto } = ITEMS[item];
   if (efecto.tipo === 'dinero') return efecto.cantidad;
-  return efecto.tipo === 'sumarItem' ? 1 : null;
+  return efecto.tipo === 'sumarItem' || efecto.tipo === 'hallazgo' ? 1 : null;
 }
 
 export const textoAviso = ({ item, cantidad }: Pick<Aviso, 'item' | 'cantidad'>): string =>
-  ITEMS[item].efecto.tipo === 'dinero' ? `+${textoDinero(cantidad)}` : `${NOMBRE_AVISO[item] ?? item} +${cantidad}`;
+  ITEMS[item].efecto.tipo === 'dinero' ? `+${textoDinero(cantidad)}` : item === 'pieza' ? NOMBRE_AVISO.pieza! : `${NOMBRE_AVISO[item] ?? item} +${cantidad}`;
 
 /** Items que se celebran: brillan y detienen el juego un instante. */
-export const esEspecial = (item: ItemId): boolean => item === 'llaveN' || item === 'diamante' || item === 'llaveFantasma';
+export const esEspecial = (item: ItemId): boolean => item === 'llaveN' || item === 'diamante' || item === 'llaveFantasma' || ITEMS[item].efecto.tipo === 'hallazgo';
 
 /** `true` si al recogerlo el juego se detiene. De la llave fantasma, solo la primera. */
 export const esMomento = (item: ItemId, conociaFantasma: boolean): boolean => esEspecial(item) && !(item === 'llaveFantasma' && conociaFantasma);

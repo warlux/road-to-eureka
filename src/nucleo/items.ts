@@ -22,7 +22,9 @@ export type ItemId =
   | 'tunelSalida'
   | 'pasarNivel'
   | 'jefe1'
-  | 'cartel';
+  | 'cartel'
+  | 'permiso'
+  | 'pieza';
 
 /** Items que se acumulan en la bolsa del jugador. */
 export type ItemContable = Extract<ItemId, 'salto' | 'escudo' | 'sierra' | 'tnt' | 'llanta' | 'llaveN' | 'llaveFantasma'>;
@@ -46,7 +48,9 @@ export type Efecto =
   /** No se recoge: marca dónde aparece el jefe. */
   | { readonly tipo: 'aparicionJefe' }
   /** Solo se lee: ni se recoge, ni se gasta, ni frena (5.23). */
-  | { readonly tipo: 'cartel' };
+  | { readonly tipo: 'cartel' }
+  /** No va a la bolsa ni se usa en el nivel: lo apunta la partida (etapa 2, 3.6 y 3.8). */
+  | { readonly tipo: 'hallazgo' };
 
 export interface DatosItem {
   readonly efecto: Efecto;
@@ -87,10 +91,12 @@ export const ITEMS: Readonly<Record<ItemId, DatosItem>> = {
   pasarNivel: item({ tipo: 'pasarNivel' }, { permanente: true }),
   jefe1: item({ tipo: 'aparicionJefe' }),
   cartel: item({ tipo: 'cartel' }),
+  permiso: item({ tipo: 'hallazgo' }),
+  pieza: item({ tipo: 'hallazgo' }),
 };
 
-/** Es bueno recogerlo: da dinero o algo para la bolsa. */
-export const seGana = (item: ItemId): boolean => ['dinero', 'sumarItem'].includes(ITEMS[item].efecto.tipo);
+/** Es bueno recogerlo: da dinero, algo para la bolsa o algo para la partida. */
+export const seGana = (item: ItemId): boolean => ['dinero', 'sumarItem', 'hallazgo'].includes(ITEMS[item].efecto.tipo);
 
 /** Objeto del mapa que perjudica a quien lo toca. */
 export const esDanino = (item: ItemId): boolean => ['danio', 'perderLlanta', 'peaje', 'robo'].includes(ITEMS[item].efecto.tipo);

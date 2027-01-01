@@ -63,7 +63,7 @@ export interface OpcionesNivel {
   /** Como está al entrar al nivel. Se pide otra vez al reiniciar, y no se modifica. */
   readonly jugador: () => Jugador;
   /** Cómo se dejó, si se vuelve a un nivel completado. También se pide al reiniciar. */
-  readonly antes?: () => Antes;
+  readonly antes?: () => Antes | null;
   /** Se llama una vez por paso. */
   readonly leerEntrada: () => Entrada;
   /** Mientras devuelva `true`, la escena se queda quieta. */
