@@ -4,7 +4,7 @@ import type { Lugar } from '../nucleo/overworld.ts';
 import { CASA, disco, letrero, LETRERO, pintarCasa, TINTA, type AspectoCasa, type Ctx } from './casa.ts';
 import { azar, TIERRA } from './tierra.ts';
 
-/** La casa respecto a la de la escuela: tiene que caber dentro de un circuito. */
+/** La casa respecto a la de la escuela, que es la principal. */
 const TALLA = 0.8;
 /** Del centro de su nodo al de la casa, y a donde se apoya. */
 const CASA_EN = { x: 160, suelo: 35 } as const;

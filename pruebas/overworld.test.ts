@@ -11,6 +11,7 @@ import {
   salidasAbiertas, segunNiveles, sePuedeEntrar, sinBarreras, sinDesarrollo, tramosCerrados, type Viaje,
 } from '../src/nucleo/overworld.ts';
 import { LADOS, OPUESTO, VECINO, type Lado } from '../src/nucleo/pistas.ts';
+import { CARRETERA, contornos } from '../src/pintor/carretera.ts';
 import { CASA_SITIO } from '../src/pintor/sitios.ts';
 import { original } from './niveles.ts';
 
@@ -33,14 +34,14 @@ describe('datos', () => {
   test('sin el modo de desarrollo son los de la sección 6.4, y nada de la etapa 2', () => {
     const juego = sinDesarrollo(mundo);
     expect(Object.fromEntries(juego.nodos.map((n) => [n.id, [n.x, n.y, Object.entries(n.salidas).map(([l, s]) => `${l}${s.a}${s.tras ? ` tras ${s.tras}` : ''}`).join()]]))).toEqual({
-      p0: [885, 1750, 'Ocruce'],
-      n1: [669, 1377, 'Np1 tras n1,Scruce'],
-      p1: [669, 1268, 'Sn1,On2'],
-      n2: [269, 1268, 'Ep1'],
-      cruce: [669, 1750, 'Nn1,Ep0'],
+      p0: [926, 1710, 'Ocruce'],
+      n1: [710, 1330, 'Np1 tras n1,Scruce'],
+      p1: [710, 1110, 'Sn1,On2'],
+      n2: [310, 1110, 'Ep1'],
+      cruce: [710, 1710, 'Nn1,Ep0'],
     });
     expect(juego.nodos.filter((n) => n.lugar || n.casa)).toEqual([]);
-    expect(nodoDe(juego, 'p0')).toEqual({ id: 'p0', x: 885, y: 1750, nivel: 'autoescuela', nombre: 'Escuela de manejo', repetible: true, practica: true, salidas: { O: { a: 'cruce' } } });
+    expect(nodoDe(juego, 'p0')).toEqual({ id: 'p0', x: 926, y: 1710, nivel: 'autoescuela', nombre: 'Escuela de manejo', repetible: true, practica: true, salidas: { O: { a: 'cruce' } } });
   });
 
   test('todos los tramos se pueden recorrer en los dos sentidos', () => {
@@ -112,7 +113,11 @@ describe('datos', () => {
     ['sin nodos', con({ nodos: 7 }), 'nodos: se esperaba una lista y hay 7'],
     ['inicio que no existe', con({ inicio: 'p9' }), 'inicio: no existe el nodo "p9"'],
     ['nodo repetido', con({}, [...json.nodos, json.nodos[4]!]), 'nodo n2, id: repetido'],
-    ['fuera de la imagen', conN1({ x: 1650 }), 'nodo n1, x: 1650 no cabe en el mapa'],
+    ['fuera del mapa', conN1({ x: 2400 }), 'nodo n1, x: 2400 no cabe en el mapa'],
+    ['sin carreteras', con({ carreteras: undefined }), 'carreteras: se esperaba una lista y hay nada'],
+    ['carretera de un solo punto', con({ carreteras: [[[1, 2]]] }), 'carreteras[0]: se esperaban dos puntos o más'],
+    ['carretera torcida', con({ carreteras: [[[0, 0], [0, 9]], [[0, 0], [5, 5]]] }), 'carreteras[1]: tiene un tramo que no es recto'],
+    ['carretera que no avanza', con({ carreteras: [[[0, 0], [0, 0]]] }), 'carreteras[0]: tiene un tramo que no es recto'],
     ['salida a un nodo que no existe', conN1({ salidas: { N: { a: 'x' } } }), 'nodo n1, salida N: no existe el nodo "x"'],
     ['salida en diagonal', conN1({ salidas: { O: { a: 'n2' } } }), 'nodo n1, salida O: n2 no está en esa dirección'],
     ['tras un nivel que no está', conN1({ salidas: { O: { a: 'n0', tras: 'n7' } } }), 'nodo n1, salida O: ningún nodo tiene el nivel "n7"'],
@@ -133,7 +138,7 @@ describe('qué está abierto', () => {
   test('completar n1 abre el norte', () => {
     expect(salidasAbiertas(nodo('n1'), [])).toEqual(['S', 'O']);
     expect(salidasAbiertas(nodo('n1'), ['n1'])).toEqual(['N', 'S', 'O']);
-    expect(tramosCerrados(mundo, []).map(({ nodo: n, lado, tras }) => [n.id, lado, tras])).toEqual([['n1', 'N', 'n1'], ['n2', 'N', 'n2'], ['c1n', 'N', 'n3']]);
+    expect(tramosCerrados(mundo, []).map(({ nodo: n, lado, tras }) => [n.id, lado, tras])).toEqual([['n1', 'N', 'n1'], ['n2', 'N', 'n2'], ['n3', 'E', 'n3'], ['n4', 'E', 'n4'], ['b2', 'N', 'n3'], ['b2', 'S', 'n4']]);
     expect(tramosCerrados(sinDesarrollo(mundo), ['n1'])).toEqual([]);
     expect(estados([])).toEqual({ p0: 'abierto', n1: 'abierto', n0: 'abierto', n2: 'cerrado', n3: 'cerrado', n4: 'cerrado' });
     expect(estados(['n1'])).toEqual({ p0: 'abierto', n1: 'completado', n0: 'abierto', n2: 'proximamente', n3: 'cerrado', n4: 'cerrado' });
@@ -183,9 +188,9 @@ describe('viajar', () => {
     expect(partir(mundo, viaje, 'N', [])).toBe('parte');
     const { nodos, ms } = llegar(viaje);
     expect(nodos).toEqual(['n1']);
-    expect(ms).toBeCloseTo((373 / 470) * 1000, -2);
+    expect(ms).toBeCloseTo((380 / 470) * 1000, -2);
     expect(viaje).toEqual({ nodo: 'n1', hacia: null, avance: 0, mira: 'N' });
-    expect(posicionViaje(mundo, viaje)).toEqual({ x: 719, y: 1427 });
+    expect(posicionViaje(mundo, viaje)).toEqual({ x: 760, y: 1380 });
     expect(partir(mundo, viaje, 'S', [])).toBe('parte');
     expect(llegar(viaje).nodos).toEqual(['cruce']);
   });
@@ -211,9 +216,9 @@ describe('viajar', () => {
   test('lo que sobra al doblar en un nodo de paso no se pierde', () => {
     const viaje = empezarViaje(mundo, 'n1', ['n1']);
     partir(mundo, viaje, 'N', ['n1']);
-    expect(avanzarViaje(mundo, viaje, 300, ['n1'])).toEqual([{ nodo: 'p1', sigue: true }]); // 141 px: 109 y 32 más
-    expect(viaje).toMatchObject({ hacia: 'O', avance: 32 });
-    expect(posicionViaje(mundo, viaje)).toEqual({ x: 687, y: 1318 });
+    expect(avanzarViaje(mundo, viaje, 500, ['n1'])).toEqual([{ nodo: 'p1', sigue: true }]); // 235 px: 220 y 15 más
+    expect(viaje).toMatchObject({ hacia: 'O', avance: 15 });
+    expect(posicionViaje(mundo, viaje)).toEqual({ x: 745, y: 1160 });
   });
 
   test('un camino cerrado no se toma, pero el carro mira hacia él; donde no hay camino no pasa nada', () => {
@@ -236,7 +241,7 @@ describe('viajar', () => {
   test('a cualquier ritmo y con teclas al azar, siempre está en un tramo abierto y dentro del mapa', () => {
     let azar = 7;
     const siguiente = (): number => (azar = (azar * 48271) % 2147483647) / 2147483647;
-    for (const completados of [[], ['n1'], ['n1', 'n2'], ['n1', 'n2', 'n3']]) {
+    for (const completados of [[], ['n1'], ['n1', 'n2'], ['n1', 'n2', 'n3'], ['n1', 'n2', 'n4'], ['n1', 'n2', 'n3', 'n4']]) {
       const viaje = empezarViaje(mundo, mundo.inicio, completados);
       for (let i = 0; i < 20_000; i++) {
         partir(mundo, viaje, LADOS[Math.floor(siguiente() * 4)] as Lado, completados);
@@ -252,9 +257,44 @@ describe('viajar', () => {
   });
 });
 
+/** Los tramos rectos de las carreteras dibujadas, por su centro. */
+const TRAMOS = mundo.carreteras.flatMap((c) => c.slice(1).map(([x, y], i) => {
+  const [a, b] = c[i]!;
+  return { x0: Math.min(a, x), x1: Math.max(a, x), y0: Math.min(b, y), y1: Math.max(b, y) };
+}));
+
+describe('carretera dibujada', () => {
+  test('por donde se viaja hay carretera, salvo el camino de tierra de la escuela y el césped de la arena', () => {
+    for (const n of mundo.nodos) for (const { a } of Object.values(n.salidas)) {
+      const k = nodo(a);
+      const [x0, x1] = [Math.min(n.x, k.x) + NODO / 2, Math.max(n.x, k.x) + NODO / 2];
+      const [y0, y1] = [Math.min(n.y, k.y) + NODO / 2, Math.max(n.y, k.y) + NODO / 2];
+      const hay = TRAMOS.some((c) => c.x0 <= x0 && c.x1 >= x1 && c.y0 <= y0 && c.y1 >= y1);
+      expect(hay, `${n.id}-${a}`).toBe(![n.id, a].some((id) => id === 'p0' || id === 'n0'));
+    }
+  });
+
+  test('el contorno de una recta es su caja, con el asfalto a la derecha', () => {
+    expect(contornos([[[100, 100], [300, 100]]])).toEqual([[[60, 60], [340, 60], [340, 140], [60, 140]]]);
+  });
+
+  test('dos que se cruzan son una sola: sin bordillo entre ellas ni puntos de más', () => {
+    const [t, ...mas] = contornos([[[0, 200], [400, 200]], [[200, 200], [200, 500]]]);
+    expect(mas).toEqual([]);
+    expect(t).toHaveLength(8);
+  });
+
+  test('un circuito tiene dos contornos, el de fuera y el de su isla; el mapa, uno más que islas', () => {
+    const [fuera, isla] = contornos([[[0, 0], [400, 0], [400, 300], [0, 300], [0, 0]]]).sort((a, b) => a[0]![0] - b[0]![0]);
+    expect([...fuera!].sort()).toEqual([[-40, -40], [440, -40], [440, 340], [-40, 340]].sort());
+    expect([...isla!].sort()).toEqual([[40, 40], [360, 40], [360, 260], [40, 260]].sort());
+    expect(contornos(mundo.carreteras)).toHaveLength(2);
+  });
+});
+
 describe('tiendas y talleres (etapa 2, sección 4)', () => {
   const lugares = mundo.nodos.filter((n) => n.lugar);
-  const TRAS: Readonly<Record<string, readonly string[]>> = { p0: [], items: ['n1', 'n2'], taller2: ['n1', 'n2', 'n3'], coches: ['n1', 'n2', 'n3'] };
+  const TRAS: Readonly<Record<string, readonly string[]>> = { p0: [], items: ['n1', 'n2'], taller2: ['n1', 'n2', 'n3'], coches: ['n1', 'n2', 'n4'] };
 
   test('se entra en cada uno en cuanto se llega, ni antes ni solo una vez', () => {
     expect(lugares.map((n) => [n.id, n.lugar])).toEqual([['p0', 'taller'], ['items', 'items'], ['taller2', 'taller'], ['coches', 'coches']]);
@@ -271,39 +311,57 @@ describe('tiendas y talleres (etapa 2, sección 4)', () => {
   });
 
   test('el carro se para en ellos, y en los cruces espera a que se elija; las esquinas las toma solo', () => {
-    const completados = ['n1', 'n2', 'n3'];
+    let completados = ['n1', 'n2'];
     const viaje = empezarViaje(mundo, 'n2', completados);
     const ir = (lado: Lado): string[] => {
       expect(partir(mundo, viaje, lado, completados)).toBe('parte');
       return llegar(viaje, completados).nodos;
     };
-    expect(ir('N')).toEqual(['c1s']);
-    expect(ir('E')).toEqual(['c1se', 'items']);
-    expect(ir('N')).toEqual(['c1ne', 'c1n']);
-    expect(ir('O')).toEqual(['c1no', 'n3']);
-    expect(ir('N')).toEqual(['c1no', 'c1n']);
+    expect(ir('N')).toEqual(['items']);
+    expect(ir('N')).toEqual(['p2', 'b1']);
+    expect(ir('S')).toEqual(['p4', 'n4']);
+    expect(partir(mundo, viaje, 'E', completados)).toBe('cerrado');
+    expect(ir('O')).toEqual(['p4', 'b1']);
+    expect(ir('N')).toEqual(['p3', 'n3']);
+    // Con uno de los dos basta para seguir, y no se para a ofrecer el camino de vuelta del otro.
+    completados = ['n1', 'n2', 'n3'];
+    expect(ir('E')).toEqual(['p5', 'b2', 'p7', 'taller2']);
+    expect(ir('S')).toEqual(['coches']);
     expect(ir('N')).toEqual(['taller2']);
-    expect(ir('N')).toEqual(['c2s']);
-    expect(ir('E')).toEqual(['c2se', 'coches']);
-    expect(ir('N')).toEqual(['c2ne', 'c2no', 'n4']);
+    completados = ['n1', 'n2', 'n3', 'n4'];
+    expect(ir('N')).toEqual(['p7', 'b2']);
+    expect(ir('S')).toEqual(['p6', 'n4']);
+  });
+
+  test('una bifurcación da a elegir entre niveles, nunca entre tiendas: yendo hacia delante, cada rama llega a uno', () => {
+    const todos = ['n1', 'n2', 'n3', 'n4'];
+    /** Lo primero en lo que se para quien sale de `id` hacia `lado`. */
+    const primero = (id: string, lado: Lado): string => {
+      const viaje = empezarViaje(mundo, id, todos);
+      expect(partir(mundo, viaje, lado, todos)).toBe('parte');
+      llegar(viaje, todos);
+      return viaje.nodo;
+    };
+    const cruces = mundo.nodos.filter((n) => !n.nivel && !n.lugar && n.id !== mundo.inicio && Object.keys(n.salidas).length > 2);
+    expect(cruces.map((n) => n.id)).toEqual(['b1', 'b2']);
+    expect(['N', 'S'].map((l) => primero('b1', l as Lado))).toEqual(['n3', 'n4']);
+    for (const n of lugares.filter((l) => l.casa)) expect(Object.keys(n.salidas).every((l) => l === 'N' || l === 'S'), n.id).toBe(true); // junto al camino, no en un desvío
   });
 
   test('pulsando en uno lejano se va por el camino más corto', () => {
-    expect(camino(mundo, 'cruce', 'coches', ['n1', 'n2', 'n3'])).toHaveLength(12);
+    expect(camino(mundo, 'cruce', 'coches', ['n1', 'n2', 'n4'])).toHaveLength(13);
     expect(camino(mundo, 'cruce', 'items', ['n1'])).toBeNull();
   });
 
   test('su casa cabe en la hierba: no pisa ninguna carretera, ni su bordillo', () => {
-    const MEDIA = 50;
     for (const n of lugares.filter((l) => l.casa)) {
       const s = n.casa === 'E' ? 1 : -1;
       const [cx, cy] = [n.x + NODO / 2, n.y + NODO / 2];
       const [x0, x1] = [cx + s * CASA_SITIO.desde, cx + s * CASA_SITIO.hasta].sort((a, b) => a - b) as [number, number];
-      for (const m of mundo.nodos) for (const { a } of Object.values(m.salidas)) {
-        const k = nodo(a);
-        const fuera = x0 >= Math.max(m.x, k.x) + NODO / 2 + MEDIA || x1 <= Math.min(m.x, k.x) + NODO / 2 - MEDIA
-          || cy + CASA_SITIO.arriba >= Math.max(m.y, k.y) + NODO / 2 + MEDIA || cy + CASA_SITIO.abajo <= Math.min(m.y, k.y) + NODO / 2 - MEDIA;
-        expect(fuera, `${n.id} sobre el tramo ${m.id}-${a}`).toBe(true);
+      for (const c of TRAMOS) {
+        const m = CARRETERA.total;
+        const fuera = x0 >= c.x1 + m || x1 <= c.x0 - m || cy + CASA_SITIO.arriba >= c.y1 + m || cy + CASA_SITIO.abajo <= c.y0 - m;
+        expect(fuera, `${n.id} sobre ${JSON.stringify(c)}`).toBe(true);
       }
     }
   });

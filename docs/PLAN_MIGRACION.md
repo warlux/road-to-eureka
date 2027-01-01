@@ -803,16 +803,16 @@ Uso de items (orden del selector: salto, escudo, sierra, tnt, llaves; la llave f
 
 ### 6.4 Overworld
 
-Coordenadas de v1: esquina superior izquierda de una caja de 100×100 sobre `overworld.png` (1696×1985).
+Coordenadas: esquina superior izquierda de una caja de 100×100 sobre un mapa de 2460×1960. En v1 era una imagen de 1696×1985; desde la etapa 2 la carretera se dibuja a partir de su trazado, `carreteras` en `overworld.json`, con el mismo aspecto (`pintor/carretera.ts`). Para cambiar el mapa basta con cambiar ese archivo. Lo que hay después de `n2` está en la sección 4 de `PLAN_ETAPA_2.md`.
 
 | Nodo | Posición | Conexiones | Nota |
 |---|---|---|---|
-| `p0` | 885, 1750 | oeste → `cruce` | La **Escuela de manejo** (T6.7), un nivel de práctica: un camino de tierra lleva a su patio con conos (`pintor/escuela.ts`). Su archivo y su id siguen siendo `autoescuela`, para no perder partidas |
-| `cruce` | 669, 1750 | norte → n1, este → p0 | **Inicio.** Un sitio neutro: sin nivel ni marcador, pero el carro se para, también al volver. El camino a `n1` está abierto desde el principio. A su izquierda, de decorado, la casa rústica de la que se sale (`pintor/casaRustica.ts`) |
-| `n1` | 669, 1377 | oeste → n0, norte → p1 **tras completar n1**, sur → `cruce` | No se repite una vez completado, como en v1 |
-| `n0` | 269, 1377 | este → n1 | Solo con `?dev`. Rejugable siempre. Cruza el césped: es un nodo de pruebas |
-| `p1` | 669, 1268 | sur → n1, oeste → n2 | Nodo de paso |
-| `n2` | 269, 1268 | este → p1 | Aún sin nivel |
+| `p0` | 926, 1710 | oeste → `cruce` | La **Escuela de manejo** (T6.7), un nivel de práctica: un camino de tierra lleva a su patio con conos (`pintor/escuela.ts`). Su archivo y su id siguen siendo `autoescuela`, para no perder partidas |
+| `cruce` | 710, 1710 | norte → n1, este → p0 | **Inicio.** Un sitio neutro: sin nivel ni marcador, pero el carro se para, también al volver. El camino a `n1` está abierto desde el principio. A su izquierda, de decorado, la casa rústica de la que se sale (`pintor/casaRustica.ts`) |
+| `n1` | 710, 1330 | oeste → n0, norte → p1 **tras completar n1**, sur → `cruce` | No se repite una vez completado, como en v1 |
+| `n0` | 310, 1330 | este → n1 | Solo con `?dev`. Rejugable siempre. Cruza el césped: es un nodo de pruebas |
+| `p1` | 710, 1110 | sur → n1, oeste → n2 | Nodo de paso |
+| `n2` | 310, 1110 | este → p1 | Aún sin nivel |
 
 - **Detalles de la primera versión (T6.1).** Está en `src/datos/overworld.json`: cada nodo dice sus salidas por lado, y una salida con `tras` se abre al completar ese nivel. `nivel`, `nombre`, `repetible`, `proximamente` y `practica` (6.6) también son datos. Los nombres que se leen son «Nivel 1», «Arena del jefe» (`n0`) y «Nivel 2».
 - Se ve un trozo de 1001 × 910 px del mapa, siempre el mismo: así caben los tres niveles desde `n1` y el carro se dibuja casi a su tamaño original.

@@ -17,7 +17,7 @@ export type Lugar = (typeof LUGARES)[number];
 /** Sin `nivel` ni `lugar`, es un nodo de paso: el carro no se detiene en él, salvo que sea el inicio o haya que elegir camino. */
 export interface NodoMundo {
   readonly id: string;
-  /** Esquina superior izquierda de su caja de `NODO` px, sobre la imagen del mapa. */
+  /** Esquina superior izquierda de su caja de `NODO` px, sobre el mapa. */
   readonly x: number;
   readonly y: number;
   readonly nivel?: string;
@@ -37,12 +37,20 @@ export interface NodoMundo {
   readonly salidas: Readonly<Partial<Record<Lado, SalidaMundo>>>;
 }
 
+/** Un punto del mapa, en px. */
+export type PuntoMundo = readonly [x: number, y: number];
+
 export interface Overworld {
-  /** Medidas de la imagen, en px. */
+  /** Medidas del mapa, en px. */
   readonly ancho: number;
   readonly alto: number;
   /** Donde empieza una partida nueva. Si no tiene nivel, es un sitio neutro: el carro se para, pero no hay nada que abrir. */
   readonly inicio: string;
+  /**
+   * Por dónde va el centro de cada carretera, en tramos rectos. Solo se dibujan: por dónde se puede ir lo dicen las salidas de los nodos.
+   * Puede haber más carretera que nodos, y salirse del mapa.
+   */
+  readonly carreteras: readonly (readonly PuntoMundo[])[];
   readonly nodos: readonly NodoMundo[];
 }
 
@@ -65,7 +73,7 @@ const esObjeto = (v: unknown): v is Objeto => typeof v === 'object' && v !== nul
 const esLado = (v: unknown): v is Lado => LADOS.includes(v as Lado);
 const texto = (v: unknown): string => (v === undefined ? 'nada' : JSON.stringify(v));
 
-const CLAVES_MAPA = ['version', 'ancho', 'alto', 'inicio', 'nodos'];
+const CLAVES_MAPA = ['version', 'ancho', 'alto', 'inicio', 'carreteras', 'nodos'];
 const CLAVES_NODO = ['id', 'x', 'y', 'nivel', 'lugar', 'casa', 'nombre', 'repetible', 'proximamente', 'practica', 'desarrollo', 'salidas'];
 const CLAVES_SALIDA = ['a', 'tras'];
 
@@ -85,6 +93,15 @@ export function leerOverworld(json: unknown): Overworld {
   claves(json, CLAVES_MAPA, '');
   if (json.version !== VERSION_OVERWORLD) errores.push(`version: se esperaba ${VERSION_OVERWORLD} y hay ${texto(json.version)}`);
   const [ancho, alto] = [medida('ancho'), medida('alto')];
+
+  const esPunto = (p: unknown): p is PuntoMundo => Array.isArray(p) && p.length === 2 && p.every((c) => Number.isInteger(c));
+  const carreteras = Array.isArray(json.carreteras) ? json.carreteras : [];
+  if (!Array.isArray(json.carreteras)) errores.push(`carreteras: se esperaba una lista y hay ${texto(json.carreteras)}`);
+  for (const [i, c] of carreteras.entries() as Iterable<[number, unknown]>) {
+    if (!Array.isArray(c) || c.length < 2 || !c.every(esPunto)) errores.push(`carreteras[${i}]: se esperaban dos puntos o más y hay ${texto(c)}`);
+    // Cada tramo avanza a lo ancho o a lo alto, y solo en una de las dos.
+    else if (c.slice(1).some(([x, y], k) => (x === c[k]![0]) === (y === c[k]![1]))) errores.push(`carreteras[${i}]: tiene un tramo que no es recto`);
+  }
 
   const nodos: NodoMundo[] = [];
   if (!Array.isArray(json.nodos)) errores.push(`nodos: se esperaba una lista y hay ${texto(json.nodos)}`);
@@ -141,7 +158,7 @@ export function leerOverworld(json: unknown): Overworld {
     }
   }
   if (errores.length) throw new ErrorOverworld(errores);
-  return { ancho, alto, inicio: json.inicio as string, nodos };
+  return { ancho, alto, inicio: json.inicio as string, carreteras: carreteras as Overworld['carreteras'], nodos };
 }
 
 /** El mapa que se juega: sin los nodos de desarrollo ni los caminos que llevan a ellos, y, hasta que salga la etapa 2, sin sus sitios (T13.2). */

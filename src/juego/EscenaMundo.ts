@@ -1,4 +1,4 @@
-// Dibuja el mapa del mundo de v1 y mueve el carro por él (plan, 6.4 y T6.1). Las reglas están en `nucleo/overworld.ts`.
+// Dibuja el mapa del mundo y mueve el carro por él (plan, 6.4 y T6.1). Las reglas están en `nucleo/overworld.ts`.
 // Todo se coloca en px de pantalla, como en `EscenaNivel`: `#escala` son los px de pantalla de cada px del mapa.
 import * as Phaser from 'phaser';
 import {
@@ -6,6 +6,7 @@ import {
   type Completados, type EstadoNodo, type Llegada, type NodoMundo, type Overworld, type Viaje,
 } from '../nucleo/overworld.ts';
 import { VECINO, type Lado } from '../nucleo/pistas.ts';
+import { pintarCarreteras } from '../pintor/carretera.ts';
 import { CARRO_MUNDO, pintarCarroMundo } from '../pintor/carroMundo.ts';
 import { CASA_RUSTICA, pintarCasaRustica } from '../pintor/casaRustica.ts';
 import { ESCUELA, pintarEscuela } from '../pintor/escuela.ts';
@@ -21,7 +22,6 @@ import { MUNDO_VISTA } from './ajustes.ts';
 import { Bienvenida, BIENVENIDA_CASA } from './bienvenida.ts';
 import { DELTA_MAX_MS } from './bucle.ts';
 import type { Remolque } from './remolque.ts';
-import imagenMundo from './imagenes/mundo/mundo.png';
 import imagenNodo from './imagenes/mundo/nodo.png';
 import imagenNodoCompletado from './imagenes/mundo/nodoCompletado.png';
 import imagenNodoElegido from './imagenes/mundo/nodoElegido.png';
@@ -126,11 +126,17 @@ export class EscenaMundo extends Phaser.Scene {
 
   preload(): void {
     for (const [clave, ruta] of Object.entries({
-      mundo: imagenMundo, nodo: imagenNodo, nodoElegido: imagenNodoElegido, nodoCompletado: imagenNodoCompletado,
+      nodo: imagenNodo, nodoElegido: imagenNodoElegido, nodoCompletado: imagenNodoCompletado,
     })) this.load.image(clave, ruta);
   }
 
   create(): void {
+    const { ancho, alto, carreteras } = this.#opciones.mundo;
+    if (!this.textures.exists('mundo')) {
+      const textura = this.textures.createCanvas('mundo', ancho, alto)!;
+      pintarCarreteras(textura.getContext(), carreteras);
+      textura.refresh();
+    }
     this.#fondo = this.add.image(0, 0, 'mundo').setOrigin(0).setDepth(CAPA.mapa);
     for (const clave of ['nodo', 'nodoElegido']) this.#enAzul(clave);
     this.#nodos = this.#opciones.mundo.nodos.filter((n) => n.nivel || n.lugar).map((nodo) => ({ nodo, imagen: this.add.image(0, 0, 'nodo').setDepth(CAPA.nodo) }));
@@ -564,13 +570,14 @@ export class EscenaMundo extends Phaser.Scene {
     }
   }
 
-  /** Vallas de los caminos cerrados. Al abrirse, sus dos mitades se apartan y una estela recorre lo que se ha abierto. */
+  /** Vallas de los caminos cerrados, a la salida del nivel que los abre: en el otro extremo de su rama no hace falta otra. Al abrirse, sus dos mitades se apartan y una estela recorre lo que se ha abierto. */
   #dibujarBarreras(e: number): void {
     const { mundo, vistos, completados } = this.#opciones;
     const g = this.#barreras.clear();
     const estela = this.#tramos.clear();
     const cerrados = tramosCerrados(mundo, completados);
     for (const t of tramosCerrados(mundo, this.#abriendo === null ? completados : vistos)) {
+      if (t.nodo.nivel !== t.tras) continue;
       const seAbre = !cerrados.some((c) => c.nodo === t.nodo && c.lado === t.lado);
       const abre = seAbre ? Phaser.Math.Clamp(this.#abriendo! / MUNDO_VISTA.barreraMs, 0, 1) : 0;
       const destino = nodoDe(mundo, t.nodo.salidas[t.lado]!.a);
