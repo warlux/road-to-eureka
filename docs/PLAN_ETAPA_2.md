@@ -56,7 +56,7 @@ Un golpe pasa por este orden: **escudo** encendido (anula el golpe entero) → *
 - Al perder una vida la energía vuelve entera. La coraza, no.
 - `recibirDanio` ya es la única vía para dañar al jugador: ahí entra todo.
 - Un golpe que paga la coraza sacude igual. Uno resistido entero no hace nada: ni sacude ni da la invencibilidad que sigue a un golpe de jefe.
-- **Se nota distinto:** si paga la coraza, saltan chispas de metal, suena a chapa y el marcador se pone azul, no rojo.
+- **Se nota distinto:** si paga la coraza, saltan chispas de metal, suena a chapa y el marcador se pone azul, no rojo. Si la resistencia deja el golpe en nada, sube desde el coche un «Daño evitado» en celeste degradado, como los mensajes de 5.17 (con el escudo no: ya se ve cómo se rompe).
 
 | Tipo | Qué lo causa hoy |
 |---|---|

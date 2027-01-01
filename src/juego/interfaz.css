@@ -372,6 +372,9 @@ kbd {
 .mensaje.pierde span {
   background-image: linear-gradient(#ffb09c 15%, #ff2a18 70%);
 }
+.mensaje.libra span {
+  background-image: linear-gradient(#f2feff 20%, #3fc8ff 75%);
+}
 /* El contorno: se lee sobre cualquier color. */
 .mensaje span::before {
   content: attr(data-texto);

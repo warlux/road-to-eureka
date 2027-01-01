@@ -1,5 +1,6 @@
 // Coraza, resistencias y tipos de daño (plan de la etapa 2, 3.1).
 import { describe, expect, test } from 'vitest';
+import { textoDe } from '../src/juego/mensajes.ts';
 import { resumenHud } from '../src/juego/resumenHud.ts';
 import { cocheDePrueba } from '../src/juego/cochePrueba.ts';
 import { ITEMS, type ItemId } from '../src/nucleo/items.ts';
@@ -49,6 +50,13 @@ describe('orden del daño', () => {
     expect(jugador).toMatchObject({ coraza: 1, energia: 3 });
     expect(eventos).toEqual([{ tipo: 'resistido', origen: 'bolaFuego' }]);
     expect([siente, invencible(c.estado), aturdido(c.estado)]).toEqual([false, false, false]);
+  });
+
+  test('«Daño evitado» sale solo si la resistencia deja el golpe en nada', () => {
+    const dice = (jugador: Jugador, unidades: number) => golpear(jugador, unidades, 'bolaFuego').eventos.map((e) => textoDe(e)?.lineas.join() ?? null);
+    expect(dice(coche(1, ['fuego']), 1)).toEqual(['Daño evitado']);
+    expect(dice(coche(1, ['fuego']), 2)).toEqual([null]);
+    expect(dice(coche(1), 1)).toEqual([null]);
   });
 
   test('el escudo encendido va primero, y no resiste: se gasta con cualquier golpe', () => {
