@@ -273,12 +273,32 @@ kbd {
 .roban {
   animation: roban 0.45s;
 }
+/* No cabe otro: vibra un poco, y un marco ámbar se enciende y se apaga tres veces, sin fundido. */
 .rebosa {
-  animation: rebosa 0.75s;
+  animation: vibrar 0.1s linear 4;
 }
-/* Tres avisos en naranja. */
-@keyframes rebosa {
-  0%, 34%, 67% { background-color: #ff6a1a; border-color: #ffb52e; box-shadow: 0 0 0.75rem 0.25rem #ff6a1a; }
+.rebosa::after {
+  content: '';
+  position: absolute;
+  inset: -0.1875rem;
+  border: 0.1875rem solid #e8a552;
+  border-radius: inherit;
+  background: rgb(232 165 82 / 0.28);
+  opacity: 0;
+  animation: intermitente 0.2s step-end 3;
+}
+@keyframes vibrar {
+  25% { translate: -0.09375rem 0; }
+  75% { translate: 0.09375rem 0; }
+}
+@keyframes intermitente {
+  0% { opacity: 1; }
+  50% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rebosa {
+    animation: none;
+  }
 }
 @keyframes roban {
   0%, 60% { background-color: rgb(150 20 150 / 0.85); box-shadow: 0 0 0.75rem 0.25rem #c80dba; }
@@ -395,7 +415,7 @@ kbd {
   font-size: 1rem;
 }
 .mensaje.leve span {
-  background-image: linear-gradient(#fff0d6 20%, #ffa838 80%);
+  background-image: linear-gradient(#fff6e8 20%, #efbd7c 80%);
 }
 /* El contorno: se lee sobre cualquier color. */
 .mensaje span::before {

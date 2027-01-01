@@ -70,7 +70,7 @@ Un golpe pasa por este orden: **escudo** encendido (anula el golpe entero) → *
 
 **Propuesta: el límite es por clase de item, no en total.** Con un maletero de 3 caben 3 saltos, 3 escudos, 3 sierras y 3 TNT.
 
-- Si de algo ya no cabe más, se queda en la pista, igual que las llantas (D48), y se puede volver por ello. Lo dice el marcador: al tope, el número va en dorado con «máx», y al pasar por encima de otro su casilla parpadea en naranja. Sobre el coche sale un «Ya no cabe» pequeño, como mucho cada 5 segundos (pedido por el autor: con más texto cansaba).
+- Si de algo ya no cabe más, se queda en la pista, igual que las llantas (D48), y se puede volver por ello. Lo dice el marcador: al tope, el número va en dorado con «máx», y al pasar por encima de otro su casilla vibra un instante y parpadea en ámbar suave. Sobre el coche sale un «Ya no cabe» pequeño, como mucho cada 5 segundos (pedido por el autor: con más texto cansaba).
 - Las llaves no ocupan sitio. Las negras se quedan en su nivel (E24); la fantasma se conserva de un nivel a otro, como ahora.
 - Un límite en total sería peligroso: con el maletero lleno de saltos no se podría recoger la sierra que hace falta para salir.
 - El maletero más pequeño es de 3. El analizador avisa si un nivel obliga a llevar más de 3 iguales a la vez.
