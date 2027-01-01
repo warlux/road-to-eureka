@@ -1,13 +1,13 @@
 // Items: uso de la bolsa, sierra y efecto de lo que hay en el centro de la pista (plan, 6.2).
 import { PISTA, pasos, SIERRA_CAJA, SIERRA_DESPLAZAMIENTO, SIERRA_MS, ZONA_CENTRAL } from '../constantes.ts';
 import { contiene, intersecta, type Caja } from '../geometria.ts';
-import { ITEMS, seGana, SELECTOR, type ItemContable, type ItemId } from '../items.ts';
+import { EN_MALETERO, ITEMS, seGana, SELECTOR, type ItemContable, type ItemId } from '../items.ts';
 import { cajaItem } from '../muros.ts';
 import { ejeTunel, interiorDe, type Casilla } from '../nivel.ts';
 import { esHueco, VECINO } from '../pistas.ts';
 import { aturdido, aturdir } from './choque.ts';
-import { caerEnHueco, llantasQueFaltan, morir, muerto, recibirDanio } from './danio.ts';
-import { terminar, type EstadoSim, type Ganable, type Mundo, type NoAbre, type SoloLectura } from './estado.ts';
+import { caerEnHueco, morir, muerto, recibirDanio } from './danio.ts';
+import { terminar, type EstadoSim, type Ganable, type Jugador, type Mundo, type NoAbre, type SoloLectura } from './estado.ts';
 import { cortarJefe } from './jefe.ts';
 import { caerDelTablero, enMundo, enTablero, itemEn, tunelCerrado } from './laberinto.ts';
 import { ponerTnt } from './proyectiles.ts';
@@ -156,7 +156,7 @@ export function tocarCentro(mundo: Mundo): void {
   else if (aturdido(estado)) return; // el choque con un jefe puede empujarlo hasta un item: lo coge al recuperarse
   else if (item === 'pasarNivel') terminar(mundo, 'nivelCompleto');
   else if (item && !itemsGastados[actual] && seRecoge(item)) {
-    if (item === 'llanta' && !llantasQueFaltan(estado.jugador)) dejarLlanta(mundo, enMundo(p, cajaItem(p, item)));
+    if (estaLleno(estado.jugador, item)) dejar(mundo, item, enMundo(p, cajaItem(p, item)));
     else {
       itemsGastados[actual] = 'usado';
       recoger(mundo, item, centroDe(p));
@@ -165,11 +165,17 @@ export function tocarCentro(mundo: Mundo): void {
   }
 }
 
+/** De eso ya no le cabe ni uno más. */
+export function estaLleno({ vehiculo, bolsa }: SoloLectura<Jugador>, item: ItemId): item is ItemContable {
+  if (item === 'llanta') return bolsa.llanta >= vehiculo.llantas;
+  return EN_MALETERO.includes(item) && bolsa[item as ItemContable] >= vehiculo.maletero;
+}
+
 /** No le cabe: sigue en la pista. Se dice una vez, al llegar a ella. */
-function dejarLlanta({ estado, eventos }: Mundo, caja: Caja): void {
+function dejar({ estado, eventos }: Mundo, item: ItemContable, caja: Caja): void {
   const { carro, jugador } = estado;
-  if (intersecta(caja, { ...carro.previa, w: carro.w, h: carro.h }) || eventos.some((e) => e.tipo === 'llantasCompletas')) return;
-  eventos.push({ tipo: 'llantasCompletas', llantas: jugador.vehiculo.llantas });
+  if (intersecta(caja, { ...carro.previa, w: carro.w, h: carro.h }) || eventos.some((e) => e.tipo === 'noCabe')) return;
+  eventos.push({ tipo: 'noCabe', item, lleva: jugador.bolsa[item] });
 }
 
 /** Lo que ha soltado un jefe se coge tocando su caja (6.3). Aturdido no se recoge nada. */

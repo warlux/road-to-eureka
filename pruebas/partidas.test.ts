@@ -11,7 +11,7 @@ import { ejeTunel, type Nivel, type PistaNivel } from '../src/nucleo/nivel.ts';
 import { LADOS, OPUESTO, solidosFijos, VECINO, type Lado } from '../src/nucleo/pistas.ts';
 import { MUERTE_MS, MUERTE_SALTABLE_MS, pasos as enPasos, PISTA, REBOTE_PX } from '../src/nucleo/constantes.ts';
 import { aturdido, rebotando } from '../src/nucleo/sim/choque.ts';
-import { sierraActiva } from '../src/nucleo/sim/recoger.ts';
+import { estaLleno, sierraActiva } from '../src/nucleo/sim/recoger.ts';
 import { muerto, pasosMuerto } from '../src/nucleo/sim/danio.ts';
 import { jugadorInicial, type Entrada, type Evento, type Origen } from '../src/nucleo/sim/estado.ts';
 import { VEHICULO_V1, type Vehiculo } from '../src/nucleo/vehiculos.ts';
@@ -353,10 +353,13 @@ function vigilarSecretos(c: Conductor, nuevos: readonly Evento[], fallo: (motivo
     if (i !== estado.actual || !(de === 'pista' ? p.secreto : p.itemSecreto)) fallo('Secreto fuera de su sitio');
   }
   const recoge = nuevos.some((e) => e.tipo === 'itemRecogido' && e.x === (p.x + 0.5) * PISTA && e.y === (p.y + 0.5) * PISTA);
-  // Con todas las llantas puestas, la que es un secreto se encuentra sin recogerla.
-  const deja = p.item === 'llanta' && estado.jugador.bolsa.llanta === estado.jugador.vehiculo.llantas;
+  // Si no le cabe, lo que es un secreto se encuentra sin recogerlo.
+  const deja = p.item !== undefined && estaLleno(estado.jugador, p.item);
   if (recien.some((e) => e.de === 'item') && !recoge && !deja) fallo('Secreto a destiempo');
-  if (estado.jugador.bolsa.llanta > estado.jugador.vehiculo.llantas) fallo('Más llantas de las que caben');
+  const { bolsa, vehiculo } = estado.jugador;
+  if (bolsa.llanta > vehiculo.llantas) fallo('Más llantas de las que caben');
+  // Se puede entrar con más de lo que cabe, pero no recogerlo.
+  if (nuevos.some((e) => e.tipo === 'itemRecogido' && ['salto', 'escudo', 'sierra', 'tnt'].includes(e.item) && bolsa[e.item as 'salto'] > vehiculo.maletero)) fallo('Recoge lo que no cabe');
   if (p.itemSecreto && recoge && !estado.itemsSecretos.includes(estado.actual)) fallo('Objeto secreto sin encontrar');
   // En la pista de inicio se está sin haber entrado.
   const [x, y] = [nivel.inicio!.x, nivel.inicio!.y];
@@ -541,10 +544,11 @@ function vigilarHallados({ nivel, estado, eventos }: Conductor): void {
 /**
  * Juega `pasos` pasos en partidas de hasta 500. Una de cada dos lleva más items, y empieza con pocas vidas y 1 de energía. La primera sale del inicio del nivel y las demás,
  * de una pista cualquiera, para que no todas recorran los mismos bloques. De esas, la mitad empieza
- * en una rampa, un puente o un túnel, que es donde hay más reglas. `coche`: el inicial a esa velocidad, u otro.
+ * en una rampa, un puente o un túnel, que es donde hay más reglas. `coche`: el inicial a esa velocidad
+ * y sin límite en el maletero, que es como se juega mientras no salga la etapa 2, u otro.
  */
 function jugarAlAzar(id: string, pasos: number, coche: number | Vehiculo, semilla: number, revisar = vigilar, base = original(id)) {
-  const vehiculo = typeof coche === 'number' ? { ...VEHICULO_V1, velocidad: coche } : coche;
+  const vehiculo = typeof coche === 'number' ? { ...VEHICULO_V1, velocidad: coche, maletero: 99 } : coche;
   const serie: Azar = { azar: semilla };
   const pisables = base.pistas.filter((p) => p.tipo !== 'abismo' && p.tipo !== 'agua');
   const especiales = pisables.filter((p) => p.tipo !== 'pista');

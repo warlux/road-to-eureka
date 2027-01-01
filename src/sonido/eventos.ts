@@ -57,7 +57,7 @@ export const SONIDO_DE_EVENTO: TablaEventos = {
   usoVacio: 'vacio',
   llaveSinUso: 'vacio',
   pinchazo: MUDO, // suenan los clavos al tocarlos
-  llantasCompletas: MUDO,
+  noCabe: MUDO, // lo dice el mensaje; con ruido, cansaría al cruzar varias veces
   cobrado: MUDO, // ya suena al tocarlo
   robado: (e) => (e.dinero || Object.keys(e.items).length ? 'ladron' : 'ladronNada'),
   despegue: (e) => DESPEGUES[e.vuelo],

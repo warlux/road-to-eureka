@@ -1,7 +1,8 @@
+import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import { convertirNivel, type NivelV1 } from '../herramientas/niveles-v1.ts';
 import { analizar, type Analisis, type CodigoAviso } from '../src/nucleo/analisis.ts';
-import type { Casilla, Nivel, PistaNivel } from '../src/nucleo/nivel.ts';
+import { leerNivel, type Casilla, type Nivel, type PistaNivel } from '../src/nucleo/nivel.ts';
 import { LADOS } from '../src/nucleo/pistas.ts';
 import { eureka, nivel, original, pista, tunel } from './niveles.ts';
 
@@ -395,6 +396,45 @@ test('los importantes van primero', () => {
     ['importante', 'sinMeta'],
     ['leve', 'inalcanzable'],
   ]);
+});
+
+describe('maleteroCorto', () => {
+  /** Llave, `n` rampas seguidas con un abismo detrás de cada una, una pista y EUREKA. En las de `conSalto`, hay uno que recoger. */
+  const rampas = (n: number, ...conSalto: number[]): PistaNivel[] => [
+    pista(0, 0, 'E'), pista(1, 0, 'EO', { item: 'llaveN' }),
+    ...Array.from({ length: n }, (_, i) => [
+      pista(2 + 2 * i, 0, 'EO', { tipo: 'rampa', rampa: 'E', ...(conSalto.includes(i) && { item: 'salto' as const }) }), pista(3 + 2 * i, 0, 'EO', { tipo: 'abismo' }),
+    ]).flat(),
+    pista(2 + 2 * n, 0, 'EO'), ...eureka(3 + 2 * n, 0),
+  ];
+
+  test('tres saltos seguidos caben; cuatro, no, y señala la rampa donde falta', () => {
+    expect(analizar(nivel(rampas(3))).avisos).toEqual([]);
+    const a = analizar(nivel(rampas(4)));
+    expect(codigos(a)).toEqual(['maleteroCorto']);
+    expect(afectadas(a, 'maleteroCorto')).toEqual([[8, 0]]);
+    expect(a.avisos[0]!.mensaje).toContain('más de 3 saltos');
+  });
+
+  test('con otro por el camino, sí', () => {
+    expect(analizar(nivel(rampas(4, 1))).avisos).toEqual([]);
+    expect(analizar(nivel(rampas(6, 3))).avisos).toEqual([]);
+    expect(afectadas(analizar(nivel(rampas(8, 3))), 'maleteroCorto')).toEqual([[14, 0]]);
+  });
+
+  test('si se puede ir por otro lado, no avisa', () => {
+    // Por debajo, de la llave a la última pista.
+    const rodeo = Array.from({ length: 10 }, (_, n) => pista(n + 1, 1, n === 0 ? 'NE' : n === 9 ? 'NO' : 'EO'));
+    expect(analizar(nivel(con([...rampas(4), ...rodeo], pista(1, 0, 'SEO', { item: 'llaveN' }), pista(10, 0, 'SEO')))).avisos).toEqual([]);
+  });
+
+  test('ningún nivel del juego lo pide', () => {
+    for (const archivo of readdirSync('src/datos/niveles').filter((f) => f.endsWith('.json'))) {
+      const { desarrollo: _, ...resto } = leerNivel(readFileSync(`src/datos/niveles/${archivo}`, 'utf8').replaceAll('\r\n', '\n'));
+      const a = analizar(resto);
+      expect([archivo, a.parcial, a.ruta !== undefined, codigos(a).includes('maleteroCorto')]).toEqual([archivo, false, true, false]);
+    }
+  });
 });
 
 test('con desarrollo se omiten meta, llave y encierros, y se mantiene lo demás', () => {

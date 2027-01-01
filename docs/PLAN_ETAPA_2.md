@@ -70,7 +70,7 @@ Un golpe pasa por este orden: **escudo** encendido (anula el golpe entero) → *
 
 **Propuesta: el límite es por clase de item, no en total.** Con un maletero de 3 caben 3 saltos, 3 escudos, 3 sierras y 3 TNT.
 
-- Si de algo ya no cabe más, se queda en la pista, igual que las llantas (D48), y se puede volver por ello.
+- Si de algo ya no cabe más, se queda en la pista, igual que las llantas (D48), y se puede volver por ello. Lo dice un mensaje sobre el coche: «No te caben más saltos».
 - Las llaves no ocupan sitio. Las negras se quedan en su nivel (E24); la fantasma se conserva de un nivel a otro, como ahora.
 - Un límite en total sería peligroso: con el maletero lleno de saltos no se podría recoger la sierra que hace falta para salir.
 - El maletero más pequeño es de 3. El analizador avisa si un nivel obliga a llevar más de 3 iguales a la vez.
@@ -199,6 +199,7 @@ Todo se ve solo con `?dev` hasta T13.2, con su propia partida (`partida:dev`). S
   **Hecho y probado por el autor.** El catálogo y los precios están en `nucleo/coches.ts`. Con cada coche, con mejoras y sin ellas, un piloto completa todos los niveles, también sin ninguna llanta, y gana a los jefes. La primera propuesta, del 94 % al 110 %, no se notaba al conducir; las de ahora son las que eligió el autor tras probarlas. Con el inicial, 7159 partidas al azar (16,7 millones de pasos) van igual que antes. Se prueban en la dirección, `?dev&coche=todoterreno&mejorado`.
 - [ ] **T10.3 Maletero.** *(O, medium)* 3.2 y el aviso del analizador.
   Aceptación: con el maletero lleno el item se queda en la pista; ningún nivel del juego pide más de 3 iguales.
+  **Hecho, a falta de que lo pruebe el autor.** El editor avisa (`maleteroCorto`) si para llegar a la meta hacen falta más de 3 saltos de rampa sin pasar por otro `salto`: es lo único que un nivel puede obligar a llevar. Hasta que salga la etapa 2, en la web no hay límite (`segunEtapa`, en `juego/modo.ts`, que se quita en T13.2), y así todo va igual que antes: 5746 partidas al azar (13 millones de pasos).
 - [ ] **T10.4 Partida guardada.** *(O, high)* Coches, coraza, mejoras, piezas, existencias y lo que se deja en el taller.
   Aceptación: una partida de la `0.2` se lee sin perder nada; un golpe solo gasta coraza de verdad al completar el nivel.
 - [ ] **T10.5 Reiniciar, salir y GAME OVER.** *(O, medium)* 3.7, con la grúa, y las llaves negras de E24.

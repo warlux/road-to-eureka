@@ -79,6 +79,11 @@ describe('pinchar', () => {
   test('sin que falte ninguna, una llanta se queda donde está, y se dice', () => {
     expect(textos(con(recta('llanta')).hastaPista('E', 2, 0).eventos)).toEqual(['Ya llevas 4 llantas']);
   });
+
+  test('lo que no cabe en el maletero, también', () => {
+    const al = (item: 'salto' | 'escudo' | 'sierra' | 'tnt') => textos(con(recta(item), { [item]: 3 }).hastaPista('E', 2, 0).eventos);
+    expect([al('salto'), al('escudo'), al('sierra'), al('tnt')].flat()).toEqual(['No te caben más saltos', 'No te caben más escudos', 'No te caben más sierras', 'No te caben más TNT']);
+  });
 });
 
 describe('cómo conviven', () => {
