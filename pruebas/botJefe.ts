@@ -15,6 +15,8 @@ const enCirculo = <T extends object>(p: T): p is Extract<T, Readonly<Circulo>> =
 
 /** Pasos que mira por delante al esquivar. */
 const HORIZONTE = 30;
+/** Pasos que espera el mejor momento para dejar una TNT. */
+const PACIENCIA = 1200;
 
 export interface OpcionesBot {
   /** Recoge escudos y los lleva encendidos. */
@@ -40,6 +42,8 @@ export class BotJefe {
   readonly #conocidas = new Map<number, readonly number[]>();
   /** De qué dependen las vecinas recordadas. */
   #firma = '';
+  /** Paso desde el que lleva una TNT esperando su momento. */
+  #espera: number | null = null;
   /** Va a por el jefe: no lo esquiva. */
   #embiste = false;
 
@@ -68,10 +72,16 @@ export class BotJefe {
     const desdeJefe = this.#distancias(suya);
     const lejos = desdeJefe.get(estado.actual) ?? 99;
     const tnt = estado.proyectiles.find((p): p is Carga => esCarga(p) && p.tipo === 'tnt');
-    if (tnt) return this.#esperarTras(tnt, suya, desdeJefe);
+    if (tnt) {
+      this.#espera = null;
+      return this.#esperarTras(tnt, suya, desdeJefe);
+    }
     if (estado.jugador.bolsa.tnt > 0 && !invulnerable(jefe, estado.paso + 180)) {
-      // El jefe recorre 100 px en 64 pasos: a 4 pistas, llega con la TNT ya estallando.
-      if (lejos === 4 && this.#centrado()) return this.#usar('tnt');
+      this.#espera ??= estado.paso;
+      // El jefe recorre 100 px en 64 pasos: a 4 pistas, llega con la TNT ya estallando. Pero dando vueltas los dos al mismo ritmo puede
+      // no estar nunca a 4: pasado un rato, se conforma.
+      const vale = lejos === 4 || (lejos > 1 && estado.paso - this.#espera > PACIENCIA);
+      if (vale && this.#centrado()) return this.#usar('tnt');
       return lejos < 4 ? this.#huir(suya, desdeJefe) : this.#pasear(suya);
     }
     const { sierra } = estado.jugador.bolsa;

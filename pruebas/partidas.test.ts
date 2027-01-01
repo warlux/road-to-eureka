@@ -3,6 +3,7 @@
 import { describe, expect, test } from 'vitest';
 import { analizar, type PasoRuta } from '../src/nucleo/analisis.ts';
 import { siguienteAzar } from '../src/nucleo/azar.ts';
+import { cocheDe, vehiculoCon } from '../src/nucleo/coches.ts';
 import { contiene, intersecta, type Caja } from '../src/nucleo/geometria.ts';
 import { ITEMS, seGana, SELECTOR, type ItemId } from '../src/nucleo/items.ts';
 import { limites, resumenMapa, ventanaMapa, type Limites } from '../src/nucleo/mapa.ts';
@@ -13,6 +14,7 @@ import { aturdido, rebotando } from '../src/nucleo/sim/choque.ts';
 import { sierraActiva } from '../src/nucleo/sim/recoger.ts';
 import { muerto, pasosMuerto } from '../src/nucleo/sim/danio.ts';
 import { jugadorInicial, type Entrada, type Evento, type Origen } from '../src/nucleo/sim/estado.ts';
+import { VEHICULO_V1, type Vehiculo } from '../src/nucleo/vehiculos.ts';
 import { aVelocidad, Conductor, murosMoviles, seguirRuta } from './conductor.ts';
 import { conTuneles, nivel, original, pista, sinJefes, traspuesto } from './niveles.ts';
 
@@ -391,6 +393,8 @@ function vigilar(c: Conductor, entrada: Partial<Entrada>, nuevos: readonly Event
   const contadores = [...Object.values(jugador.bolsa), ...Object.values(ganado), jugador.dinero, jugador.vidas, jugador.energia];
   if (contadores.some((n) => !(n >= 0))) fallo('Contador en negativo');
   if (jugador.energia > jugador.vehiculo.energiaMax) fallo('Energía por encima del máximo');
+  if (!(jugador.coraza >= 0 && jugador.coraza <= jugador.vehiculo.corazaMax)) fallo('Coraza que no cabe');
+  if (nuevos.some((e) => e.tipo === 'resistido' && !jugador.vehiculo.resistencias.length)) fallo('Resiste sin resistencias');
   if (jugador.energia === 0 && !muerto(estado)) fallo('Vivo sin energía');
   if (escudoActivo && jugador.bolsa.escudo === 0) fallo('Escudo encendido sin tener ninguno');
   if (vuelo) {
@@ -537,9 +541,10 @@ function vigilarHallados({ nivel, estado, eventos }: Conductor): void {
 /**
  * Juega `pasos` pasos en partidas de hasta 500. Una de cada dos lleva más items, y empieza con pocas vidas y 1 de energía. La primera sale del inicio del nivel y las demás,
  * de una pista cualquiera, para que no todas recorran los mismos bloques. De esas, la mitad empieza
- * en una rampa, un puente o un túnel, que es donde hay más reglas.
+ * en una rampa, un puente o un túnel, que es donde hay más reglas. `coche`: el inicial a esa velocidad, u otro.
  */
-function jugarAlAzar(id: string, pasos: number, velocidad: number, semilla: number, revisar = vigilar, base = original(id)) {
+function jugarAlAzar(id: string, pasos: number, coche: number | Vehiculo, semilla: number, revisar = vigilar, base = original(id)) {
+  const vehiculo = typeof coche === 'number' ? { ...VEHICULO_V1, velocidad: coche } : coche;
   const serie: Azar = { azar: semilla };
   const pisables = base.pistas.filter((p) => p.tipo !== 'abismo' && p.tipo !== 'agua');
   const especiales = pisables.filter((p) => p.tipo !== 'pista');
@@ -551,7 +556,7 @@ function jugarAlAzar(id: string, pasos: number, velocidad: number, semilla: numb
   for (let dados = 0; dados < pasos; ) {
     // De dos en dos, para que las haya de las que empiezan en cualquier pista y en las especiales.
     const peligrosa = finales.length % 4 > 1;
-    const jugador = aVelocidad(velocidad, { salto: 20, sierra: 20, escudo: 2, tnt: 3, llaveN: 5 });
+    const jugador = jugadorInicial({ salto: 20, sierra: 20, escudo: 2, tnt: 3, llaveN: 5 }, vehiculo);
     if (peligrosa) Object.assign(jugador, { vidas: finales.length % 3, energia: 1 });
     const c = new Conductor(peligrosa ? conMasItems(nivel, serie) : nivel, jugador, semilla);
     for (let n = 0; n < 500 && dados < pasos && !c.estado.fin; n++, dados++) {
@@ -699,6 +704,12 @@ describe('partidas al azar', () => {
   test.each(['n1', 'prueba'])('%s traspuesto: 30.000 pasos sin incumplir nada', (id) => {
     const { cuenta } = jugarAlAzar(id, 30_000, 188, 13, vigilar, traspuesto(original(id)));
     expect(Object.keys(cuenta)).toEqual(expect.arrayContaining(['tunelAbierto', 'nivelCompleto', 'puertaCerrada']));
+  });
+
+  test.each(['todoterreno', 'llamas'])('n0 con el coche «%s» mejorado: 30.000 pasos sin incumplir nada', (id) => {
+    const coche = cocheDe(id)!;
+    const { cuenta } = jugarAlAzar('n0', 30_000, vehiculoCon(coche, coche.admite), 17);
+    expect(Object.keys(cuenta)).toEqual(expect.arrayContaining(['golpe', 'pinchazo', 'llantasCompletas', 'nivelCompleto']));
   });
 
   test('túneles en los dos ejes, en niveles distintos: 60.000 pasos sin incumplir nada', () => {

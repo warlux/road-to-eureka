@@ -144,5 +144,5 @@ export const REBOTE_MS = 100;
 
 // Jugador inicial. La energía y las llantas son las del vehículo; el resto de la bolsa empieza en 0.
 export const VIDAS_INICIALES = 3;
-/** Parte de la velocidad que quita cada llanta que falta. Sin ninguna queda el 60 % (6.2). */
-export const FRENO_POR_LLANTA = 0.1;
+/** Parte de la velocidad que se pierde sin ninguna llanta, lleve las que lleve el coche. Cada una que falta quita la suya (6.2). */
+export const FRENO_SIN_LLANTAS = 0.4;
