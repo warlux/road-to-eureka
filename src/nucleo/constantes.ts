@@ -146,3 +146,5 @@ export const REBOTE_MS = 100;
 export const VIDAS_INICIALES = 3;
 /** Parte de la velocidad que se pierde sin ninguna llanta, lleve las que lleve el coche. Cada una que falta quita la suya (6.2). */
 export const FRENO_SIN_LLANTAS = 0.4;
+/** Hasta dónde frenan los pinchazos, en px/s: un poco más que un jefe, para que siempre se pueda escapar de él. */
+export const VELOCIDAD_MINIMA = 104;

@@ -4,7 +4,7 @@ import { describe, expect, test } from 'vitest';
 import { cocheDePrueba } from '../src/juego/cochePrueba.ts';
 import { analizar } from '../src/nucleo/analisis.ts';
 import { COCHE_INICIAL, cocheDe, COCHES, MEJORAS, precioMejora, PUESTOS, SIN_MEJORAS, TOPES, vehiculoCon, type Mejoras } from '../src/nucleo/coches.ts';
-import { VELOCIDAD_CARRO } from '../src/nucleo/constantes.ts';
+import { VELOCIDAD_CARRO, VELOCIDAD_JEFE } from '../src/nucleo/constantes.ts';
 import { leerNivel } from '../src/nucleo/nivel.ts';
 import { jugadorInicial, type Jugador } from '../src/nucleo/sim/estado.ts';
 import { velocidadCarro } from '../src/nucleo/sim/Simulacion.ts';
@@ -27,10 +27,10 @@ describe('catálogo', () => {
     ]);
     expect(tabla).toEqual([
       ['inicial', 0, false, 3, 0, 4, 100, 3, '1 0 1 0', ''],
-      ['utilitario', 100_000, false, 3, 1, 4, 100, 3, '1 1 1 0', ''],
-      ['familiar', 160_000, false, 4, 1, 4, 96, 4, '1 1 0 1', ''],
-      ['todoterreno', 250_000, false, 4, 2, 6, 94, 4, '1 2 1 0', ''],
-      ['llamas', 4_300_000, true, 5, 4, 4, 110, 3, '1 2 0 0', 'fuego'],
+      ['utilitario', 100_000, false, 3, 1, 4, 110, 3, '1 1 1 0', ''],
+      ['familiar', 160_000, false, 4, 1, 4, 80, 4, '1 1 0 1', ''],
+      ['todoterreno', 250_000, false, 4, 2, 6, 60, 4, '1 2 1 0', ''],
+      ['llamas', 4_300_000, true, 5, 4, 4, 150, 3, '1 2 0 0', 'fuego'],
     ]);
   });
 
@@ -60,7 +60,7 @@ describe('catálogo', () => {
 describe('mejoras', () => {
   test('cada una suma lo suyo, sin pasar de las que admite', () => {
     const v = vehiculoCon(de('todoterreno'), con({ energia: 1, coraza: 9, velocidad: 1, maletero: 3 }));
-    expect(v).toEqual({ ...de('todoterreno').deFabrica, energiaMax: 5, corazaMax: 4, velocidad: expect.closeTo(VELOCIDAD_CARRO * 0.99) as number });
+    expect(v).toEqual({ ...de('todoterreno').deFabrica, energiaMax: 5, corazaMax: 4, velocidad: expect.closeTo(VELOCIDAD_CARRO * 0.7) as number });
     expect(vehiculoCon(de('familiar'), con({ maletero: 1 })).maletero).toBe(5);
     for (const c of COCHES) expect(vehiculoCon(c, SIN_MEJORAS)).toEqual(c.deFabrica);
   });
@@ -78,15 +78,20 @@ describe('mejoras', () => {
 });
 
 describe('llantas', () => {
-  const parte = (vehiculo: Vehiculo, llanta: number): number => velocidadCarro({ jugador: jugadorInicial({ llanta }, vehiculo) }) / vehiculo.velocidad;
+  const va = (vehiculo: Vehiculo, llanta: number): number => velocidadCarro({ jugador: jugadorInicial({ llanta }, vehiculo) });
 
-  test('perderlas todas frena lo mismo en cualquier coche, y cada una, menos cuantas más lleve', () => {
-    for (const [nombre, v] of TODOS) {
-      expect(parte(v, v.llantas), nombre).toBe(1);
-      expect(parte(v, 0), nombre).toBeCloseTo(0.6);
-      expect(parte(v, v.llantas - 1), nombre).toBeCloseTo(1 - 0.4 / v.llantas);
+  test('perderlas todas frena lo mismo, lleve las que lleve, y cada una, menos cuantas más sean', () => {
+    for (const llantas of [4, 6]) {
+      const v = { ...COCHE_INICIAL.deFabrica, llantas };
+      for (let n = 0; n <= llantas; n++) expect(va(v, n) / v.velocidad, `${n} de ${llantas}`).toBeCloseTo(1 - (0.4 * (llantas - n)) / llantas);
     }
-    expect(parte(de('todoterreno').deFabrica, 3)).toBeCloseTo(0.8);
+  });
+
+  test('por pinchado que vaya, cualquier coche es más rápido que un jefe, y nunca más que con todas', () => {
+    for (const [nombre, v] of TODOS) for (let n = 0; n <= v.llantas; n++) {
+      expect(va(v, n), `${nombre} con ${n}`).toBeGreaterThan(1.1 * VELOCIDAD_JEFE);
+      expect(va(v, n), `${nombre} con ${n}`).toBeLessThanOrEqual(v.velocidad);
+    }
   });
 });
 

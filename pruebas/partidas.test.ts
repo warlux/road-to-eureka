@@ -709,7 +709,7 @@ describe('partidas al azar', () => {
   test.each(['todoterreno', 'llamas'])('n0 con el coche «%s» mejorado: 30.000 pasos sin incumplir nada', (id) => {
     const coche = cocheDe(id)!;
     const { cuenta } = jugarAlAzar('n0', 30_000, vehiculoCon(coche, coche.admite), 17);
-    expect(Object.keys(cuenta)).toEqual(expect.arrayContaining(['golpe', 'pinchazo', 'llantasCompletas', 'nivelCompleto']));
+    expect(Object.keys(cuenta)).toEqual(expect.arrayContaining(['golpe', 'itemDestruido', 'llantasCompletas', 'nivelCompleto']));
   });
 
   test('túneles en los dos ejes, en niveles distintos: 60.000 pasos sin incumplir nada', () => {

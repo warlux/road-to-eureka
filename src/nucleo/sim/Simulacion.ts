@@ -1,5 +1,5 @@
 // Avance de la partida paso a paso (plan, 4.1 y 5.2). Las reglas están en los otros archivos de esta carpeta.
-import { CARRO, FRENO_SIN_LLANTAS, PASOS_POR_SEGUNDO, TRAMO_MAX } from '../constantes.ts';
+import { CARRO, FRENO_SIN_LLANTAS, PASOS_POR_SEGUNDO, TRAMO_MAX, VELOCIDAD_MINIMA } from '../constantes.ts';
 import { moverEje, type Caja } from '../geometria.ts';
 import type { Nivel } from '../nivel.ts';
 import { aturdido, rebotando, rebotar } from './choque.ts';
@@ -21,7 +21,8 @@ const SIN_AVANCE = 1e-3;
 /** Único punto que decide la velocidad del carro, en px/s (4.4). Cada llanta que falta lo frena, y menos cuantas más lleve (6.2). */
 export function velocidadCarro({ jugador }: Pick<SoloLectura<EstadoSim>, 'jugador'>): number {
   const { velocidad, llantas } = jugador.vehiculo;
-  return velocidad * (1 - (FRENO_SIN_LLANTAS * llantasQueFaltan(jugador)) / llantas);
+  const pinchado = velocidad * (1 - (FRENO_SIN_LLANTAS * llantasQueFaltan(jugador)) / llantas);
+  return Math.max(pinchado, Math.min(velocidad, VELOCIDAD_MINIMA));
 }
 
 export class Simulacion {

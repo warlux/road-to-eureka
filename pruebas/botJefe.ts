@@ -80,8 +80,9 @@ export class BotJefe {
       this.#espera ??= estado.paso;
       // El jefe recorre 100 px en 64 pasos: a 4 pistas, llega con la TNT ya estallando. Pero dando vueltas los dos al mismo ritmo puede
       // no estar nunca a 4: pasado un rato, se conforma.
-      const vale = lejos === 4 || (lejos > 1 && estado.paso - this.#espera > PACIENCIA);
-      if (vale && this.#centrado()) return this.#usar('tnt');
+      const harto = lejos > 1 && estado.paso - this.#espera > PACIENCIA;
+      if ((lejos === 4 || harto) && this.#centrado()) return this.#usar('tnt');
+      if (harto) return this.#alCentro();
       return lejos < 4 ? this.#huir(suya, desdeJefe) : this.#pasear(suya);
     }
     const { sierra } = estado.jugador.bolsa;
