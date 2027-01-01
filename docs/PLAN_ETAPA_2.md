@@ -183,6 +183,7 @@ El mapa ya tiene dos circuitos cerrados tras el Nivel 2, y encajan sin redibujar
 - **El de los items** se preocupa por quien compra y no quiere que salga sin escudo. **La de los coches** es elegante, con mucho encanto, y le interesa más la cartera que quien la lleva; no se la sexualiza.
 - **Una sola pantalla de tienda** para las tres: quien vende, su frase, lo que ofrece y el dinero. Con teclado, ratón y dedo, y según D46, limpia.
 - **La de coches** enseña uno cada vez, grande, y cómo cambian sus números respecto al que se lleva.
+- **En el mapa,** arriba, la coraza que queda, «2/3», junto a las vidas: no vuelve sola, así que hay que saberlo antes de entrar.
 - **Marcador:** la coraza va debajo de la energía, con el cuadro azul que en v1 era el estabilizador. Sin coraza posible no sale. Con un celular de pie, si entre las dos pasan de 4, sale una de cada con su número.
 
 ## 6. Tareas
@@ -202,6 +203,7 @@ Todo se ve solo con `?dev` hasta T13.2, con su propia partida (`partida:dev`). S
   **Hecho y probado por el autor.** El editor avisa (`maleteroCorto`) si para llegar a la meta hacen falta más de 3 saltos de rampa sin pasar por otro `salto`: es lo único que un nivel puede obligar a llevar. Hasta que salga la etapa 2, en la web no hay límite (`segunEtapa`, en `juego/modo.ts`, que se quita en T13.2), y así todo va igual que antes: 5746 partidas al azar (13 millones de pasos).
 - [ ] **T10.4 Partida guardada.** *(O, high)* Coches, coraza, mejoras, piezas, existencias y lo que se deja en el taller.
   Aceptación: una partida de la `0.2` se lee sin perder nada; un golpe solo gasta coraza de verdad al completar el nivel.
+  **Hecho, a falta de que lo pruebe el autor.** El formato no cambia de versión: solo se añaden datos, y lo que falta vale lo de una partida nueva. La prueba usa una partida escrita por la `0.2.2`. Cambiar de coche (`usarCoche`) reparte los items entre el maletero y el taller. El mapa enseña la coraza que queda. Con `?dev&coche=…`, ese coche se regala a la partida de desarrollo y ya es suyo. Comprar, mejorar y reparar llegan con las tiendas (fase 12).
 - [ ] **T10.5 Reiniciar, salir y GAME OVER.** *(O, medium)* 3.7, con la grúa, y las llaves negras de E24.
   Aceptación: el aviso lo dice antes; la grúa cobra lo que anuncia, y sin oro nada; en cada nivel se empieza sin llaves negras, y todos se pueden completar así; desde cualquier situación sin salida de un nivel se puede seguir jugando; en la escuela y en Mis niveles no cuesta nada.
 - [ ] **T10.6 Permiso de reciclaje.** *(O, high)* 3.8, en el núcleo y en el mapa.

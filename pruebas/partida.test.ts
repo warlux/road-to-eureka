@@ -1,9 +1,13 @@
 // Lo que se conserva entre niveles (plan, 6.6).
 import { describe, expect, test } from 'vitest';
-import { anotarSecretos, completar, jugadorDe, partidaNueva, practicar, secretosDe, trasGameOver, type Partida } from '../src/nucleo/partida.ts';
+import { anotarSecretos, cocheNuevo, completar, jugadorDe, partidaNueva, practicar, secretosDe, trasGameOver, usarCoche, type Partida } from '../src/nucleo/partida.ts';
+import { cocheRegalado } from '../src/juego/cochePrueba.ts';
+import { cocheDe, vehiculoCon } from '../src/nucleo/coches.ts';
+import { recibirDanio } from '../src/nucleo/sim/danio.ts';
 import { jugadorInicial } from '../src/nucleo/sim/estado.ts';
 import { Simulacion } from '../src/nucleo/sim/Simulacion.ts';
-import { nivel, original, pista } from './niveles.ts';
+import { Conductor } from './conductor.ts';
+import { eureka, nivel, original, pista } from './niveles.ts';
 
 const nueva = partidaNueva('p0');
 const n1 = original('n1');
@@ -48,6 +52,71 @@ test('jugar un nivel no toca la partida: salir a medias, reiniciar o cerrar la p
   for (let i = 0; i < 5; i++) sim.paso({ dx: 1, dy: 0, mira: 'E', usarItem: i === 3, siguienteItem: false, elegir: null });
   jugador.bolsa.salto = 99;
   expect(p).toEqual(antes);
+});
+
+describe('coches', () => {
+  const conCoche = (id: string, cambios: Partial<Partida> = {}): Partida => con({ coche: id, coches: { ...nueva.coches, [id]: cocheNuevo(id) }, ...cambios });
+
+  test('se entra con el que se lleva: sus mejoras, todas sus llantas y la coraza que le quede', () => {
+    const mejoras = { energia: 1, coraza: 1, velocidad: 2, maletero: 0 };
+    const p = conCoche('todoterreno', { coches: { ...nueva.coches, todoterreno: { coraza: 1, mejoras } } });
+    const vehiculo = vehiculoCon(cocheDe('todoterreno')!, mejoras);
+    expect(jugadorDe(p)).toEqual({ ...jugadorInicial({}, vehiculo), coraza: 1 });
+    expect(jugadorDe(p)).toMatchObject({ energia: 5, bolsa: { llanta: 6 }, vehiculo: { corazaMax: 3 } });
+  });
+
+  test('un golpe solo gasta coraza de verdad al completar el nivel', () => {
+    const p = conCoche('todoterreno');
+    const antes = structuredClone(p);
+    const jugar = () => new Conductor(nivel([pista(0, 0, 'E'), pista(1, 0, 'EO', { item: 'llaveN' }), ...eureka(2, 0)]), jugadorDe(p));
+    // Sale a medias, o pierde: la coraza sigue ahí, también al entrar otra vez.
+    const c = jugar();
+    recibirDanio(c.mundo, 1, 'muro');
+    expect(c.estado.jugador.coraza).toBe(1);
+    expect(p).toEqual(antes);
+    expect(trasGameOver(p).coches).toEqual(antes.coches);
+    expect(jugar().estado.jugador.coraza).toBe(2);
+    // Lo completa.
+    const otra = jugar();
+    recibirDanio(otra.mundo, 1, 'muro');
+    const luego = completar(p, 'n1', otra.estado.jugador);
+    expect(luego.coches).toEqual({ ...antes.coches, todoterreno: { ...antes.coches.todoterreno, coraza: 1 } });
+    expect(jugadorDe(luego)).toMatchObject({ coraza: 1, energia: 4 });
+    // Repetirlo no la gasta.
+    expect(completar(luego, 'n1', { ...otra.estado.jugador, coraza: 0 })).toBe(luego);
+  });
+
+  test('al cambiar de coche, lo que no cabe se queda en el taller, y lo de allí que sí cabe se lleva', () => {
+    const coches = { ...nueva.coches, familiar: cocheNuevo('familiar') };
+    const p = con({ coche: 'familiar', coches, bolsa: { ...nueva.bolsa, salto: 4, tnt: 2, llaveFantasma: 7 } });
+    const conInicial = usarCoche(p, 'inicial');
+    expect(conInicial).toEqual({ ...p, coche: 'inicial', bolsa: { ...p.bolsa, salto: 3 }, taller: { salto: 1 } });
+    expect(usarCoche(conInicial, 'familiar')).toEqual(p);
+    // Lo que había en el taller no se pierde aunque siga sin caber.
+    const lleno = { ...p, taller: { salto: 5, escudo: 1 } };
+    expect(usarCoche(lleno, 'inicial')).toMatchObject({ bolsa: { salto: 3, escudo: 1 }, taller: { salto: 6 } });
+  });
+
+  test('a uno que no se tiene, o al que ya se lleva, no se cambia', () => {
+    expect(usarCoche(nueva, 'llamas')).toBe(nueva);
+    expect(usarCoche(nueva, 'inicial')).toBe(nueva);
+    expect(usarCoche(nueva, 'toString')).toBe(nueva);
+  });
+
+  test('el coche de prueba se regala una vez: después es suyo, con lo que le quede', () => {
+    expect(cocheRegalado('?dev')).toBeNull();
+    expect(cocheRegalado('?dev&coche=nave')).toBeNull();
+    const regalar = cocheRegalado('?dev&coche=todoterreno')!;
+    const p = regalar(nueva);
+    expect(p).toEqual(conCoche('todoterreno'));
+    const gastado = completar(p, 'n1', { ...jugadorDe(p), coraza: 0 });
+    expect(regalar(gastado)).toBe(gastado);
+    // Pedirlo mejorado le pone las mejoras, pero no lo repara.
+    const mejorado = cocheRegalado('?dev&coche=todoterreno&mejorado')!;
+    expect(jugadorDe(mejorado(nueva))).toMatchObject({ coraza: 4, energia: 5 });
+    expect(jugadorDe(mejorado(gastado))).toMatchObject({ coraza: 0, energia: 5 });
+    expect(mejorado(mejorado(gastado))).toEqual(mejorado(gastado));
+  });
 });
 
 test('tras un GAME OVER se vuelve con tres vidas, o con las que hubiera si eran más, y con la misma bolsa', () => {

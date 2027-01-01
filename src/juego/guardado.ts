@@ -1,14 +1,15 @@
-// Guarda y lee la partida (plan, 6.6 y T6.3). Sin DOM: recibe el almacén. Nada de lo que haya guardado impide arrancar.
+// Guarda y lee la partida (plan, 6.6 y T6.3; plan de la etapa 2, T10.4). Sin DOM: recibe el almacén. Nada de lo que haya guardado impide arrancar.
+import { COCHES, MEJORAS, SIN_MEJORAS, type Mejora } from '../nucleo/coches.ts';
 import type { ItemContable } from '../nucleo/items.ts';
 import { alcanzables, type Overworld } from '../nucleo/overworld.ts';
-import { partidaNueva, type Partida } from '../nucleo/partida.ts';
+import { garajeInicial, partidaNueva, type CochePropio, type Cuantos, type Garaje, type Partida } from '../nucleo/partida.ts';
 
 export const CLAVE_PARTIDA = 'partida';
 /** La del modo de desarrollo, para no mezclarla con la de jugar. */
 export const CLAVE_PARTIDA_DEV = 'partida:dev';
 /** Copia de lo último que no se pudo leer y se ha sobrescrito, por si se puede rescatar. */
 export const claveIlegible = (clave: string): string => `${clave}:ilegible`;
-/** Sube si cambia lo que significan los datos. Una versión que no se conoce no se lee ni se da por buena. */
+/** Sube si cambia lo que significan los datos; si solo se añaden, los que falten valen lo que en una partida nueva. Una versión que no se conoce no se lee ni se da por buena. */
 export const VERSION_PARTIDA = 1;
 
 export type Lectura = { readonly estado: 'ninguna' | 'ilegible' } | { readonly estado: 'valida'; readonly partida: Partida };
@@ -19,6 +20,45 @@ const esCantidad = (v: unknown): v is number => Number.isSafeInteger(v) && (v as
 const sonTextos = (v: unknown): v is string[] => Array.isArray(v) && v.every((t) => typeof t === 'string');
 
 export const escribirPartida = (partida: Partida): string => JSON.stringify({ version: VERSION_PARTIDA, ...partida });
+
+/** Cantidades de las que se conoce el nombre. `null` si alguna no es una cantidad. */
+function leerCuantos(datos: unknown, conocidos: readonly string[]): Cuantos | null {
+  if (!esObjeto(datos)) return null;
+  const leidos = Object.entries(datos).filter(([item]) => conocidos.includes(item));
+  return leidos.every(([, n]) => esCantidad(n)) ? Object.fromEntries(leidos) : null;
+}
+
+/** Lo que tiene que ver con los coches (etapa 2). Lo que falta, porque la partida es de antes, es lo de una nueva. `null` si no se entiende. */
+function leerGaraje(datos: Objeto, items: readonly string[]): Garaje | null {
+  const nuevo = garajeInicial();
+  const { coche = nuevo.coche, coches = nuevo.coches, piezas = nuevo.piezas, taller = nuevo.taller, existencias = nuevo.existencias } = datos;
+  if (typeof coche !== 'string' || !esObjeto(coches) || !sonTextos(piezas) || !esObjeto(existencias)) return null;
+  const guardado = leerCuantos(taller, items);
+  const tiendas = Object.entries(existencias).map(([tienda, hay]) => [tienda, leerCuantos(hay, items)] as const);
+  if (!guardado || tiendas.some(([, hay]) => !hay)) return null;
+  // Un coche que ya no está en el catálogo se olvida.
+  const propios: Record<string, CochePropio> = { ...nuevo.coches };
+  for (const { deFabrica: { id } } of COCHES) {
+    if (!Object.hasOwn(coches, id)) continue;
+    const suyo = coches[id];
+    if (!esObjeto(suyo) || !esCantidad(suyo.coraza) || !esObjeto(suyo.mejoras)) return null;
+    const puestas = suyo.mejoras;
+    const mejoras: Record<Mejora, number> = { ...SIN_MEJORAS };
+    for (const m of MEJORAS) {
+      const n = puestas[m] ?? 0;
+      if (!esCantidad(n)) return null;
+      mejoras[m] = n;
+    }
+    propios[id] = { coraza: suyo.coraza, mejoras };
+  }
+  return {
+    coche: Object.hasOwn(propios, coche) ? coche : nuevo.coche,
+    coches: propios,
+    piezas: [...new Set(piezas)],
+    taller: guardado,
+    existencias: Object.fromEntries(tiendas) as Record<string, Cuantos>,
+  };
+}
 
 /** `texto`: lo que hay en el almacén, o `null` si no hay nada. */
 export function leerPartida(texto: string | null, mundo: Overworld): Lectura {
@@ -42,6 +82,8 @@ export function leerPartida(texto: string | null, mundo: Overworld): Lectura {
     if (!esCantidad(n)) return { estado: 'ilegible' };
     leida[item] = n;
   }
+  const garaje = leerGaraje(datos, Object.keys(leida));
+  if (!garaje) return { estado: 'ilegible' };
   const unicos = (lista: readonly string[]): string[] => [...new Set(lista)];
   const hechos = unicos(completados);
   return {
@@ -54,6 +96,7 @@ export function leerPartida(texto: string | null, mundo: Overworld): Lectura {
       bolsa: leida,
       completados: hechos,
       secretos: Object.fromEntries(Object.entries(secretos as Record<string, string[]>).map(([nivel, casillas]) => [nivel, unicos(casillas)])),
+      ...garaje,
     },
   };
 }

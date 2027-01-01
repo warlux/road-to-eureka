@@ -12,7 +12,7 @@ import { porQueNo, type Ficha } from '../propios/Propios.ts';
 import type { Reproductor } from '../sonido/Reproductor.ts';
 import type { Ayudas } from './desarrollo.ts';
 import { AVISO_GUARDADO_MS, PORTADA } from './ajustes.ts';
-import { cocheDePrueba } from './cochePrueba.ts';
+import { cocheDePrueba, cocheRegalado } from './cochePrueba.ts';
 import { elemento, marcarSilencio } from './dom.ts';
 import { EscenaMundo, type NovedadMundo } from './EscenaMundo.ts';
 import { EscenaNivel, type Fotograma } from './EscenaNivel.ts';
@@ -70,9 +70,12 @@ export class Director {
 
   /** Coche pedido en la dirección, solo para probar. */
   readonly #cochePrueba: ReturnType<typeof cocheDePrueba>;
+  /** El mismo, cuando pasa a ser de la partida de desarrollo. */
+  readonly #regalo: ReturnType<typeof cocheRegalado>;
 
   constructor(juego: Phaser.Game, contenedor: HTMLElement, teclas: Teclas, sonido: Reproductor, ayudas: Ayudas | null, dev: boolean) {
     this.#cochePrueba = dev || import.meta.env.DEV ? cocheDePrueba(location.search) : null;
+    this.#regalo = dev ? cocheRegalado(location.search) : null;
     this.#mundo = dev ? MUNDO_DEV : MUNDO;
     this.#guardado = new Guardado(() => localStorage, this.#mundo, dev ? CLAVE_PARTIDA_DEV : CLAVE_PARTIDA);
     this.#juego = juego;
@@ -269,6 +272,7 @@ export class Director {
 
   async #abrirMundo(): Promise<Punto> {
     const vistos = this.#vistos;
+    if (this.#regalo) this.#partida = this.#regalo(this.#partida);
     const { completados, nodo } = this.#partida;
     this.#vistos = completados;
     const viaje = empezarViaje(this.#mundo, nodo, completados);
@@ -400,7 +404,8 @@ export class Director {
       nivel,
       sacude: () => this.#opciones.sacude,
       jugador: () => {
-        const suyo = segunEtapa(this.#cochePrueba?.(jugador()) ?? jugador());
+        const deLaPartida = this.#regalo !== null && cuenta && !mas.practica;
+        const suyo = segunEtapa((deLaPartida ? null : this.#cochePrueba?.(jugador())) ?? jugador());
         return this.#ayudas?.ajustar(suyo) ?? suyo;
       },
       leerEntrada: () => this.#teclas.leer(),
