@@ -47,21 +47,21 @@ const coche = (
   admite: { energia, coraza, velocidad: masVelocidad, maletero: masMaletero },
 });
 
-export const COCHE_INICIAL: Coche = { nombre: 'Inicial', puesto: 1, precio: 0, pieza: false, deFabrica: VEHICULO_V1, admite: { energia: 1, coraza: 0, velocidad: 1, maletero: 0 } };
+export const COCHE_INICIAL: Coche = { nombre: 'Inicial', puesto: 1, precio: 0, pieza: false, deFabrica: VEHICULO_V1, admite: { energia: 1, coraza: 0, velocidad: 2, maletero: 0 } };
 
 export const COCHES: readonly Coche[] = [
   COCHE_INICIAL,
   //                                                          energía, coraza, llantas, velocidad %, maletero · mejoras: energía, coraza, velocidad, maletero
-  coche('utilitario', 'Utilitario', 2, 100_000, [3, 1, 4, 110, 3], [1, 1, 1, 0]),
-  coche('familiar', 'Familiar', 3, 160_000, [4, 1, 4, 100, 4], [1, 1, 0, 1]),
-  coche('todoterreno', 'Todoterreno', 4, 250_000, [4, 2, 6, 70, 4], [1, 2, 1, 0]),
-  coche('llamas', 'Deportivo en llamas', 10, 4_300_000, [5, 4, 4, 140, 3], [1, 2, 0, 0], { pieza: true, resistencias: ['fuego'] }),
+  coche('utilitario', 'Utilitario', 2, 100_000, [3, 1, 4, 110, 3], [1, 1, 3, 0]),
+  coche('familiar', 'Familiar', 3, 160_000, [4, 1, 4, 100, 4], [1, 1, 3, 1]),
+  coche('todoterreno', 'Todoterreno', 4, 250_000, [4, 2, 6, 75, 4], [1, 2, 3, 0]),
+  coche('llamas', 'Deportivo en llamas', 10, 4_300_000, [5, 4, 4, 120, 3], [1, 2, 4, 0], { pieza: true, resistencias: ['fuego'] }),
 ];
 
 export const cocheDe = (id: string): Coche | undefined => COCHES.find((c) => c.deFabrica.id === id);
 
 /** Lo que suma cada mejora. */
-const SUMA = { energia: 1, coraza: 1, velocidad: porCiento(10), maletero: 1 } as const;
+const SUMA = { energia: 1, coraza: 1, velocidad: porCiento(5), maletero: 1 } as const;
 
 /** El coche con esas mejoras puestas. Las que no admite no cuentan. */
 export function vehiculoCon({ deFabrica, admite }: Coche, mejoras: Mejoras): Vehiculo {
@@ -75,15 +75,15 @@ export function vehiculoCon({ deFabrica, admite }: Coche, mejoras: Mejoras): Veh
   };
 }
 
-/** Parte de lo que cuesta el coche. */
-const PRECIO_MEJORA = 0.2;
-/** En el inicial, que no cuesta nada. */
-const PRECIO_MEJORA_INICIAL = 20_000;
+/** Lo que vale la primera de cada clase, como parte de lo que cuesta el coche. Las de velocidad suman poco y son más: valen la mitad. */
+const PRECIO_MEJORA: Mejoras = { energia: 0.2, coraza: 0.2, velocidad: 0.1, maletero: 0.2 };
+/** Las del inicial, que no cuesta nada, valen como si costara esto. */
+const PRECIO_DEL_INICIAL = 100_000;
 /** Por cada pieza de coraza, en cualquier coche. */
 export const PRECIO_REPARAR = 5000;
 
-/** Lo que vale la siguiente mejora de esa clase, o `null` si ya no admite más. Cada una cuesta el doble que la anterior. */
+/** Lo que vale la siguiente mejora de esa clase, o `null` si ya no admite más. La segunda cuesta el doble que la primera; la tercera, el triple. */
 export function precioMejora({ precio, admite }: Coche, puestas: Mejoras, mejora: Mejora): number | null {
   if (puestas[mejora] >= admite[mejora]) return null;
-  return (precio ? Math.round(precio * PRECIO_MEJORA) : PRECIO_MEJORA_INICIAL) * 2 ** puestas[mejora];
+  return Math.round((precio || PRECIO_DEL_INICIAL) * PRECIO_MEJORA[mejora]) * (puestas[mejora] + 1);
 }

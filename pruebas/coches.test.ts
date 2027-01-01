@@ -26,11 +26,11 @@ describe('catálogo', () => {
       f.id, precio, pieza, f.energiaMax, f.corazaMax, f.llantas, Math.round((100 * f.velocidad) / VELOCIDAD_CARRO), f.maletero, MEJORAS.map((m) => admite[m]).join(' '), f.resistencias.join(),
     ]);
     expect(tabla).toEqual([
-      ['inicial', 0, false, 3, 0, 4, 100, 3, '1 0 1 0', ''],
-      ['utilitario', 100_000, false, 3, 1, 4, 110, 3, '1 1 1 0', ''],
-      ['familiar', 160_000, false, 4, 1, 4, 100, 4, '1 1 0 1', ''],
-      ['todoterreno', 250_000, false, 4, 2, 6, 70, 4, '1 2 1 0', ''],
-      ['llamas', 4_300_000, true, 5, 4, 4, 140, 3, '1 2 0 0', 'fuego'],
+      ['inicial', 0, false, 3, 0, 4, 100, 3, '1 0 2 0', ''],
+      ['utilitario', 100_000, false, 3, 1, 4, 110, 3, '1 1 3 0', ''],
+      ['familiar', 160_000, false, 4, 1, 4, 100, 4, '1 1 3 1', ''],
+      ['todoterreno', 250_000, false, 4, 2, 6, 75, 4, '1 2 3 0', ''],
+      ['llamas', 4_300_000, true, 5, 4, 4, 120, 3, '1 2 4 0', 'fuego'],
     ]);
   });
 
@@ -50,7 +50,7 @@ describe('catálogo', () => {
     for (const [nombre, v] of TODOS) {
       expect(v.energiaMax, nombre).toBeLessThanOrEqual(TOPES.energia);
       expect(v.corazaMax, nombre).toBeLessThanOrEqual(TOPES.coraza);
-      expect(v.velocidad, nombre).toBeLessThanOrEqual(TOPES.velocidad);
+      expect(v.velocidad, nombre).toBeLessThanOrEqual(TOPES.velocidad + 1e-9);
       expect(v.maletero, nombre).toBeGreaterThanOrEqual(3);
     }
     expect(vehiculoCon(COCHE_INICIAL, con({ coraza: 5 })).corazaMax).toBe(0);
@@ -65,7 +65,12 @@ describe('mejoras', () => {
     for (const c of COCHES) expect(vehiculoCon(c, SIN_MEJORAS)).toEqual(c.deFabrica);
   });
 
-  test('cuestan la quinta parte del coche; la segunda de la misma clase, el doble; y si no admite más, no tienen precio', () => {
+  test('hasta dónde llega la velocidad de cada uno, si la del inicial es 1', () => {
+    const hasta = COCHES.map((c) => [c.deFabrica.id, ...[c.deFabrica, vehiculoCon(c, c.admite)].map((v) => Number((v.velocidad / VELOCIDAD_CARRO).toFixed(4)))]);
+    expect(hasta).toEqual([['inicial', 1, 1.1], ['utilitario', 1.1, 1.25], ['familiar', 1, 1.15], ['todoterreno', 0.75, 0.9], ['llamas', 1.2, 1.4]]);
+  });
+
+  test('cuestan la quinta parte del coche, o la décima las de velocidad; la segunda de la misma clase, el doble, y la tercera, el triple; y si no admite más, no tienen precio', () => {
     expect(precioMejora(COCHE_INICIAL, SIN_MEJORAS, 'energia')).toBe(20_000);
     expect(precioMejora(COCHE_INICIAL, SIN_MEJORAS, 'coraza')).toBeNull();
     expect(precioMejora(de('utilitario'), SIN_MEJORAS, 'coraza')).toBe(20_000);
@@ -74,6 +79,10 @@ describe('mejoras', () => {
     // Cada clase va por su cuenta.
     expect(precioMejora(caro, con({ coraza: 2 }), 'energia')).toBe(50_000);
     expect(precioMejora(de('llamas'), SIN_MEJORAS, 'energia')).toBe(860_000);
+    const veloz = (id: string): (number | null)[] => [0, 1, 2, 3, 4].map((velocidad) => precioMejora(de(id), con({ velocidad }), 'velocidad'));
+    expect(veloz('inicial')).toEqual([10_000, 20_000, null, null, null]);
+    expect(veloz('todoterreno')).toEqual([25_000, 50_000, 75_000, null, null]);
+    expect(veloz('llamas')).toEqual([430_000, 860_000, 1_290_000, 1_720_000, null]);
   });
 });
 

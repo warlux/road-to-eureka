@@ -26,7 +26,7 @@ El dinero ya se recoge, pero no sirve para nada. Con esta etapa sirve para elegi
 | E4 | Una **resistencia** resta 1 a cada daño de su tipo: el de 1 no hace nada y el de 2 hace 1 |
 | E5 | El escudo no lleva resistencias |
 | E6 | Unos 10 vehículos, de lo cotidiano a lo extravagante. Los primeros solo se distinguen por energía y coraza. El último es un deportivo en llamas; hay otro de hielo |
-| E7 | La velocidad cambia de uno a otro lo bastante para que se note: si la del inicial es 1, la del más lento es 0,7 y la del más rápido, 1,4. También pueden cambiar las llantas |
+| E7 | La velocidad cambia de uno a otro lo bastante para que se note: si la del inicial es 1, la del más lento es 0,75 y la del más rápido, 1,2; con todas sus mejoras de velocidad, 0,9 y 1,4. También pueden cambiar las llantas |
 | E8 | Precio exponencial |
 | E9 | Los de gama alta piden además una **pieza única**, una por coche, escondida como secreto en un nivel |
 | E10 | Cada coche tiene sus propias mejoras, independientes entre sí, y **su número máximo de mejoras**. Cuestan más cuanto mejor es el coche |
@@ -84,11 +84,11 @@ Primera entrega. `Mejoras` dice cuántas admite cada coche de cada clase; un 0 e
 
 | Coche | Precio | Energía | Coraza | Llantas | Velocidad | Maletero | Mejoras (energía · coraza · velocidad · maletero) |
 |---|---|---|---|---|---|---|---|
-| Inicial | — | 3 | 0 | 4 | 100 % | 3 | 1 · **0** · 1 · 0 |
-| Utilitario | 100 000 | 3 | 1 | 4 | 110 % | 3 | 1 · 1 · 1 · 0 |
-| Familiar | 160 000 | 4 | 1 | 4 | 100 % | 4 | 1 · 1 · 0 · 1 |
-| Todoterreno | 250 000 | 4 | 2 | 6 | 70 % | 4 | 1 · 2 · 1 · 0 |
-| Deportivo en llamas | 4 300 000 y su pieza | 5 | 4 | 4 | 140 % | 3 | 1 · 2 · 0 · 0. Resiste al fuego |
+| Inicial | — | 3 | 0 | 4 | 100 % | 3 | 1 · **0** · 2 · 0 |
+| Utilitario | 100 000 | 3 | 1 | 4 | 110 % | 3 | 1 · 1 · 3 · 0 |
+| Familiar | 160 000 | 4 | 1 | 4 | 100 % | 4 | 1 · 1 · 3 · 1 |
+| Todoterreno | 250 000 | 4 | 2 | 6 | 75 % | 4 | 1 · 2 · 3 · 0 |
+| Deportivo en llamas | 4 300 000 y su pieza | 5 | 4 | 4 | 120 % | 3 | 1 · 2 · 4 · 0. Resiste al fuego |
 
 - Los cinco que faltan hasta 10 van entre el todoterreno y el de fuego. El de hielo es el penúltimo.
 - **Precio:** cada coche, 1,6 veces el anterior, redondeado.
@@ -98,8 +98,9 @@ Primera entrega. `Mejoras` dice cuántas admite cada coche de cada clase; un 0 e
 
 ### 3.4 Mejoras y reparación
 
-- Energía o coraza, +1. Velocidad, +10 %. Maletero, +1 de cada.
-- **Precio de una mejora:** el 20 % de lo que cuesta el coche; la segunda de la misma clase, el doble. En el inicial, 20 000.
+- Energía o coraza, +1. Velocidad, +5 %. Maletero, +1 de cada.
+- Con todas las de velocidad, el todoterreno llega al 90 %, el inicial al 110 %, el familiar al 115 %, el utilitario al 125 % y el deportivo al 140 %.
+- **Precio de una mejora** (propuesta)**:** el 20 % de lo que cuesta el coche, y las de velocidad, que son más y suman poco, el 10 %. La segunda de la misma clase cuesta el doble que la primera; la tercera, el triple; la cuarta, el cuádruple. En el inicial, como si costara 100 000.
 - **Reparar:** 5000 por pieza, igual en todos los coches. Se puede pagar solo una parte.
 
 ### 3.5 Dinero
