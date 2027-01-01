@@ -198,7 +198,8 @@ export class FichaMundo {
 
   /** El mecánico recibe a quien llega a su escuela. Sale de él, y lo sigue si se mueve el mapa. */
   #hablar(escena: EscenaMundo, { completados }: Partida, parada: NodoMundo | null): void {
-    const de = parada?.practica ? escena.mecanicoEnPagina : null;
+    // Con un menú abierto asomaría por detrás.
+    const de = parada?.practica && !this.enMenu ? escena.mecanicoEnPagina : null;
     this.#burbuja.hidden = !de;
     if (!de) return;
     const texto = completados.includes(parada!.nivel!) ? REPASO : BIENVENIDA;
@@ -234,12 +235,12 @@ export class FichaMundo {
     return papel;
   }
 
-  /** El nombre del nivel. Completado lleva su señal, y sus secretos, sus rombos: llenos los encontrados (5.11). */
+  /** El nombre del nivel o del lugar. Completado lleva su señal, y sus secretos, sus rombos: llenos los encontrados (5.11). */
   #mostrarDonde(partida: Partida, nodo: NodoMundo | null, estado: EstadoNodo | null): void {
     this.#motivo.classList.remove('visto');
     this.#donde.className = `donde ${estado ?? 'fuera'}`;
     if (!nodo || !estado) return;
-    const nivel = this.#niveles.get(nodo.nivel!);
+    const nivel = nodo.nivel ? this.#niveles.get(nodo.nivel) : undefined;
     const { encontrados, total } = nivel ? secretosDe(partida, nivel) : { encontrados: 0, total: 0 };
     const marcas = elemento('span', 'marcas');
     marcas.append(...Array.from({ length: total ?? encontrados }, (_, i) => elemento('i', i < encontrados ? 'si' : '')));

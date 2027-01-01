@@ -3,7 +3,7 @@
 import type * as Phaser from 'phaser';
 import portada from '../datos/portada.json';
 import { leerNivel, sePuedeEmpezar, type Nivel } from '../nucleo/nivel.ts';
-import { empezarViaje, sePuedeEntrar, type NodoMundo, type Overworld } from '../nucleo/overworld.ts';
+import { empezarViaje, sePuedeEntrar, sinBarreras, type NodoMundo, type Overworld } from '../nucleo/overworld.ts';
 import { abandonar, anotarHuella, anotarSecretos, comoSeDejo, completar, costoGrua, estaCompletado, gastarPermiso, haAvanzado, jugadorDe, llamarGrua, partidaNueva, practicar, quedaAlgo, secretosDe, trasGameOver, type Partida } from '../nucleo/partida.ts';
 import { jugadorInicial, type Jugador } from '../nucleo/sim/estado.ts';
 import { recuentoSecretos } from '../nucleo/sim/secretos.ts';
@@ -12,7 +12,7 @@ import { porQueNo, type Ficha } from '../propios/Propios.ts';
 import type { Reproductor } from '../sonido/Reproductor.ts';
 import type { Ayudas } from './desarrollo.ts';
 import { AVISO_GUARDADO_MS, PORTADA } from './ajustes.ts';
-import { cocheDePrueba, cocheRegalado, permisosDePrueba } from './cochePrueba.ts';
+import { caminosAbiertos, cocheDePrueba, cocheRegalado, permisosDePrueba } from './cochePrueba.ts';
 import { elemento, marcarSilencio } from './dom.ts';
 import { EscenaMundo, type NovedadMundo } from './EscenaMundo.ts';
 import { EscenaNivel, type Fotograma } from './EscenaNivel.ts';
@@ -25,7 +25,7 @@ import { MisNiveles } from './MisNiveles.ts';
 import { DIRECCION_EDITOR_DEV, direccionEditor, ETAPA_2, PARAMETRO_MIS_NIVELES, PARAMETRO_NOTA, segunEtapa } from './modo.ts';
 import { MUNDO, MUNDO_DEV, NIVELES } from './niveles.ts';
 import { Opciones } from './Opciones.ts';
-import { menuReciclar } from './pantallas.ts';
+import { menuEscuela, menuReciclar, menuSitio } from './pantallas.ts';
 import { Piloto } from './piloto.ts';
 import { Portada, type EstadoPartida } from './Portada.ts';
 import { Remolque } from './remolque.ts';
@@ -85,7 +85,7 @@ export class Director {
     this.#cochePrueba = dev || import.meta.env.DEV ? cocheDePrueba(location.search) : null;
     this.#regalo = dev ? cocheRegalado(location.search) : null;
     this.#permisosPrueba = dev ? permisosDePrueba(location.search) : 0;
-    this.#mundo = dev ? MUNDO_DEV : MUNDO;
+    this.#mundo = !dev ? MUNDO : caminosAbiertos(location.search) ? sinBarreras(MUNDO_DEV) : MUNDO_DEV;
     this.#guardado = new Guardado(() => localStorage, this.#mundo, dev ? CLAVE_PARTIDA_DEV : CLAVE_PARTIDA);
     this.#juego = juego;
     this.#teclas = teclas;
@@ -359,14 +359,15 @@ export class Director {
   #pulsarNodo(nodo: NodoMundo): void {
     if (!(this.#escena instanceof EscenaMundo) || this.#transicion.enMarcha) return;
     if (this.#escena.parada === nodo) return this.#intentarEntrar();
-    if (!this.#escena.irA(nodo)) this.#negar(`Todavía no se puede llegar a ${nodo.nombre}`);
+    if (!this.#escena.irA(nodo)) this.#negar(nodo.nivel ? `Todavía no se puede llegar a ${nodo.nombre}` : 'Todavía no se puede llegar hasta ahí');
   }
 
   #intentarEntrar(): void {
     const escena = this.#escena;
     if (!(escena instanceof EscenaMundo) || this.#transicion.enMarcha || !escena.parada) return;
     const nodo = escena.parada;
-    if (sePuedeEntrar(this.#mundo, nodo, this.#partida.completados)) void this.#entrar(nodo, escena);
+    if (nodo.lugar) this.#visitar(nodo, escena);
+    else if (sePuedeEntrar(this.#mundo, nodo, this.#partida.completados)) void this.#entrar(nodo, escena);
     else if (nodo.proximamente) this.#negar('Este nivel aún no está listo');
     else if (!this.#partida.permisos || !ETAPA_2) this.#negar('Ya lo has completado');
     else if (!quedaAlgo(this.#partida, NIVELES.get(nodo.nivel!)!)) this.#negar('No dejaste nada en este nivel');
@@ -377,6 +378,20 @@ export class Director {
         this.#partida = gastarPermiso(this.#partida);
         void this.#entrar(nodo, escena, true);
       },
+    }));
+  }
+
+  /** Una tienda o un taller. En la escuela de manejo se elige entre practicar y el taller. */
+  #visitar(nodo: NodoMundo, escena: EscenaMundo): void {
+    const abrir = (nombre: string): void => this.#ficha.preguntar((cerrar) => menuSitio(nombre, cerrar));
+    if (!nodo.nivel || nodo.proximamente) return abrir(nodo.nombre!);
+    this.#ficha.preguntar((cerrar) => menuEscuela(nodo.nombre!, {
+      practicar: () => {
+        cerrar();
+        void this.#entrar(nodo, escena);
+      },
+      taller: () => abrir('Taller'),
+      volver: cerrar,
     }));
   }
 

@@ -1,13 +1,40 @@
 {
   "version": 1,
-  "ancho": 1696, "alto": 1985,
+  "ancho": 2680, "alto": 3440,
   "inicio": "cruce",
+  "carreteras": [
+    [[1020, 3490], [1020, 2640], [620, 2640], [620, 2060]],
+    [[620, 2060], [260, 2060], [260, 1660], [980, 1660], [980, 2060], [620, 2060]],
+    [[620, 1660], [620, 800]],
+    [[620, 800], [260, 800], [260, 400], [980, 400], [980, 800], [620, 800]],
+    [[620, 400], [620, 200], [1340, 200], [1340, 2040]],
+    [[1340, 640], [1700, 640], [1700, 280], [1940, 280], [1940, 760], [2240, 760], [2240, 360], [2480, 360], [2480, 3490]],
+    [[2480, 1560], [1740, 1560]],
+    [[2480, 2240], [1800, 2240], [1800, 2560], [2480, 2560]]
+  ],
+  "plazas": [[1340, 2040], [1740, 1560]],
   "nodos": [
-    { "id": "p0", "x": 885, "y": 1750, "nivel": "autoescuela", "nombre": "Escuela de manejo", "repetible": true, "practica": true, "salidas": { "O": { "a": "cruce" } } },
-    { "id": "n1", "x": 669, "y": 1377, "nivel": "n1", "nombre": "Nivel 1", "salidas": { "N": { "a": "p1", "tras": "n1" }, "O": { "a": "n0" }, "S": { "a": "cruce" } } },
-    { "id": "n0", "x": 269, "y": 1377, "nivel": "n0", "nombre": "Arena del jefe", "desarrollo": true, "salidas": { "E": { "a": "n1" } } },
-    { "id": "p1", "x": 669, "y": 1268, "salidas": { "S": { "a": "n1" }, "O": { "a": "n2" } } },
-    { "id": "n2", "x": 269, "y": 1268, "nivel": "n2", "nombre": "Nivel 2", "proximamente": true, "salidas": { "E": { "a": "p1" } } },
-    { "id": "cruce", "x": 669, "y": 1750, "salidas": { "N": { "a": "n1" }, "E": { "a": "p0" } } }
+    { "id": "p0", "x": 1186, "y": 3190, "nivel": "autoescuela", "lugar": "taller", "nombre": "Escuela de manejo", "repetible": true, "practica": true, "salidas": { "O": { "a": "cruce" } } },
+    { "id": "n1", "x": 970, "y": 2810, "nivel": "n1", "nombre": "Nivel 1", "salidas": { "N": { "a": "p1", "tras": "n1" }, "O": { "a": "n0" }, "S": { "a": "cruce" } } },
+    { "id": "n0", "x": 570, "y": 2810, "nivel": "n0", "nombre": "Arena del jefe", "desarrollo": true, "salidas": { "E": { "a": "n1" } } },
+    { "id": "p1", "x": 970, "y": 2590, "salidas": { "S": { "a": "n1" }, "O": { "a": "n2" } } },
+    { "id": "n2", "x": 570, "y": 2590, "nivel": "n2", "nombre": "Nivel 2", "proximamente": true, "salidas": { "N": { "a": "items", "tras": "n2" }, "E": { "a": "p1" } } },
+    { "id": "items", "x": 570, "y": 2290, "lugar": "items", "casa": "E", "nombre": "Tienda de items", "desarrollo": true, "salidas": { "N": { "a": "b1" }, "S": { "a": "n2" } } },
+    { "id": "b1", "x": 570, "y": 2010, "desarrollo": true, "salidas": { "S": { "a": "items" }, "E": { "a": "p4" }, "O": { "a": "p2" } } },
+    { "id": "p2", "x": 210, "y": 2010, "desarrollo": true, "salidas": { "N": { "a": "n3" }, "E": { "a": "b1" } } },
+    { "id": "n3", "x": 210, "y": 1810, "nivel": "n3", "nombre": "Nivel 3", "proximamente": true, "desarrollo": true, "salidas": { "N": { "a": "p3", "tras": "n3" }, "S": { "a": "p2" } } },
+    { "id": "p3", "x": 210, "y": 1610, "desarrollo": true, "salidas": { "S": { "a": "n3" }, "E": { "a": "b2" } } },
+    { "id": "p4", "x": 930, "y": 2010, "desarrollo": true, "salidas": { "N": { "a": "n4" }, "O": { "a": "b1" } } },
+    { "id": "n4", "x": 930, "y": 1810, "nivel": "n4", "nombre": "Nivel 4", "proximamente": true, "desarrollo": true, "salidas": { "N": { "a": "p5", "tras": "n4" }, "S": { "a": "p4" } } },
+    { "id": "p5", "x": 930, "y": 1610, "desarrollo": true, "salidas": { "S": { "a": "n4" }, "O": { "a": "b2" } } },
+    { "id": "b2", "x": 570, "y": 1610, "desarrollo": true, "salidas": { "N": { "a": "taller2" }, "E": { "a": "p5", "tras": "n4" }, "O": { "a": "p3", "tras": "n3" } } },
+    { "id": "taller2", "x": 570, "y": 1340, "lugar": "taller", "casa": "E", "nombre": "Taller", "desarrollo": true, "salidas": { "N": { "a": "coches" }, "S": { "a": "b2" } } },
+    { "id": "coches", "x": 570, "y": 1020, "lugar": "coches", "casa": "O", "nombre": "Tienda de coches", "desarrollo": true, "salidas": { "N": { "a": "b3" }, "S": { "a": "taller2" } } },
+    { "id": "b3", "x": 570, "y": 750, "desarrollo": true, "salidas": { "S": { "a": "coches" }, "E": { "a": "p7" }, "O": { "a": "p6" } } },
+    { "id": "p6", "x": 210, "y": 750, "desarrollo": true, "salidas": { "N": { "a": "n5" }, "E": { "a": "b3" } } },
+    { "id": "n5", "x": 210, "y": 550, "nivel": "n5", "nombre": "Nivel 5", "proximamente": true, "desarrollo": true, "salidas": { "S": { "a": "p6" } } },
+    { "id": "p7", "x": 930, "y": 750, "desarrollo": true, "salidas": { "N": { "a": "n6" }, "O": { "a": "b3" } } },
+    { "id": "n6", "x": 930, "y": 550, "nivel": "n6", "nombre": "Nivel 6", "proximamente": true, "desarrollo": true, "salidas": { "S": { "a": "p7" } } },
+    { "id": "cruce", "x": 970, "y": 3190, "salidas": { "N": { "a": "n1" }, "E": { "a": "p0" } } }
   ]
 }

@@ -168,18 +168,27 @@ Los tres coches cotidianos suman 510 000: tras el Nivel 4 se pueden tener los tr
 
 ## 4. En el mapa
 
-El mapa ya tiene dos circuitos cerrados tras el Nivel 2, y encajan sin redibujar nada.
+Decidido por el autor al verlo:
+
+- **El mapa conserva la distribución de v1, ampliada.** Se le añaden elementos, no se le quitan.
+- **Con aire** entre un sitio y el siguiente.
+- **Las bifurcaciones dan a elegir entre niveles,** nunca entre tiendas o talleres, que están junto al camino.
 
 | Sitio | Dónde | Se llega |
 |---|---|---|
 | Taller 1 | En la Escuela de manejo | Desde el principio |
-| Nivel 3 y **tienda de items** | Primer circuito: el nivel en un lado y la tienda en el otro | Tras el Nivel 2 |
-| Taller 2 | En el tramo entre los dos circuitos | Tras el Nivel 3 |
-| Nivel 4 y **tienda de coches** | Segundo circuito, igual | Tras el Nivel 3 |
+| **Tienda de items** | Junto al camino, antes del primer circuito | Tras el Nivel 2 |
+| Niveles 3 y 4 | Primer circuito, uno a cada lado | Tras el Nivel 2 |
+| Taller 2 | En el tramo entre los dos circuitos | Tras el Nivel 3 o el 4 |
+| **Tienda de coches** | En el mismo tramo, más arriba | Tras el Nivel 3 o el 4 |
+| Niveles 5 y 6, por venir | Segundo circuito, igual | Tras el Nivel 3 o el 4 |
 
-- Las tiendas usan la casa de la escuela con otros colores y otro letrero (`pintor/casa.ts`). La isla de cada circuito mide unos 240 × 160 px: hay que medir si caben ahí.
-- Un nodo del mapa puede llevar un sitio (`lugar`) en vez de un nivel. La escuela lleva los dos, y se elige al entrar.
-- Las dos plazas grandes sin salida quedan libres para algo especial.
+- Las tiendas usan la casa de la escuela con otros colores y otro letrero (`pintor/casa.ts` y `pintor/sitios.ts`): azul el taller, con una llave de tuercas; naranja la tienda de items, con un salto; magenta la de coches, con un deportivo. Miden un 80 % de la escuela, con su patio de tierra y el camino hasta la carretera.
+- Un nodo del mapa puede llevar un sitio (`lugar`) en vez de un nivel, y `casa` dice a qué lado queda. Su casilla es azul, para no confundirla con un nivel. La escuela lleva los dos, y se elige al entrar; un poste con la llave de tuercas dice que ahí también hay taller.
+- Pulsar en la casa es lo mismo que pulsar en su casilla.
+- En una bifurcación el carro se para y espera a que se elija; las esquinas las toma solo.
+- **Basta con uno de los dos niveles para seguir.** La valla de cada rama está a la salida de su nivel. Con uno solo completado, donde se unen las ramas no se para: sigue hacia el taller. El otro nivel queda para cuando se quiera.
+- Del segundo circuito en adelante la carretera está dibujada, pero aún no se pasa. Ahí irán los niveles que falten, y las dos plazas quedan libres para algo especial.
 
 ## 5. Personajes y pantallas
 
@@ -217,8 +226,9 @@ Todo se ve solo con `?dev` hasta T13.2, con su propia partida (`partida:dev`). S
 
 ### Fase 11 — Mapa
 
-- [ ] **T11.1 Sitios en el mapa.** *(O, medium)* Nodos con `lugar`, sus casas y sus letreros.
+- [x] **T11.1 Sitios en el mapa.** *(O, medium)* Nodos con `lugar`, sus casas y sus letreros.
   Aceptación: se llega y se entra con teclado, ratón y dedo; sin `?dev` el mapa es el de ahora.
+  **Hecho y probado por el autor.** Están en `datos/overworld.json` como nodos de desarrollo, con los de los Niveles 3 a 6, que aún no existen. Al entrar, cada sitio dice que todavía no ha abierto, hasta que lleguen sus pantallas (fase 12). Mientras no haya Niveles 2 a 4, se llega con `?dev&abierto`, que abre todos los caminos sin dar nada por completado.
 - [ ] **T11.2 Niveles 2, 3 y 4 provisionales.** *(S, medium)* Sencillos, con el dinero de 3.5, una pieza en el 4 y un permiso de chatarrería escondido, que es un objeto nuevo para el núcleo y para el editor.
   Aceptación: el analizador no da avisos importantes, y se completan con el coche inicial.
 

@@ -1,5 +1,5 @@
-// Las casas del mapa del mundo (plan, 6.4): todas iguales, cada una con sus colores y su letrero. Por ahora solo está la escuela de
-// manejo; las tiendas (11.2) serán otras. En px del mapa.
+// Las casas del mapa del mundo (plan, 6.4): todas iguales, cada una con sus colores y su letrero. Son la escuela de manejo y los sitios
+// de la etapa 2 (`sitios.ts`). En px del mapa.
 export type Ctx = CanvasRenderingContext2D;
 
 export interface AspectoCasa {
@@ -35,6 +35,20 @@ export function disco(ctx: Ctx, x: number, y: number, r: number, color: string):
   ctx.fill();
 }
 
+/** Un letrero redondo, con su centro en `x`, `y`. `aro`: el color que rodea el dibujo, que se hace al tamaño de `LETRERO`. */
+export function letrero(ctx: Ctx, x: number, y: number, radio: number, icono: (ctx: Ctx) => void, aro = '#ffd21f'): void {
+  const talla = radio / LETRERO.radio;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(talla, talla);
+  disco(ctx, 3, 4, LETRERO.radio, 'rgba(40, 10, 5, 0.35)');
+  disco(ctx, 0, 0, LETRERO.radio, TINTA);
+  disco(ctx, 0, 0, LETRERO.radio - 3, aro);
+  disco(ctx, 0, 0, LETRERO.radio - 7, '#fffaf0');
+  icono(ctx);
+  ctx.restore();
+}
+
 /** Vista de frente y desde arriba: tejado, fachada con su portón y, en lo alto, el letrero. `x`: su izquierda. `suelo`: donde se apoya. */
 export function pintarCasa(ctx: Ctx, x: number, suelo: number, { tejado, raya, luz, pared, alero, icono }: AspectoCasa): void {
   const w = CASA.ancho;
@@ -58,14 +72,5 @@ export function pintarCasa(ctx: Ctx, x: number, suelo: number, { tejado, raya, l
     caja(ctx, vx + 3, fachada + 17, 8, 5, '#d9f2ff');
     caja(ctx, vx + 13, fachada + 15, 2.5, 18, TINTA);
   }
-  // El letrero.
-  const [lx, ly] = [x + w / 2, arriba + LETRERO.radio - LETRERO.asoma];
-  disco(ctx, lx + 3, ly + 4, LETRERO.radio, 'rgba(40, 10, 5, 0.35)');
-  disco(ctx, lx, ly, LETRERO.radio, TINTA);
-  disco(ctx, lx, ly, LETRERO.radio - 3, '#ffd21f');
-  disco(ctx, lx, ly, LETRERO.radio - 7, '#fffaf0');
-  ctx.save();
-  ctx.translate(lx, ly);
-  icono(ctx);
-  ctx.restore();
+  letrero(ctx, x + w / 2, arriba + LETRERO.radio - LETRERO.asoma, LETRERO.radio, icono);
 }

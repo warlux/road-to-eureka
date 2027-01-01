@@ -5,7 +5,7 @@ import { Remolque, REMOLQUE } from '../src/juego/remolque.ts';
 import { NODO, nodoDe } from '../src/nucleo/overworld.ts';
 
 const PASO = 1000 / 60;
-const TODOS = ['n1', 'n2', 'n0'];
+const TODOS = ['n1', 'n2', 'n0', 'n3', 'n4'];
 const centro = (id: string): { x: number; y: number } => {
   const { x, y } = nodoDe(MUNDO_DEV, id);
   return { x: x + NODO / 2, y: y + NODO / 2 };
@@ -40,7 +40,7 @@ describe.each(TODOS)('desde %s', (nivel) => {
     let n = 0;
     for (; !r.entregado; n++) r.avanzar(PASO);
     expect(n * PASO).toBeGreaterThan(1200);
-    expect(n * PASO).toBeLessThan(3000);
+    expect(n * PASO).toBeLessThan(3500);
     expect(r.grua.alfa).toBe(1);
     while (!r.terminado) r.avanzar(PASO);
     expect(lejos(r.grua, centro('p0'))).toBeLessThan(1e-6);

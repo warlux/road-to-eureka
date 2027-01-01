@@ -9,7 +9,7 @@ export const REMOLQUE = {
   /** Engancha el carro antes de arrancar. */
   enganchaMs: 450,
   /** Rápido, pero que se vea: `msPorPx` de camino, entre `minMs` y `maxMs`. */
-  msPorPx: 1.9, minMs: 1200, maxMs: 2400,
+  msPorPx: 1.9, minMs: 1200, maxMs: 3000,
   /** Lo que tarda en irse después. */
   seVaMs: 750,
 } as const;
@@ -24,7 +24,12 @@ export interface Pieza extends Punto {
 
 /** Hacia dónde mira quien va de `a` a `b`. */
 const rumbo = (a: Punto, b: Punto): number => Math.atan2(b.x - a.x, a.y - b.y);
-const suave = (v: number): number => v * v * (3 - 2 * v);
+/** Arranca y frena en `RAMPA` del tiempo, y entre medias va a ritmo constante: con una curva suave de punta a punta correría demasiado a mitad de un viaje largo. */
+const RAMPA = 0.2;
+const marcha = (v: number): number => {
+  if (v > 0.5) return 1 - marcha(1 - v);
+  return (v < RAMPA ? v ** 2 / (2 * RAMPA) : v - RAMPA / 2) / (1 - RAMPA);
+};
 
 export class Remolque {
   /** Por dónde pasa: del nivel a la casa y, de ahí, al taller. */
@@ -99,7 +104,7 @@ export class Remolque {
 
   /** Px que lleva hechos el carro. */
   get #recorrido(): number {
-    return this.#hastaCasa * suave(Math.min(1, Math.max(0, (this.#t - REMOLQUE.enganchaMs) / this.#viajeMs)));
+    return this.#hastaCasa * marcha(Math.min(1, Math.max(0, (this.#t - REMOLQUE.enganchaMs) / this.#viajeMs)));
   }
 
   /** Punto a `s` px del principio. Más allá de los extremos sigue recto. */
