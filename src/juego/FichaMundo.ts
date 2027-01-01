@@ -9,8 +9,10 @@ import type { EscenaMundo } from './EscenaMundo.ts';
 import { BIENVENIDA, REPASO } from './frases.ts';
 import { iconoMenu } from './iconosMenu.ts';
 import imagenCarro from './imagenes/carro.png';
+import imagenCoraza from './imagenes/coraza.png';
 import { IMAGENES_ITEMS } from './imagenesItems.ts';
 import { Menu } from './Menu.ts';
+import { segunEtapa } from './modo.ts';
 import type { Opciones } from './Opciones.ts';
 import { NOMBRES, textoDinero } from './resumenHud.ts';
 import type { Teclas } from './teclas.ts';
@@ -198,9 +200,9 @@ export class FichaMundo {
     this.#burbuja.style.top = `${de.y}px`;
   }
 
-  /** Vidas, dinero y, solo si se tiene algo más, eso. La energía no: al entrar en un nivel está llena. */
+  /** Vidas, dinero y, solo si se tiene algo más, eso. La energía no: al entrar en un nivel está llena. La coraza sí, porque no vuelve sola. */
   #mostrarLoQueLleva(partida: Partida): void {
-    const { vidas, dinero, bolsa } = jugadorDe(partida);
+    const { vidas, dinero, bolsa, coraza, vehiculo: { corazaMax } } = segunEtapa(jugadorDe(partida), partida);
     const pieza = (dibujo: HTMLElement, cuanto: string, nombre: string, clase = ''): HTMLElement => {
       const p = elemento('span', `pieza-mundo ${clase}`.trim());
       p.title = nombre;
@@ -210,6 +212,7 @@ export class FichaMundo {
     const items = ([...SELECTOR, 'llaveFantasma'] as readonly ItemContable[]).filter((i) => bolsa[i] > 0);
     this.#lleva.replaceChildren(
       pieza(icono(imagenCarro, 'carro'), String(vidas), 'Vidas'),
+      ...(corazaMax ? [pieza(icono(imagenCoraza, 'coraza'), `${coraza}/${corazaMax}`, `Coraza: ${coraza} de ${corazaMax}`)] : []),
       pieza(icono(IMAGENES_ITEMS.moneda), textoDinero(dinero), 'Dinero'),
       ...items.map((i) => pieza(icono(IMAGENES_ITEMS[i]), String(bolsa[i]), NOMBRES[i], 'objeto')),
     );

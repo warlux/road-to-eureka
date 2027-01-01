@@ -4,7 +4,7 @@ import type * as Phaser from 'phaser';
 import portada from '../datos/portada.json';
 import { leerNivel, sePuedeEmpezar, type Nivel } from '../nucleo/nivel.ts';
 import { empezarViaje, sePuedeEntrar, type NodoMundo, type Overworld } from '../nucleo/overworld.ts';
-import { anotarSecretos, completar, estaCompletado, haAvanzado, jugadorDe, partidaNueva, practicar, secretosDe, trasGameOver, type Partida } from '../nucleo/partida.ts';
+import { abandonar, anotarSecretos, completar, costoGrua, estaCompletado, haAvanzado, jugadorDe, llamarGrua, partidaNueva, practicar, secretosDe, trasGameOver, type Partida } from '../nucleo/partida.ts';
 import { jugadorInicial, type Jugador } from '../nucleo/sim/estado.ts';
 import { recuentoSecretos } from '../nucleo/sim/secretos.ts';
 import { propios } from '../propios/navegador.ts';
@@ -12,7 +12,7 @@ import { porQueNo, type Ficha } from '../propios/Propios.ts';
 import type { Reproductor } from '../sonido/Reproductor.ts';
 import type { Ayudas } from './desarrollo.ts';
 import { AVISO_GUARDADO_MS, PORTADA } from './ajustes.ts';
-import { cocheDePrueba } from './cochePrueba.ts';
+import { cocheDePrueba, cocheRegalado } from './cochePrueba.ts';
 import { elemento, marcarSilencio } from './dom.ts';
 import { EscenaMundo, type NovedadMundo } from './EscenaMundo.ts';
 import { EscenaNivel, type Fotograma } from './EscenaNivel.ts';
@@ -20,13 +20,14 @@ import { FichaMundo } from './FichaMundo.ts';
 import { CLAVE_PARTIDA, CLAVE_PARTIDA_DEV, Guardado } from './guardado.ts';
 import type { DatosFinal } from './final.ts';
 import { DESPEDIDA } from './frases.ts';
-import { Interfaz } from './Interfaz.ts';
+import { Interfaz, type Riesgo } from './Interfaz.ts';
 import { MisNiveles } from './MisNiveles.ts';
-import { DIRECCION_EDITOR_DEV, direccionEditor, PARAMETRO_MIS_NIVELES, PARAMETRO_NOTA, segunEtapa } from './modo.ts';
+import { DIRECCION_EDITOR_DEV, direccionEditor, ETAPA_2, PARAMETRO_MIS_NIVELES, PARAMETRO_NOTA, segunEtapa } from './modo.ts';
 import { MUNDO, MUNDO_DEV, NIVELES } from './niveles.ts';
 import { Opciones } from './Opciones.ts';
 import { Piloto } from './piloto.ts';
 import { Portada, type EstadoPartida } from './Portada.ts';
+import { Remolque } from './remolque.ts';
 import type { Teclas } from './teclas.ts';
 import { Transicion, type Punto } from './Transicion.ts';
 
@@ -59,6 +60,8 @@ export class Director {
   /** La que se está jugando. `null` hasta que se elige en la portada. */
   #actual: Partida | null = null;
   readonly #avisoGuardado = elemento('div', 'panel aviso-guardado');
+  /** Nodo del nivel en el que se ha llamado a la grúa: al abrir el mapa se ve cómo trae el carro. */
+  #remolcaDesde: string | null = null;
   /** Niveles que ya estaban completados la última vez que se vio el mapa. */
   #vistos: readonly string[] = [];
   #escena: EscenaMundo | EscenaNivel | null = null;
@@ -70,9 +73,12 @@ export class Director {
 
   /** Coche pedido en la dirección, solo para probar. */
   readonly #cochePrueba: ReturnType<typeof cocheDePrueba>;
+  /** El mismo, cuando pasa a ser de la partida de desarrollo. */
+  readonly #regalo: ReturnType<typeof cocheRegalado>;
 
   constructor(juego: Phaser.Game, contenedor: HTMLElement, teclas: Teclas, sonido: Reproductor, ayudas: Ayudas | null, dev: boolean) {
     this.#cochePrueba = dev || import.meta.env.DEV ? cocheDePrueba(location.search) : null;
+    this.#regalo = dev ? cocheRegalado(location.search) : null;
     this.#mundo = dev ? MUNDO_DEV : MUNDO;
     this.#guardado = new Guardado(() => localStorage, this.#mundo, dev ? CLAVE_PARTIDA_DEV : CLAVE_PARTIDA);
     this.#juego = juego;
@@ -93,6 +99,7 @@ export class Director {
       salirAlMapa: () => void (propio() ? this.#volverAMisNiveles() : this.#salirAlMapa()),
       volverAlMenu: () => void (propio() ? this.#volverAMisNiveles() : this.#irAPortada()),
       avisoSalida: () => this.#avisoSalida(),
+      riesgo: () => this.#riesgo(),
       final: () => this.#final(),
     });
     this.#ficha = new FichaMundo(NIVELES, this.#teclas, this.#opciones, {
@@ -269,11 +276,14 @@ export class Director {
 
   async #abrirMundo(): Promise<Punto> {
     const vistos = this.#vistos;
+    if (this.#regalo) this.#partida = this.#regalo(this.#partida);
     const { completados, nodo } = this.#partida;
     this.#vistos = completados;
     const viaje = empezarViaje(this.#mundo, nodo, completados);
+    const remolque = this.#remolcaDesde === null ? null : Remolque.de(this.#mundo, this.#remolcaDesde, completados);
+    this.#remolcaDesde = null;
     const escena = await this.#poner('mundo', () => this.#ficha.cerrar(), (lista) => new EscenaMundo({
-      mundo: this.#mundo, viaje, completados, vistos,
+      mundo: this.#mundo, viaje, completados, vistos, remolque,
       leerLado: () => this.#teclas.leer().mira,
       leerPaneo: () => this.#teclas.leer(),
       enPausa: () => this.#transicion.enMarcha || this.#ficha.enMenu,
@@ -292,6 +302,7 @@ export class Director {
     if (this.#transicion.enMarcha) this.#teclas.leer(); // lo pulsado mientras tanto no cuenta
     for (const n of novedades) {
       if (n.tipo === 'parte') this.#sonido.sonar('viajar', { deMenu: true });
+      if (n.tipo === 'remolca') this.#sonido.sonar('grua', { deMenu: true });
       if (n.tipo === 'caminoAbierto') this.#sonido.sonar('caminoAbierto', { deMenu: true });
       if (n.tipo === 'llega' && !n.sigue) {
         this.#sonido.sonar('nodo', { deMenu: true });
@@ -400,7 +411,8 @@ export class Director {
       nivel,
       sacude: () => this.#opciones.sacude,
       jugador: () => {
-        const suyo = segunEtapa(this.#cochePrueba?.(jugador()) ?? jugador());
+        const deLaPartida = this.#regalo !== null && cuenta && !mas.practica;
+        const suyo = segunEtapa((deLaPartida ? null : this.#cochePrueba?.(jugador())) ?? jugador(), cuenta && !mas.practica ? this.#partida : undefined);
         return this.#ayudas?.ajustar(suyo) ?? suyo;
       },
       leerEntrada: () => this.#teclas.leer(),
@@ -429,7 +441,7 @@ export class Director {
   #anotar(en: EnNivel, { sim: { estado } }: EscenaNivel, { eventos }: Fotograma): void {
     for (const { tipo } of eventos) {
       if (tipo === 'secretoEncontrado') this.#partida = anotarSecretos(this.#partida, en.nivel, estado);
-      else if (tipo === 'gameOver' && !en.practica) this.#partida = trasGameOver(this.#partida);
+      else if (tipo === 'gameOver' && !en.practica && !this.#riesgo()) this.#partida = trasGameOver(this.#partida);
       else if (tipo === 'nivelCompleto') this.#partida = en.practica ? practicar(this.#partida, en.nivel.id) : completar(this.#partida, en.nivel.id, estado.jugador);
     }
   }
@@ -438,6 +450,25 @@ export class Director {
   #avisoSalida(): string {
     const { cuenta, nivel, practica } = this.#enNivel!;
     return !cuenta || practica || estaCompletado(this.#partida, nivel.id) ? '' : 'Perderás lo de este intento.';
+  }
+
+  /** Lo que cuesta dejarlo a medias o perder (etapa 2, 3.7). `null` si no se pierde nada: igual que `#avisoSalida`. */
+  #riesgo(): Riesgo | null {
+    if (!ETAPA_2 || !this.#avisoSalida()) return null;
+    const { sim } = this.#escena as EscenaNivel;
+    return {
+      perderVida: () => (this.#partida = abandonar(this.#partida, sim.estado.jugador.vidas)),
+      cobra: costoGrua(this.#partida),
+      llamarGrua: () => {
+        this.#remolcaDesde = this.#partida.nodo;
+        this.#partida = llamarGrua(this.#partida, this.#mundo.inicio);
+      },
+      terminar: () => {
+        this.#guardado.borrar();
+        this.#actual = null;
+        void this.#irAPortada();
+      },
+    };
   }
 
   #final(): DatosFinal {

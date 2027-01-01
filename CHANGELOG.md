@@ -2,6 +2,19 @@
 
 Lo que cambia en el juego, contado para quien lo juega. Lo más nuevo va arriba.
 
+## 0.2.3 · 1 de enero de 2027
+
+Detalles que se sienten al jugar.
+
+### Lo más nuevo
+
+- Cuando te queda la última unidad de energía suena un aviso suave. Ahí conviene tener cuidado.
+- Si te quedas un rato junto a la casa, tu familia te vuelve a saludar y el perro sale a correr.
+
+### Lo que cambia
+
+- Después de un golpe del jefe estás a salvo un segundo, un poco menos que antes.
+
 ## 0.2.2 · 31 de diciembre de 2026
 
 La portada, más limpia.

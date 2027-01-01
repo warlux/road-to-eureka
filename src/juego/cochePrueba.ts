@@ -1,6 +1,10 @@
 // Coche para probar la etapa 2 mientras no haya tiendas (plan de la etapa 2, T10.1 y T10.2). Se pide en la dirección, con `?dev` o con
 // `npm run dev`: `?dev&coche=todoterreno&mejorado`, o a medida, `?dev&coraza=3&resiste=fuego`. Se quita cuando los coches se puedan comprar.
+//
+// Con `?dev`, el `coche` se regala a la partida de desarrollo, y es suyo de verdad: lo que pierda de coraza en un nivel, perdido está. Lo
+// demás, y un nivel abierto con `?nivel=`, no toca ninguna partida.
 import { cocheDe, SIN_MEJORAS, TOPES, vehiculoCon } from '../nucleo/coches.ts';
+import { cocheNuevo, usarCoche, type Partida } from '../nucleo/partida.ts';
 import type { Jugador } from '../nucleo/sim/estado.ts';
 import { RESISTENCIAS, type Vehiculo } from '../nucleo/vehiculos.ts';
 
@@ -25,5 +29,20 @@ export function cocheDePrueba(direccion: string): ((jugador: Jugador) => Jugador
     // Si le faltaba alguna llanta, le sigue faltando.
     const faltan = jugador.vehiculo.llantas - jugador.bolsa.llanta;
     return { ...jugador, vehiculo, energia: vehiculo.energiaMax, coraza: vehiculo.corazaMax, bolsa: { ...jugador.bolsa, llanta: Math.max(0, vehiculo.llantas - faltan) } };
+  };
+}
+
+/** `null` si la dirección no pide un `coche` del catálogo. Si ya se tenía, sigue como estaba, salvo por las mejoras que le falten. */
+export function cocheRegalado(direccion: string): ((partida: Partida) => Partida) | null {
+  const parametros = new URLSearchParams(direccion);
+  const id = parametros.get('coche') ?? '';
+  const coche = cocheDe(id);
+  if (!coche) return null;
+  const mejoras = parametros.has('mejorado') ? coche.admite : null;
+  return (partida) => {
+    const tenia = Object.hasOwn(partida.coches, id) ? partida.coches[id]! : null;
+    const nuevo = mejoras ? { coraza: vehiculoCon(coche, mejoras).corazaMax, mejoras } : cocheNuevo(id);
+    const suyo = !tenia ? nuevo : mejoras && JSON.stringify(tenia.mejoras) !== JSON.stringify(mejoras) ? { ...tenia, mejoras } : tenia;
+    return usarCoche(suyo === tenia ? partida : { ...partida, coches: { ...partida.coches, [id]: suyo } }, id);
   };
 }

@@ -4,7 +4,7 @@ import type { Fin } from '../nucleo/sim/estado.ts';
 import { MUERTE_SALTABLE_MS, pasos, PISTA } from '../nucleo/constantes.ts';
 import { hayMecha } from '../nucleo/sim/proyectiles.ts';
 import { sierraActiva } from '../nucleo/sim/recoger.ts';
-import { Cambios, sonidosDe } from '../sonido/eventos.ts';
+import { Cambios, enApuros, sonidosDe, volumenApuros } from '../sonido/eventos.ts';
 import type { ItemId } from '../nucleo/items.ts';
 import type { Reproductor } from '../sonido/Reproductor.ts';
 import { escalaInterfaz, MUERTE } from './ajustes.ts';
@@ -18,7 +18,7 @@ import { CapaMensajes } from './CapaMensajes.ts';
 import { conDedo } from './dedo.ts';
 import type { EscenaNivel, Fotograma } from './EscenaNivel.ts';
 import type { DatosFinal } from './final.ts';
-import { animo } from './frases.ts';
+import { animo, ofreceGrua } from './frases.ts';
 import { FinalNivel } from './FinalNivel.ts';
 import { ViajeMeta } from './ViajeMeta.ts';
 import { Hud } from './Hud.ts';
@@ -29,7 +29,7 @@ import type { Rect } from './guia.ts';
 import { Menu, type DatosMenu, type Opcion } from './Menu.ts';
 import type { Opciones } from './Opciones.ts';
 import { botinDe, textoDelRobo } from './robo.ts';
-import { menuGameOver, pantallaSegun, siguientePantalla, type Aviso, type Pantalla } from './pantallas.ts';
+import { GAME_OVER, menuAbandonar, menuGameOver, menuGrua, menuTerminar, pantallaSegun, siguientePantalla, type Aviso, type Pantalla } from './pantallas.ts';
 import { mecanicoDice } from './retrato.ts';
 import { resumenHud } from './resumenHud.ts';
 import type { Teclas } from './teclas.ts';
@@ -38,6 +38,18 @@ import type { Teclas } from './teclas.ts';
 const PARTE_ROTULO = 0.62;
 /** El minimapa, con el dedo, respecto al tamaño de los demás marcadores: de pie taparía un cuarto del juego, y tumbado no cabría. */
 const MINIMAPA_CON_DEDO = 0.72;
+
+/** Lo que se juega quien deja un nivel a medias o pierde (etapa 2, 3.7). */
+export interface Riesgo {
+  /** Una vida menos en la partida. */
+  readonly perderVida: () => void;
+  /** Lo que cobraría la grúa. */
+  readonly cobra: number;
+  /** Paga la grúa. */
+  readonly llamarGrua: () => void;
+  /** Borra la partida y vuelve a la portada. */
+  readonly terminar: () => void;
+}
 
 /** Lo que no depende del nivel, sino de la partida: lo resuelve `Director`. */
 export interface AccionesNivel {
@@ -49,6 +61,8 @@ export interface AccionesNivel {
   readonly volverAlMenu: () => void;
   /** Qué se pierde si se sale sin terminar. Vacío si nada: entonces se sale sin preguntar. */
   readonly avisoSalida: () => string;
+  /** `null`, o sin ella, no cuesta nada: practicando, en un nivel propio o en una prueba. */
+  readonly riesgo?: () => Riesgo | null;
   /** Lo que se enseña al completar el nivel. */
   readonly final: () => DatosFinal;
 }
@@ -94,6 +108,10 @@ export class Interfaz {
   readonly #acciones: AccionesNivel;
   readonly #opciones: Opciones;
   #escena: EscenaNivel | null = null;
+  /** Ms que lleva a un golpe de perder la vida. */
+  #apuros = 0;
+  /** Ha pagado una vida por dejar el nivel a medias, y se está viendo cómo la pierde. Cuando iba a reaparecer, el nivel empieza de cero o se sale. */
+  #rendido: 'reiniciar' | 'salir' | null = null;
 
   constructor(contenedor: HTMLElement, teclas: Teclas, sonido: Reproductor, opciones: Opciones, acciones: AccionesNivel) {
     this.#opciones = opciones;
@@ -156,9 +174,15 @@ export class Interfaz {
   }
 
   /** Tras cada fotograma, también en pausa. */
-  mostrar(escena: EscenaNivel, { eventos, delta }: Fotograma): void {
+  mostrar(escena: EscenaNivel, { eventos: ocurrido, delta }: Fotograma): void {
     this.#escena = escena;
     this.#capa.hidden = false;
+    const alReaparecer = ocurrido.some((e) => e.tipo === 'reaparicion') ? this.#rendido : null;
+    const deCero = alReaparecer === 'reiniciar';
+    if (deCero) escena.empezar(true);
+    // Todo está negro, y la transición lo detiene antes de que vuelva a verse.
+    if (alReaparecer === 'salir') this.#salir(this.#acciones.salirAlMapa);
+    const eventos = alReaparecer ? [] : ocurrido;
     const { estado } = escena.sim;
     if (eventos.some((e) => e.tipo === 'nivelCompleto')) {
       this.#celebra = true;
@@ -172,7 +196,10 @@ export class Interfaz {
     }
     this.#ir(pantallaSegun(this.#pantalla, this.#viaje.enMarcha ? null : estado.fin));
     for (const orden of this.#teclas.leerOrdenes()) this.#avisar(orden);
+    this.#apuros = enApuros(estado) ? this.#apuros + delta : 0;
     this.#sonar(escena, eventos, this.#sim !== escena.sim);
+    if (deCero) this.#sonido.sonar('reaparecer');
+    if (alReaparecer || this.#sim !== escena.sim) this.#rendido = null;
     if (this.#sim !== escena.sim || estado.fin) {
       this.#avisos.limpiar();
       this.#mensajes.limpiar();
@@ -229,6 +256,7 @@ export class Interfaz {
     this.#mandos.soltar();
     this.#escena = null;
     this.#sim = null;
+    this.#rendido = null;
     this.#atras = null;
     this.#pantalla = 'juego';
     this.#menu.cerrar();
@@ -266,6 +294,7 @@ export class Interfaz {
     this.#sonido.mantener('sierra', !this.enPausa && sierraActiva(sim.estado));
     this.#sonido.mantener('galones', !this.enPausa && enRampa);
     this.#sonido.mantener('mecha', !this.enPausa && hayMecha(sim.estado));
+    this.#sonido.mantener('pocaEnergia', !this.enPausa && enApuros(sim.estado), volumenApuros(this.#apuros));
   }
 
   mostrarSilencio(): void {
@@ -317,12 +346,12 @@ export class Interfaz {
     if (pantalla === 'juego') this.#teclas.leer(); // lo pulsado en el menú no llega al juego; lo que siga pulsado, sí
   }
 
-  /** Cambia el menú de pausa por otro, del que se vuelve a la opción `elegida`. */
-  #enSuLugar(datos: DatosMenu, elegida: string): void {
+  /** Cambia el menú que se ve, que es el de pausa si no se dice otro, por otro del que se vuelve a la opción `elegida`. */
+  #enSuLugar(datos: DatosMenu, elegida: string, antes: () => DatosMenu = () => this.#datosMenu('pausa')): void {
     this.#menu.abrir(datos);
     this.#atras = () => {
       this.#atras = null;
-      this.#menu.abrir({ ...this.#datosMenu('pausa'), elegida });
+      this.#menu.abrir({ ...antes(), elegida });
     };
   }
 
@@ -334,6 +363,8 @@ export class Interfaz {
   }
 
   #confirmarSalida(): void {
+    const riesgo = this.#acciones.riesgo?.();
+    if (riesgo) return this.#confirmarAbandono('salir', riesgo);
     const aviso = this.#acciones.avisoSalida();
     if (!aviso) return this.#salir(this.#acciones.salirAlMapa);
     this.#enSuLugar(
@@ -358,23 +389,60 @@ export class Interfaz {
     this.#ir('juego');
   };
 
+  #confirmarReinicio(): void {
+    const riesgo = this.#acciones.riesgo?.();
+    if (riesgo) this.#confirmarAbandono('reiniciar', riesgo);
+    else this.#reiniciar();
+  }
+
+  /** Dejarlo a medias cuesta una vida. Con la última, es un GAME OVER. */
+  #confirmarAbandono(que: 'reiniciar' | 'salir', { perderVida }: Riesgo): void {
+    const { sim } = this.#escena!;
+    const { vidas } = sim.estado.jugador;
+    const dejar = (): void => {
+      if (vidas) perderVida();
+      // Se ve cómo la pierde. Después, `mostrar` hace lo que se ha pedido, o llega el GAME OVER.
+      this.#rendido = que;
+      this.#ir('juego');
+      sim.rendirse();
+    };
+    this.#enSuLugar(menuAbandonar(que, vidas, { seguir: () => this.#atras!(), dejar }), que === 'reiniciar' ? 'Reiniciar nivel' : 'Salir al mapa');
+  }
+
+  /** El GAME OVER de la partida, con el mecánico y su grúa. */
+  #menuGrua({ cobra, llamarGrua, terminar }: Riesgo): DatosMenu {
+    this.#dicho = ofreceGrua(cobra, Math.random(), this.#dicho);
+    const llamar = (): void => {
+      llamarGrua();
+      this.#salir(this.#acciones.salirAlMapa);
+    };
+    const confirmar = (): void => this.#enSuLugar(menuTerminar({ volver: () => this.#atras!(), terminar: () => this.#salir(terminar) }), 'Terminar la partida', () => menu);
+    const menu = menuGrua(cobra, { llamar, terminar: confirmar }, mecanicoDice(this.#dicho));
+    return menu;
+  }
+
   #datosMenu(pantalla: 'pausa' | Fin): DatosMenu {
     switch (pantalla) {
-      case 'pausa':
+      case 'pausa': {
+        const ultima = this.#escena!.sim.estado.jugador.vidas === 0 && this.#acciones.riesgo?.() && { nota: GAME_OVER };
         return {
           titulo: 'Pausa',
           clase: 'pausa',
           opciones: [
             { texto: 'Seguir', icono: 'jugar', tono: 'principal', tecla: 'Esc', accion: () => this.#ir('juego') },
-            { texto: 'Reiniciar nivel', icono: 'reiniciar', accion: this.#reiniciar },
+            { texto: 'Reiniciar nivel', icono: 'reiniciar', ...ultima, accion: () => this.#confirmarReinicio() },
             { texto: 'Opciones', icono: 'opciones', accion: () => this.#abrirOpciones() },
-            this.#acciones.salida ? { texto: this.#acciones.salida, icono: 'volver', accion: () => this.#salir(this.#acciones.salirAlMapa) } : { texto: 'Salir al mapa', icono: 'mapa', accion: () => this.#confirmarSalida() },
+            this.#acciones.salida ? { texto: this.#acciones.salida, icono: 'volver', accion: () => this.#salir(this.#acciones.salirAlMapa) } : { texto: 'Salir al mapa', icono: 'mapa', ...ultima, accion: () => this.#confirmarSalida() },
           ],
         };
-      case 'gameOver':
+      }
+      case 'gameOver': {
+        const riesgo = this.#acciones.riesgo?.();
+        if (riesgo) return this.#menuGrua(riesgo);
         // Con un jefe despierto, es él quien le ha ganado.
         this.#dicho = animo(this.#escena!.sim.estado.jefes.some((j) => j.vivo && j.modo !== 'dormido'), Math.random(), this.#dicho);
         return menuGameOver({ reintentar: this.#reiniciar, volverAlMenu: () => this.#salir(this.#acciones.volverAlMenu) }, this.#acciones.salida, mecanicoDice(this.#dicho));
+      }
       case 'nivelCompleto':
         return {
           titulo: '¡Nivel completo!',

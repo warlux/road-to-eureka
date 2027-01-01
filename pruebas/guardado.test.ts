@@ -2,12 +2,16 @@
 import { describe, expect, test } from 'vitest';
 import { claveIlegible, CLAVE_PARTIDA, CLAVE_PARTIDA_DEV, escribirPartida, Guardado, leerPartida, VERSION_PARTIDA } from '../src/juego/guardado.ts';
 import { MUNDO, MUNDO_DEV } from '../src/juego/niveles.ts';
-import { partidaNueva, type Partida } from '../src/nucleo/partida.ts';
+import { jugadorDe, partidaNueva, type Partida } from '../src/nucleo/partida.ts';
 
 const nueva = partidaNueva('cruce');
 const avanzada: Partida = {
   nodo: 'n2', vidas: 1, dinero: 125_000, bolsa: { ...nueva.bolsa, salto: 3, llanta: 2, llaveFantasma: 1 }, completados: ['n0', 'n1'], secretos: { n1: ['9,24'] },
+  coche: 'todoterreno', coches: { ...nueva.coches, todoterreno: { coraza: 1, mejoras: { energia: 1, coraza: 2, velocidad: 0, maletero: 0 } } },
+  piezas: ['llamas'], taller: { tnt: 2 }, existencias: { items1: { salto: 2, escudo: 0 }, items2: {} },
 };
+/** Escrita por la versión 0.2.2, tal cual: antes de que hubiera coches. */
+const DE_022 = '{"version":1,"nodo":"n1","vidas":2,"dinero":115000,"bolsa":{"salto":5,"escudo":1,"sierra":0,"tnt":2,"llanta":3,"llaveN":1,"llaveFantasma":1},"completados":["n1"],"secretos":{"n1":["item 9,24","pista 6,17"]}}';
 
 /** Almacén de mentira. `lleno`: rechaza lo que se escribe. */
 class Falso {
@@ -18,6 +22,7 @@ class Falso {
     if (this.lleno) throw new DOMException('lleno', 'QuotaExceededError');
     this.datos.set(c, v);
   };
+  removeItem = (c: string): void => void this.datos.delete(c);
 }
 const con = (cambios: object): string => JSON.stringify({ ...JSON.parse(escribirPartida(avanzada)), ...cambios });
 
@@ -29,6 +34,48 @@ test('lo que se guarda se lee igual, también desde otra visita', () => {
     expect(new Guardado(() => a, MUNDO).leer()).toEqual({ estado: 'valida', partida });
   }
   expect([...a.datos.keys()]).toEqual([CLAVE_PARTIDA]);
+});
+
+test('al terminar la partida no queda nada de ella, ni de lo que no se hubiera podido guardar; la otra no se toca', () => {
+  const a = new Falso();
+  const dev = new Guardado(() => a, MUNDO_DEV, CLAVE_PARTIDA_DEV);
+  const g = new Guardado(() => a, MUNDO);
+  for (const x of [dev, g]) x.guardar(avanzada);
+  a.lleno = true;
+  dev.guardar(nueva);
+  dev.borrar();
+  expect(dev.leer()).toEqual({ estado: 'ninguna' });
+  expect(dev.falla).toBe(false);
+  expect(g.leer()).toEqual({ estado: 'valida', partida: avanzada });
+  expect(() => new Guardado(() => { throw new DOMException('bloqueado', 'SecurityError'); }, MUNDO).borrar()).not.toThrow();
+});
+
+describe('coches (etapa 2)', () => {
+  const partida = (texto: string): Partida => (leerPartida(texto, MUNDO) as { partida: Partida }).partida;
+
+  test('una partida de la 0.2 se lee sin perder nada, con el coche de siempre, y se puede seguir guardando', () => {
+    const { version: _, ...antes } = JSON.parse(DE_022) as Partida & { version: number };
+    const leida = partida(DE_022);
+    expect(leida).toEqual({ ...antes, coche: 'inicial', coches: { inicial: { coraza: 0, mejoras: { energia: 0, coraza: 0, velocidad: 0, maletero: 0 } } }, piezas: [], taller: {}, existencias: {} });
+    expect(partida(escribirPartida(leida))).toEqual(leida);
+    const { salto, llanta, dinero, energia } = { ...jugadorDe(leida), ...jugadorDe(leida).bolsa };
+    expect({ salto, llanta, dinero, energia }).toEqual({ salto: 5, llanta: 4, dinero: 115_000, energia: 3 });
+  });
+
+  test('un coche que ya no está en el catálogo se olvida, y si era el que se llevaba, se sigue con el inicial', () => {
+    const p = partida(con({ coche: 'nave', coches: { ...avanzada.coches, nave: { coraza: 9, mejoras: {} } } }));
+    expect(p).toEqual({ ...avanzada, coche: 'inicial' });
+  });
+
+  test('el inicial está siempre, y una mejora que no existía al guardar es que no se tiene', () => {
+    const p = partida(con({ coches: { todoterreno: { coraza: 1, mejoras: { energia: 1, turbo: 3 } } } }));
+    expect(p.coches).toEqual({ ...nueva.coches, todoterreno: { coraza: 1, mejoras: { energia: 1, coraza: 0, velocidad: 0, maletero: 0 } } });
+  });
+
+  test('si se baja lo que admite un coche, no se lleva más de lo que puede', () => {
+    const p = partida(con({ coches: { todoterreno: { coraza: 50, mejoras: { energia: 9, coraza: 9, velocidad: 9, maletero: 9 } } } }));
+    expect(jugadorDe(p)).toMatchObject({ coraza: 4, energia: 5, vehiculo: { maletero: 4 } });
+  });
 });
 
 describe('modo de desarrollo', () => {
@@ -55,6 +102,8 @@ describe('datos que no valen', () => {
     ['vidas negativas', con({ vidas: -1 })], ['vidas partidas', con({ vidas: 1.5 })], ['dinero como texto', con({ dinero: '9' })], ['dinero enorme', con({ dinero: 1e300 })],
     ['sin bolsa', con({ bolsa: undefined })], ['bolsa con texto', con({ bolsa: { salto: 'muchos' } })], ['completados que no es lista', con({ completados: 'n1' })],
     ['completados con números', con({ completados: [1] })], ['secretos sin lista', con({ secretos: { n1: 2 } })], ['sin secretos', con({ secretos: null })],
+    ['coche que no es texto', con({ coche: 3 })], ['coches en lista', con({ coches: [] })], ['coche sin coraza', con({ coches: { inicial: { mejoras: {} } } })], ['coraza negativa', con({ coches: { llamas: { coraza: -1, mejoras: {} } } })],
+    ['mejoras como texto', con({ coches: { llamas: { coraza: 1, mejoras: { energia: 'x' } } } })], ['piezas con números', con({ piezas: [1] })], ['taller con texto', con({ taller: { tnt: 'x' } })], ['existencias sin cantidades', con({ existencias: { items1: 4 } })],
   ])('%s: se dice que no se puede leer, sin romper nada', (_, texto) => {
     expect(leerPartida(texto, MUNDO)).toEqual({ estado: 'ilegible' });
   });
@@ -66,6 +115,7 @@ describe('datos que no valen', () => {
         const l = leerPartida(t, MUNDO);
         if (l.estado !== 'valida') continue;
         expect(Object.keys(l.partida.bolsa)).toEqual(Object.keys(nueva.bolsa));
+        expect(() => jugadorDe(l.partida)).not.toThrow();
         expect(MUNDO.nodos.some((n) => n.id === l.partida.nodo)).toBe(true);
       }
     }

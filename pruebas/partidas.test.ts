@@ -232,13 +232,13 @@ function vigilarSierra(c: Conductor, nuevos: readonly Evento[], fallo: (motivo: 
 }
 const SIERRAS = new WeakMap<Conductor, number>();
 
-/** Tras un golpe de jefe, con escudo o sin él, no llega otro en 1500 ms más lo que dure el aturdimiento. */
+/** Tras un golpe de jefe, con escudo o sin él, no llega otro en 1000 ms más lo que dure el aturdimiento. */
 function vigilarInvencible(c: Conductor, nuevos: readonly Evento[], fallo: (motivo: string) => never): void {
   const { paso } = c.estado;
   for (const e of nuevos) {
     if ((e.tipo !== 'golpe' && e.tipo !== 'escudoGastado') || !DE_JEFE.has(e.origen)) continue;
     if (paso < (INVENCIBLE.get(c) ?? 0)) fallo(`${e.origen} golpea a un invencible`);
-    INVENCIBLE.set(c, paso + 90 + (e.origen === 'jefe' ? 12 : 6) + 1);
+    INVENCIBLE.set(c, paso + 60 + (e.origen === 'jefe' ? 12 : 6) + 1);
   }
   if (nuevos.some((e) => e.tipo === 'muerte')) INVENCIBLE.delete(c);
 }

@@ -77,11 +77,11 @@ export class Reproductor {
     this.#voces.push({ sonido, deMenu, ganancia, volumen, fuentes, fin: cuando + duracion(CATALOGO[sonido]) / 1000 });
   }
 
-  /** Para lo que suena mientras dura algo: lo empieza si no está sonando, y lo corta en cuanto `activo` deja de serlo. */
-  mantener(sonido: Sonido, activo: boolean): void {
+  /** Para lo que suena mientras dura algo: lo empieza si no está sonando, y lo corta en cuanto `activo` deja de serlo. `volumen`: como en `sonar`. */
+  mantener(sonido: Sonido, activo: boolean, volumen = 1): void {
     const ahora = this.#ctx?.currentTime ?? 0;
     const voz = this.#voces.find((v) => v.sonido === sonido && v.fin > ahora);
-    if (activo && !voz) this.sonar(sonido);
+    if (activo && !voz) this.sonar(sonido, { volumen });
     else if (!activo && voz) this.#cortar(voz);
   }
 

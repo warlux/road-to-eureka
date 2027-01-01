@@ -115,6 +115,16 @@ const RECETAS = {
   tope: { que: 'Topar con una pared: apenas se nota', varia: 0.08, cadaMs: 300, capas: [{ onda: 'sine', tono: [130, 75], vol: 0.13, dura: 65 }] },
 
   // ---------- Perder ----------
+  pocaEnergia: {
+    que: 'Queda la última unidad de energía: dos notas redondas que se repiten mientras dure',
+    cadaMs: 1400,
+    // Senos, que no llevan armónicos, y entrando poco a poco: nada de filo ni de metal.
+    capas: [
+      { onda: 'sine', tono: 523, vol: 0.1, dura: 210, ataque: 25, aguanta: 0.2 },
+      { onda: 'sine', tono: 392, vol: 0.1, desde: 170, dura: 290, ataque: 25, aguanta: 0.2 },
+      { onda: 'sine', tono: 196, vol: 0.05, desde: 170, dura: 290, ataque: 30, aguanta: 0.2 },
+    ],
+  },
   peaje: {
     que: 'Peaje: la caja cobra',
     capas: [{ onda: 'ruido', tono: 1, vol: 0.12, dura: 40, filtro: { tipo: 'highpass', hz: 4000 } }, ...notas([76, 72, 64], 90, 110, { onda: 'square', vol: 0.12 }, { desde: 40, ultima: 220 })],
@@ -455,6 +465,15 @@ const RECETAS = {
     capas: [
       { onda: 'triangle', tono: [92, 168], vol: 0.15, dura: 420, ataque: 50, aguanta: 0.4, vibrato: { hz: 26, cents: 60 } },
       { onda: 'ruido', tono: 0.7, vol: 0.06, dura: 460, ataque: 120, filtro: { tipo: 'bandpass', hz: [380, 1100], q: 0.8 } },
+    ],
+  },
+  grua: {
+    que: 'La grúa arranca con el carro a cuestas: dos toques de bocina y un motor con sus años',
+    capas: [
+      ...notas([62, 62], 130, 95, { onda: 'square', vol: 0.05, aguanta: 0.6 }, { ultima: 190 }),
+      ...notas([66, 66], 130, 95, { onda: 'square', vol: 0.045, aguanta: 0.6 }, { ultima: 190 }),
+      { onda: 'sawtooth', tono: [48, 88], vol: 0.12, desde: 120, dura: 1500, ataque: 160, aguanta: 0.6, vibrato: { hz: 19, cents: 140 }, filtro: { tipo: 'lowpass', hz: [700, 1300] } },
+      { onda: 'ruido', tono: 0.3, vol: 0.05, desde: 120, dura: 1400, ataque: 200, aguanta: 0.5, filtro: { tipo: 'bandpass', hz: [300, 800], q: 0.8 } },
     ],
   },
   nodo: { que: 'Llega a un nodo', capas: notas([67, 74], 60, 90, { onda: 'triangle', vol: 0.17 }, { ultima: 180 }) },

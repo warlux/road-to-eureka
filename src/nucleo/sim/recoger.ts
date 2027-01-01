@@ -168,7 +168,7 @@ export function tocarCentro(mundo: Mundo): void {
 /** De eso ya no le cabe ni uno más. */
 export function estaLleno({ vehiculo, bolsa }: SoloLectura<Jugador>, item: ItemId): item is ItemContable {
   if (item === 'llanta') return bolsa.llanta >= vehiculo.llantas;
-  return EN_MALETERO.includes(item) && bolsa[item as ItemContable] >= vehiculo.maletero;
+  return EN_MALETERO.some((i) => i === item && bolsa[i] >= vehiculo.maletero);
 }
 
 /** No le cabe: sigue en la pista. Se dice una vez, al llegar a ella. */

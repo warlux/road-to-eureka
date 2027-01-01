@@ -10,13 +10,16 @@ import { CARRO_MUNDO, pintarCarroMundo } from '../pintor/carroMundo.ts';
 import { CASA_RUSTICA, pintarCasaRustica } from '../pintor/casaRustica.ts';
 import { ESCUELA, pintarEscuela } from '../pintor/escuela.ts';
 import { MUJER, NINO, pintarMujer, pintarNino } from '../pintor/familia.ts';
+import { GRUA, pintarGrua } from '../pintor/grua.ts';
 import { MECANICO, pintarMecanico } from '../pintor/mecanico.ts';
 import { apagar } from '../pintor/paisaje.ts';
 import { PERRO, pintarPerro, POSTURAS_PERRO, type PosturaPerro } from '../pintor/perro.ts';
 import { azar } from '../pintor/tierra.ts';
 import { GIRO } from '../pintor/pintor.ts';
 import { MUNDO_VISTA } from './ajustes.ts';
+import { Bienvenida, BIENVENIDA_CASA } from './bienvenida.ts';
 import { DELTA_MAX_MS } from './bucle.ts';
+import type { Remolque } from './remolque.ts';
 import imagenMundo from './imagenes/mundo/mundo.png';
 import imagenNodo from './imagenes/mundo/nodo.png';
 import imagenNodoCompletado from './imagenes/mundo/nodoCompletado.png';
@@ -28,6 +31,8 @@ export interface OpcionesMundo {
   readonly completados: Completados;
   /** Los que ya estaban completados la última vez que se vio el mapa: lo que se haya abierto desde entonces se ve abrirse. */
   readonly vistos: Completados;
+  /** La grúa trae el carro hasta donde empieza el `viaje`. Mientras, no se puede conducir. */
+  readonly remolque?: Remolque | null;
   /** Dirección pulsada, o `null`. */
   readonly leerLado: () => Lado | null;
   /** Direcciones que se mantienen pulsadas, para mover la vista. */
@@ -41,9 +46,11 @@ export type NovedadMundo =
   | ({ readonly tipo: 'llega' } & Llegada)
   /** Quiere ir por donde aún no se puede. */
   | { readonly tipo: 'cerrado'; readonly tras: string }
-  | { readonly tipo: 'caminoAbierto' };
+  | { readonly tipo: 'caminoAbierto' }
+  /** La grúa arranca con el carro detrás. */
+  | { readonly tipo: 'remolca' };
 
-const CAPA = { mapa: 0, decorado: 0.5, mecanico: 0.6, humo: 0.7, tramo: 1, nodo: 2, marca: 3, flechas: 4, barrera: 5, carro: 6 };
+const CAPA = { mapa: 0, decorado: 0.5, mecanico: 0.6, humo: 0.7, tramo: 1, nodo: 2, marca: 3, flechas: 4, barrera: 5, carro: 6, grua: 7, cable: 7.5 };
 const COLOR = { oro: 0xffd21f, oscuro: 0x1a1208, rojo: 0xb30d17, blanco: 0xf4f4f4, verde: 0x1f9d3a, gris: 0x39434a };
 const CENTRO = NODO / 2;
 /** Lo que no viene de una imagen se dibuja al doble, para que se vea nítido también en una pantalla grande. */
@@ -54,16 +61,15 @@ const TALLA_MECANICO = 0.55;
 const HASTA_LA_CASA = 54;
 /** Lo que mide la casa respecto a su dibujo. Es paisaje: más pequeña que la escuela, que está a la misma distancia. */
 const TALLA_CASA = 0.8;
-/** La familia: su talla, y su sitio en el dibujo de la casa. Saluda al llegar el carro, `veces` con el brazo arriba. */
-const FAMILIA = { talla: 0.4, mujer: { x: 200, y: 166 }, nino: { x: 225, y: 168 }, saludoMs: 260, veces: 5 } as const;
+/** La familia: su talla, y su sitio en el dibujo de la casa. Cuándo saluda lo dice `bienvenida.ts`. */
+const FAMILIA = { talla: 0.4, mujer: { x: 200, y: 166 }, nino: { x: 225, y: 168 } } as const;
 /**
- * El perro corre de aquí para allá por delante de la casa, `carreras` veces, y luego invita a jugar un rato junto a la familia, en
- * `descansa`. Nunca hace dos veces el mismo camino: el sitio donde gira cambia hasta en `suelto`, y cada carrera se curva hasta
+ * El perro espera junto a la familia, en `descansa`, moviendo la cola. Con el carro al lado, corre de aquí para allá por delante de la casa. Nunca hace dos veces el mismo camino: el sitio donde gira cambia hasta en `suelto`, y cada carrera se curva hasta
  * `curva`. `brinco`: lo que salta en cada zancada. Todo, en px del dibujo de la casa.
  */
 const PERRO_CORRE = {
   talla: 0.36, descansa: { x: 158, y: 176 }, izquierda: { x: -26, y: 182 }, derecha: { x: 146, y: 184 }, suelto: { x: 16, y: 7 }, curva: 13, brinco: 3,
-  carreras: 4, carreraMs: 1650, juegaMs: 4500, primeroMs: 1500, pasoMs: 105, colaMs: 170,
+  pasoMs: 105, colaMs: 170,
 } as const;
 
 type Imagen = Phaser.GameObjects.Image;
@@ -79,8 +85,7 @@ export class EscenaMundo extends Phaser.Scene {
   /** Quienes despiden al que se va, con los dos dibujos de cada uno. */
   #familia: { readonly imagen: Imagen; readonly quieto: string; readonly saluda: string }[] = [];
   #perro: { readonly imagen: Imagen; readonly x: number; readonly y: number } | null = null;
-  /** Ms que lleva el carro parado en el inicio. */
-  #enCasa = 0;
+  readonly #bienvenida = new Bienvenida();
   #humo!: Phaser.GameObjects.Graphics;
   /** La boca de la chimenea, en px del mapa. */
   #chimenea: { readonly x: number; readonly y: number } | null = null;
@@ -90,6 +95,10 @@ export class EscenaMundo extends Phaser.Scene {
   #flechas!: Phaser.GameObjects.Graphics;
   #barreras!: Phaser.GameObjects.Graphics;
   #carro!: Imagen;
+  #grua: Imagen | null = null;
+  /** El cable y el destello de la luz de la grúa. */
+  #cable!: Phaser.GameObjects.Graphics;
+  #remolque: Remolque | null;
   #giro = 0;
   /** Centro de la cámara, en px del mapa. */
   #camara: { x: number; y: number } | null = null;
@@ -109,7 +118,8 @@ export class EscenaMundo extends Phaser.Scene {
   constructor(opciones: OpcionesMundo) {
     super('mundo');
     this.#opciones = opciones;
-    this.#giro = GIRO[opciones.viaje.mira];
+    this.#remolque = this.#movimientoReducido.matches ? null : (opciones.remolque ?? null);
+    this.#giro = this.#remolque?.carro.angulo ?? GIRO[opciones.viaje.mira];
     if (tramosCerrados(opciones.mundo, opciones.vistos).length > tramosCerrados(opciones.mundo, opciones.completados).length) this.#abriendo = -MUNDO_VISTA.abreTrasMs;
   }
 
@@ -156,6 +166,8 @@ export class EscenaMundo extends Phaser.Scene {
     this.#flechas = capa(CAPA.flechas);
     this.#barreras = capa(CAPA.barrera);
     this.#carro = this.#dibujo('mundo-carro', CARRO_MUNDO, CARRO_MUNDO, pintarCarroMundo).setDepth(CAPA.carro);
+    this.#cable = capa(CAPA.cable);
+    if (this.#remolque) this.#grua = this.#dibujo('grua', GRUA.ancho, GRUA.alto, pintarGrua).setDepth(CAPA.grua);
   }
 
   /** Una imagen dibujada aquí, de esas medidas en px del mapa. */
@@ -261,11 +273,21 @@ export class EscenaMundo extends Phaser.Scene {
     return { x: Phaser.Math.Clamp(x, medioX, ancho - medioX), y: Phaser.Math.Clamp(y, medioY, alto - medioY) };
   }
 
+  /** La grúa todavía lo lleva. */
+  get remolcado(): boolean {
+    return this.#remolque !== null && !this.#remolque.entregado;
+  }
+
+  /** Centro del carro, en px del mapa. */
+  get #posicion(): { readonly x: number; readonly y: number } {
+    return this.remolcado ? this.#remolque!.carro : posicionViaje(this.#opciones.mundo, this.#opciones.viaje);
+  }
+
   /** Va hasta un nodo por el camino más corto. `false` si no se puede. */
   irA(nodo: NodoMundo): boolean {
     const { mundo, viaje, completados } = this.#opciones;
     this.volver();
-    if (viaje.hacia) return true;
+    if (viaje.hacia || this.remolcado) return true;
     const ruta = camino(mundo, viaje.nodo, nodo.id, completados);
     this.#ruta = ruta ?? [];
     return ruta !== null;
@@ -288,7 +310,7 @@ export class EscenaMundo extends Phaser.Scene {
   }
 
   get carroEnPagina(): { x: number; y: number } {
-    const { x, y } = posicionViaje(this.#opciones.mundo, this.#opciones.viaje);
+    const { x, y } = this.#posicion;
     return this.enPagina(x, y);
   }
 
@@ -304,6 +326,18 @@ export class EscenaMundo extends Phaser.Scene {
   #mover(delta: number): NovedadMundo[] {
     const { mundo, viaje, completados, leerLado } = this.#opciones;
     const novedades: NovedadMundo[] = [];
+    if (this.#remolque) {
+      const { enMarcha, entregado } = this.#remolque;
+      this.#remolque.avanzar(delta);
+      if (!enMarcha && this.#remolque.enMarcha) novedades.push({ tipo: 'remolca' });
+      if (!entregado && this.#remolque.entregado) novedades.push({ tipo: 'llega', nodo: viaje.nodo, sigue: false });
+      if (this.#remolque.terminado) this.#remolque = null;
+      // Lo que se pulse mientras lo llevan no cuenta al llegar.
+      if (this.remolcado) {
+        this.#lado = leerLado();
+        return novedades;
+      }
+    }
     if (this.#abriendo !== null) {
       const antes = this.#abriendo;
       this.#abriendo += delta;
@@ -348,7 +382,7 @@ export class EscenaMundo extends Phaser.Scene {
     this.#correrPerro(e);
     this.#animarDecorado(e);
 
-    const carro = posicionViaje(mundo, viaje);
+    const carro = this.#posicion;
     const dentro = this.#dentro(this.#libre ?? carro);
     const sigue = this.#camara && !this.#movimientoReducido.matches ? 1 - Math.exp(-delta / MUNDO_VISTA.camaraMs) : 1;
     const camara = (this.#camara ??= { ...dentro });
@@ -360,20 +394,41 @@ export class EscenaMundo extends Phaser.Scene {
       Phaser.Math.Clamp(Math.round(camara.y * e - height / 2), 0, Math.floor(mundo.alto * e - height)),
     );
 
-    this.#giro = Phaser.Math.Angle.RotateTo(this.#giro, GIRO[viaje.mira], (MUNDO_VISTA.giro * delta) / 1000);
+    this.#giro = this.remolcado ? this.#remolque!.carro.angulo : Phaser.Math.Angle.RotateTo(this.#giro, GIRO[viaje.mira], (MUNDO_VISTA.giro * delta) / 1000);
     this.#carro.setPosition(carro.x * e, carro.y * e).setScale(e / DETALLE).setRotation(this.#giro);
+    this.#dibujarGrua(e);
     this.#dibujarNodos(e);
     this.#dibujarFlechas(e);
     this.#dibujarBarreras(e);
   }
 
-  /** Al llegar el carro al inicio, su familia lo saluda un momento. */
+  /** La grúa, su luz y el cable con el que tira del carro, que se tensa al enganchar y se suelta al dejarlo. */
+  #dibujarGrua(e: number): void {
+    const g = this.#cable.clear();
+    this.#grua?.setVisible(this.#remolque !== null);
+    if (!this.#remolque) return;
+    const { x, y, angulo, alfa } = this.#remolque.grua;
+    this.#grua!.setPosition(x * e, y * e).setScale(e / DETALLE).setRotation(angulo).setAlpha(alfa);
+    /** Punto a `d` px por delante de una pieza, y a `lado` a su derecha. */
+    const desde = (p: { readonly x: number; readonly y: number }, a: number, d: number, lado = 0): [number, number] => [(p.x + Math.sin(a) * d + Math.cos(a) * lado) * e, (p.y - Math.cos(a) * d + Math.sin(a) * lado) * e];
+    if (this.remolcado) {
+      const punta = desde({ x, y }, angulo, -GRUA.punta);
+      for (const [ancho, color] of [[3.4, COLOR.oscuro], [1.5, 0xcfd6da]] as const) {
+        g.lineStyle(ancho * e, color);
+        for (const lado of [-9, 9]) g.lineBetween(...punta, ...desde(this.#remolque.carro, this.#remolque.carro.angulo, 31, lado));
+      }
+    }
+    const brillo = 0.16 + 0.12 * Math.sin(this.#t / 130);
+    for (const radio of [22, 13]) g.fillStyle(0xffb02e, brillo * alfa).fillCircle(...desde({ x, y }, angulo, GRUA.luz - 7), radio * e);
+  }
+
+  /** Con el carro parado en el inicio, su familia lo saluda de vez en cuando. */
   #saludar(delta: number): void {
     const { mundo, viaje } = this.#opciones;
-    this.#enCasa = viaje.nodo === mundo.inicio && !viaje.hacia ? this.#enCasa + delta : 0;
-    const n = Math.floor(this.#enCasa / FAMILIA.saludoMs);
+    this.#bienvenida.avanzar(delta, viaje.nodo === mundo.inicio && !viaje.hacia && !this.remolcado);
+    const n = this.#bienvenida.saludo;
     this.#familia.forEach(({ imagen, quieto, saluda }, i) => {
-      const arriba = this.#enCasa > 0 && n < 2 * FAMILIA.veces && (this.#movimientoReducido.matches || (n + i) % 2 === 0);
+      const arriba = n !== null && (this.#movimientoReducido.matches || (n + i) % 2 === 0);
       imagen.setTexture(arriba ? saluda : quieto);
     });
   }
@@ -381,15 +436,14 @@ export class EscenaMundo extends Phaser.Scene {
   #correrPerro(e: number): void {
     if (!this.#perro) return;
     const { imagen, x, y } = this.#perro;
-    const { talla, descansa, izquierda, derecha, suelto, curva, brinco, carreras, carreraMs, juegaMs, primeroMs, pasoMs, colaMs } = PERRO_CORRE;
+    const { talla, descansa, izquierda, derecha, suelto, curva, brinco, pasoMs, colaMs } = PERRO_CORRE;
+    const { carreras, carreraMs } = BIENVENIDA_CASA;
     const quieto = this.#movimientoReducido.matches;
-    const ciclo = juegaMs + carreras * carreraMs;
-    const total = quieto ? 0 : this.#t + juegaMs - primeroMs;
-    const t = total % ciclo;
-    const corre = t >= juegaMs;
-    const n = corre ? Math.floor((t - juegaMs) / carreraMs) : 0;
+    const { corre: t, ronda } = this.#bienvenida.perro;
+    const corre = t !== null && !quieto;
+    const n = corre ? Math.floor(t / carreraMs) : 0;
     /** Entre -1 y 1, distinto en cada carrera de cada ronda. */
-    const suerte = (cual: number, que: number): number => 2 * azar(1000 + Math.floor(total / ciclo) * 37 + cual * 7 + que) - 1;
+    const suerte = (cual: number, que: number): number => 2 * azar(1000 + ronda * 37 + cual * 7 + que) - 1;
     /** Donde empieza la carrera `k`, que es donde acaba la anterior. Las pares van hacia la izquierda, y las impares, de vuelta. */
     const giro = (k: number): { x: number; y: number } => {
       if (k === 0 || k === carreras) return descansa;
@@ -398,7 +452,7 @@ export class EscenaMundo extends Phaser.Scene {
     };
     let [px, py, inclina] = [descansa.x, descansa.y, 0];
     if (corre) {
-      const u = ((t - juegaMs) % carreraMs) / carreraMs;
+      const u = (t % carreraMs) / carreraMs;
       const avance = u * u * (3 - 2 * u); // frena para girar
       const [de, a] = [giro(n), giro(n + 1)];
       // A la ida se abre hacia abajo y a la vuelta, menos, hacia la casa, sin llegar a su escalón. Por el camino serpentea un poco.
@@ -469,7 +523,7 @@ export class EscenaMundo extends Phaser.Scene {
   #dibujarFlechas(e: number): void {
     const { mundo, viaje } = this.#opciones;
     const g = this.#flechas.clear();
-    if (viaje.hacia) return;
+    if (viaje.hacia || this.remolcado) return;
     const nodo = nodoDe(mundo, viaje.nodo);
     const pulso = this.#movimientoReducido.matches ? 0 : 4 * Math.sin(this.#t / 190);
     for (const l of salidasAbiertas(nodo, this.completadosVisibles)) {

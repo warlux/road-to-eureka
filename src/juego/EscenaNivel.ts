@@ -208,14 +208,15 @@ export class EscenaNivel extends Phaser.Scene {
     this.#encuadrar();
   }
 
-  /** Empieza el nivel desde cero. */
-  empezar(): void {
+  /** Empieza el nivel desde cero. `abre`: como al reaparecer, desde la oscuridad. */
+  empezar(abre = false): void {
     const { nivel, jugador } = this.#opciones;
     this.sim = new Simulacion(nivel, jugador(), Date.now());
     this.#bucle = new Bucle();
     this.#estallado = false;
     this.ultimaMuerte = null;
     this.#muerte.limpiar();
+    if (abre) this.#muerte.reaparecer();
     this.#agua.limpiar();
     this.#momento = 0;
     this.#senales.limpiar();

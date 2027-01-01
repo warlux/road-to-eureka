@@ -141,10 +141,11 @@ Los tres coches cotidianos suman 510 000: tras el Nivel 4 se pueden tener los tr
 
 ### 3.7 Reiniciar, salir y perder
 
-- **Reiniciar o salir a medias** quita una vida y lo demás vuelve a como estaba al entrar. El aviso lo dice antes de confirmar.
-- Con la última vida, es un GAME OVER.
+- **Reiniciar o salir a medias** quita una vida y lo demás vuelve a como estaba al entrar. El aviso lo dice antes de confirmar. Es una de las que quedan dentro del nivel: las que se hayan perdido en el intento no vuelven. Las dos veces se ve cómo se pierde, igual que en un choque mortal, antes de empezar de cero o de ir al mapa (pedido por el autor: si no, no se sentía).
+- Con la última vida, es un GAME OVER, y lo dicen en rojo los botones de reiniciar y de salir, en la pausa y al confirmar.
 - **En el GAME OVER se elige:**
-  - **Llamar a la grúa.** Cobra el 20 % del oro con el que se entró al nivel, porque lo recogido en el intento ya se ha perdido. Se vuelve al mapa, delante del nivel, con 3 vidas y todo lo demás como al entrar.
+  - **Continuar,** con la grúa. Cobra el 20 % del oro con el que se entró al nivel, porque lo recogido en el intento ya se ha perdido. Se vuelve al punto de partida del mapa, como al empezar una partida, con 3 vidas y todo lo demás como al entrar: niveles completados, coches y bolsa. El botón solo dice «Continuar», con el dibujo de la grúa y, si cobra, lo que cuesta.
+  - **En el mapa se ve cómo lo lleva** (pedido por el autor): la grúa del mecánico engancha el coche en el nivel, lo remolca rápido por el camino, lo deja a la puerta de casa y se va a su taller (`juego/remolque.ts`, `pintor/grua.ts`). Con movimiento reducido, ya está en casa.
   - **Terminar la partida.** Se borra y se vuelve a la portada. Pide confirmación, y nunca pasa sin elegirlo.
 - Un porcentaje siempre se puede pagar. Sin oro, la grúa sale gratis, y el mecánico lo dice con gracia. Quien se quede sin nada seguramente preferirá empezar otra partida, y al autor le parece bien, pero lo decide quien juega.
 - El 20 % se acumula: tres GAME OVER seguidos se llevan casi la mitad del oro, y cinco, dos tercios. Como el oro del juego es limitado, no hace falta más.
@@ -183,6 +184,7 @@ El mapa ya tiene dos circuitos cerrados tras el Nivel 2, y encajan sin redibujar
 - **El de los items** se preocupa por quien compra y no quiere que salga sin escudo. **La de los coches** es elegante, con mucho encanto, y le interesa más la cartera que quien la lleva; no se la sexualiza.
 - **Una sola pantalla de tienda** para las tres: quien vende, su frase, lo que ofrece y el dinero. Con teclado, ratón y dedo, y según D46, limpia.
 - **La de coches** enseña uno cada vez, grande, y cómo cambian sus números respecto al que se lleva.
+- **En el mapa,** arriba, la coraza que queda, «2/3», junto a las vidas: no vuelve sola, así que hay que saberlo antes de entrar.
 - **Marcador:** la coraza va debajo de la energía, con el cuadro azul que en v1 era el estabilizador. Sin coraza posible no sale. Con un celular de pie, si entre las dos pasan de 4, sale una de cada con su número.
 
 ## 6. Tareas
@@ -200,10 +202,12 @@ Todo se ve solo con `?dev` hasta T13.2, con su propia partida (`partida:dev`). S
 - [x] **T10.3 Maletero.** *(O, medium)* 3.2 y el aviso del analizador.
   Aceptación: con el maletero lleno el item se queda en la pista; ningún nivel del juego pide más de 3 iguales.
   **Hecho y probado por el autor.** El editor avisa (`maleteroCorto`) si para llegar a la meta hacen falta más de 3 saltos de rampa sin pasar por otro `salto`: es lo único que un nivel puede obligar a llevar. Hasta que salga la etapa 2, en la web no hay límite (`segunEtapa`, en `juego/modo.ts`, que se quita en T13.2), y así todo va igual que antes: 5746 partidas al azar (13 millones de pasos).
-- [ ] **T10.4 Partida guardada.** *(O, high)* Coches, coraza, mejoras, piezas, existencias y lo que se deja en el taller.
+- [x] **T10.4 Partida guardada.** *(O, high)* Coches, coraza, mejoras, piezas, existencias y lo que se deja en el taller.
   Aceptación: una partida de la `0.2` se lee sin perder nada; un golpe solo gasta coraza de verdad al completar el nivel.
-- [ ] **T10.5 Reiniciar, salir y GAME OVER.** *(O, medium)* 3.7, con la grúa, y las llaves negras de E24.
+  **Hecho y probado por el autor.** El formato no cambia de versión: solo se añaden datos, y lo que falta vale lo de una partida nueva. La prueba usa una partida escrita por la `0.2.2`. Cambiar de coche (`usarCoche`) reparte los items entre el maletero y el taller. El mapa enseña la coraza que queda. Con `?dev&coche=…`, ese coche se regala a la partida de desarrollo y ya es suyo. Comprar, mejorar y reparar llegan con las tiendas (fase 12).
+- [x] **T10.5 Reiniciar, salir y GAME OVER.** *(O, medium)* 3.7, con la grúa, y las llaves negras de E24.
   Aceptación: el aviso lo dice antes; la grúa cobra lo que anuncia, y sin oro nada; en cada nivel se empieza sin llaves negras, y todos se pueden completar así; desde cualquier situación sin salida de un nivel se puede seguir jugando; en la escuela y en Mis niveles no cuesta nada.
+  **Hecho y probado por el autor.** Va en la misma rama que T10.4. Un nivel de desarrollo ya completado, como la arena, se repite gratis. Hasta que salga la etapa 2, en la web todo sigue como antes (`ETAPA_2`, en `juego/modo.ts`): reiniciar no cuesta, las llaves negras se conservan y el GAME OVER ofrece reintentar.
 - [ ] **T10.6 Permiso de reciclaje.** *(O, high)* 3.8, en el núcleo y en el mapa.
   Aceptación: con dos visitas a un nivel no se consigue más dinero ni más items de los que tiene; todos los niveles se pueden completar también reciclados, llevando un salto donde haga falta.
 

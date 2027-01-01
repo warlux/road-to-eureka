@@ -4,7 +4,7 @@ import { ITEMS } from '../src/nucleo/items.ts';
 import { hayMecha } from '../src/nucleo/sim/proyectiles.ts';
 import type { Evento, Origen } from '../src/nucleo/sim/estado.ts';
 import { CATALOGO, duracion } from '../src/sonido/catalogo.ts';
-import { Cambios, MUDO, SONIDO_DE_EVENTO, SONIDO_DE_ITEM, sonidosDe } from '../src/sonido/eventos.ts';
+import { Cambios, enApuros, MUDO, SONIDO_DE_EVENTO, SONIDO_DE_ITEM, sonidosDe, volumenApuros } from '../src/sonido/eventos.ts';
 import { CLAVE_SONIDO, conFraccion, conVolumen, guardarOpciones, leerOpciones, SONIDO_DE_FABRICA } from '../src/sonido/opciones.ts';
 import { jugadorInicial } from '../src/nucleo/sim/estado.ts';
 import { Conductor } from './conductor.ts';
@@ -67,6 +67,20 @@ describe('qué suena', () => {
 
     expect(n).toBe(180);
     expect(c.tipos()).toContain('explosion');
+  });
+
+  test('el aviso de poca energía: con la última unidad y sin coraza, hasta que se repone, muere o termina', () => {
+    const de = (energia: number, coraza: number) => ({ jugador: { ...jugadorInicial(), energia, coraza }, fin: null, reapareceEn: null });
+    expect([3, 2, 1, 0].map((e) => enApuros(de(e, 0)))).toEqual([false, false, true, false]);
+    expect(enApuros(de(1, 1))).toBe(false); // el golpe se lo lleva la coraza
+    expect(enApuros({ ...de(1, 0), reapareceEn: 90 })).toBe(false);
+    expect(enApuros({ ...de(1, 0), fin: 'nivelCompleto' })).toBe(false);
+    // Se oye bien al principio, y después menos, pero sin callarse.
+    expect(volumenApuros(0)).toBe(1);
+    expect(volumenApuros(20_000)).toBeGreaterThan(0.2);
+    expect(volumenApuros(20_000)).toBeLessThan(0.6);
+    // Entre un aviso y el siguiente hay más silencio que sonido.
+    expect(CATALOGO.pocaEnergia.cadaMs).toBeGreaterThan(3 * duracion(CATALOGO.pocaEnergia));
   });
 
   test('caer y estallar son distintos, y estallar espera al estallido', () => {

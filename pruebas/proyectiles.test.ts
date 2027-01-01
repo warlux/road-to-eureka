@@ -185,7 +185,7 @@ describe('daño al jugador (6.3)', () => {
     expect(c.estado.carro.x).toBeCloseTo(40 + (54 * 188) / 60);
   });
 
-  test('la invencibilidad tras un golpe de jefe dura 96 pasos, y es solo contra ellos', () => {
+  test('la invencibilidad tras un golpe de jefe dura 66 pasos, y es solo contra ellos', () => {
     for (const escudo of [0, 1]) {
       const c = conductor({ escudo });
       if (escudo) c.usarItem('escudo');
@@ -202,7 +202,7 @@ describe('daño al jugador (6.3)', () => {
         pegar();
         c.paso();
       }
-      expect(c.estado.paso - paso).toBe(97);
+      expect(c.estado.paso - paso).toBe(67);
       // Recién golpeado otra vez, la TNT propia sí daña, y no protege de la siguiente.
       c.mundo.estado.jugador.energia = 9;
       for (let i = 0; i < 2; i++) {

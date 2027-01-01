@@ -6,7 +6,7 @@ import { areaDeJuego } from '../src/juego/ajustes.ts';
 import { Bucle } from '../src/juego/bucle.ts';
 import { claridad, estadoPista, jefeALaVista } from '../src/juego/vision.ts';
 import { resumenMapa } from '../src/nucleo/mapa.ts';
-import { menuGameOver, pantallaSegun, siguientePantalla, type Aviso, type Pantalla } from '../src/juego/pantallas.ts';
+import { menuAbandonar, menuGameOver, menuGrua, menuTerminar, pantallaSegun, siguientePantalla, type Aviso, type Pantalla } from '../src/juego/pantallas.ts';
 import { resumenHud, textoDinero } from '../src/juego/resumenHud.ts';
 import { jugadorInicial } from '../src/nucleo/sim/estado.ts';
 import { Conductor } from './conductor.ts';
@@ -189,6 +189,33 @@ describe('pantallas', () => {
 
     expect(opciones.map((o) => o.texto)).toEqual(['Reintentar', 'Volver al menú']);
     expect(elegidas).toEqual(['reintentar', 'menú']);
+  });
+
+  test('antes de dejar el nivel a medias se dice lo que cuesta, y cuántas vidas quedarán', () => {
+    const lineas = (que: 'reiniciar' | 'salir', vidas: number) => menuAbandonar(que, vidas, { seguir: () => {}, dejar: () => {} }).lineas!.join(' ');
+    expect(lineas('reiniciar', 3)).toBe('Te cuesta una vida. Te quedarán 2.');
+    expect(lineas('reiniciar', 2)).toBe('Te cuesta una vida. Te quedará 1.');
+    expect(lineas('reiniciar', 1)).toBe('Te cuesta una vida. Te quedarás con la última.');
+    expect(lineas('reiniciar', 0)).toBe('Es tu última vida.');
+    expect(lineas('salir', 3)).toBe('Pierdes lo de este intento y una vida. Te quedarán 2.');
+    expect(lineas('salir', 0)).toBe('Es tu última vida.');
+    // Con la última, el botón que se la lleva lo dice.
+    const notas = (que: 'reiniciar' | 'salir', vidas: number) => menuAbandonar(que, vidas, { seguir: () => {}, dejar: () => {} }).opciones.map((o) => o.nota);
+    for (const que of ['reiniciar', 'salir'] as const) expect([notas(que, 0), notas(que, 1)]).toEqual([[undefined, 'GAME OVER'], [undefined, undefined]]);
+    // Lo primero que sale elegido es no perder nada.
+    for (const que of ['reiniciar', 'salir'] as const) expect(menuAbandonar(que, 1, { seguir: () => {}, dejar: () => {} }).opciones.map((o) => [o.texto, o.tono])).toEqual([['Seguir jugando', undefined], [que === 'salir' ? 'Salir al mapa' : 'Reiniciar', 'peligro']]);
+  });
+
+  test('en el GAME OVER, continuar dice lo que cobra la grúa antes de elegirlo, y terminar la partida pide confirmación', () => {
+    const hecho: string[] = [];
+    const grua = (cobra: number) => menuGrua(cobra, { llamar: () => hecho.push('grúa'), terminar: () => hecho.push('preguntar') });
+    expect(grua(24_000).opciones.map((o) => [o.texto, o.detalle])).toEqual([['Continuar', '24.000 monedas'], ['Terminar la partida', undefined]]);
+    expect(grua(0).opciones[0]).toEqual({ texto: 'Continuar', icono: 'grua', tono: 'principal', accion: expect.any(Function) });
+    for (const { accion } of grua(0).opciones) accion!();
+    const seguro = menuTerminar({ volver: () => hecho.push('volver'), terminar: () => hecho.push('borrar') });
+    for (const { accion } of seguro.opciones) accion!();
+    expect(hecho).toEqual(['grúa', 'preguntar', 'volver', 'borrar']);
+    expect(seguro.opciones[0]!.vuelve).toBe(true);
   });
 
   test('mientras se juega, la pantalla abierta se conserva', () => {
