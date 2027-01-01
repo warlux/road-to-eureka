@@ -8,8 +8,10 @@ export interface Texto {
   readonly lineas: readonly string[];
   /** Algo que se ha perdido va en rojo. */
   readonly pierde: boolean;
-  /** Algo de lo que se ha librado va en celeste, como el escudo. */
-  readonly libra?: boolean;
+  /** `libra`: algo de lo que se ha librado, en celeste, como el escudo. `leve`: más pequeño y en naranja, porque solo acompaña a otra señal. */
+  readonly tono?: 'libra' | 'leve';
+  /** Ms que tienen que pasar para decirlo otra vez. */
+  readonly cada?: number;
 }
 
 const POR_QUE: Readonly<Record<NoAbre, string>> = {
@@ -38,8 +40,9 @@ export function textoDe(e: Evento): Texto | null {
   if (e.tipo === 'llaveSinUso') return { lineas: [POR_QUE[e.por]], pierde: false };
   if (e.tipo === 'cobrado') return e.dinero ? { lineas: [menosDinero(e.dinero)], pierde: true } : { lineas: ['Sin monedas'], pierde: false };
   if (e.tipo === 'pinchazo') return e.perdidas ? { lineas: [`−${e.perdidas} ${UNIDADES.llanta[e.perdidas === 1 ? 0 : 1]}`, 'Vas más lento'], pierde: true } : { lineas: ['Sin llantas'], pierde: false };
-  if (e.tipo === 'resistido') return { lineas: ['Daño evitado'], pierde: false, libra: true };
-  if (e.tipo === 'noCabe') return { lineas: [e.item === 'llanta' ? `Ya llevas ${e.lleva} llantas` : `No te caben más ${UNIDADES[e.item][1]}`], pierde: false };
+  if (e.tipo === 'resistido') return { lineas: ['Daño evitado'], pierde: false, tono: 'libra' };
+  // De qué, lo dice su casilla, que parpadea.
+  if (e.tipo === 'noCabe') return e.item === 'llanta' ? { lineas: [`Ya llevas ${e.lleva} llantas`], pierde: false } : { lineas: ['Ya no cabe'], pierde: false, tono: 'leve', cada: MENSAJE.noCabeCadaMs };
   if (e.tipo !== 'robado') return null;
   const items = Object.entries(e.items).map(([item, n]) => `−${n} ${UNIDADES[item as ItemContable][n === 1 ? 0 : 1]}`);
   const lineas = e.dinero ? [menosDinero(e.dinero)] : [];
@@ -56,11 +59,17 @@ export interface Mensaje extends Texto {
 
 export class Mensajes {
   lista: Mensaje[] = [];
+  /** Ms que lleva contando, y cuándo se dijo por última vez lo que no se repite enseguida. */
+  #reloj = 0;
+  readonly #dichos = new Map<string, number>();
 
   /** Insistir en lo mismo no lo repite: el que ya está se queda un poco más. `espera`: ms hasta que se vea. */
-  agregar(texto: Texto, espera = 0): void {
+  agregar({ cada = 0, ...texto }: Texto, espera = 0): void {
+    const que = texto.lineas.join();
+    if (this.#reloj - (this.#dichos.get(que) ?? -Infinity) < cada) return;
+    if (cada) this.#dichos.set(que, this.#reloj);
     const ultimo = this.lista.at(-1);
-    if (ultimo && !texto.pierde && ultimo.lineas.join() === texto.lineas.join()) {
+    if (ultimo && !texto.pierde && ultimo.lineas.join() === que) {
       ultimo.t = Math.min(ultimo.t, MENSAJE.entraMs);
       return;
     }
@@ -69,11 +78,13 @@ export class Mensajes {
   }
 
   avanzar(delta: number): void {
+    this.#reloj += delta;
     for (const m of this.lista) m.t += delta;
     this.lista = this.lista.filter((m) => m.t < MENSAJE.ms);
   }
 
   limpiar(): void {
     this.lista = [];
+    this.#dichos.clear();
   }
 }

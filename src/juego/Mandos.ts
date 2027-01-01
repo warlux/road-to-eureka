@@ -41,11 +41,11 @@ export class Mandos {
     const firma = JSON.stringify([elegido, items, escudoActivo, saltable]);
     if (firma === this.#firma) return;
     this.#firma = firma;
-    const cantidad = items.find((i) => i.item === elegido)?.cantidad ?? 0;
+    const { cantidad = 0, lleno = false } = items.find((i) => i.item === elegido) ?? {};
     this.#usar.classList.toggle('vacio', !elegido && !saltable);
     this.#usar.classList.toggle('encendido', elegido === 'escudo' && escudoActivo);
     this.#usar.replaceChildren(
-      ...(saltable ? [elemento('span', 'seguir', 'Seguir')] : elegido ? [icono(IMAGENES_ITEMS[elegido]), ...(cantidad ? [elemento('span', 'cantidad', String(cantidad))] : [])] : []),
+      ...(saltable ? [elemento('span', 'seguir', 'Seguir')] : elegido ? [icono(IMAGENES_ITEMS[elegido]), ...(cantidad ? [elemento('span', `cantidad${lleno ? ' tope' : ''}`, String(cantidad))] : [])] : []),
     );
   }
 }

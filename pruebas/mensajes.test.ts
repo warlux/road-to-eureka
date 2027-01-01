@@ -80,9 +80,9 @@ describe('pinchar', () => {
     expect(textos(con(recta('llanta')).hastaPista('E', 2, 0).eventos)).toEqual(['Ya llevas 4 llantas']);
   });
 
-  test('lo que no cabe en el maletero, también', () => {
+  test('lo que no cabe en el maletero, también, sin decir de qué: lo dice su casilla', () => {
     const al = (item: 'salto' | 'escudo' | 'sierra' | 'tnt') => textos(con(recta(item), { [item]: 3 }).hastaPista('E', 2, 0).eventos);
-    expect([al('salto'), al('escudo'), al('sierra'), al('tnt')].flat()).toEqual(['No te caben más saltos', 'No te caben más escudos', 'No te caben más sierras', 'No te caben más TNT']);
+    expect([al('salto'), al('escudo'), al('sierra'), al('tnt')].flat()).toEqual(Array(4).fill('Ya no cabe'));
   });
 });
 
@@ -108,6 +108,23 @@ describe('cómo conviven', () => {
     for (let i = 0; i < 2; i++) m.agregar({ lineas: ['−5.000 monedas'], pierde: true });
     expect(m.lista).toHaveLength(2);
   });
+});
+
+test('lo que no se repite enseguida: una vez, y otra pasado su tiempo, aunque el primero ya se haya ido', () => {
+  const m = new Mensajes();
+  const noCabe = textoDe({ tipo: 'noCabe', item: 'tnt', lleva: 3 })!;
+  let veces = 0;
+  for (let t = 0; t < 2 * MENSAJE.noCabeCadaMs; t += 100) {
+    const antes = m.lista.at(-1);
+    m.agregar(noCabe);
+    if (m.lista.at(-1) !== antes) veces++;
+    m.avanzar(100);
+  }
+  expect(veces).toBe(2);
+  // En otra partida se dice otra vez.
+  m.limpiar();
+  m.agregar(noCabe);
+  expect(m.lista).toHaveLength(1);
 });
 
 describe('final del nivel', () => {

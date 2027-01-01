@@ -75,6 +75,11 @@ export class Hud {
     destello((donde.closest('.casilla') ?? donde.closest('.fila')) as HTMLElement, 'roban');
   }
 
+  /** No cabe otro: su casilla parpadea. */
+  advertir(item: ItemId): void {
+    destello(this.destino(item).closest('.casilla') as HTMLElement, 'rebosa');
+  }
+
   /** Empieza otra partida: lo que cambie respecto a la anterior no es una novedad. */
   olvidar(): void {
     this.#anterior = null;
@@ -107,19 +112,19 @@ export class Hud {
     this.#llantas.parentElement!.title = r.cojo ? 'Te faltan llantas y vas más lento' : 'Llantas';
 
     this.#barra.replaceChildren(
-      ...r.items.map(({ item, cantidad }, i) => {
+      ...r.items.map(({ item, cantidad, lleno }, i) => {
         const encendido = item === 'escudo' && r.escudoActivo;
         const casilla = elemento('div', 'casilla');
         casilla.classList.toggle('activa', item === r.elegido);
         casilla.classList.toggle('sin', cantidad === 0);
         casilla.classList.toggle('encendido', encendido);
-        casilla.title = NOMBRES[item];
+        casilla.title = lleno ? `${NOMBRES[item]}: no caben más` : NOMBRES[item];
         casilla.append(elemento('span', 'numero solo-ayuda', String(i + 1)));
         if (item === 'llaveN' && r.fantasmas !== null) {
           partirCasilla(casilla, cantidad, r.fantasmas);
           return casilla;
         }
-        casilla.append(icono(encendido ? imagenEscudoEncendido : IMAGENES_ITEMS[item]), ...(cantidad ? [elemento('span', 'cantidad', String(cantidad))] : []));
+        casilla.append(icono(encendido ? imagenEscudoEncendido : IMAGENES_ITEMS[item]), ...(cantidad ? [cuenta(cantidad, lleno)] : []));
         return casilla;
       }),
     );
@@ -136,6 +141,13 @@ export class Hud {
     if (r.dinero < antes.dinero) destello(this.#dinero, 'baja');
     if (r.llantas < antes.llantas) destello(this.#llantas, 'baja');
   }
+}
+
+/** El número de una casilla. Al tope va en dorado, y lo dice. */
+function cuenta(cantidad: number, lleno: boolean): HTMLElement {
+  const numero = elemento('span', `cantidad${lleno ? ' tope' : ''}`, String(cantidad));
+  if (lleno) numero.append(elemento('small', '', 'máx'));
+  return numero;
 }
 
 const casillasLlenas = (r: ResumenHud): number => r.items.filter(({ item, cantidad }) => cantidad || (item === 'llaveN' && r.fantasmas)).length;
@@ -173,7 +185,7 @@ function ayudas(r: ResumenHud, cantidad: number): HTMLElement[] {
 }
 
 function destello(donde: HTMLElement, clase: string): void {
-  donde.classList.remove('golpe', 'abolla', 'sube', 'baja', 'llega', 'roban');
+  donde.classList.remove('golpe', 'abolla', 'sube', 'baja', 'llega', 'roban', 'rebosa');
   void donde.offsetWidth; // para que la animación empiece otra vez
   donde.classList.add(clase);
 }

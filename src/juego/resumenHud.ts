@@ -2,6 +2,7 @@
 import { SELECTOR, type ItemContable, type ItemId } from '../nucleo/items.ts';
 import { llantasQueFaltan, muerto } from '../nucleo/sim/danio.ts';
 import type { EstadoSim, SoloLectura } from '../nucleo/sim/estado.ts';
+import { estaLleno } from '../nucleo/sim/recoger.ts';
 
 export interface ResumenHud {
   readonly vidas: number;
@@ -21,7 +22,7 @@ export interface ResumenHud {
   /** `null` hasta que consigue la primera: es un secreto (5.9). */
   readonly fantasmas: number | null;
   /** En el orden del selector. */
-  readonly items: readonly { readonly item: ItemContable; readonly cantidad: number }[];
+  readonly items: readonly { readonly item: ItemContable; readonly cantidad: number; /** No le cabe ni uno más. */ readonly lleno: boolean }[];
 }
 
 export function resumenHud(estado: Pick<SoloLectura<EstadoSim>, 'jugador' | 'seleccionado' | 'escudoActivo' | 'conoceFantasma' | 'reapareceEn'>): ResumenHud {
@@ -40,7 +41,7 @@ export function resumenHud(estado: Pick<SoloLectura<EstadoSim>, 'jugador' | 'sel
     escudoActivo,
     elegido: seleccionado,
     fantasmas: conoceFantasma ? bolsa.llaveFantasma : null,
-    items: SELECTOR.map((item) => ({ item, cantidad: bolsa[item] })),
+    items: SELECTOR.map((item) => ({ item, cantidad: bolsa[item], lleno: estaLleno(jugador, item) })),
   };
 }
 

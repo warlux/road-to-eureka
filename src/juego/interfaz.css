@@ -196,6 +196,14 @@ kbd {
   font-weight: 700;
   text-align: center;
 }
+/* No caben más. */
+.cantidad.tope {
+  color: #ffd21f;
+}
+.cantidad.tope small {
+  margin-left: 0.1875rem;
+  font-size: 0.75em;
+}
 /** La tecla que la elige. */
 .numero {
   position: absolute;
@@ -264,6 +272,13 @@ kbd {
 }
 .roban {
   animation: roban 0.45s;
+}
+.rebosa {
+  animation: rebosa 0.75s;
+}
+/* Tres avisos en naranja. */
+@keyframes rebosa {
+  0%, 34%, 67% { background-color: #ff6a1a; border-color: #ffb52e; box-shadow: 0 0 0.75rem 0.25rem #ff6a1a; }
 }
 @keyframes roban {
   0%, 60% { background-color: rgb(150 20 150 / 0.85); box-shadow: 0 0 0.75rem 0.25rem #c80dba; }
@@ -374,6 +389,13 @@ kbd {
 }
 .mensaje.libra span {
   background-image: linear-gradient(#f2feff 20%, #3fc8ff 75%);
+}
+/* Lo importante se ve en otro sitio: este solo acompaña. */
+.mensaje.leve {
+  font-size: 1rem;
+}
+.mensaje.leve span {
+  background-image: linear-gradient(#fff0d6 20%, #ffa838 80%);
 }
 /* El contorno: se lee sobre cualquier color. */
 .mensaje span::before {
