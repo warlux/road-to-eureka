@@ -10,13 +10,21 @@ export interface SalidaMundo {
   readonly tras?: string;
 }
 
-/** Sin `nivel`, es un nodo de paso: el carro no se detiene en él, salvo que sea el inicio. */
+/** Sitios del mapa en los que se entra sin jugar (etapa 2, sección 4): el taller, la tienda de items y la de coches. */
+export const LUGARES = ['taller', 'items', 'coches'] as const;
+export type Lugar = (typeof LUGARES)[number];
+
+/** Sin `nivel` ni `lugar`, es un nodo de paso: el carro no se detiene en él, salvo que sea el inicio o haya que elegir camino. */
 export interface NodoMundo {
   readonly id: string;
   /** Esquina superior izquierda de su caja de `NODO` px, sobre la imagen del mapa. */
   readonly x: number;
   readonly y: number;
   readonly nivel?: string;
+  /** El de la escuela de manejo tiene también nivel: se elige al entrar. */
+  readonly lugar?: Lugar;
+  /** Hacia dónde queda, desde el nodo, la casa de su `lugar`. Sin él, está en la de la escuela. */
+  readonly casa?: 'E' | 'O';
   readonly nombre?: string;
   /** Se puede volver a entrar una vez completado. */
   readonly repetible?: true;
@@ -58,7 +66,7 @@ const esLado = (v: unknown): v is Lado => LADOS.includes(v as Lado);
 const texto = (v: unknown): string => (v === undefined ? 'nada' : JSON.stringify(v));
 
 const CLAVES_MAPA = ['version', 'ancho', 'alto', 'inicio', 'nodos'];
-const CLAVES_NODO = ['id', 'x', 'y', 'nivel', 'nombre', 'repetible', 'proximamente', 'practica', 'desarrollo', 'salidas'];
+const CLAVES_NODO = ['id', 'x', 'y', 'nivel', 'lugar', 'casa', 'nombre', 'repetible', 'proximamente', 'practica', 'desarrollo', 'salidas'];
 const CLAVES_SALIDA = ['a', 'tras'];
 
 /** Lee el mapa a partir del objeto de su archivo. Lanza `ErrorOverworld` con todos los fallos encontrados. */
@@ -98,7 +106,9 @@ export function leerOverworld(json: unknown): Overworld {
     for (const campo of ['repetible', 'proximamente', 'practica', 'desarrollo'] as const) {
       if (v[campo] !== undefined && typeof v[campo] !== 'boolean') errores.push(`${donde}${campo}: se esperaba true o false y hay ${texto(v[campo])}`);
     }
-    if ((v.nivel === undefined) !== (v.nombre === undefined)) errores.push(`${donde}nombre: va en los nodos con nivel, y solo en ellos`);
+    if ((v.nivel === undefined && v.lugar === undefined) !== (v.nombre === undefined)) errores.push(`${donde}nombre: va en los nodos con nivel o con lugar, y solo en ellos`);
+    if (v.lugar !== undefined && !LUGARES.some((l) => l === v.lugar)) errores.push(`${donde}lugar: no se conoce ${texto(v.lugar)}`);
+    if (v.casa !== undefined && (v.lugar === undefined || (v.casa !== 'E' && v.casa !== 'O'))) errores.push(`${donde}casa: se esperaba "E" u "O" en un nodo con lugar y hay ${texto(v.casa)}`);
 
     const salidas: Partial<Record<Lado, SalidaMundo>> = {};
     if (!esObjeto(v.salidas)) errores.push(`${donde}salidas: se esperaba un objeto y hay ${texto(v.salidas)}`);
@@ -110,8 +120,8 @@ export function leerOverworld(json: unknown): Overworld {
         salidas[lado] = { a: s.a, ...(s.tras !== undefined && { tras: s.tras }) };
       }
     }
-    const { id, x, y, nivel, nombre, repetible, proximamente, practica, desarrollo } = v as unknown as NodoMundo;
-    nodos.push({ id, x, y, ...(nivel && { nivel }), ...(nombre && { nombre }), ...(repetible && { repetible }), ...(proximamente && { proximamente }), ...(practica && { practica }), ...(desarrollo && { desarrollo }), salidas });
+    const { id, x, y, nivel, lugar, casa, nombre, repetible, proximamente, practica, desarrollo } = v as unknown as NodoMundo;
+    nodos.push({ id, x, y, ...(nivel && { nivel }), ...(lugar && { lugar }), ...(casa && { casa }), ...(nombre && { nombre }), ...(repetible && { repetible }), ...(proximamente && { proximamente }), ...(practica && { practica }), ...(desarrollo && { desarrollo }), salidas });
   }
 
   const de = (id: unknown): NodoMundo | undefined => nodos.find((n) => n.id === id);
@@ -134,11 +144,11 @@ export function leerOverworld(json: unknown): Overworld {
   return { ancho, alto, inicio: json.inicio as string, nodos };
 }
 
-/** El mapa que se juega: sin los nodos de desarrollo ni los caminos que llevan a ellos. */
+/** El mapa que se juega: sin los nodos de desarrollo ni los caminos que llevan a ellos, y, hasta que salga la etapa 2, sin sus sitios (T13.2). */
 export function sinDesarrollo(mundo: Overworld): Overworld {
   const nodos = mundo.nodos.filter((n) => !n.desarrollo);
   const queda = (s: SalidaMundo): boolean => nodos.some((n) => n.id === s.a);
-  return { ...mundo, nodos: nodos.map((n) => ({ ...n, salidas: Object.fromEntries(Object.entries(n.salidas).filter(([, s]) => queda(s))) })) };
+  return { ...mundo, nodos: nodos.map(({ lugar: _, casa: __, ...n }) => ({ ...n, salidas: Object.fromEntries(Object.entries(n.salidas).filter(([, s]) => queda(s))) })) };
 }
 
 /** El mapa según los niveles que hay: un nodo se puede jugar si `hay` el suyo, y si no, queda como por venir. */
@@ -149,6 +159,12 @@ export function segunNiveles(mundo: Overworld, hay: (nivel: string) => boolean):
   });
   return { ...mundo, nodos };
 }
+
+/** El mapa con todos los caminos abiertos, para probarlo. */
+export const sinBarreras = (mundo: Overworld): Overworld => ({
+  ...mundo,
+  nodos: mundo.nodos.map((n) => ({ ...n, salidas: Object.fromEntries(Object.entries(n.salidas).map(([lado, { a }]) => [lado, { a }])) })),
+});
 
 export function nodoDe(mundo: Overworld, id: string): NodoMundo {
   const nodo = mundo.nodos.find((n) => n.id === id);
@@ -194,8 +210,9 @@ export function estadoNodo(mundo: Overworld, nodo: NodoMundo, completados: Compl
   return nodo.proximamente ? 'proximamente' : 'abierto';
 }
 
-/** Se puede jugar su nivel. Uno completado solo se repite si es `repetible`, como en v1. */
+/** Se puede jugar su nivel o visitar su lugar. Un nivel completado solo se repite si es `repetible`, como en v1. */
 export function sePuedeEntrar(mundo: Overworld, nodo: NodoMundo, completados: Completados): boolean {
+  if (nodo.lugar) return alcanzables(mundo, completados).has(nodo.id);
   if (!nodo.nivel || nodo.proximamente) return false;
   const estado = estadoNodo(mundo, nodo, completados);
   return estado === 'abierto' || (estado === 'completado' && nodo.repetible === true);
@@ -234,7 +251,7 @@ export interface Llegada {
 
 /** Lado por el que un nodo de paso deja seguir a quien llega yendo hacia `mira`: el único que no es volver atrás. */
 function continuacion({ inicio }: Overworld, nodo: NodoMundo, mira: Lado | null, completados: Completados): Lado | null {
-  if (nodo.nivel || nodo.id === inicio) return null;
+  if (nodo.nivel || nodo.lugar || nodo.id === inicio) return null;
   const lados = salidasAbiertas(nodo, completados).filter((l) => mira === null || l !== OPUESTO[mira]);
   return lados.length === 1 ? lados[0]! : null;
 }

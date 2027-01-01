@@ -1,6 +1,7 @@
 // La escuela de manejo del mapa del mundo (plan, 6.4): un camino de tierra que sale de la carretera hasta un patio con conos y su
 // casa. En px del mapa.
 import { caja, CASA, disco, pintarCasa, TINTA, type AspectoCasa, type Ctx } from './casa.ts';
+import { posteTaller } from './sitios.ts';
 import { azar, claro, TIERRA } from './tierra.ts';
 
 /** Lo que ocupa el dibujo, dónde está dentro de él el centro de la explanada, que es el del nodo, y dónde espera el mecánico. */
@@ -161,8 +162,10 @@ function carroConBirrete(ctx: Ctx): void {
 
 const ASPECTO: AspectoCasa = { tejado: '#d8362c', raya: '#b52820', luz: '#f0685c', pared: '#fff1d2', alero: '#d9c08c', icono: carroConBirrete };
 
-export function pintarEscuela(ctx: Ctx): void {
+/** `taller`: también lo hay, y lo dice un poste junto a la casa. */
+export function pintarEscuela(ctx: Ctx, taller = false): void {
   tierra(ctx);
   pintarCasa(ctx, PATIO.x - CASA.ancho / 2, SUELO_CASA, ASPECTO);
+  if (taller) posteTaller(ctx, 459, 172);
   for (const x of CONOS.x) cono(ctx, x, CONOS.y);
 }

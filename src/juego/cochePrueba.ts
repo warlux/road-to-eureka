@@ -47,6 +47,9 @@ export function cocheRegalado(direccion: string): ((partida: Partida) => Partida
   };
 }
 
+/** `?dev&abierto`: todos los caminos del mapa abiertos, sin dar por completado ningún nivel. */
+export const caminosAbiertos = (direccion: string): boolean => new URLSearchParams(direccion).has('abierto');
+
 /** Permisos de chatarrería con los que empieza la partida de desarrollo: `?dev&permisos=3`. */
 export function permisosDePrueba(direccion: string): number {
   const n = Number.parseInt(new URLSearchParams(direccion).get('permisos') ?? '', 10);

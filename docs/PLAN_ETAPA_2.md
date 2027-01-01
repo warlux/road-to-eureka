@@ -177,8 +177,10 @@ El mapa ya tiene dos circuitos cerrados tras el Nivel 2, y encajan sin redibujar
 | Taller 2 | En el tramo entre los dos circuitos | Tras el Nivel 3 |
 | Nivel 4 y **tienda de coches** | Segundo circuito, igual | Tras el Nivel 3 |
 
-- Las tiendas usan la casa de la escuela con otros colores y otro letrero (`pintor/casa.ts`). La isla de cada circuito mide unos 240 × 160 px: hay que medir si caben ahí.
-- Un nodo del mapa puede llevar un sitio (`lugar`) en vez de un nivel. La escuela lleva los dos, y se elige al entrar.
+- Las tiendas usan la casa de la escuela con otros colores y otro letrero (`pintor/casa.ts` y `pintor/sitios.ts`): azul el taller, con una llave de tuercas; naranja la tienda de items, con un salto; magenta la de coches, con un deportivo. Al 80 % caben dentro de la isla de cada circuito, con su patio de tierra y el camino hasta la carretera.
+- Un nodo del mapa puede llevar un sitio (`lugar`) en vez de un nivel, y `casa` dice a qué lado queda. Su casilla es azul, para no confundirla con un nivel. La escuela lleva los dos, y se elige al entrar; un poste con la llave de tuercas dice que ahí también hay taller.
+- Pulsar en la casa es lo mismo que pulsar en su casilla.
+- En los cruces el carro se para y espera a que se elija; las esquinas las toma solo.
 - Las dos plazas grandes sin salida quedan libres para algo especial.
 
 ## 5. Personajes y pantallas
@@ -219,6 +221,7 @@ Todo se ve solo con `?dev` hasta T13.2, con su propia partida (`partida:dev`). S
 
 - [ ] **T11.1 Sitios en el mapa.** *(O, medium)* Nodos con `lugar`, sus casas y sus letreros.
   Aceptación: se llega y se entra con teclado, ratón y dedo; sin `?dev` el mapa es el de ahora.
+  **Hecho, a falta de que lo pruebe el autor.** Están en `datos/overworld.json` como nodos de desarrollo, con los de los Niveles 3 y 4, que aún no existen. Al entrar, cada sitio dice que todavía no ha abierto, hasta que lleguen sus pantallas (fase 12). Mientras no haya Niveles 2 y 3, se llega con `?dev&abierto`, que abre todos los caminos sin dar nada por completado.
 - [ ] **T11.2 Niveles 2, 3 y 4 provisionales.** *(S, medium)* Sencillos, con el dinero de 3.5, una pieza en el 4 y un permiso de chatarrería escondido, que es un objeto nuevo para el núcleo y para el editor.
   Aceptación: el analizador no da avisos importantes, y se completan con el coche inicial.
 

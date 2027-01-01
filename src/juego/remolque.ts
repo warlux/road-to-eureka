@@ -9,7 +9,7 @@ export const REMOLQUE = {
   /** Engancha el carro antes de arrancar. */
   enganchaMs: 450,
   /** Rápido, pero que se vea: `msPorPx` de camino, entre `minMs` y `maxMs`. */
-  msPorPx: 1.9, minMs: 1200, maxMs: 2400,
+  msPorPx: 1.9, minMs: 1200, maxMs: 3000,
   /** Lo que tarda en irse después. */
   seVaMs: 750,
 } as const;

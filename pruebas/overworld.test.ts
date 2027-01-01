@@ -1,14 +1,17 @@
 // Mapa del mundo (plan, 6.4 y T6.1).
 import { describe, expect, test } from 'vitest';
 import json from '../src/datos/overworld.json';
+import { caminosAbiertos } from '../src/juego/cochePrueba.ts';
 import { MUNDO, MUNDO_DEV, NIVELES } from '../src/juego/niveles.ts';
 import { nivelesDelMapa } from '../src/juego/nivelesDelMapa.ts';
+import { menuEscuela } from '../src/juego/pantallas.ts';
 import { escribirNivel } from '../src/nucleo/nivel.ts';
 import {
-  alcanzables, avanzarViaje, camino, empezarViaje, ErrorOverworld, estadoNodo, leerOverworld, nodoDe, partir, posicionViaje,
-  salidasAbiertas, segunNiveles, sePuedeEntrar, sinDesarrollo, tramosCerrados, type Viaje,
+  alcanzables, avanzarViaje, camino, empezarViaje, ErrorOverworld, estadoNodo, leerOverworld, NODO, nodoDe, partir, posicionViaje,
+  salidasAbiertas, segunNiveles, sePuedeEntrar, sinBarreras, sinDesarrollo, tramosCerrados, type Viaje,
 } from '../src/nucleo/overworld.ts';
-import { LADOS, VECINO, type Lado } from '../src/nucleo/pistas.ts';
+import { LADOS, OPUESTO, VECINO, type Lado } from '../src/nucleo/pistas.ts';
+import { CASA_SITIO } from '../src/pintor/sitios.ts';
 import { original } from './niveles.ts';
 
 /** Como si solo existieran los niveles de v1, tenga lo que tenga ahora la carpeta. */
@@ -27,15 +30,21 @@ function llegar(viaje: Viaje, completados: readonly string[] = []): { nodos: str
 }
 
 describe('datos', () => {
-  test('son los de la sección 6.4', () => {
-    expect(Object.fromEntries(mundo.nodos.map((n) => [n.id, [n.x, n.y, Object.entries(n.salidas).map(([l, s]) => `${l}${s.a}${s.tras ? ` tras ${s.tras}` : ''}`).join()]]))).toEqual({
+  test('sin el modo de desarrollo son los de la sección 6.4, y nada de la etapa 2', () => {
+    const juego = sinDesarrollo(mundo);
+    expect(Object.fromEntries(juego.nodos.map((n) => [n.id, [n.x, n.y, Object.entries(n.salidas).map(([l, s]) => `${l}${s.a}${s.tras ? ` tras ${s.tras}` : ''}`).join()]]))).toEqual({
       p0: [885, 1750, 'Ocruce'],
-      n1: [669, 1377, 'Np1 tras n1,On0,Scruce'],
-      n0: [269, 1377, 'En1'],
+      n1: [669, 1377, 'Np1 tras n1,Scruce'],
       p1: [669, 1268, 'Sn1,On2'],
       n2: [269, 1268, 'Ep1'],
       cruce: [669, 1750, 'Nn1,Ep0'],
     });
+    expect(juego.nodos.filter((n) => n.lugar || n.casa)).toEqual([]);
+    expect(nodoDe(juego, 'p0')).toEqual({ id: 'p0', x: 885, y: 1750, nivel: 'autoescuela', nombre: 'Escuela de manejo', repetible: true, practica: true, salidas: { O: { a: 'cruce' } } });
+  });
+
+  test('todos los tramos se pueden recorrer en los dos sentidos', () => {
+    for (const n of mundo.nodos) for (const [lado, { a }] of Object.entries(n.salidas)) expect(nodo(a).salidas[OPUESTO[lado as Lado]]?.a, `${n.id} ${lado}`).toBe(n.id);
   });
 
   test('en el juego, un nodo se puede jugar si y solo si está su nivel, y no hay más niveles que los del mapa', () => {
@@ -108,7 +117,10 @@ describe('datos', () => {
     ['salida en diagonal', conN1({ salidas: { O: { a: 'n2' } } }), 'nodo n1, salida O: n2 no está en esa dirección'],
     ['tras un nivel que no está', conN1({ salidas: { O: { a: 'n0', tras: 'n7' } } }), 'nodo n1, salida O: ningún nodo tiene el nivel "n7"'],
     ['lado desconocido', conN1({ salidas: { X: { a: 'n0' } } }), 'nodo n1, salidas: lado desconocido "X"'],
-    ['nivel sin nombre', conN1({ nombre: undefined }), 'nodo n1, nombre: va en los nodos con nivel, y solo en ellos'],
+    ['nivel sin nombre', conN1({ nombre: undefined }), 'nodo n1, nombre: va en los nodos con nivel o con lugar, y solo en ellos'],
+    ['lugar desconocido', conN1({ lugar: 'bar' }), 'nodo n1, lugar: no se conoce "bar"'],
+    ['casa sin lugar', conN1({ casa: 'E' }), 'nodo n1, casa: se esperaba "E" u "O" en un nodo con lugar y hay "E"'],
+    ['casa hacia arriba', conN1({ lugar: 'items', casa: 'N' }), 'nodo n1, casa: se esperaba "E" u "O" en un nodo con lugar y hay "N"'],
   ])('rechaza %s', (_, datos, mensaje) => {
     expect(() => leerOverworld(datos)).toThrow(ErrorOverworld);
     expect(() => leerOverworld(datos)).toThrow(mensaje);
@@ -121,10 +133,10 @@ describe('qué está abierto', () => {
   test('completar n1 abre el norte', () => {
     expect(salidasAbiertas(nodo('n1'), [])).toEqual(['S', 'O']);
     expect(salidasAbiertas(nodo('n1'), ['n1'])).toEqual(['N', 'S', 'O']);
-    expect(tramosCerrados(mundo, []).map(({ nodo: n, lado, tras }) => [n.id, lado, tras])).toEqual([['n1', 'N', 'n1']]);
-    expect(tramosCerrados(mundo, ['n1'])).toEqual([]);
-    expect(estados([])).toEqual({ p0: 'abierto', n1: 'abierto', n0: 'abierto', n2: 'cerrado' });
-    expect(estados(['n1'])).toEqual({ p0: 'abierto', n1: 'completado', n0: 'abierto', n2: 'proximamente' });
+    expect(tramosCerrados(mundo, []).map(({ nodo: n, lado, tras }) => [n.id, lado, tras])).toEqual([['n1', 'N', 'n1'], ['n2', 'N', 'n2'], ['c1n', 'N', 'n3']]);
+    expect(tramosCerrados(sinDesarrollo(mundo), ['n1'])).toEqual([]);
+    expect(estados([])).toEqual({ p0: 'abierto', n1: 'abierto', n0: 'abierto', n2: 'cerrado', n3: 'cerrado', n4: 'cerrado' });
+    expect(estados(['n1'])).toEqual({ p0: 'abierto', n1: 'completado', n0: 'abierto', n2: 'proximamente', n3: 'cerrado', n4: 'cerrado' });
   });
 
   test('n0 no abre nada; completados, ninguno de los dos se repite sin permiso', () => {
@@ -179,7 +191,7 @@ describe('viajar', () => {
   });
 
   test('sin su archivo, la escuela no estorba: se puede seguir al Nivel 1', () => {
-    const sin = segunNiveles(leerOverworld(json), (id) => id === 'n1');
+    const sin = sinDesarrollo(segunNiveles(leerOverworld(json), (id) => id === 'n1'));
     const p0 = sin.nodos.find((n) => n.id === 'p0')!;
     expect(sePuedeEntrar(sin, p0, [])).toBe(false);
     expect(salidasAbiertas(p0, [])).toEqual(['O']);
@@ -224,7 +236,7 @@ describe('viajar', () => {
   test('a cualquier ritmo y con teclas al azar, siempre está en un tramo abierto y dentro del mapa', () => {
     let azar = 7;
     const siguiente = (): number => (azar = (azar * 48271) % 2147483647) / 2147483647;
-    for (const completados of [[], ['n1']]) {
+    for (const completados of [[], ['n1'], ['n1', 'n2'], ['n1', 'n2', 'n3']]) {
       const viaje = empezarViaje(mundo, mundo.inicio, completados);
       for (let i = 0; i < 20_000; i++) {
         partir(mundo, viaje, LADOS[Math.floor(siguiente() * 4)] as Lado, completados);
@@ -237,5 +249,79 @@ describe('viajar', () => {
         expect((x - desde.x - 50) * dx + (y - desde.y - 50) * dy).toBeLessThanOrEqual(Math.abs(hasta.x - desde.x) + Math.abs(hasta.y - desde.y));
       }
     }
+  });
+});
+
+describe('tiendas y talleres (etapa 2, sección 4)', () => {
+  const lugares = mundo.nodos.filter((n) => n.lugar);
+  const TRAS: Readonly<Record<string, readonly string[]>> = { p0: [], items: ['n1', 'n2'], taller2: ['n1', 'n2', 'n3'], coches: ['n1', 'n2', 'n3'] };
+
+  test('se entra en cada uno en cuanto se llega, ni antes ni solo una vez', () => {
+    expect(lugares.map((n) => [n.id, n.lugar])).toEqual([['p0', 'taller'], ['items', 'items'], ['taller2', 'taller'], ['coches', 'coches']]);
+    for (const n of lugares) {
+      const antes = TRAS[n.id]!.slice(0, -1);
+      if (TRAS[n.id]!.length) expect(sePuedeEntrar(mundo, n, antes), n.id).toBe(false);
+      for (const completados of [TRAS[n.id]!, ['autoescuela', 'n0', 'n1', 'n2', 'n3', 'n4']]) expect(sePuedeEntrar(mundo, n, completados), n.id).toBe(true);
+    }
+  });
+
+  test('el taller de la escuela está abierto aunque a la escuela le falte su nivel', () => {
+    const sin = segunNiveles(leerOverworld(json), (id) => id === 'n1');
+    expect(sePuedeEntrar(sin, nodoDe(sin, 'p0'), [])).toBe(true);
+  });
+
+  test('el carro se para en ellos, y en los cruces espera a que se elija; las esquinas las toma solo', () => {
+    const completados = ['n1', 'n2', 'n3'];
+    const viaje = empezarViaje(mundo, 'n2', completados);
+    const ir = (lado: Lado): string[] => {
+      expect(partir(mundo, viaje, lado, completados)).toBe('parte');
+      return llegar(viaje, completados).nodos;
+    };
+    expect(ir('N')).toEqual(['c1s']);
+    expect(ir('E')).toEqual(['c1se', 'items']);
+    expect(ir('N')).toEqual(['c1ne', 'c1n']);
+    expect(ir('O')).toEqual(['c1no', 'n3']);
+    expect(ir('N')).toEqual(['c1no', 'c1n']);
+    expect(ir('N')).toEqual(['taller2']);
+    expect(ir('N')).toEqual(['c2s']);
+    expect(ir('E')).toEqual(['c2se', 'coches']);
+    expect(ir('N')).toEqual(['c2ne', 'c2no', 'n4']);
+  });
+
+  test('pulsando en uno lejano se va por el camino más corto', () => {
+    expect(camino(mundo, 'cruce', 'coches', ['n1', 'n2', 'n3'])).toHaveLength(12);
+    expect(camino(mundo, 'cruce', 'items', ['n1'])).toBeNull();
+  });
+
+  test('su casa cabe en la hierba: no pisa ninguna carretera, ni su bordillo', () => {
+    const MEDIA = 50;
+    for (const n of lugares.filter((l) => l.casa)) {
+      const s = n.casa === 'E' ? 1 : -1;
+      const [cx, cy] = [n.x + NODO / 2, n.y + NODO / 2];
+      const [x0, x1] = [cx + s * CASA_SITIO.desde, cx + s * CASA_SITIO.hasta].sort((a, b) => a - b) as [number, number];
+      for (const m of mundo.nodos) for (const { a } of Object.values(m.salidas)) {
+        const k = nodo(a);
+        const fuera = x0 >= Math.max(m.x, k.x) + NODO / 2 + MEDIA || x1 <= Math.min(m.x, k.x) + NODO / 2 - MEDIA
+          || cy + CASA_SITIO.arriba >= Math.max(m.y, k.y) + NODO / 2 + MEDIA || cy + CASA_SITIO.abajo <= Math.min(m.y, k.y) + NODO / 2 - MEDIA;
+        expect(fuera, `${n.id} sobre el tramo ${m.id}-${a}`).toBe(true);
+      }
+    }
+  });
+
+  test('en la escuela se elige entre practicar, que es lo primero, y el taller', () => {
+    const hecho: string[] = [];
+    const { titulo, opciones } = menuEscuela('Escuela de manejo', { practicar: () => hecho.push('practicar'), taller: () => hecho.push('taller'), volver: () => hecho.push('volver') });
+    expect(titulo).toBe('Escuela de manejo');
+    expect(opciones.map((o) => o.texto)).toEqual(['Practicar', 'Taller', 'Volver']);
+    for (const o of opciones) o.accion!();
+    expect(hecho).toEqual(['practicar', 'taller', 'volver']);
+  });
+
+  test('para probar, todos los caminos abiertos, y el mapa sigue siendo válido', () => {
+    expect(['', '?dev', '?dev&abierto'].map(caminosAbiertos)).toEqual([false, false, true]);
+    const abierto = sinBarreras(mundo);
+    expect(alcanzables(abierto, []).size).toBe(mundo.nodos.length);
+    expect(tramosCerrados(abierto, [])).toEqual([]);
+    expect(leerOverworld({ version: 1, ...abierto })).toEqual(abierto);
   });
 });

@@ -14,6 +14,7 @@ import { GRUA, pintarGrua } from '../pintor/grua.ts';
 import { MECANICO, pintarMecanico } from '../pintor/mecanico.ts';
 import { apagar } from '../pintor/paisaje.ts';
 import { PERRO, pintarPerro, POSTURAS_PERRO, type PosturaPerro } from '../pintor/perro.ts';
+import { CASA_SITIO, pintarSitio, SITIO } from '../pintor/sitios.ts';
 import { azar } from '../pintor/tierra.ts';
 import { GIRO } from '../pintor/pintor.ts';
 import { MUNDO_VISTA } from './ajustes.ts';
@@ -131,16 +132,23 @@ export class EscenaMundo extends Phaser.Scene {
 
   create(): void {
     this.#fondo = this.add.image(0, 0, 'mundo').setOrigin(0).setDepth(CAPA.mapa);
-    this.#nodos = this.#opciones.mundo.nodos.filter((n) => n.nivel).map((nodo) => ({ nodo, imagen: this.add.image(0, 0, 'nodo').setDepth(CAPA.nodo) }));
+    for (const clave of ['nodo', 'nodoElegido']) this.#enAzul(clave);
+    this.#nodos = this.#opciones.mundo.nodos.filter((n) => n.nivel || n.lugar).map((nodo) => ({ nodo, imagen: this.add.image(0, 0, 'nodo').setDepth(CAPA.nodo) }));
     const practica = this.#opciones.mundo.nodos.find((n) => n.practica);
     if (practica) {
       const [x, y] = [practica.x + CENTRO - ESCUELA.x, practica.y + CENTRO - ESCUELA.y];
-      this.#decorar(this.#dibujo('escuela', ESCUELA.ancho, ESCUELA.alto, pintarEscuela).setOrigin(0).setDepth(CAPA.decorado), x, y);
+      const taller = practica.lugar === 'taller';
+      this.#decorar(this.#dibujo(taller ? 'escuela-taller' : 'escuela', ESCUELA.ancho, ESCUELA.alto, (ctx) => pintarEscuela(ctx, taller)).setOrigin(0).setDepth(CAPA.decorado), x, y);
       this.#mecanico = this.#dibujo('mecanico', 2 * MECANICO.x, MECANICO.alto, (ctx) => {
         ctx.translate(MECANICO.x, MECANICO.alto);
         pintarMecanico(ctx);
       }).setOrigin(0.5, 1).setDepth(CAPA.mecanico);
       this.#decorar(this.#mecanico, x + ESCUELA.mecanico.x, y + ESCUELA.mecanico.y, TALLA_MECANICO);
+    }
+    for (const { lugar, casa, x, y } of this.#opciones.mundo.nodos) {
+      if (!lugar || !casa) continue;
+      const dibujo = this.#dibujo(`sitio-${lugar}-${casa}`, SITIO.ancho, SITIO.alto, (ctx) => pintarSitio(ctx, lugar, casa));
+      this.#decorar(dibujo.setOrigin(0).setDepth(CAPA.decorado), x + CENTRO - (casa === 'E' ? SITIO.x : SITIO.ancho - SITIO.x), y + CENTRO - SITIO.y);
     }
     // Una partida empieza a la puerta de casa.
     const inicio = nodoDe(this.#opciones.mundo, this.#opciones.mundo.inicio);
@@ -168,6 +176,20 @@ export class EscenaMundo extends Phaser.Scene {
     this.#carro = this.#dibujo('mundo-carro', CARRO_MUNDO, CARRO_MUNDO, pintarCarroMundo).setDepth(CAPA.carro);
     this.#cable = capa(CAPA.cable);
     if (this.#remolque) this.#grua = this.#dibujo('grua', GRUA.ancho, GRUA.alto, pintarGrua).setDepth(CAPA.grua);
+  }
+
+  /** Los nodos de las tiendas y los talleres, para no confundirlos con los niveles: los mismos, con el oro vuelto azul. */
+  #enAzul(clave: string): void {
+    if (this.textures.exists(`${clave}-azul`)) return;
+    const oro = this.textures.get(clave).getSourceImage() as HTMLImageElement;
+    const textura = this.textures.createCanvas(`${clave}-azul`, oro.width, oro.height)!;
+    const ctx = textura.getContext();
+    ctx.drawImage(oro, 0, 0);
+    const imagen = ctx.getImageData(0, 0, oro.width, oro.height);
+    const { data } = imagen;
+    for (let i = 0; i < data.length; i += 4) [data[i], data[i + 2]] = [data[i + 2]!, data[i]!];
+    ctx.putImageData(imagen, 0, 0);
+    textura.refresh();
   }
 
   /** Una imagen dibujada aquí, de esas medidas en px del mapa. */
@@ -229,16 +251,16 @@ export class EscenaMundo extends Phaser.Scene {
     return estadoNodo(this.#opciones.mundo, nodo, this.completadosVisibles);
   }
 
-  /** Se puede jugar su nivel ahora. */
+  /** Se puede jugar su nivel, o visitar su lugar, ahora. */
   entra(nodo: NodoMundo): boolean {
     return sePuedeEntrar(this.#opciones.mundo, nodo, this.completadosVisibles);
   }
 
-  /** Nodo con nivel en el que está parado el carro. */
+  /** Nodo con nivel o con lugar en el que está parado el carro. */
   get parada(): NodoMundo | null {
     const { mundo, viaje } = this.#opciones;
     const nodo = nodoDe(mundo, viaje.nodo);
-    return viaje.hacia || !nodo.nivel ? null : nodo;
+    return viaje.hacia || !(nodo.nivel || nodo.lugar) ? null : nodo;
   }
 
   /** La vista está separada del carro. */
@@ -300,12 +322,15 @@ export class EscenaMundo extends Phaser.Scene {
     return { x: (x * this.#escala - scrollX) * zoom, y: (y * this.#escala - scrollY) * zoom };
   }
 
-  /** Nodo con nivel que hay en un punto de la página, respecto a la esquina del canvas. */
+  /** Nodo con nivel o con lugar que hay en un punto de la página, respecto a la esquina del canvas. La casa de un lugar cuenta como su nodo. */
   nodoEn(x: number, y: number): NodoMundo | null {
-    const radio = CENTRO * this.#escala * this.scale.zoom;
+    const e = this.#escala * this.scale.zoom;
     return this.#nodos.find(({ nodo }) => {
       const p = this.enPagina(nodo.x + CENTRO, nodo.y + CENTRO);
-      return Math.hypot(p.x - x, p.y - y) <= radio;
+      const [dx, dy] = [(x - p.x) / e, (y - p.y) / e];
+      if (Math.hypot(dx, dy) <= CENTRO) return true;
+      const haciaCasa = nodo.casa === 'E' ? dx : -dx;
+      return nodo.casa !== undefined && haciaCasa >= CASA_SITIO.desde && haciaCasa <= CASA_SITIO.hasta && dy >= CASA_SITIO.arriba && dy <= CASA_SITIO.abajo;
     })?.nodo ?? null;
   }
 
@@ -488,7 +513,7 @@ export class EscenaMundo extends Phaser.Scene {
     }
   }
 
-  /** Oro: se puede jugar. Gris: ya no. Oscuro: todavía no. Una señal en la esquina lo dice también sin color. */
+  /** Oro: se puede jugar. Azul: una tienda o un taller. Gris: ya no. Oscuro: todavía no. Una señal en la esquina lo dice también sin color. */
   #dibujarNodos(e: number): void {
     const { mundo } = this.#opciones;
     const parada = this.parada;
@@ -497,9 +522,10 @@ export class EscenaMundo extends Phaser.Scene {
       const estado = this.estadoDe(nodo);
       const entra = sePuedeEntrar(mundo, nodo, this.completadosVisibles);
       const [x, y] = [(nodo.x + CENTRO) * e, (nodo.y + CENTRO) * e];
+      const azul = nodo.lugar && !nodo.nivel ? '-azul' : '';
       const late = entra && !this.#movimientoReducido.matches ? 1 + 0.035 * Math.sin(this.#t / 320) : 1;
       imagen
-        .setTexture(entra ? (parada === nodo ? 'nodoElegido' : 'nodo') : 'nodoCompletado')
+        .setTexture(entra ? `${parada === nodo ? 'nodoElegido' : 'nodo'}${azul}` : 'nodoCompletado')
         .setPosition(x, y)
         .setScale(e * late)
         .setTint(estado === 'cerrado' ? 0x5c6670 : 0xffffff);
