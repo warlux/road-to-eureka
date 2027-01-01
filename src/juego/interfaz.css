@@ -273,10 +273,7 @@ kbd {
 .roban {
   animation: roban 0.45s;
 }
-/* No cabe otro: vibra un poco, y un marco ámbar se enciende y se apaga tres veces, sin fundido. */
-.rebosa {
-  animation: vibrar 0.1s linear 4;
-}
+/* No cabe otro: un marco ámbar se enciende y se apaga dos veces, despacio y sin fundido. Más rápido, o moviéndose, cansa la vista. */
 .rebosa::after {
   content: '';
   position: absolute;
@@ -285,20 +282,11 @@ kbd {
   border-radius: inherit;
   background: rgb(232 165 82 / 0.28);
   opacity: 0;
-  animation: intermitente 0.2s step-end 3;
-}
-@keyframes vibrar {
-  25% { translate: -0.09375rem 0; }
-  75% { translate: 0.09375rem 0; }
+  animation: intermitente 0.6s step-end 2;
 }
 @keyframes intermitente {
   0% { opacity: 1; }
   50% { opacity: 0; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .rebosa {
-    animation: none;
-  }
 }
 @keyframes roban {
   0%, 60% { background-color: rgb(150 20 150 / 0.85); box-shadow: 0 0 0.75rem 0.25rem #c80dba; }

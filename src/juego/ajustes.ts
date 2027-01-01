@@ -186,6 +186,8 @@ export const PORTADA = { encuadre: { x: 0.27, y: 0.68, casillas: 6 }, fundidoMs:
 export const AVISO_GUARDADO_MS = 7000;
 /** Mensaje sobre el carro (5.17). `sube` y `separacion`, en casillas. `noCabeCadaMs`: lo que tarda en repetirse el de que algo no cabe. */
 export const MENSAJE = { ms: 1500, entraMs: 130, saleMs: 550, sube: 0.32, separacion: 0.16, noCabeCadaMs: 5000 } as const;
+/** Lo que tarda una casilla en volver a parpadear porque no cabe otro: dura 1,2 s, y cruzar varias veces seguidas no la enciende sin parar. */
+export const REBOSA_CADA_MS = 2500;
 /**
  * Viaje por el túnel de meta (5.20), en px de mundo y ms. El nivel se levanta en `alzaMs`, el carro entra en `entraMs`, recorre
  * `largo` en `tunelMs` y todo queda blanco `luzMs`; ese blanco tarda `cegadorMs` en llenarse y `saleMs` en irse. Los `campo` son lo

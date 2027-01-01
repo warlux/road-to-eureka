@@ -1,5 +1,6 @@
 // Panel de vidas, energía, coraza y dinero, y barra de items (plan, T4.3). HTML sobre el canvas del juego.
 import { ITEMS, SELECTOR, type ItemContable, type ItemId } from '../nucleo/items.ts';
+import { REBOSA_CADA_MS } from './ajustes.ts';
 import { elemento, icono } from './dom.ts';
 import imagenCarro from './imagenes/carro.png';
 import imagenCoraza from './imagenes/coraza.png';
@@ -24,6 +25,8 @@ export class Hud {
   readonly #elegido = elemento('div', 'elegido solo-ayuda');
   #anterior: ResumenHud | null = null;
   #firma = '';
+  /** Cuándo parpadeó cada casilla porque no cabía otro. */
+  readonly #advertidas = new Map<ItemId, number>();
 
   /** `alTocar`: se ha tocado la casilla número `i`, desde 0. */
   constructor(donde: HTMLElement, alTocar: (i: number) => void) {
@@ -75,8 +78,11 @@ export class Hud {
     destello((donde.closest('.casilla') ?? donde.closest('.fila')) as HTMLElement, 'roban');
   }
 
-  /** No cabe otro: su casilla parpadea. */
+  /** No cabe otro: su casilla parpadea, si no lo ha hecho hace nada. */
   advertir(item: ItemId): void {
+    const ahora = performance.now();
+    if (ahora - (this.#advertidas.get(item) ?? -Infinity) < REBOSA_CADA_MS) return;
+    this.#advertidas.set(item, ahora);
     destello(this.destino(item).closest('.casilla') as HTMLElement, 'rebosa');
   }
 
