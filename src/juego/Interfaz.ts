@@ -4,7 +4,7 @@ import type { Fin } from '../nucleo/sim/estado.ts';
 import { MUERTE_SALTABLE_MS, pasos, PISTA } from '../nucleo/constantes.ts';
 import { hayMecha } from '../nucleo/sim/proyectiles.ts';
 import { sierraActiva } from '../nucleo/sim/recoger.ts';
-import { Cambios, sonidosDe } from '../sonido/eventos.ts';
+import { Cambios, enApuros, sonidosDe, volumenApuros } from '../sonido/eventos.ts';
 import type { ItemId } from '../nucleo/items.ts';
 import type { Reproductor } from '../sonido/Reproductor.ts';
 import { escalaInterfaz, MUERTE } from './ajustes.ts';
@@ -108,6 +108,10 @@ export class Interfaz {
   readonly #acciones: AccionesNivel;
   readonly #opciones: Opciones;
   #escena: EscenaNivel | null = null;
+  /** Ms que lleva a un golpe de perder la vida. */
+  #apuros = 0;
+  /** Ha pagado una vida por reiniciar, y se está viendo cómo la pierde: cuando iba a reaparecer, el nivel empieza de cero. */
+  #rendido = false;
 
   constructor(contenedor: HTMLElement, teclas: Teclas, sonido: Reproductor, opciones: Opciones, acciones: AccionesNivel) {
     this.#opciones = opciones;
@@ -170,9 +174,12 @@ export class Interfaz {
   }
 
   /** Tras cada fotograma, también en pausa. */
-  mostrar(escena: EscenaNivel, { eventos, delta }: Fotograma): void {
+  mostrar(escena: EscenaNivel, { eventos: ocurrido, delta }: Fotograma): void {
     this.#escena = escena;
     this.#capa.hidden = false;
+    const deCero = this.#rendido && ocurrido.some((e) => e.tipo === 'reaparicion');
+    if (deCero) escena.empezar(true);
+    const eventos = deCero ? [] : ocurrido;
     const { estado } = escena.sim;
     if (eventos.some((e) => e.tipo === 'nivelCompleto')) {
       this.#celebra = true;
@@ -186,7 +193,10 @@ export class Interfaz {
     }
     this.#ir(pantallaSegun(this.#pantalla, this.#viaje.enMarcha ? null : estado.fin));
     for (const orden of this.#teclas.leerOrdenes()) this.#avisar(orden);
+    this.#apuros = enApuros(estado) ? this.#apuros + delta : 0;
     this.#sonar(escena, eventos, this.#sim !== escena.sim);
+    if (deCero) this.#sonido.sonar('reaparecer');
+    if (this.#sim !== escena.sim) this.#rendido = false;
     if (this.#sim !== escena.sim || estado.fin) {
       this.#avisos.limpiar();
       this.#mensajes.limpiar();
@@ -243,6 +253,7 @@ export class Interfaz {
     this.#mandos.soltar();
     this.#escena = null;
     this.#sim = null;
+    this.#rendido = false;
     this.#atras = null;
     this.#pantalla = 'juego';
     this.#menu.cerrar();
@@ -280,6 +291,7 @@ export class Interfaz {
     this.#sonido.mantener('sierra', !this.enPausa && sierraActiva(sim.estado));
     this.#sonido.mantener('galones', !this.enPausa && enRampa);
     this.#sonido.mantener('mecha', !this.enPausa && hayMecha(sim.estado));
+    this.#sonido.mantener('pocaEnergia', !this.enPausa && enApuros(sim.estado), volumenApuros(this.#apuros));
   }
 
   mostrarSilencio(): void {
@@ -349,7 +361,7 @@ export class Interfaz {
 
   #confirmarSalida(): void {
     const riesgo = this.#acciones.riesgo?.();
-    if (riesgo) return this.#confirmarAbandono('salir', riesgo, () => this.#salir(this.#acciones.salirAlMapa));
+    if (riesgo) return this.#confirmarAbandono('salir', riesgo);
     const aviso = this.#acciones.avisoSalida();
     if (!aviso) return this.#salir(this.#acciones.salirAlMapa);
     this.#enSuLugar(
@@ -376,22 +388,21 @@ export class Interfaz {
 
   #confirmarReinicio(): void {
     const riesgo = this.#acciones.riesgo?.();
-    if (riesgo) this.#confirmarAbandono('reiniciar', riesgo, this.#reiniciar);
+    if (riesgo) this.#confirmarAbandono('reiniciar', riesgo);
     else this.#reiniciar();
   }
 
   /** Dejarlo a medias cuesta una vida. Con la última, es un GAME OVER. */
-  #confirmarAbandono(que: 'reiniciar' | 'salir', { perderVida }: Riesgo, luego: () => void): void {
+  #confirmarAbandono(que: 'reiniciar' | 'salir', { perderVida }: Riesgo): void {
     const { sim } = this.#escena!;
     const { vidas } = sim.estado.jugador;
     const dejar = (): void => {
-      if (vidas) {
-        perderVida();
-        return luego();
-      }
+      if (vidas) perderVida();
+      if (vidas && que === 'salir') return this.#salir(this.#acciones.salirAlMapa);
+      // Se ve cómo la pierde. Después, `mostrar` lo empieza de cero, o llega el GAME OVER.
+      this.#rendido = que === 'reiniciar';
+      this.#ir('juego');
       sim.rendirse();
-      this.#sonido.sonar('gameOver', { deMenu: true });
-      this.#ir('gameOver');
     };
     this.#enSuLugar(menuAbandonar(que, vidas, { seguir: () => this.#atras!(), dejar }), que === 'reiniciar' ? 'Reiniciar nivel' : 'Salir al mapa');
   }

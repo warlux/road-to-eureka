@@ -141,7 +141,7 @@ Los tres coches cotidianos suman 510 000: tras el Nivel 4 se pueden tener los tr
 
 ### 3.7 Reiniciar, salir y perder
 
-- **Reiniciar o salir a medias** quita una vida y lo demás vuelve a como estaba al entrar. El aviso lo dice antes de confirmar. Es una de las que quedan dentro del nivel: las que se hayan perdido en el intento no vuelven.
+- **Reiniciar o salir a medias** quita una vida y lo demás vuelve a como estaba al entrar. El aviso lo dice antes de confirmar. Es una de las que quedan dentro del nivel: las que se hayan perdido en el intento no vuelven. Al reiniciar se ve cómo se pierde, igual que en un choque mortal, y el nivel empieza de cero (pedido por el autor: si no, no se sentía).
 - Con la última vida, es un GAME OVER.
 - **En el GAME OVER se elige:**
   - **Llamar a la grúa.** Cobra el 20 % del oro con el que se entró al nivel, porque lo recogido en el intento ya se ha perdido. Se vuelve al mapa, delante del nivel, con 3 vidas y todo lo demás como al entrar.

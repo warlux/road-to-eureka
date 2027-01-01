@@ -115,6 +115,11 @@ const RECETAS = {
   tope: { que: 'Topar con una pared: apenas se nota', varia: 0.08, cadaMs: 300, capas: [{ onda: 'sine', tono: [130, 75], vol: 0.13, dura: 65 }] },
 
   // ---------- Perder ----------
+  pocaEnergia: {
+    que: 'Queda la última unidad de energía: dos pitidos que se repiten mientras dure',
+    cadaMs: 1150,
+    capas: [...notas([86, 81], 105, 95, { onda: 'square', vol: 0.038, aguanta: 0.5 }), ...notas([74, 69], 105, 95, { onda: 'triangle', vol: 0.105, aguanta: 0.5 })],
+  },
   peaje: {
     que: 'Peaje: la caja cobra',
     capas: [{ onda: 'ruido', tono: 1, vol: 0.12, dura: 40, filtro: { tipo: 'highpass', hz: 4000 } }, ...notas([76, 72, 64], 90, 110, { onda: 'square', vol: 0.12 }, { desde: 40, ultima: 220 })],

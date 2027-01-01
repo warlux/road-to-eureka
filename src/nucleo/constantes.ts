@@ -137,7 +137,7 @@ export const ATURDIDO_MS = 350;
 export const ATURDIDO_JEFE_MS = 200;
 export const ATURDIDO_DISPARO_MS = 100;
 /** Tras pasarse el aturdimiento, los jefes y sus disparos no le hacen nada durante este tiempo. */
-export const INVENCIBLE_MS = 1500;
+export const INVENCIBLE_MS = 1000;
 /** Retroceso máximo, y lo que tarda. Como el carro no sale de su pista, a la velocidad normal hay sitio para 7 a 10 px. */
 export const REBOTE_PX = 8;
 export const REBOTE_MS = 100;

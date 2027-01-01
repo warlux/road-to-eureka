@@ -81,7 +81,7 @@ describe('valores del plan', () => {
     expect(c.LASER_CAJA).toEqual({ w: 70, h: 12 });
     expect(c.BOLA_FUEGO_CAJA).toEqual({ w: 30, h: 30 });
     expect([c.JEFE_VIDA, c.JEFE_CAJA, c.JEFE_INVULNERABLE_MS]).toEqual([4, { w: 40, h: 40 }, 3100]);
-    expect([c.JEFE_ATURDIDO_MS, c.ATURDIDO_JEFE_MS, c.ATURDIDO_DISPARO_MS, c.INVENCIBLE_MS]).toEqual([500, 200, 100, 1500]);
+    expect([c.JEFE_ATURDIDO_MS, c.ATURDIDO_JEFE_MS, c.ATURDIDO_DISPARO_MS, c.INVENCIBLE_MS]).toEqual([500, 200, 100, 1000]);
     expect([c.CONTACTO_JEFE_DANIO, c.CONTACTO_JEFE_ESPERA_MS]).toEqual([1, 2000]);
     expect(c.ITEM_SUELTO_CAJA).toEqual({ w: 40, h: 40 });
   });

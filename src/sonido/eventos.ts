@@ -129,6 +129,13 @@ export function sonidosDe(eventos: readonly Evento[], contexto: Contexto, estall
   });
 }
 
+/** El próximo golpe puede ser el último: le queda una unidad de energía y nada de coraza. */
+export const enApuros = ({ jugador: { energia, coraza }, fin, reapareceEn }: Pick<SoloLectura<EstadoSim>, 'jugador' | 'fin' | 'reapareceEn'>): boolean =>
+  fin === null && reapareceEn === null && energia === 1 && coraza === 0;
+
+/** Primero avisa y después solo acompaña: a todo volumen, cansaría. `ms`: los que lleva en apuros. */
+export const volumenApuros = (ms: number): number => (ms < 5000 ? 1 : 0.45);
+
 /** Lo que suena sin ser un evento: cambios de un fotograma al siguiente. */
 export class Cambios {
   #topes: readonly Lado[] = [];

@@ -16,6 +16,7 @@ import { PERRO, pintarPerro, POSTURAS_PERRO, type PosturaPerro } from '../pintor
 import { azar } from '../pintor/tierra.ts';
 import { GIRO } from '../pintor/pintor.ts';
 import { MUNDO_VISTA } from './ajustes.ts';
+import { Bienvenida, BIENVENIDA_CASA } from './bienvenida.ts';
 import { DELTA_MAX_MS } from './bucle.ts';
 import imagenMundo from './imagenes/mundo/mundo.png';
 import imagenNodo from './imagenes/mundo/nodo.png';
@@ -54,16 +55,15 @@ const TALLA_MECANICO = 0.55;
 const HASTA_LA_CASA = 54;
 /** Lo que mide la casa respecto a su dibujo. Es paisaje: más pequeña que la escuela, que está a la misma distancia. */
 const TALLA_CASA = 0.8;
-/** La familia: su talla, y su sitio en el dibujo de la casa. Saluda al llegar el carro, `veces` con el brazo arriba. */
-const FAMILIA = { talla: 0.4, mujer: { x: 200, y: 166 }, nino: { x: 225, y: 168 }, saludoMs: 260, veces: 5 } as const;
+/** La familia: su talla, y su sitio en el dibujo de la casa. Cuándo saluda lo dice `bienvenida.ts`. */
+const FAMILIA = { talla: 0.4, mujer: { x: 200, y: 166 }, nino: { x: 225, y: 168 } } as const;
 /**
- * El perro corre de aquí para allá por delante de la casa, `carreras` veces, y luego invita a jugar un rato junto a la familia, en
- * `descansa`. Nunca hace dos veces el mismo camino: el sitio donde gira cambia hasta en `suelto`, y cada carrera se curva hasta
+ * El perro espera junto a la familia, en `descansa`, moviendo la cola. Con el carro al lado, corre de aquí para allá por delante de la casa. Nunca hace dos veces el mismo camino: el sitio donde gira cambia hasta en `suelto`, y cada carrera se curva hasta
  * `curva`. `brinco`: lo que salta en cada zancada. Todo, en px del dibujo de la casa.
  */
 const PERRO_CORRE = {
   talla: 0.36, descansa: { x: 158, y: 176 }, izquierda: { x: -26, y: 182 }, derecha: { x: 146, y: 184 }, suelto: { x: 16, y: 7 }, curva: 13, brinco: 3,
-  carreras: 4, carreraMs: 1650, juegaMs: 4500, primeroMs: 1500, pasoMs: 105, colaMs: 170,
+  pasoMs: 105, colaMs: 170,
 } as const;
 
 type Imagen = Phaser.GameObjects.Image;
@@ -79,8 +79,7 @@ export class EscenaMundo extends Phaser.Scene {
   /** Quienes despiden al que se va, con los dos dibujos de cada uno. */
   #familia: { readonly imagen: Imagen; readonly quieto: string; readonly saluda: string }[] = [];
   #perro: { readonly imagen: Imagen; readonly x: number; readonly y: number } | null = null;
-  /** Ms que lleva el carro parado en el inicio. */
-  #enCasa = 0;
+  readonly #bienvenida = new Bienvenida();
   #humo!: Phaser.GameObjects.Graphics;
   /** La boca de la chimenea, en px del mapa. */
   #chimenea: { readonly x: number; readonly y: number } | null = null;
@@ -367,13 +366,13 @@ export class EscenaMundo extends Phaser.Scene {
     this.#dibujarBarreras(e);
   }
 
-  /** Al llegar el carro al inicio, su familia lo saluda un momento. */
+  /** Con el carro parado en el inicio, su familia lo saluda de vez en cuando. */
   #saludar(delta: number): void {
     const { mundo, viaje } = this.#opciones;
-    this.#enCasa = viaje.nodo === mundo.inicio && !viaje.hacia ? this.#enCasa + delta : 0;
-    const n = Math.floor(this.#enCasa / FAMILIA.saludoMs);
+    this.#bienvenida.avanzar(delta, viaje.nodo === mundo.inicio && !viaje.hacia);
+    const n = this.#bienvenida.saludo;
     this.#familia.forEach(({ imagen, quieto, saluda }, i) => {
-      const arriba = this.#enCasa > 0 && n < 2 * FAMILIA.veces && (this.#movimientoReducido.matches || (n + i) % 2 === 0);
+      const arriba = n !== null && (this.#movimientoReducido.matches || (n + i) % 2 === 0);
       imagen.setTexture(arriba ? saluda : quieto);
     });
   }
@@ -381,15 +380,14 @@ export class EscenaMundo extends Phaser.Scene {
   #correrPerro(e: number): void {
     if (!this.#perro) return;
     const { imagen, x, y } = this.#perro;
-    const { talla, descansa, izquierda, derecha, suelto, curva, brinco, carreras, carreraMs, juegaMs, primeroMs, pasoMs, colaMs } = PERRO_CORRE;
+    const { talla, descansa, izquierda, derecha, suelto, curva, brinco, pasoMs, colaMs } = PERRO_CORRE;
+    const { carreras, carreraMs } = BIENVENIDA_CASA;
     const quieto = this.#movimientoReducido.matches;
-    const ciclo = juegaMs + carreras * carreraMs;
-    const total = quieto ? 0 : this.#t + juegaMs - primeroMs;
-    const t = total % ciclo;
-    const corre = t >= juegaMs;
-    const n = corre ? Math.floor((t - juegaMs) / carreraMs) : 0;
+    const { corre: t, ronda } = this.#bienvenida.perro;
+    const corre = t !== null && !quieto;
+    const n = corre ? Math.floor(t / carreraMs) : 0;
     /** Entre -1 y 1, distinto en cada carrera de cada ronda. */
-    const suerte = (cual: number, que: number): number => 2 * azar(1000 + Math.floor(total / ciclo) * 37 + cual * 7 + que) - 1;
+    const suerte = (cual: number, que: number): number => 2 * azar(1000 + ronda * 37 + cual * 7 + que) - 1;
     /** Donde empieza la carrera `k`, que es donde acaba la anterior. Las pares van hacia la izquierda, y las impares, de vuelta. */
     const giro = (k: number): { x: number; y: number } => {
       if (k === 0 || k === carreras) return descansa;
@@ -398,7 +396,7 @@ export class EscenaMundo extends Phaser.Scene {
     };
     let [px, py, inclina] = [descansa.x, descansa.y, 0];
     if (corre) {
-      const u = ((t - juegaMs) % carreraMs) / carreraMs;
+      const u = (t % carreraMs) / carreraMs;
       const avance = u * u * (3 - 2 * u); // frena para girar
       const [de, a] = [giro(n), giro(n + 1)];
       // A la ida se abre hacia abajo y a la vuelta, menos, hacia la casa, sin llegar a su escalón. Por el camino serpentea un poco.

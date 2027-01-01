@@ -3,8 +3,8 @@ import { CARRO, FRENO_SIN_LLANTAS, PASOS_POR_SEGUNDO, TRAMO_MAX, VELOCIDAD_MINIM
 import { moverEje, type Caja } from '../geometria.ts';
 import type { Nivel } from '../nivel.ts';
 import { aturdido, rebotando, rebotar } from './choque.ts';
-import { avanzarMuerte, llantasQueFaltan, muerto } from './danio.ts';
-import { terminar, type Entrada, type EstadoSim, type Evento, type Jugador, type Mundo, type SoloLectura } from './estado.ts';
+import { avanzarMuerte, llantasQueFaltan, morir, muerto } from './danio.ts';
+import type { Entrada, EstadoSim, Evento, Jugador, Mundo, SoloLectura } from './estado.ts';
 import { moverCompuertas } from './compuertas.ts';
 import { rearmar } from './rearme.ts';
 import { actualizarModo, avanzarJefes, chocarConJefes, crearJefes, herirJefes, limpiarJefes, volverACasa } from './jefe.ts';
@@ -29,6 +29,8 @@ export class Simulacion {
   /** Quien la usa lo lee, nunca lo escribe. Es siempre el mismo objeto y cambia con cada paso. */
   readonly estado: SoloLectura<EstadoSim>;
   readonly #mundo: Mundo;
+  /** En el paso siguiente muere. */
+  #rendicion = false;
 
   /** `jugador` no se modifica: sus valores al terminar están en `estado.jugador`. */
   constructor(nivel: Nivel, jugador: Jugador, semilla: number) {
@@ -38,9 +40,12 @@ export class Simulacion {
     this.estado = estado;
   }
 
-  /** Deja el nivel a medias con la última vida: es un GAME OVER (etapa 2, 3.7). */
+  /** Quien juega da la vida por perdida: muere ahí mismo, aunque vaya volando, y con la última es un GAME OVER (etapa 2, 3.7). */
   rendirse(): void {
-    terminar(this.#mundo, 'gameOver');
+    const { estado } = this.#mundo;
+    if (estado.fin || muerto(estado)) return;
+    estado.vuelo = null;
+    this.#rendicion = true;
   }
 
   /** Avanza 1/60 s y devuelve lo que ha ocurrido. Con la partida terminada no hace nada. */
@@ -54,6 +59,8 @@ export class Simulacion {
     const { carro } = estado;
     estado.paso++;
     carro.previa = { x: carro.x, y: carro.y };
+    if (this.#rendicion) morir(mundo);
+    this.#rendicion = false;
     const estabaMuerto = muerto(estado);
     if (!avanzarMuerte(mundo, entrada)) {
       // También en el aire: ahí se puede elegir, pero no usar.

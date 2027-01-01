@@ -151,11 +151,23 @@ describe('perder (etapa 2)', () => {
     expect(jugadorDe(conLlaves).bolsa).toMatchObject({ llaveN: 0, llaveFantasma: 1, salto: 2 });
   });
 
-  test('rendirse es un GAME OVER, y después no pasa nada más', () => {
-    const sim = new Simulacion(nivel([pista(0, 0, 'E'), pista(1, 0, 'O')]), jugadorDe(p), 1);
-    sim.rendirse();
-    expect(sim.estado.fin).toBe('gameOver');
-    expect(sim.paso({ dx: 1, dy: 0, mira: 'E', usarItem: false, siguienteItem: false, elegir: null })).toEqual([]);
+  test('rendirse es perder la vida ahí mismo, también volando; con la última, es un GAME OVER', () => {
+    const pistas = [pista(0, 0, 'E'), pista(1, 0, 'EO'), pista(2, 0, 'O')];
+    const c = new Conductor(nivel(pistas), { ...jugadorDe(p), vidas: 1 });
+    c.hastaPista('E', 1, 0).usarItem('salto', 'E');
+    c.mover('', 5);
+    expect(c.estado.vuelo).not.toBeNull();
+    c.sim.rendirse();
+    expect(c.paso().map((e) => e.tipo)).toEqual(['muerte']);
+    c.sim.rendirse(); // ya la está perdiendo: no pierde otra
+    c.hasta('', () => c.tipos().includes('reaparicion'), 200);
+    expect(c.estado).toMatchObject({ vuelo: null, fin: null, jugador: { vidas: 0, energia: 3 } });
+    c.sim.rendirse();
+    c.hasta('', () => c.estado.fin !== null, 200);
+    expect(c.estado.fin).toBe('gameOver');
+    expect(c.tipos().filter((t) => t === 'muerte')).toHaveLength(2);
+    c.sim.rendirse();
+    expect(c.paso()).toEqual([]);
   });
 });
 
