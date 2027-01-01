@@ -462,6 +462,15 @@ const RECETAS = {
       { onda: 'ruido', tono: 0.7, vol: 0.06, dura: 460, ataque: 120, filtro: { tipo: 'bandpass', hz: [380, 1100], q: 0.8 } },
     ],
   },
+  grua: {
+    que: 'La grúa arranca con el carro a cuestas: dos toques de bocina y un motor con sus años',
+    capas: [
+      ...notas([62, 62], 130, 95, { onda: 'square', vol: 0.05, aguanta: 0.6 }, { ultima: 190 }),
+      ...notas([66, 66], 130, 95, { onda: 'square', vol: 0.045, aguanta: 0.6 }, { ultima: 190 }),
+      { onda: 'sawtooth', tono: [48, 88], vol: 0.12, desde: 120, dura: 1500, ataque: 160, aguanta: 0.6, vibrato: { hz: 19, cents: 140 }, filtro: { tipo: 'lowpass', hz: [700, 1300] } },
+      { onda: 'ruido', tono: 0.3, vol: 0.05, desde: 120, dura: 1400, ataque: 200, aguanta: 0.5, filtro: { tipo: 'bandpass', hz: [300, 800], q: 0.8 } },
+    ],
+  },
   nodo: { que: 'Llega a un nodo', capas: notas([67, 74], 60, 90, { onda: 'triangle', vol: 0.17 }, { ultima: 180 }) },
   entrarNivel: {
     que: 'Entrar a un nivel: se cierra el círculo',

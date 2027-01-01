@@ -119,7 +119,8 @@ export const abandonar = (partida: Partida, vidas: number): Partida => ({ ...par
 const PARTE_GRUA = 0.2;
 /** Lo que cobra por sacar el coche tras un GAME OVER. Lo recogido en el intento ya se ha perdido: cuenta el dinero con el que se entró. */
 export const costoGrua = ({ dinero }: Partida): number => Math.floor(dinero * PARTE_GRUA);
-export const llamarGrua = (partida: Partida): Partida => ({ ...partida, dinero: partida.dinero - costoGrua(partida), vidas: VIDAS_INICIALES });
+/** Deja el carro en `casa`, donde empieza una partida, con tres vidas. Lo completado y lo que se tiene, sigue. */
+export const llamarGrua = (partida: Partida, casa: string): Partida => ({ ...partida, nodo: casa, dinero: partida.dinero - costoGrua(partida), vidas: VIDAS_INICIALES });
 
 /** Antes de la etapa 2, tras un GAME OVER se vuelve a empezar con las vidas del principio, o con las que tuviera al entrar si eran más. */
 export const trasGameOver = (partida: Partida): Partida => ({ ...partida, vidas: Math.max(partida.vidas, VIDAS_INICIALES) });

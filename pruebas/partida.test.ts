@@ -134,13 +134,13 @@ describe('perder (etapa 2)', () => {
     expect(abandonar(p, 1)).toEqual({ ...p, vidas: 0 });
   });
 
-  test('la grúa se lleva la quinta parte del dinero, da tres vidas y deja lo demás como al entrar', () => {
+  test('la grúa se lleva la quinta parte del dinero, da tres vidas y lo lleva a casa; lo demás, como al entrar', () => {
     expect(costoGrua(p)).toBe(2469);
-    expect(llamarGrua({ ...p, vidas: 0 })).toEqual({ ...p, vidas: 3, dinero: 9876 });
+    expect(llamarGrua({ ...p, nodo: 'n1', vidas: 0 }, 'cruce')).toEqual({ ...p, nodo: 'cruce', vidas: 3, dinero: 9876 });
     // Cobra lo que anuncia, y nunca más de lo que hay.
     for (const dinero of [0, 1, 4, 5, 500, 110_000, 4_300_000]) {
       const antes = con({ dinero });
-      expect(llamarGrua(antes).dinero).toBe(dinero - costoGrua(antes));
+      expect(llamarGrua(antes, 'cruce').dinero).toBe(dinero - costoGrua(antes));
       expect(costoGrua(antes)).toBeLessThanOrEqual(dinero / 5);
     }
     expect(costoGrua(con({ dinero: 0 }))).toBe(0);

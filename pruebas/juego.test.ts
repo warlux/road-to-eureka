@@ -203,11 +203,11 @@ describe('pantallas', () => {
     for (const que of ['reiniciar', 'salir'] as const) expect(menuAbandonar(que, 1, { seguir: () => {}, dejar: () => {} }).opciones.map((o) => [o.texto, o.tono])).toEqual([['Seguir jugando', undefined], [que === 'salir' ? 'Salir al mapa' : 'Reiniciar', 'peligro']]);
   });
 
-  test('en el GAME OVER, la grúa dice lo que cobra antes de llamarla, y terminar la partida pide confirmación', () => {
+  test('en el GAME OVER, continuar dice lo que cobra la grúa antes de elegirlo, y terminar la partida pide confirmación', () => {
     const hecho: string[] = [];
     const grua = (cobra: number) => menuGrua(cobra, { llamar: () => hecho.push('grúa'), terminar: () => hecho.push('preguntar') });
-    expect(grua(24_000).opciones.map((o) => [o.texto, o.detalle])).toEqual([['Llamar a la grúa', 'Vuelves con 3 vidas. Cuesta 24.000 monedas.'], ['Terminar la partida', undefined]]);
-    expect(grua(0).opciones[0]!.detalle).toBe('Vuelves con 3 vidas. Hoy es gratis.');
+    expect(grua(24_000).opciones.map((o) => [o.texto, o.detalle])).toEqual([['Continuar', '24.000 monedas'], ['Terminar la partida', undefined]]);
+    expect(grua(0).opciones[0]).toMatchObject({ icono: 'grua', detalle: 'Hoy es gratis' });
     for (const { accion } of grua(0).opciones) accion!();
     const seguro = menuTerminar({ volver: () => hecho.push('volver'), terminar: () => hecho.push('borrar') });
     for (const { accion } of seguro.opciones) accion!();

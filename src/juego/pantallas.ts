@@ -2,7 +2,6 @@
 // En todas menos en `juego`, la simulación está detenida.
 import type { Fin } from '../nucleo/sim/estado.ts';
 import type { DatosMenu } from './Menu.ts';
-import { VIDAS_INICIALES } from '../nucleo/constantes.ts';
 import { textoDinero } from './resumenHud.ts';
 import type { Orden } from './teclas.ts';
 
@@ -59,7 +58,7 @@ export const menuGrua = (cobra: number, { llamar, terminar }: { readonly llamar:
   clase: 'game-over',
   ...(contenido && { contenido }),
   opciones: [
-    { texto: 'Llamar a la grúa', icono: 'grua', tono: 'principal', detalle: `Vuelves con ${VIDAS_INICIALES} vidas. ${cobra ? `Cuesta ${textoDinero(cobra)} monedas.` : 'Hoy es gratis.'}`, accion: llamar },
+    { texto: 'Continuar', icono: 'grua', tono: 'principal', detalle: cobra ? `${textoDinero(cobra)} monedas` : 'Hoy es gratis', accion: llamar },
     { texto: 'Terminar la partida', icono: 'borrar', accion: terminar },
   ],
 });

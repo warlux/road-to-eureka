@@ -110,8 +110,8 @@ export class Interfaz {
   #escena: EscenaNivel | null = null;
   /** Ms que lleva a un golpe de perder la vida. */
   #apuros = 0;
-  /** Ha pagado una vida por reiniciar, y se está viendo cómo la pierde: cuando iba a reaparecer, el nivel empieza de cero. */
-  #rendido = false;
+  /** Ha pagado una vida por dejar el nivel a medias, y se está viendo cómo la pierde. Cuando iba a reaparecer, el nivel empieza de cero o se sale. */
+  #rendido: 'reiniciar' | 'salir' | null = null;
 
   constructor(contenedor: HTMLElement, teclas: Teclas, sonido: Reproductor, opciones: Opciones, acciones: AccionesNivel) {
     this.#opciones = opciones;
@@ -177,9 +177,12 @@ export class Interfaz {
   mostrar(escena: EscenaNivel, { eventos: ocurrido, delta }: Fotograma): void {
     this.#escena = escena;
     this.#capa.hidden = false;
-    const deCero = this.#rendido && ocurrido.some((e) => e.tipo === 'reaparicion');
+    const alReaparecer = ocurrido.some((e) => e.tipo === 'reaparicion') ? this.#rendido : null;
+    const deCero = alReaparecer === 'reiniciar';
     if (deCero) escena.empezar(true);
-    const eventos = deCero ? [] : ocurrido;
+    // Todo está negro, y la transición lo detiene antes de que vuelva a verse.
+    if (alReaparecer === 'salir') this.#salir(this.#acciones.salirAlMapa);
+    const eventos = alReaparecer ? [] : ocurrido;
     const { estado } = escena.sim;
     if (eventos.some((e) => e.tipo === 'nivelCompleto')) {
       this.#celebra = true;
@@ -196,7 +199,7 @@ export class Interfaz {
     this.#apuros = enApuros(estado) ? this.#apuros + delta : 0;
     this.#sonar(escena, eventos, this.#sim !== escena.sim);
     if (deCero) this.#sonido.sonar('reaparecer');
-    if (this.#sim !== escena.sim) this.#rendido = false;
+    if (alReaparecer || this.#sim !== escena.sim) this.#rendido = null;
     if (this.#sim !== escena.sim || estado.fin) {
       this.#avisos.limpiar();
       this.#mensajes.limpiar();
@@ -253,7 +256,7 @@ export class Interfaz {
     this.#mandos.soltar();
     this.#escena = null;
     this.#sim = null;
-    this.#rendido = false;
+    this.#rendido = null;
     this.#atras = null;
     this.#pantalla = 'juego';
     this.#menu.cerrar();
@@ -398,9 +401,8 @@ export class Interfaz {
     const { vidas } = sim.estado.jugador;
     const dejar = (): void => {
       if (vidas) perderVida();
-      if (vidas && que === 'salir') return this.#salir(this.#acciones.salirAlMapa);
-      // Se ve cómo la pierde. Después, `mostrar` lo empieza de cero, o llega el GAME OVER.
-      this.#rendido = que === 'reiniciar';
+      // Se ve cómo la pierde. Después, `mostrar` hace lo que se ha pedido, o llega el GAME OVER.
+      this.#rendido = que;
       this.#ir('juego');
       sim.rendirse();
     };
