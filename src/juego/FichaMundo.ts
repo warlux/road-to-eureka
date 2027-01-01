@@ -1,6 +1,6 @@
 // Lo que se ve sobre el mapa del mundo (plan, 5.24 y T6.1): arriba, lo que se lleva y el menú; abajo, el nombre del nivel en el que se
 // está. Todo lo demás lo dice el propio mapa. HTML sobre el canvas del juego.
-import { jugadorDe, secretosDe, type Partida } from '../nucleo/partida.ts';
+import { jugadorDe, quedaAlgo, secretosDe, type Partida } from '../nucleo/partida.ts';
 import { SELECTOR, type ItemContable } from '../nucleo/items.ts';
 import type { EstadoNodo, NodoMundo } from '../nucleo/overworld.ts';
 import type { Nivel } from '../nucleo/nivel.ts';
@@ -11,8 +11,8 @@ import { iconoMenu } from './iconosMenu.ts';
 import imagenCarro from './imagenes/carro.png';
 import imagenCoraza from './imagenes/coraza.png';
 import { IMAGENES_ITEMS } from './imagenesItems.ts';
-import { Menu } from './Menu.ts';
-import { segunEtapa } from './modo.ts';
+import { Menu, type DatosMenu } from './Menu.ts';
+import { ETAPA_2, segunEtapa } from './modo.ts';
 import type { Opciones } from './Opciones.ts';
 import { NOMBRES, textoDinero } from './resumenHud.ts';
 import type { Teclas } from './teclas.ts';
@@ -155,6 +155,13 @@ export class FichaMundo {
     });
   }
 
+  /** Una pregunta sobre el mapa. Escape la cierra. */
+  preguntar(crear: (cerrar: () => void) => DatosMenu): void {
+    this.#acciones.sonar('abrir');
+    this.#atras = () => this.#menu.cerrar();
+    this.#menu.abrir(crear(() => this.#atras()));
+  }
+
   /** Escape: abre el menú o, dentro de él, vuelve un paso. */
   atras(): void {
     if (!this.enMenu) return this.abrirMenu();
@@ -175,7 +182,7 @@ export class FichaMundo {
     const partida = { ...actual, completados: escena.completadosVisibles };
     // Al explorar, la vista no está donde el coche: abajo queda solo el botón para volver.
     const parada = escena.explorando ? null : escena.parada;
-    const firma = JSON.stringify([partida, parada?.id]);
+    const firma = JSON.stringify([{ ...partida, huellas: null }, parada?.id]); // las huellas son largas, y aquí no cambian
     if (firma !== this.#firma) {
       this.#firma = firma;
       this.#mostrarLoQueLleva(partida);
@@ -214,8 +221,17 @@ export class FichaMundo {
       pieza(icono(imagenCarro, 'carro'), String(vidas), 'Vidas'),
       ...(corazaMax ? [pieza(icono(imagenCoraza, 'coraza'), `${coraza}/${corazaMax}`, `Coraza: ${coraza} de ${corazaMax}`)] : []),
       pieza(icono(IMAGENES_ITEMS.moneda), textoDinero(dinero), 'Dinero'),
+      ...(ETAPA_2 && partida.permisos ? [pieza(iconoMenu('chatarra'), String(partida.permisos), 'Permisos de chatarrería', 'permiso')] : []),
       ...items.map((i) => pieza(icono(IMAGENES_ITEMS[i]), String(bolsa[i]), NOMBRES[i], 'objeto')),
     );
+  }
+
+  /** La señal de que se puede volver con un permiso. */
+  #papel(): HTMLElement {
+    const papel = iconoMenu('chatarra');
+    papel.classList.add('papel');
+    papel.title = 'Puedes volver con un permiso de chatarrería';
+    return papel;
   }
 
   /** El nombre del nivel. Completado lleva su señal, y sus secretos, sus rombos: llenos los encontrados (5.11). */
@@ -227,12 +243,15 @@ export class FichaMundo {
     const { encontrados, total } = nivel ? secretosDe(partida, nivel) : { encontrados: 0, total: 0 };
     const marcas = elemento('span', 'marcas');
     marcas.append(...Array.from({ length: total ?? encontrados }, (_, i) => elemento('i', i < encontrados ? 'si' : '')));
+    // Con un permiso se puede volver por lo que se dejó.
+    const vuelve = ETAPA_2 && estado === 'completado' && !nodo.repetible && partida.permisos > 0 && nivel && quedaAlgo(partida, nivel);
     marcas.title = total === null ? `Secretos encontrados: ${encontrados}` : `Secretos: ${encontrados} de ${total}`;
     this.#donde.replaceChildren(
       ...(estado === 'completado' ? [iconoMenu('hecho')] : []),
       elemento('strong', '', nodo.nombre),
       ...(marcas.childElementCount ? [marcas] : []),
       ...(estado === 'proximamente' ? [elemento('small', '', 'Próximamente')] : []),
+      ...(vuelve ? [this.#papel()] : []),
     );
   }
 

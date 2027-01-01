@@ -460,8 +460,11 @@ export class CapaCombate {
     const [x, y] = [llave.x + llave.w / 2, llave.y + llave.h / 2];
     const t = Math.min(1, Math.max(0, (lleva - DERROTA.estallaMs) / DERROTA.llaveMs));
     const bote = t <= 0 ? 0 : 1 + 2.7 * (t - 1) ** 3 + 1.7 * (t - 1) ** 2;
+    const aLaVista = t > 0 && jefeALaVista(this.#laberinto, estado, llave);
+    // Cae sobre la chatarra del jefe, que es oscura como ella: sin un brillo debajo no se vería.
+    if (aLaVista) for (const [radio, color, alfa] of [[30, 0xffd21f, 0.85], [19, 0xfff6c8, 0.9]] as const) this.#sellos.poner(this.#capas.zona + 0.12, 'suave', x * e, y * e, radio * bote * (1 + 0.06 * Math.sin(ahora * 0.09)) * e, { color, alfa });
     this.#imagen(llave, () => this.#item(llave.item as DibujoItem).setDepth(this.#capas.zona + 0.15))
-      .setVisible(t > 0 && jefeALaVista(this.#laberinto, estado, llave))
+      .setVisible(aLaVista)
       .setPosition(x * e, (y - 2.5 * Math.sin(ahora * 0.09)) * e)
       .setScale(bote * (1 + 0.05 * Math.sin(ahora * 0.09)));
   }

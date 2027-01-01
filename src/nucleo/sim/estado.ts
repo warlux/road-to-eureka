@@ -148,6 +148,27 @@ export interface ItemSuelto extends Caja {
 /** Lo que puede dañar al jugador. */
 export type Origen = ItemId | Proyectil['tipo'] | 'jefe';
 
+/** Qué le ha pasado a un item que ya no actúa: se ha recogido o ha estallado, o lo ha roto la sierra. */
+export type Gastado = 'usado' | 'destruido';
+
+/** Un jefe que ha caído, y dónde: ahí quedan sus restos. `x`, `y`: como en `Jefe`. */
+export interface Vencido {
+  /** Pista en la que apareció. */
+  readonly casa: number;
+  readonly x: number;
+  readonly y: number;
+  readonly mira: Lado;
+}
+
+/** Cómo se dejó un nivel completado, para volver a él (etapa 2, 3.8). Las pistas, por su índice. */
+export interface Antes {
+  readonly gastados: Readonly<Record<number, Gastado>>;
+  readonly descubiertos: readonly string[];
+  readonly puentesRotos: readonly number[];
+  readonly huecosVistos: readonly number[];
+  readonly vencidos: readonly Vencido[];
+}
+
 /** Cómo ha terminado la partida. */
 export type Fin = 'gameOver' | 'nivelCompleto';
 
@@ -203,7 +224,9 @@ export interface EstadoSim {
    * Items que ya no actúan, por su pista. Los permanentes vuelven a actuar al activarse su bloque; hasta
    * entonces, los usados se siguen viendo y los que destruyó la sierra, no.
    */
-  itemsGastados: Record<number, 'usado' | 'destruido'>;
+  itemsGastados: Record<number, Gastado>;
+  /** Pistas cuyos items ya no se rearman: estaban gastados al volver a un nivel completado. */
+  fijos: number[];
   /** Ha tenido alguna vez la llave fantasma. Hasta entonces, nada de lo que ve el jugador la menciona (5.9). */
   conoceFantasma: boolean;
   /** Lo recogido en este nivel desde el último robo. */
@@ -220,6 +243,7 @@ export interface EstadoSim {
   itemsSecretos: number[];
   proyectiles: Proyectil[];
   jefes: Jefe[];
+  vencidos: Vencido[];
   sueltos: ItemSuelto[];
   /** `null` mientras quede alguna a mano, o fuera del modo jefe. */
   rearme: Rearme | null;

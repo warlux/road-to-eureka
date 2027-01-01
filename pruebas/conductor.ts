@@ -21,10 +21,10 @@ export class Conductor {
   readonly nivel: Nivel;
   readonly laberinto: Laberinto;
 
-  constructor(nivel: Nivel, jugador: Jugador = jugadorInicial(), semilla = 1) {
+  constructor(nivel: Nivel, jugador: Jugador = jugadorInicial(), semilla = 1, antes?: ConstructorParameters<typeof Simulacion>[3]) {
     this.nivel = nivel;
     this.laberinto = crearLaberinto(nivel);
-    this.sim = new Simulacion(nivel, jugador, semilla);
+    this.sim = new Simulacion(nivel, jugador, semilla, antes);
   }
 
   get estado() {
@@ -150,6 +150,12 @@ export function seguirRuta(c: Conductor, ruta: readonly PasoRuta[], hastaLaMeta 
     const [a, b] = [ruta[i]!, ruta[i + 1]!];
     const lado = ladoEntre(a, b);
     const antes = ruta[i - 1];
+    const { tablero } = c.nivel.pistas[c.estado.actual]!;
+    if (tablero && c.estado.ejePuente === tablero && c.estado.puentesRotos.includes(c.estado.actual)) {
+      // Por arriba de un puente roto solo se pasa saltando desde su brazo.
+      c.usarItem('salto', lado);
+      c.aterrizar();
+    }
     if (antes?.x === b.x && antes.y === b.y) {
       // Da media vuelta: ha venido a por lo que hay en el centro.
       const [dx, dy] = VECINO[ladoEntre(antes, a)];

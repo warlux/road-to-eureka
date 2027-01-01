@@ -38,6 +38,8 @@ export const menuGameOver = ({ reintentar, volverAlMenu }: { readonly reintentar
 /** Lo que dice el botón que se lleva la última vida. */
 export const GAME_OVER = 'GAME OVER';
 
+const quedara = (n: number): string => (n === 1 ? 'Te quedará 1.' : `Te quedarán ${n}.`);
+
 /** Antes de reiniciar o de salir a medias, cuando cuesta una vida (etapa 2, 3.7). `vidas`: las que quedan, sin contar la que se está jugando. */
 export function menuAbandonar(que: 'reiniciar' | 'salir', vidas: number, { seguir, dejar }: { readonly seguir: () => void; readonly dejar: () => void }): DatosMenu {
   const reinicia = que === 'reiniciar';
@@ -46,7 +48,7 @@ export function menuAbandonar(que: 'reiniciar' | 'salir', vidas: number, { segui
     titulo: reinicia ? '¿Reiniciar el nivel?' : '¿Salir al mapa?',
     clase: 'confirmar',
     lineas: vidas
-      ? [reinicia ? 'Te cuesta una vida.' : 'Pierdes lo de este intento y una vida.', despues ? (despues === 1 ? 'Te quedará 1.' : `Te quedarán ${despues}.`) : 'Te quedarás con la última.']
+      ? [reinicia ? 'Te cuesta una vida.' : 'Pierdes lo de este intento y una vida.', despues ? quedara(despues) : 'Te quedarás con la última.']
       : ['Es tu última vida.'],
     opciones: [
       { texto: 'Seguir jugando', icono: 'jugar', tecla: 'Esc', vuelve: true, accion: seguir },
@@ -72,4 +74,12 @@ export const menuTerminar = ({ volver, terminar }: { readonly volver: () => void
   clase: 'confirmar',
   lineas: ['Se borra entera y no se puede recuperar.'],
   opciones: [{ texto: 'Volver', icono: 'volver', tecla: 'Esc', vuelve: true, accion: volver }, { texto: 'Terminar la partida', icono: 'borrar', tono: 'peligro', accion: terminar }],
+});
+
+/** En un nivel completado, con permisos de chatarrería (etapa 2, 3.8). `permisos`: los que se tienen. */
+export const menuReciclar = (permisos: number, { usar, volver }: { readonly usar: () => void; readonly volver: () => void }): DatosMenu => ({
+  titulo: 'Permiso de chatarrería',
+  clase: 'confirmar',
+  lineas: ['Vuelves a entrar, y todo está como lo dejaste.', permisos === 1 ? 'Es el último.' : quedara(permisos - 1)],
+  opciones: [{ texto: 'Ahora no', icono: 'volver', tecla: 'Esc', vuelve: true, accion: volver }, { texto: 'Usarlo', icono: 'chatarra', accion: usar }],
 });

@@ -11,7 +11,7 @@ import type { PistaNivel } from '../nivel.ts';
 import { esHueco, LADOS, OPUESTO, VECINO, type Lado, type Tablero } from '../pistas.ts';
 import { aturdido, embestido, empujar } from './choque.ts';
 import { invencible, muerto, recibirDanio } from './danio.ts';
-import type { EstadoSim, Jefe, Mundo, SoloLectura } from './estado.ts';
+import type { EstadoSim, ItemSuelto, Jefe, Mundo, SoloLectura, Vencido } from './estado.ts';
 import { compuertaCerrada, pistaBajo, salidaCerrada, type Laberinto } from './laberinto.ts';
 import { apagarProyectiles, centroDe, dispararBolaFuego, dispararLaser, dispararMortero, esCarga, estallando, type Punto } from './proyectiles.ts';
 
@@ -20,9 +20,12 @@ const RECOMPENSA: ItemId = 'llaveN';
 const ejeDe = (lado: Lado): Tablero => (lado === 'E' || lado === 'O' ? 'H' : 'V');
 
 /** Uno dormido en cada pista con `jefe1`. */
-export function crearJefes(pistas: readonly PistaNivel[]): Jefe[] {
-  return pistas.flatMap((p, casa) => (p.item === 'jefe1' ? [enCasa(pistas, { casa, vida: JEFE_VIDA, presentado: false })] : []));
+export function crearJefes(pistas: readonly PistaNivel[], vencidos: readonly Vencido[] = []): Jefe[] {
+  return pistas.flatMap((p, casa) => (p.item === 'jefe1' && !vencidos.some((v) => v.casa === casa) ? [enCasa(pistas, { casa, vida: JEFE_VIDA, presentado: false })] : []));
 }
+
+/** La llave de un jefe vencido, donde cayó. Al volver a un nivel completado, ahí sigue (etapa 2, 3.8). */
+export const llaveDe = ({ x, y }: Pick<Vencido, 'x' | 'y'>): ItemSuelto => ({ item: RECOMPENSA, x, y, ...ITEM_SUELTO_CAJA });
 
 function enCasa(pistas: readonly PistaNivel[], { casa, vida, presentado }: Pick<Jefe, 'casa' | 'vida' | 'presentado'>): Jefe {
   const { x, y } = esquinaEn(pistas[casa]!);
@@ -269,7 +272,8 @@ function herir(mundo: Mundo, jefe: Jefe, unidades: number, con: Arma): void {
     return;
   }
   jefe.vivo = false;
-  estado.sueltos.push({ item: RECOMPENSA, x: jefe.x, y: jefe.y, ...ITEM_SUELTO_CAJA });
+  estado.vencidos.push({ casa, x: jefe.x, y: jefe.y, mira: jefe.mira });
+  estado.sueltos.push(llaveDe(jefe));
   eventos.push({ tipo: 'jefeDerrotado', con, casa, ...centroDe(jefe) });
   // Que nada estropee la victoria. Con otro jefe en la arena, la pelea sigue.
   if (!estado.jefes.some(despierto)) apagarProyectiles(mundo);

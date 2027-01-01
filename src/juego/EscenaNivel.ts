@@ -9,7 +9,7 @@ import { alLargo, ejeTunel, esEntrada, interiorDe, type Buscar, type Casilla, ty
 import { ITEMS } from '../nucleo/items.ts';
 import { LADOS, OPUESTO, PUERTA, VECINO } from '../nucleo/pistas.ts';
 import { muerto, pasosMuerto } from '../nucleo/sim/danio.ts';
-import type { Entrada, Evento, Jugador } from '../nucleo/sim/estado.ts';
+import type { Antes, Entrada, Evento, Jugador } from '../nucleo/sim/estado.ts';
 import { aturdido } from '../nucleo/sim/choque.ts';
 import { esCarga } from '../nucleo/sim/proyectiles.ts';
 import { cajaSierra, sierraActiva } from '../nucleo/sim/recoger.ts';
@@ -62,6 +62,8 @@ export interface OpcionesNivel {
   readonly nivel: Nivel;
   /** Como está al entrar al nivel. Se pide otra vez al reiniciar, y no se modifica. */
   readonly jugador: () => Jugador;
+  /** Cómo se dejó, si se vuelve a un nivel completado. También se pide al reiniciar. */
+  readonly antes?: () => Antes;
   /** Se llama una vez por paso. */
   readonly leerEntrada: () => Entrada;
   /** Mientras devuelva `true`, la escena se queda quieta. */
@@ -210,8 +212,8 @@ export class EscenaNivel extends Phaser.Scene {
 
   /** Empieza el nivel desde cero. `abre`: como al reaparecer, desde la oscuridad. */
   empezar(abre = false): void {
-    const { nivel, jugador } = this.#opciones;
-    this.sim = new Simulacion(nivel, jugador(), Date.now());
+    const { nivel, jugador, antes } = this.#opciones;
+    this.sim = new Simulacion(nivel, jugador(), Date.now(), antes?.());
     this.#bucle = new Bucle();
     this.#estallado = false;
     this.ultimaMuerte = null;
@@ -428,6 +430,7 @@ export class EscenaNivel extends Phaser.Scene {
     else if (e.tipo === 'jefeDerrotado') {
       const restos = this.#combate.restos(e.casa);
       if (restos) this.#efectos.derrota(restos, e.x / PISTA, e.y / PISTA);
+      this.#restos.caer(e.casa);
     }
     if ((e.tipo === 'jefeHerido' || e.tipo === 'jefeDerrotado') && e.con === 'sierra') {
       // Donde se tocan: a medio camino entre los dos.
@@ -508,10 +511,10 @@ export class EscenaNivel extends Phaser.Scene {
   /** Rehace las pistas, tableros, techos y puerta si algo ha cambiado. */
   #pintarLaberinto(aparecer: boolean): void {
     const { estado } = this.sim;
-    const { bloqueActivo, fase, descubiertos, actual, ejePuente, puentesRotos, tunelesAbiertos, puerta, itemsGastados, repuestos, huecosVistos } = estado;
+    const { bloqueActivo, fase, descubiertos, actual, ejePuente, puentesRotos, tunelesAbiertos, puerta, itemsGastados, repuestos, huecosVistos, vencidos } = estado;
     const firma = JSON.stringify([
       this.#lado, bloqueActivo, fase, descubiertos.length, ejePuente && [actual, ejePuente], puentesRotos, tunelesAbiertos, puerta,
-      itemsGastados, repuestos, huecosVistos, EN_PRUEBA.degradado,
+      itemsGastados, repuestos, huecosVistos, vencidos.length, EN_PRUEBA.degradado,
     ]);
     if (firma === this.#firma || !this.#lado) return;
     this.#firma = firma;

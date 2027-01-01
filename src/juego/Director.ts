@@ -4,7 +4,7 @@ import type * as Phaser from 'phaser';
 import portada from '../datos/portada.json';
 import { leerNivel, sePuedeEmpezar, type Nivel } from '../nucleo/nivel.ts';
 import { empezarViaje, sePuedeEntrar, type NodoMundo, type Overworld } from '../nucleo/overworld.ts';
-import { abandonar, anotarSecretos, completar, costoGrua, estaCompletado, haAvanzado, jugadorDe, llamarGrua, partidaNueva, practicar, secretosDe, trasGameOver, type Partida } from '../nucleo/partida.ts';
+import { abandonar, anotarHuella, anotarSecretos, comoSeDejo, completar, costoGrua, estaCompletado, gastarPermiso, haAvanzado, jugadorDe, llamarGrua, partidaNueva, practicar, quedaAlgo, secretosDe, trasGameOver, type Partida } from '../nucleo/partida.ts';
 import { jugadorInicial, type Jugador } from '../nucleo/sim/estado.ts';
 import { recuentoSecretos } from '../nucleo/sim/secretos.ts';
 import { propios } from '../propios/navegador.ts';
@@ -12,7 +12,7 @@ import { porQueNo, type Ficha } from '../propios/Propios.ts';
 import type { Reproductor } from '../sonido/Reproductor.ts';
 import type { Ayudas } from './desarrollo.ts';
 import { AVISO_GUARDADO_MS, PORTADA } from './ajustes.ts';
-import { cocheDePrueba, cocheRegalado } from './cochePrueba.ts';
+import { cocheDePrueba, cocheRegalado, permisosDePrueba } from './cochePrueba.ts';
 import { elemento, marcarSilencio } from './dom.ts';
 import { EscenaMundo, type NovedadMundo } from './EscenaMundo.ts';
 import { EscenaNivel, type Fotograma } from './EscenaNivel.ts';
@@ -25,6 +25,7 @@ import { MisNiveles } from './MisNiveles.ts';
 import { DIRECCION_EDITOR_DEV, direccionEditor, ETAPA_2, PARAMETRO_MIS_NIVELES, PARAMETRO_NOTA, segunEtapa } from './modo.ts';
 import { MUNDO, MUNDO_DEV, NIVELES } from './niveles.ts';
 import { Opciones } from './Opciones.ts';
+import { menuReciclar } from './pantallas.ts';
 import { Piloto } from './piloto.ts';
 import { Portada, type EstadoPartida } from './Portada.ts';
 import { Remolque } from './remolque.ts';
@@ -38,6 +39,8 @@ interface EnNivel {
   readonly cuenta: boolean;
   /** Se practica desde cero: de la partida solo cambia que se ha hecho, y los secretos que se encuentren. */
   readonly practica?: boolean;
+  /** Ha vuelto a un nivel completado con un permiso: está como lo dejó (etapa 2, 3.8). */
+  readonly reciclado?: boolean;
   /** Es uno de Mis niveles. `texto`: el que se está jugando, por si entretanto se cambia. */
   readonly propio?: { readonly id: string; readonly texto: string };
 }
@@ -60,6 +63,8 @@ export class Director {
   /** La que se está jugando. `null` hasta que se elige en la portada. */
   #actual: Partida | null = null;
   readonly #avisoGuardado = elemento('div', 'panel aviso-guardado');
+  /** Permisos pedidos en la dirección, solo para probar. Se dan una vez. */
+  #permisosPrueba: number;
   /** Nodo del nivel en el que se ha llamado a la grúa: al abrir el mapa se ve cómo trae el carro. */
   #remolcaDesde: string | null = null;
   /** Niveles que ya estaban completados la última vez que se vio el mapa. */
@@ -79,6 +84,7 @@ export class Director {
   constructor(juego: Phaser.Game, contenedor: HTMLElement, teclas: Teclas, sonido: Reproductor, ayudas: Ayudas | null, dev: boolean) {
     this.#cochePrueba = dev || import.meta.env.DEV ? cocheDePrueba(location.search) : null;
     this.#regalo = dev ? cocheRegalado(location.search) : null;
+    this.#permisosPrueba = dev ? permisosDePrueba(location.search) : 0;
     this.#mundo = dev ? MUNDO_DEV : MUNDO;
     this.#guardado = new Guardado(() => localStorage, this.#mundo, dev ? CLAVE_PARTIDA_DEV : CLAVE_PARTIDA);
     this.#juego = juego;
@@ -277,6 +283,8 @@ export class Director {
   async #abrirMundo(): Promise<Punto> {
     const vistos = this.#vistos;
     if (this.#regalo) this.#partida = this.#regalo(this.#partida);
+    if (this.#permisosPrueba) this.#partida = { ...this.#partida, permisos: Math.max(this.#partida.permisos, this.#permisosPrueba) };
+    this.#permisosPrueba = 0;
     const { completados, nodo } = this.#partida;
     this.#vistos = completados;
     const viaje = empezarViaje(this.#mundo, nodo, completados);
@@ -359,13 +367,23 @@ export class Director {
     if (!(escena instanceof EscenaMundo) || this.#transicion.enMarcha || !escena.parada) return;
     const nodo = escena.parada;
     if (sePuedeEntrar(this.#mundo, nodo, this.#partida.completados)) void this.#entrar(nodo, escena);
-    else this.#negar(nodo.proximamente ? 'Este nivel aún no está listo' : 'Ya lo has completado');
+    else if (nodo.proximamente) this.#negar('Este nivel aún no está listo');
+    else if (!this.#partida.permisos || !ETAPA_2) this.#negar('Ya lo has completado');
+    else if (!quedaAlgo(this.#partida, NIVELES.get(nodo.nivel!)!)) this.#negar('No dejaste nada en este nivel');
+    else this.#ficha.preguntar((cerrar) => menuReciclar(this.#partida.permisos, {
+      volver: cerrar,
+      usar: () => {
+        cerrar();
+        this.#partida = gastarPermiso(this.#partida);
+        void this.#entrar(nodo, escena, true);
+      },
+    }));
   }
 
-  async #entrar(nodo: NodoMundo, escena: EscenaMundo): Promise<void> {
+  async #entrar(nodo: NodoMundo, escena: EscenaMundo, reciclado = false): Promise<void> {
     this.#sonido.sonar('entrarNivel', { deMenu: true });
     const nivel = NIVELES.get(nodo.nivel!)!;
-    await this.#transicion.pasar(this.#enContenedor(escena.carroEnPagina), () => this.#abrirNivel(nivel, nodo.practica ? jugadorInicial : () => jugadorDe(this.#partida), true, { practica: nodo.practica === true }), nodo.nombre);
+    await this.#transicion.pasar(this.#enContenedor(escena.carroEnPagina), () => this.#abrirNivel(nivel, nodo.practica ? jugadorInicial : () => jugadorDe(this.#partida), true, { practica: nodo.practica === true, reciclado }), nodo.nombre);
   }
 
   // ---------- Niveles ----------
@@ -400,7 +418,7 @@ export class Director {
     await this.#transicion.pasar(this.#centroCarro(this.#escena as EscenaNivel), () => this.#abrirPortada(id));
   }
 
-  async #abrirNivel(nivel: Nivel, jugador: () => Jugador, cuenta: boolean, mas: Pick<EnNivel, 'propio' | 'practica'> = {}): Promise<Punto> {
+  async #abrirNivel(nivel: Nivel, jugador: () => Jugador, cuenta: boolean, mas: Pick<EnNivel, 'propio' | 'practica' | 'reciclado'> = {}): Promise<Punto> {
     this.#enNivel = { nivel, cuenta, ...mas };
     const cerrar = (): void => {
       this.#opciones.enPractica(false);
@@ -415,6 +433,7 @@ export class Director {
         const suyo = segunEtapa((deLaPartida ? null : this.#cochePrueba?.(jugador())) ?? jugador(), cuenta && !mas.practica ? this.#partida : undefined);
         return this.#ayudas?.ajustar(suyo) ?? suyo;
       },
+      ...(mas.reciclado && { antes: () => comoSeDejo(this.#partida, nivel) }),
       leerEntrada: () => this.#teclas.leer(),
       enPausa: () => this.#transicion.cerrando || this.#interfaz.enPausa,
       alDibujar: (e, fotograma) => {
@@ -442,13 +461,19 @@ export class Director {
     for (const { tipo } of eventos) {
       if (tipo === 'secretoEncontrado') this.#partida = anotarSecretos(this.#partida, en.nivel, estado);
       else if (tipo === 'gameOver' && !en.practica && !this.#riesgo()) this.#partida = trasGameOver(this.#partida);
-      else if (tipo === 'nivelCompleto') this.#partida = en.practica ? practicar(this.#partida, en.nivel.id) : completar(this.#partida, en.nivel.id, estado.jugador);
+      else if (tipo === 'nivelCompleto') this.#partida = en.practica ? practicar(this.#partida, en.nivel.id) : this.#completar(en, estado);
     }
+  }
+
+  #completar({ nivel, reciclado = false }: EnNivel, estado: EscenaNivel['sim']['estado']): Partida {
+    const cuenta = reciclado || !estaCompletado(this.#partida, nivel.id);
+    return completar(cuenta ? anotarHuella(this.#partida, nivel, estado) : this.#partida, nivel.id, estado.jugador, reciclado);
   }
 
   /** Practicando, probando o repitiendo no se pierde nada. */
   #avisoSalida(): string {
-    const { cuenta, nivel, practica } = this.#enNivel!;
+    const { cuenta, nivel, practica, reciclado } = this.#enNivel!;
+    if (reciclado) return 'Perderás lo de este intento y el permiso.';
     return !cuenta || practica || estaCompletado(this.#partida, nivel.id) ? '' : 'Perderás lo de este intento.';
   }
 
@@ -457,7 +482,7 @@ export class Director {
     if (!ETAPA_2 || !this.#avisoSalida()) return null;
     const { sim } = this.#escena as EscenaNivel;
     return {
-      perderVida: () => (this.#partida = abandonar(this.#partida, sim.estado.jugador.vidas)),
+      ...(!this.#enNivel!.reciclado && { perderVida: () => (this.#partida = abandonar(this.#partida, sim.estado.jugador.vidas)) }),
       cobra: costoGrua(this.#partida),
       llamarGrua: () => {
         this.#remolcaDesde = this.#partida.nodo;

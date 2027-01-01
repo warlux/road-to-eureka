@@ -7,6 +7,7 @@ const TRAZOS = {
   controles: '<rect x="8.750" y="3.500" width="6.500" height="6.500" rx="1.500" fill="currentColor"/><rect x="1.500" y="13" width="6.500" height="6.500" rx="1.500"/><rect x="8.750" y="13" width="6.500" height="6.500" rx="1.500"/><rect x="16" y="13" width="6.500" height="6.500" rx="1.500"/>',
   editor: '<path d="M14.500 5.500a4.500 4.500 0 005.700 5.700L9.500 21.500l-4-4z" fill="currentColor" fill-opacity=".3"/><path d="M14.500 5.500a4.500 4.500 0 016-2.800l-2.700 2.800 1 2 2.500.5"/>',
   reiniciar: '<path d="M19.500 12a7.500 7.500 0 11-2.300-5.400M19.500 3v5h-5"/>',
+  chatarra: '<path d="M5 2.500H14L19.500 8v13.500H5z" fill="currentColor" fill-opacity=".2"/><path d="M14 2.500V8h5.500"/><circle cx="12.200" cy="14.500" r="2.300"/><path d="M12.200 10.300v1.500M12.200 17.200v1.500M8 14.500h1.500M14.900 14.500h1.500M9.300 11.600l1 1M14.100 16.400l1 1M15.100 11.600l-1 1M10.300 16.400l-1 1" stroke-width="1.700"/>',
   grua: '<path d="M9.500 17h5M2 17h2.500M19.500 17H22v-4.500L19.500 9H14.500v8M14.500 13h-3L4 4.500v4"/><path d="M4 8.500a1.700 1.700 0 101.700 1.700"/><circle cx="7" cy="17.500" r="2.200" fill="currentColor"/><circle cx="17" cy="17.500" r="2.200" fill="currentColor"/>',
   mapa: '<path d="M12 21s7-6.500 7-11.500a7 7 0 10-14 0C5 14.500 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.300" fill="currentColor"/>',
   pausa: '<path d="M8 5v14M16 5v14" stroke-width="4"/>',
