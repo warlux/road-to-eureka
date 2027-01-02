@@ -17,6 +17,7 @@ declare module 'node:fs' {
   export function renameSync(de: string, a: string): void;
   export function unlinkSync(ruta: string): void;
 }
+declare const process: { readonly env: Record<string, string | undefined> };
 declare module 'node:worker_threads' {
   export class Worker {
     constructor(codigo: string, opciones: { eval: true; workerData: unknown });

@@ -30,6 +30,8 @@ jobs:
       # Sus equipos son más lentos: se da más tiempo a cada prueba, no menos pruebas.
       - run: npm test -- --test-timeout=30000
       - run: npm run build
+      # Abren el juego en el Chrome que ya traen estos equipos.
+      - run: npm run pantalla -- --test-timeout=180000
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist

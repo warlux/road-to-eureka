@@ -30,6 +30,7 @@ son normativas: si el código Java y el plan difieren, manda el plan.
    `Date`, `performance`, `Math.random`, `setTimeout` ni `setInterval`. Lo vigila `pruebas/pureza.test.ts`.
 4. Una tarea termina cuando `npm run verificar` pasa y se cumplen sus criterios.
    Si algo no se pudo comprobar, se dice.
+   Lo que se vea, se mira también en pantalla, y si es una ventana o un flujo nuevo, lleva su prueba en `pruebas/pantalla`.
 5. Identificadores del dominio en español, como en el original (`pista`, `bloque`, `puerta`).
 6. En `src/nucleo` y `herramientas/` se importa con la extensión `.ts` (así `node herramientas/x.ts` corre sin nada más).
 7. Si una tarea falla dos veces, no seguir probando: subir de esfuerzo o de modelo (sección 8).
@@ -43,4 +44,5 @@ son normativas: si el código Java y el plan difieren, manda el plan.
 | `npm test` | Pruebas |
 | `npm run tipos` | Revisión de tipos |
 | `npm run build` | Compilación |
-| `npm run verificar` | Tipos, pruebas y compilación |
+| `npm run pantalla` | Pruebas en pantalla: abren el juego en un navegador sin ventana (`pruebas/pantalla`) |
+| `npm run verificar` | Tipos, pruebas, compilación y pruebas en pantalla |

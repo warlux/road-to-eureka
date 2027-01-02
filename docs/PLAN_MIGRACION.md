@@ -720,6 +720,17 @@ Pedido por el autor tras intentarlo en su celular. **Primera propuesta, a falta 
 - **Por ver:** si va fluido en un teléfono normal (T9.2), si la palanca se siente bien, y la pantalla completa.
 - **El editor se queda para la computadora:** en un teléfono, Mis niveles lo dice antes de abrirlo, y ofrece traer un nivel con Importar.
 
+### 5.28 Pruebas en pantalla
+
+Las pruebas de `pruebas/` no abren el juego: comprueban las reglas. Lo que se ve tiene las suyas en `pruebas/pantalla`, con `npm run pantalla`, y también se pasan antes de publicar.
+
+- **Abren el juego de verdad** en el Chrome o el Edge que haya, sin ventana y con un perfil vacío: no tocan las partidas de nadie (`navegador.ts`).
+- **El tiempo no corre solo.** Avanza cuando la prueba lo dice, con las animaciones incluidas, y el azar sale siempre igual. Por eso diez segundos de juego tardan menos de uno.
+- **Cuatro pantallas:** computadora, ventana pequeña y celular de pie y tumbado. En todas se mira que nada se corte ni se salga de su ventana o de su botón (`malColocado`, en `juego.ts`).
+- **Ningún error en la consola** en ninguna de ellas.
+- `publicado` y `editor` prueban lo mismo que se sube a la web; las demás, la versión de desarrollo, que deja cambiar lo que pasa en un nivel para no tener que jugarlo entero.
+- Lo que no dicen es si algo queda bonito o se siente bien: eso se sigue mirando y jugando.
+
 ---
 
 ## 6. Datos de referencia (normativo)

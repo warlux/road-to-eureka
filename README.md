@@ -18,7 +18,8 @@ Requiere Node 26 (sirven también 24 y 22.12+).
 | `npm run dev` | Servidor local en http://localhost:5173 (juego). Con `?dev`, `http://localhost:5173/?dev`, el editor de los niveles del juego |
 | `npm test` | Ejecuta las pruebas |
 | `npm run tipos` | Revisa los tipos sin generar archivos |
-| `npm run verificar` | Tipos, pruebas y compilación |
+| `npm run pantalla` | Abre el juego en un navegador sin ventana y comprueba lo que se ve. Necesita Chrome o Edge |
+| `npm run verificar` | Tipos, pruebas, compilación y pruebas en pantalla |
 
 ## Controles
 
