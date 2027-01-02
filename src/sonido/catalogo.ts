@@ -54,6 +54,10 @@ const RECETAS = {
     capas: [...notas([84, 88, 91, 96, 100, 103], 60, 150, { onda: 'square', vol: 0.12 }, { ultima: 420 }), ...notas([72, 79], 180, 260, { onda: 'triangle', vol: 0.18 }, { ultima: 480 })],
   },
   item: { que: 'Item para la bolsa: salto, escudo, sierra, TNT o llanta', varia: 0.02, capas: notas([72, 76, 79, 84], 50, 90, { onda: 'square', vol: 0.13 }, { ultima: 190 }) },
+  energia: {
+    que: 'El carro recupera energía: redondo y cálido, sin nada de metal',
+    capas: [...notas([60, 64, 67, 72], 95, 170, { onda: 'triangle', vol: 0.24 }, { ultima: 420 }), ...notas([84], 0, 260, { onda: 'sine', vol: 0.08 }, { desde: 300 })],
+  },
   llave: {
     que: 'Llave',
     capas: [...notas([79, 83, 86, 91], 85, 130, { onda: 'square', vol: 0.13 }, { ultima: 420 }), ...notas([67, 74], 170, 240, { onda: 'triangle', vol: 0.2 }, { ultima: 420 })],

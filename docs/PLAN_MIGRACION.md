@@ -494,7 +494,7 @@ Pedido por el autor; se adelanta desde la fase 9. Efectos cortos con carácter d
 
 | Momento | Sonidos |
 |---|---|
-| Conseguir | moneda (en cadena, cada una un poco más aguda), diamante, item, llave, llave fantasma, secreto |
+| Conseguir | moneda (en cadena, cada una un poco más aguda), diamante, item, reparación, llave, llave fantasma, secreto |
 | Chocar | bomba, muro, muro grande, clavos y su vuelta a salir, y un toque muy leve al topar con una pared, solo al empezar a tocarla |
 | Perder | peaje, ladrón al acecho, al robar y sin nada que robar, golpe absorbido por el escudo, caer al abismo, hundirse en el agua, estallar, GAME OVER |
 | Usar | salto, rampa, salto largo, aterrizar, sierra mientras corta, romper con ella, escudo encendido y vencido, abrir un túnel, cambiar de item, usar algo sin tenerlo |
@@ -777,6 +777,7 @@ Zona de contacto: el centro de la pista (30–70). «Permanente» = se rearma al
 | `diamante` | +100.000 de dinero | no | no |
 | `salto`, `escudo`, `sierra`, `tnt`, `llaveN` | +1 del item | no | no |
 | `llanta` | +1 llanta, hasta las del vehículo (D48). Con todas puestas no se recoge: se queda en la pista, por si luego se pincha. Si era un secreto, cuenta como encontrado | no | no |
+| `reparacion` | +2 de energía en el momento, sin pasar de la del vehículo. No va a la bolsa ni sale entre lo encontrado. Con el carro entero se queda en la pista. No es de v1: la pidió el autor para que un nivel largo no sea cruel | no | no |
 | `llaveFantasma` | +1 (corrige L1) | no | no |
 | `bomba` | −1 de energía | no | sí |
 | `muro` | −1 de energía | no | sí |

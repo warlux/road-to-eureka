@@ -24,7 +24,8 @@ export type ItemId =
   | 'jefe1'
   | 'cartel'
   | 'permiso'
-  | 'pieza';
+  | 'pieza'
+  | 'reparacion';
 
 /** Items que se acumulan en la bolsa del jugador. */
 export type ItemContable = Extract<ItemId, 'salto' | 'escudo' | 'sierra' | 'tnt' | 'llanta' | 'llaveN' | 'llaveFantasma'>;
@@ -34,6 +35,8 @@ export type Efecto =
   /** +1 del item en la bolsa. */
   | { readonly tipo: 'sumarItem'; readonly item: ItemContable }
   | { readonly tipo: 'danio'; readonly unidades: number }
+  /** Devuelve energía en el momento, sin pasar de la que cabe: no va a la bolsa. */
+  | { readonly tipo: 'reparar'; readonly unidades: number }
   /** El contador no baja de 0. */
   | { readonly tipo: 'perderLlanta'; readonly cantidad: number }
   /** Si no alcanza, cobra todo lo que haya y deja pasar. */
@@ -93,10 +96,15 @@ export const ITEMS: Readonly<Record<ItemId, DatosItem>> = {
   cartel: item({ tipo: 'cartel' }),
   permiso: item({ tipo: 'hallazgo' }),
   pieza: item({ tipo: 'hallazgo' }),
+  reparacion: item({ tipo: 'reparar', unidades: 2 }),
 };
 
-/** Es bueno recogerlo: da dinero, algo para la bolsa o algo para la partida. */
-export const seGana = (item: ItemId): boolean => ['dinero', 'sumarItem', 'hallazgo'].includes(ITEMS[item].efecto.tipo);
+/** Es bueno recogerlo: da dinero, algo para la bolsa o para la partida, o arregla el carro. */
+export const seGana = (item: ItemId): boolean => ['dinero', 'sumarItem', 'hallazgo', 'reparar'].includes(ITEMS[item].efecto.tipo);
+
+/** Solo arregla el carro. Si no le falta nada, se queda en la pista. */
+export type Arreglo = Extract<ItemId, 'llanta' | 'reparacion'>;
+export const esArreglo = (item: ItemId): item is Arreglo => item === 'llanta' || item === 'reparacion';
 
 /** Objeto del mapa que perjudica a quien lo toca. */
 export const esDanino = (item: ItemId): boolean => ['danio', 'perderLlanta', 'peaje', 'robo'].includes(ITEMS[item].efecto.tipo);

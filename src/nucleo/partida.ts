@@ -2,7 +2,7 @@
 // Cada función devuelve una partida nueva; quien la guarda decide cuándo (`src/juego/guardado.ts`).
 import { COCHE_INICIAL, cocheDe, COCHES, SIN_MEJORAS, vehiculoCon, type Mejoras } from './coches.ts';
 import { JEFE_CAJA, PISTA, VIDAS_INICIALES } from './constantes.ts';
-import { EN_MALETERO, esDanino, ITEMS, seGana, type ItemContable, type ItemId, type Mercancia } from './items.ts';
+import { EN_MALETERO, esArreglo, esDanino, ITEMS, seGana, type ItemContable, type ItemId, type Mercancia } from './items.ts';
 import type { Casilla, Nivel } from './nivel.ts';
 import { esHueco } from './pistas.ts';
 import { jugadorInicial, type Antes, type EstadoSim, type Gastado, type Jugador, type SoloLectura, type Vencido } from './sim/estado.ts';
@@ -263,7 +263,7 @@ export function comoSeDejo(partida: Partida, { id, pistas }: Nivel): Antes {
 export function quedaAlgo(partida: Partida, nivel: Nivel): boolean {
   const { gastados } = comoSeDejo(partida, nivel);
   const { encontrados, total } = secretosDe(partida, nivel);
-  return (total ?? Infinity) > encontrados || nivel.pistas.some(({ item }, i) => seGasta(item) && seGana(item) && item !== 'llanta' && !gastados[i]);
+  return (total ?? Infinity) > encontrados || nivel.pistas.some(({ item }, i) => seGasta(item) && seGana(item) && !esArreglo(item) && !gastados[i]);
 }
 
 /** Gasta un permiso al entrar. */

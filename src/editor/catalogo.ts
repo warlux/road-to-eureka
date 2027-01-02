@@ -62,6 +62,7 @@ export const CATALOGO: readonly Pestana[] = [
       objeto('Sierra', 'sierra'),
       objeto('TNT', 'tnt'),
       objeto('Llanta', 'llanta'),
+      objeto('Energía', 'reparacion'),
       objeto('Llave', 'llaveN'),
       objeto('Llave fantasma', 'llaveFantasma'),
       { ...objeto('Permiso de chatarrería', 'permiso'), soloDelJuego: true },

@@ -2,7 +2,7 @@
 // `JSON.stringify` y los tiempos son números de paso. Las pistas se citan por su índice en `nivel.pistas`.
 import { VIDAS_INICIALES } from '../constantes.ts';
 import type { Caja, Circulo } from '../geometria.ts';
-import type { Arma, ItemContable, ItemId } from '../items.ts';
+import type { Arma, Arreglo, ItemContable, ItemId } from '../items.ts';
 import type { Lado, Tablero } from '../pistas.ts';
 import { VEHICULO_V1, type Vehiculo } from '../vehiculos.ts';
 import type { Laberinto } from './laberinto.ts';
@@ -271,7 +271,7 @@ export type Evento =
   /** Los clavos. `perdidas`: las llantas que se ha dejado de verdad. */
   | { readonly tipo: 'pinchazo'; readonly perdidas: number }
   /** Pasa sobre algo de lo que ya no le cabe más: lo deja donde está, por si luego le hace falta. `lleva`: los que tiene. */
-  | { readonly tipo: 'noCabe'; readonly item: ItemContable; readonly lleva: number }
+  | { readonly tipo: 'noCabe'; readonly item: ItemContable | Arreglo; readonly lleva: number }
   /** Lo que el peaje ha cobrado de verdad. */
   | { readonly tipo: 'cobrado'; readonly dinero: number }
   /** Lo que el ladrón se ha llevado de verdad. */
@@ -284,7 +284,8 @@ export type Evento =
   /** `pista`: la entrada, aunque se abra desde la salida. */
   | { readonly tipo: 'tunelAbierto'; readonly pista: number }
   /** `x`, `y`: su centro, en px de mundo. También al pisar un obstáculo, un peaje o unos clavos. */
-  | { readonly tipo: 'itemRecogido'; readonly item: ItemId; readonly x: number; readonly y: number }
+  /** `cantidad`: lo que ha dado, si no es siempre lo mismo. */
+  | { readonly tipo: 'itemRecogido'; readonly item: ItemId; readonly x: number; readonly y: number; readonly cantidad?: number }
   /** La sierra lo ha roto antes de que actuara. */
   | { readonly tipo: 'itemDestruido'; readonly item: ItemId; readonly x: number; readonly y: number }
   /** `x`, `y`: su casilla. */

@@ -18,6 +18,7 @@ export interface Aviso {
 export function ganancia(item: ItemId): number | null {
   const { efecto } = ITEMS[item];
   if (efecto.tipo === 'dinero') return efecto.cantidad;
+  if (efecto.tipo === 'reparar') return efecto.unidades;
   return efecto.tipo === 'sumarItem' || efecto.tipo === 'hallazgo' ? 1 : null;
 }
 

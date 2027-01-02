@@ -43,8 +43,7 @@ export class CapaAvisos {
   }
 
   /** `desde`: dónde está el item, en px de la página. Lo que no es una ganancia se ignora. */
-  recogido(item: ItemId, desde: Punto): void {
-    const cantidad = ganancia(item);
+  recogido(item: ItemId, desde: Punto, cantidad = ganancia(item)): void {
     if (cantidad === null) return;
     const aviso = this.#avisos.agregar(item, cantidad);
     if (this.#fichas.has(aviso)) return;

@@ -209,6 +209,33 @@ describe('maletero', () => {
   });
 });
 
+describe('reparación', () => {
+  const con = (energia: number): Conductor => new Conductor(nivel(recta('reparacion')), { ...jugadorInicial(), energia });
+
+  test.each([[1, 3, 2], [2, 3, 1]])('con %i de energía queda en %i: se usa al tocarla, y no va a la bolsa', (energia, queda, cantidad) => {
+    const c = cruzar(con(energia));
+    expect(c.estado.jugador).toEqual({ ...jugadorInicial(), energia: queda });
+    expect(c.estado.itemsGastados[1]).toBe('usado');
+    expect(c.eventos).toContainEqual(expect.objectContaining({ tipo: 'itemRecogido', item: 'reparacion', cantidad }));
+    expect(c.estado.hallados).toEqual({});
+  });
+
+  test('con el carro entero se queda en la pista, y sirve al volver con un golpe', () => {
+    const c = conductor(recta('reparacion', 'bomba'));
+    c.hasta('E', () => c.tipos().includes('golpe'));
+    expect(c.estado.jugador.energia).toBe(2);
+    expect(veces(c, 'noCabe')).toBe(1);
+    c.hastaPista('O', 0, 0);
+    expect(c.estado.jugador.energia).toBe(3);
+    expect(c.estado.itemsGastados[1]).toBe('usado');
+  });
+
+  test('un coche con más energía recupera lo mismo', () => {
+    const c = cruzar(new Conductor(nivel(recta('reparacion')), { ...jugadorInicial({}, { ...VEHICULO_V1, energiaMax: 5 }), energia: 1 }));
+    expect(c.estado.jugador.energia).toBe(3);
+  });
+});
+
 describe('llantas', () => {
   const velocidad = (c: Conductor): number => {
     const { x } = c.estado.carro;

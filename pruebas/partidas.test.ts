@@ -531,7 +531,7 @@ function* pulsaciones(serie: Azar): Generator<Partial<Entrada>, never> {
 }
 
 const REPARTIBLES: readonly ItemId[] = [
-  'moneda', 'escudo', 'tnt', 'sierra', 'llanta', 'bomba', 'muro', 'muroGrande', 'clavos', 'peaje', 'robaObjetos', 'bomba', 'muroGrande',
+  'moneda', 'escudo', 'tnt', 'sierra', 'llanta', 'reparacion', 'bomba', 'muro', 'muroGrande', 'clavos', 'peaje', 'robaObjetos', 'bomba', 'muroGrande',
 ];
 
 /**

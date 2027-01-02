@@ -5,7 +5,7 @@ import { MUERTE_SALTABLE_MS, PASO_MS, pasos, PISTA } from '../nucleo/constantes.
 import { hayMecha } from '../nucleo/sim/proyectiles.ts';
 import { sierraActiva } from '../nucleo/sim/recoger.ts';
 import { Cambios, enApuros, sonidosDe, volumenApuros } from '../sonido/eventos.ts';
-import type { ItemId } from '../nucleo/items.ts';
+import { esArreglo, type ItemId } from '../nucleo/items.ts';
 import type { Reproductor } from '../sonido/Reproductor.ts';
 import { escalaInterfaz, MUERTE } from './ajustes.ts';
 import { ayudaTecla, botonSuelto, elemento, marcarSilencio } from './dom.ts';
@@ -220,9 +220,9 @@ export class Interfaz {
       if (botin?.length) this.#botin.robado(botin);
       this.#mensajes.ocurre(e, botin ? textoDelRobo(botin.length) : 0);
       if (e.tipo === 'escudoBloqueado') this.#hud.bloqueado();
-      if (e.tipo === 'noCabe' && e.item !== 'llanta') this.#hud.advertir(e.item);
+      if (e.tipo === 'noCabe' && !esArreglo(e.item)) this.#hud.advertir(e.item);
       if (e.tipo === 'secretoEncontrado') this.#hallazgo.encontrado();
-      if (e.tipo === 'itemRecogido') this.#avisos.recogido(e.item, this.#enPagina(escena, { x: e.x / PISTA, y: e.y / PISTA }));
+      if (e.tipo === 'itemRecogido') this.#avisos.recogido(e.item, this.#enPagina(escena, { x: e.x / PISTA, y: e.y / PISTA }), e.cantidad);
     }
     const carro = this.#enPagina(escena, escena.centroCarro);
     this.#avisos.pintar(delta, carro, escena.ladoEnPagina, this.#escala);

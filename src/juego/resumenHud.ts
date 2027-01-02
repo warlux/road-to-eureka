@@ -61,6 +61,7 @@ export const NOMBRE_AVISO: Readonly<Partial<Record<ItemId, string>>> = {
   llaveFantasma: 'Llave fantasma',
   permiso: 'Permiso de chatarrería',
   pieza: 'Pieza única',
+  reparacion: 'Energía',
 };
 
 export const NOMBRES: Readonly<Record<ItemContable, string>> = {

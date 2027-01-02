@@ -42,6 +42,7 @@ export function textoDe(e: Evento): Texto | null {
   if (e.tipo === 'pinchazo') return e.perdidas ? { lineas: [`−${e.perdidas} ${UNIDADES.llanta[e.perdidas === 1 ? 0 : 1]}`, 'Vas más lento'], pierde: true } : { lineas: ['Sin llantas'], pierde: false };
   if (e.tipo === 'resistido') return { lineas: ['Daño evitado'], pierde: false, tono: 'libra' };
   // De qué, lo dice su casilla, que parpadea.
+  if (e.tipo === 'noCabe' && e.item === 'reparacion') return { lineas: ['Tu carro está entero'], pierde: false };
   if (e.tipo === 'noCabe') return e.item === 'llanta' ? { lineas: [`Ya llevas ${e.lleva} llantas`], pierde: false } : { lineas: ['Ya no cabe'], pierde: false, tono: 'leve', cada: MENSAJE.noCabeCadaMs };
   if (e.tipo !== 'robado') return null;
   const items = Object.entries(e.items).map(([item, n]) => `−${n} ${UNIDADES[item as ItemContable][n === 1 ? 0 : 1]}`);

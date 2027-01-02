@@ -16,6 +16,7 @@ import peaje from './imagenes/items/peaje.png';
 import permiso from './imagenes/items/permiso.png';
 import peajePagado from './imagenes/items/peajePagado.png';
 import pieza from './imagenes/items/pieza.png';
+import reparacion from './imagenes/items/reparacion.png';
 import robaObjetos from './imagenes/items/robaObjetos.png';
 import salto from './imagenes/items/salto.png';
 import sierra from './imagenes/items/sierra.png';
@@ -36,6 +37,7 @@ export const IMAGENES_ITEMS = {
   peajePagado,
   permiso,
   pieza,
+  reparacion,
   robaObjetos,
   salto,
   sierra,
@@ -48,7 +50,7 @@ export type DibujoItem = keyof typeof IMAGENES_ITEMS;
  * Lo que se recoge se ve en la pista algo más pequeño que su imagen: así, con su contorno, queda aire hasta los bordes del camino,
  * que mide `PASILLO`. Solo se ve: se recoge igual. Lo que hace daño llena el camino a propósito.
  */
-const ESCALA: Partial<Record<DibujoItem, number>> = { moneda: 0.86, escudo: 0.76, salto: 0.82, sierra: 0.8, llanta: 0.92, diamante: 0.94, permiso: 0.88, pieza: 0.84 };
+const ESCALA: Partial<Record<DibujoItem, number>> = { moneda: 0.86, escudo: 0.76, salto: 0.82, sierra: 0.8, llanta: 0.92, diamante: 0.94, permiso: 0.88, pieza: 0.84, reparacion: 0.74 };
 
 export const escalaDe = (dibujo: string): number => ESCALA[dibujo as DibujoItem] ?? 1;
 

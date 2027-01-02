@@ -241,10 +241,17 @@ Todo se ve solo con `?dev` hasta T13.2, con su propia partida (`partida:dev`), s
 - [ ] **T11.2 Niveles 2, 3 y 4 provisionales.** *(S, medium)* Sencillos, con el dinero de 3.5, una pieza en el 4 y un permiso de chatarrería escondido, que es un objeto nuevo para el núcleo y para el editor.
   Aceptación: el analizador no da avisos importantes, y se completan con el coche inicial.
   **Hecho, a falta de que lo pruebe el autor.** El 2 ya no es de relleno: se hizo de nuevo con lo que recuerda el autor, y está abajo. El 3 tiene peaje, púas, un puente, un túnel con llave y, al fondo, un permiso. El 4, más difícil, tiene un jefe y, debajo de un puente que hay que romper con la sierra, la pieza del deportivo. Se pueden volver a hacer enteros en el editor: el permiso y la pieza salen en Objetos al editar los del juego, no en Mis niveles. El nodo del 2 es `provisional`: en la web sigue por venir hasta T13.2.
-  **El Nivel 2, a falta de que lo pruebe el autor.** Con el estilo del Nivel 1: caminos enrevesados, varias opciones y alguna injusta, objetos que se pueden perder y secretos. Es el triple de grande y crece hacia arriba. Sin jefe, ladrón ni permiso.
+  **El Nivel 2, en su segunda versión, a falta de que la pruebe el autor.** Con el estilo del Nivel 1: caminos enrevesados, varias opciones y alguna injusta, objetos que se pueden perder y secretos. Es el doble de grande y crece hacia arriba. Sin jefe, ladrón ni permiso. La primera era el triple, y al autor le pareció muy larga.
   - **EUREKA se ve casi al empezar**, pero por ahí las flechas no dejan pasar. La llave está en lo más al norte, y se vuelve por el otro lado. Si se pudiera entrar desde el inicio, bastaría con perder una vida con la llave en la bolsa para ahorrarse la vuelta.
   - Un diamante, cinco monedas, una sierra, un salto y tres secretos. **El diamante está bajo un puente** de la vuelta, que hay que romper con esa única sierra. El salto vale para una de dos rampas: la de un secreto o el atajo a la llave.
-  - `pruebas/nivel2.test.ts` lo recorre entero con el coche inicial.
+  - Dos llaves inglesas que devuelven 2 de energía en el momento (`reparacion`, plan de migración, 6.2): una a mitad de la subida y otra en la vuelta.
+
+  **Reglas del autor para hacer un nivel.** `pruebas/nivel2.test.ts` comprueba las tres primeras.
+  - Solo se cambia de zona donde hay que decidir: en un cruce, nunca en medio de un pasillo ni a los lados de un puente. Tras una bifurcación, cada camino es su propia zona.
+  - Un muro o una bomba se ven venir: no van nada más entrar en una zona.
+  - Hay un recorrido para quien se lo sabe de memoria que lo recoge todo sin perder energía, llantas ni vidas.
+  - Lo que arregla va después de lo que estropea: una llanta, tras unos clavos.
+  - Un rincón con premio no obliga a volver sobre los pasos: sale a otro camino por un solo sentido.
 
 ### Fase 12 — Tiendas
 

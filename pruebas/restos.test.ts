@@ -9,6 +9,7 @@ import { botinDe, llegaEn, momentoDelRobo, poseDelRobo, saleEn, textoDelRobo, ty
 import { MUERTE_MS, PASILLO } from '../src/nucleo/constantes.ts';
 import { esDanino, ITEMS, seGana, type ItemId } from '../src/nucleo/items.ts';
 import { jugadorInicial } from '../src/nucleo/sim/estado.ts';
+import { VEHICULO_V1 } from '../src/nucleo/vehiculos.ts';
 import { Conductor } from './conductor.ts';
 import { nivel, pista } from './niveles.ts';
 
@@ -20,7 +21,7 @@ const anillo = (item: ItemId) =>
     pista(0, 0, 'ES'), pista(1, 0, 'EO', { item }), pista(2, 0, 'EO'), pista(3, 0, 'OS'),
     ...[0, 1, 2, 3].map((x) => pista(x, 1, x === 0 ? 'NE' : x === 3 ? 'NO' : 'EO', { bloque: '2' })),
   ]);
-const conVida = () => ({ ...jugadorInicial({ sierra: 2, llanta: 3 }), energia: 9, dinero: 90_000 });
+const conVida = () => ({ ...jugadorInicial({ sierra: 2, llanta: 3 }, { ...VEHICULO_V1, energiaMax: 12 }), energia: 9, dinero: 90_000 });
 const tocar = (item: ItemId) => {
   const c = new Conductor(anillo(item), conVida());
   return c.hasta('E', () => c.estado.itemsGastados[1] !== undefined);

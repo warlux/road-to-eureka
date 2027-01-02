@@ -22,6 +22,7 @@ test('qué se anuncia y con qué texto', () => {
     llaveFantasma: 'Llave fantasma +1',
     permiso: 'Permiso de chatarrería +1',
     pieza: 'Pieza única',
+    reparacion: 'Energía +2',
   });
 });
 

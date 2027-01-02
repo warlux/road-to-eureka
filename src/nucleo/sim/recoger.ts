@@ -1,7 +1,7 @@
 // Items: uso de la bolsa, sierra y efecto de lo que hay en el centro de la pista (plan, 6.2).
 import { ESCUDO_MS, PISTA, pasos, SIERRA_CAJA, SIERRA_DESPLAZAMIENTO, SIERRA_MS, ZONA_CENTRAL } from '../constantes.ts';
 import { contiene, intersecta, type Caja } from '../geometria.ts';
-import { EN_MALETERO, ITEMS, seGana, SELECTOR, type ItemContable, type ItemId } from '../items.ts';
+import { EN_MALETERO, type Arreglo, ITEMS, seGana, SELECTOR, type ItemContable, type ItemId } from '../items.ts';
 import { cajaItem } from '../muros.ts';
 import { ejeTunel, interiorDe, type Casilla } from '../nivel.ts';
 import { esHueco, VECINO } from '../pistas.ts';
@@ -181,17 +181,18 @@ export function tocarCentro(mundo: Mundo): void {
   }
 }
 
-/** De eso ya no le cabe ni uno más. */
-export function estaLleno({ vehiculo, bolsa }: SoloLectura<Jugador>, item: ItemId): item is ItemContable {
+/** De eso ya no le cabe ni uno más, o no le hace falta. */
+export function estaLleno({ vehiculo, bolsa, energia }: SoloLectura<Jugador>, item: ItemId): item is ItemContable | Arreglo {
+  if (item === 'reparacion') return energia >= vehiculo.energiaMax;
   if (item === 'llanta') return bolsa.llanta >= vehiculo.llantas;
   return EN_MALETERO.some((i) => i === item && bolsa[i] >= vehiculo.maletero);
 }
 
 /** No le cabe: sigue en la pista. Se dice una vez, al llegar a ella. */
-function dejar({ estado, eventos }: Mundo, item: ItemContable, caja: Caja): void {
+function dejar({ estado, eventos }: Mundo, item: ItemContable | Arreglo, caja: Caja): void {
   const { carro, jugador } = estado;
   if (intersecta(caja, { ...carro.previa, w: carro.w, h: carro.h }) || eventos.some((e) => e.tipo === 'noCabe')) return;
-  eventos.push({ tipo: 'noCabe', item, lleva: jugador.bolsa[item] });
+  eventos.push({ tipo: 'noCabe', item, lleva: item === 'reparacion' ? jugador.energia : jugador.bolsa[item] });
 }
 
 /** Lo que ha soltado un jefe se coge tocando su caja (6.3). Aturdido no se recoge nada. */
@@ -215,8 +216,10 @@ function recoger(mundo: Mundo, item: ItemId, { x, y }: { x: number; y: number })
   const { efecto } = ITEMS[item];
   /** Encendido, el escudo se lleva también la sacudida (5.9). */
   const protegido = estado.escudoActivo;
-  eventos.push({ tipo: 'itemRecogido', item, x, y });
-  if (seGana(item)) estado.hallados[item] = (estado.hallados[item] ?? 0) + 1;
+  const repara = efecto.tipo === 'reparar' ? Math.min(efecto.unidades, jugador.vehiculo.energiaMax - jugador.energia) : 0;
+  eventos.push({ tipo: 'itemRecogido', item, x, y, ...(repara && { cantidad: repara }) });
+  jugador.energia += repara;
+  if (seGana(item) && efecto.tipo !== 'reparar') estado.hallados[item] = (estado.hallados[item] ?? 0) + 1;
   switch (efecto.tipo) {
     case 'dinero':
       ganar(estado, 'dinero', efecto.cantidad);

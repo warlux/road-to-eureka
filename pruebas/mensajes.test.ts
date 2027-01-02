@@ -76,6 +76,10 @@ describe('pinchar', () => {
     expect(al(0)).toEqual({ lineas: ['Sin llantas'], pierde: false });
   });
 
+  test('con el carro entero, la reparación se queda donde está, y se dice', () => {
+    expect(textos(con(recta('reparacion')).hastaPista('E', 2, 0).eventos)).toEqual(['Tu carro está entero']);
+  });
+
   test('sin que falte ninguna, una llanta se queda donde está, y se dice', () => {
     expect(textos(con(recta('llanta')).hastaPista('E', 2, 0).eventos)).toEqual(['Ya llevas 4 llantas']);
   });
