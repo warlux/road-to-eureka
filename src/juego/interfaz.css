@@ -3096,10 +3096,61 @@ html:not(.con-dedo) .solo-dedo {
   background-image: none !important;
   box-shadow: inset 0 0 0 2px #fff9;
 }
+/* Recién comprado, solo se ve esto. */
+.local .con-lista:has(.pregunta) {
+  grid-template-columns: 1fr 13rem;
+}
+.local .lista:empty {
+  display: none;
+}
+.local .mostrador:has(.pregunta) {
+  justify-content: center;
+}
+.local .pregunta {
+  display: grid;
+  justify-items: center;
+  gap: 1rem;
+  text-align: center;
+}
+.local .pregunta > .perfil {
+  width: min(21rem, 74%);
+}
+.local .pregunta > strong {
+  color: var(--local-oscuro);
+  font-size: max(18px, 2rem);
+  font-weight: 900;
+  line-height: 1.1;
+  text-wrap: balance;
+}
 .local .eleccion {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 0.75rem;
+  gap: 1rem;
+  width: 100%;
+}
+.menu.local .eleccion .llevar {
+  flex-direction: column;
+  gap: 0.25rem;
+  min-height: 6.5rem;
+  margin: 0;
+  padding: 0.5rem;
+  text-align: center;
+  animation: asomar-precio 0.4s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+.menu.local .eleccion .dejar {
+  animation-delay: 0.1s;
+}
+.local .eleccion .perfil {
+  width: 5.5rem;
+}
+.menu.local .eleccion .dibujo {
+  width: 3rem;
+  height: 2.9375rem;
+  color: #2c5085;
+}
+.local .eleccion .dibujo svg {
+  width: 2.375rem;
+  height: 2.375rem;
 }
 .menu.local .llevar.dejar:not(.apagado) {
   border-color: var(--canto);
@@ -3197,37 +3248,24 @@ html:not(.con-dedo) .solo-dedo {
 .local .al-maximo {
   justify-self: end;
 }
-/* La barra se corta en diagonal, y entre una parte y la siguiente se ve lo de detrás. Sin contorno: es el color el que tiene que verse. */
+/* La barra se corta en diagonal y cada color toca al siguiente. Todos brillan igual, con su parte de arriba más clara; lo vacío, no. */
 .local .medidor {
   --corte: 0.9375rem;
-  --hueco: 0.1875rem;
 
   position: relative;
   height: 1.375rem;
 }
 .local .medidor i {
   position: absolute;
-  top: 0;
-  bottom: 0;
-  left: calc(var(--de) - var(--corte));
-  width: calc(var(--a) - var(--de) + var(--corte) - var(--hueco));
+  inset: 0 auto 0 0;
   background: var(--color);
-  clip-path: polygon(var(--corte) 0, 100% 0, calc(100% - var(--corte)) 100%, 0 100%);
-}
-.local .medidor .primera {
-  left: 0;
-  width: calc(var(--a) - var(--hueco));
   border-radius: 0.1875rem 0 0 0.1875rem;
   clip-path: polygon(0 0, 100% 0, calc(100% - var(--corte)) 100%, 0 100%);
 }
-.local .medidor .cierra {
-  width: calc(var(--a) - var(--de) + var(--corte));
-}
-.local .medidor .primera.cierra {
-  width: 100%;
-}
 .local .medidor .fondo {
   --color: #e6dabb;
+
+  width: 100%;
 }
 .local .medidor .hay {
   --color: linear-gradient(#ffdc4d 0 45%, #ffb800 45%);
@@ -3237,13 +3275,13 @@ html:not(.con-dedo) .solo-dedo {
 }
 /* Hasta dónde se le puede mejorar. */
 .local .medidor .limite {
-  --color: #b5dbf7;
+  --color: linear-gradient(#d3ebfc 0 45%, #b0d8f5 45%);
 }
 .local .medidor .crece {
   animation: crecer 0.55s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 @keyframes crecer {
-  from { width: max(0rem, calc(var(--antes) - var(--hueco))); filter: brightness(1.35); }
+  from { width: var(--antes); filter: brightness(1.35); }
 }
 .local .cuanto {
   display: flex;
@@ -3607,6 +3645,9 @@ html:not(.con-dedo) .solo-dedo {
   .local .con-lista {
     flex-basis: auto;
     grid-template-columns: 4.25rem 1fr;
+  }
+  .local .con-lista:has(.pregunta) {
+    grid-template-columns: 1fr;
   }
   .local .con-lista .atiende {
     grid-column: 1 / -1;

@@ -42,24 +42,21 @@ const TOPE = Object.fromEntries(ATRIBUTOS.map((a) => [a, Math.max(...COCHES.map(
 const SUELO: Readonly<Partial<Record<Atributo, number>>> = { velocidad: 8 };
 
 /**
- * Una barra que se llena y termina en diagonal. Cada parte empieza donde acaba la anterior, y el resto es `fondo`. `antes`: lo que había hasta
- * ahora de la primera; si hay más, se la ve crecer.
+ * Una barra que se llena y termina en diagonal. Todas las partes empiezan en cero, la más larga al fondo: de cada una se ve lo que asoma bajo las
+ * demás, y entre dos colores no queda ningún hueco. `antes`: lo que había hasta ahora de la primera; si hay más, se la ve crecer.
  */
 function medidor(partes: readonly (readonly [clase: string, hasta: number])[], tope: number, antes?: number): HTMLElement {
   const m = elemento('span', 'medidor');
   const parte = (n: number): string => `${(100 * n) / tope}%`;
-  let de = 0;
-  for (const [clase, a] of [...partes, ['fondo', tope] as const]) {
-    if (a <= de) continue;
-    const i = elemento('i', `${clase}${de ? '' : ' primera'}${a === tope ? ' cierra' : ''}`);
-    i.style.setProperty('--de', parte(de));
-    i.style.setProperty('--a', parte(a));
-    if (!de && antes !== undefined && antes < a) {
+  m.append(elemento('i', 'fondo'));
+  for (const [clase, a] of partes.filter(([, n], i) => n > (partes[i - 1]?.[1] ?? 0)).reverse()) {
+    const i = elemento('i', clase);
+    i.style.width = parte(a);
+    if (clase === partes[0]![0] && antes !== undefined && antes < a) {
       i.classList.add('crece');
       i.style.setProperty('--antes', parte(antes));
     }
     m.append(i);
-    de = a;
   }
   return m;
 }
@@ -308,6 +305,7 @@ export class Locales {
       });
     });
     const modelo = COCHES.find((c) => c.puesto === this.#puesto);
+    if (modelo && this.#recien === modelo.deFabrica.id) return this.#preguntar(partida, modelo);
     const seDestapa = this.#destapa;
     this.#destapa = false;
     return {
@@ -335,23 +333,28 @@ export class Locales {
     if (despues !== partida) this.#local.celebrar(estreno(modelo.deFabrica.id, modelo.nombre));
   }
 
-  /** Recién comprado, lo único que queda por decidir: irse en él o dejarlo en el taller. El otro coche acaba siempre allí. */
-  #eleccion(partida: Partida, { nombre, deFabrica: { id } }: Coche): HTMLElement {
+  /**
+   * Recién comprado solo queda una cosa por decidir: irse en él o dejarlo en el taller. Mientras tanto no hay lista, ni salida, ni nada más que
+   * pulsar. El otro coche acaba siempre en el taller.
+   */
+  #preguntar(partida: Partida, { nombre, deFabrica: { id } }: Coche): Vista {
     const dice = (frases: readonly string[], coche: string): string[] => frases.map((f) => f.replace('{coche}', coche));
-    const e = elemento('div', 'eleccion');
-    e.append(
-      botonLocal('coche', [elemento('span', 'texto-boton', 'Me lo llevo')], () => {
+    const pregunta = elemento('div', 'pregunta');
+    const botones = elemento('div', 'eleccion');
+    botones.append(
+      botonLocal('llevar', [perfilCoche({ coche: id }), elemento('span', 'texto-boton', 'Sí, me lo llevo')], () => {
         this.#recien = null;
         this.#hacer(usarCoche(this.#acciones.partida(), id), 'estrenar', dice(VENDEDORA.seLoLleva, cocheDe(partida.coche)!.nombre));
       }, { clase: 'llevar' }),
-      botonLocal('dejar', [elemento('span', 'texto-boton', 'Déjalo en el taller')], () => {
+      botonLocal('dejar', [iconoMenu('editor'), elemento('span', 'texto-boton', 'No, déjalo en el taller')], () => {
         this.#recien = null;
         this.#decir(dice(VENDEDORA.loDeja, nombre));
         this.#acciones.sonar('menuAceptar');
         this.#local.refrescar('coche');
       }, { clase: 'llevar dejar' }),
     );
-    return e;
+    pregunta.append(perfilCoche({ coche: id }), elemento('strong', '', `¿Te llevas ahora tu ${nombre}?`), botones);
+    return { titulo: 'Tienda de coches', clase: 'de-coches', quien: 'vendedora', frase: this.#frase, dinero: partida.dinero, lista: [], obliga: true, contenido: [pregunta] };
   }
 
   /** Lo que se sabe de un coche, comparado con el que se lleva, y el botón de comprarlo. Aquí no se cambia de coche: para eso está el taller. */
@@ -361,7 +364,7 @@ export class Locales {
     const esSuyo = tieneCoche(partida, id);
     const vehiculo = vehiculoCon(modelo, esSuyo ? partida.coches[id]!.mejoras : SIN_MEJORAS);
     const puesto = partida.coche === id;
-    const boton = this.#recien === id ? this.#eleccion(partida, modelo) : esSuyo
+    const boton = esSuyo
       ? botonLocal('coche', [iconoMenu('hecho'), elemento('span', 'texto-boton', puesto ? 'Es el que llevas' : 'Está en el taller')], () => this.#hacer(partida, 'vacio', puesto ? VENDEDORA.yaLoLleva : VENDEDORA.enElTaller), { clase: 'llevar', apagado: true })
       : botonLocal('coche', [elemento('span', 'texto-boton', 'Comprar'), precio(modelo.precio)], () => this.#comprar(modelo), { clase: 'llevar', apagado: porQueNoCoche(partida, modelo) !== null });
     const [este, mejorado, suyo] = [numerosDe(vehiculo), numerosDe(vehiculoCon(modelo, modelo.admite)), numerosDe(vehiculoDe(partida))];

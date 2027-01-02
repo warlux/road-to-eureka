@@ -21,6 +21,8 @@ export interface Vista {
   readonly lista?: readonly HTMLElement[];
   /** Con arriba y abajo se hace esto, en vez de ir de un botón a otro. */
   readonly pasar?: (pasos: -1 | 1) => void;
+  /** Hay que contestar: no se puede salir sin elegir uno de sus botones. */
+  readonly obliga?: boolean;
   /** Ms en los que no se puede pulsar nada, mientras algo se mueve: lo que sale debajo del dedo es otro botón. */
   readonly espera?: number;
 }
@@ -122,6 +124,7 @@ export class Local {
   /** Escape: termina lo que se esté celebrando o, si no, sale. */
   atras(): void {
     if (this.#fiesta) this.#terminarFiesta();
+    else if (this.#vista?.obliga) this.#sonar('vacio');
     else this.cerrar();
   }
 
@@ -167,7 +170,7 @@ export class Local {
     lista.append(...(vista.lista ?? []));
     cuerpo.append(...(vista.lista ? [lista, mostrador, atiende] : [atiende, mostrador]));
     const [bajado, listaBajada] = ['.cuerpo', '.lista'].map((c) => ventana.querySelector(c)?.scrollTop ?? 0) as [number, number];
-    ventana.replaceChildren(cabecera, cuerpo, salir);
+    ventana.replaceChildren(cabecera, cuerpo, ...(vista.obliga ? [] : [salir]));
     cuerpo.scrollTop = bajado; // en un celular puede estar deslizado
     lista.scrollTop = listaBajada;
     lista.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' });
@@ -182,7 +185,7 @@ export class Local {
     // Al abrir, lo primero que se puede hacer. Si el botón en el que se estaba ya no está, el que se lleva de la lista: pulsarlo otra vez no hace nada.
     const puesto = botones.find((b) => b.hasAttribute('aria-current'));
     const primero = botones.find((b) => mostrador.contains(b) && !b.classList.contains('apagado'));
-    (botones.find((b) => b.dataset.clave === elegido) ?? (antes ? puesto : primero) ?? puesto ?? primero ?? botones.at(-1))?.focus({ preventScroll: true });
+    (botones.find((b) => b.dataset.clave === elegido) ?? (antes && !vista.obliga ? puesto : primero) ?? puesto ?? primero ?? botones.at(-1))?.focus({ preventScroll: true });
   }
 
   #botones(): HTMLButtonElement[] {

@@ -69,10 +69,10 @@ export const VENDEDOR = {
 
 /** La de los coches: elegante, con mucho encanto, y le interesa más la cartera que quien la lleva. */
 export const VENDEDORA = {
-  afuera: ['Hola, corazón. Adentro hay algo que te va a quedar perfecto.', '¿Vas a seguir en ese? Ven, que te enseño algo mejor.', 'Qué puntual. Te estaba esperando.'],
+  afuera: ['¡Hola, corazón! Pasa a ver los coches.', '¿Todavía manejas ese coche? Ven, tengo mejores.', 'Pasa, corazón. Tengo coches para todos los bolsillos.'],
   saluda: ['Hola, corazón. Pasa, que mirar es gratis.', 'Tienes buen gusto. ¿Tienes también con qué pagarlo?', 'Justo pensaba en ti. Bueno, en tu cartera.'],
   /** Recién comprado uno. `{coche}` es, al llevárselo, el que se deja, y al dejarlo, el nuevo. */
-  pregunta: ['¿Te lo llevas puesto, corazón, o te lo dejo en el taller?'],
+  pregunta: ['Es todo tuyo, corazón. ¿Qué hacemos con él?'],
   seLoLleva: ['Qué bien te queda. Tu {coche} te lo dejo en el taller.', 'Vete en él, corazón. Yo llevo tu {coche} al taller.'],
   loDeja: ['Como quieras. Tu {coche} te espera en el taller.', 'Mando tu {coche} al taller. Pasa por él cuando quieras.'],
   enElTaller: ['Ese ya es tuyo. Te espera en el taller.'],
@@ -80,7 +80,7 @@ export const VENDEDORA = {
   yaLoLleva: ['Ese ya lo traes puesto. Y se te ve muy bien.'],
   porVenir: ['Ese todavía viene en el barco.', 'Paciencia, corazón. Lo bueno tarda.'],
   presenta: {
-    utilitario: 'Chiquito y ágil. Cabe en cualquier parte, como mi bolso.',
+    utilitario: 'Pequeño, rápido y barato. Un buen primer coche, corazón.',
     familiar: 'Para quien viaja cargado. Le cabe hasta lo que no necesitas.',
     todoterreno: 'Lento, sí. Pero a ese no lo asusta ningún muro.',
     llamas: 'Eso no es un coche, corazón. Es una declaración.',
