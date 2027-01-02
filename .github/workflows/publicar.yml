@@ -28,16 +28,30 @@ jobs:
       # Sus equipos son más lentos: se da más tiempo a cada prueba, no menos pruebas.
       - run: npm test -- --test-timeout=30000
       - run: npm run build
-      # Abren el juego en el Chrome que ya traen estos equipos.
-      - run: npm run pantalla -- --test-timeout=180000
       - uses: actions/upload-pages-artifact@v5
         if: github.ref == 'refs/heads/main'
         with:
           path: dist
 
+  # Abren el juego en el Chrome que ya traen estos equipos. Sin tarjeta gráfica van despacio: se reparten entre varios.
+  pantalla:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      matrix:
+        parte: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - run: npm run pantalla -- --shard=${{ matrix.parte }}/4 --test-timeout=180000
+
   publicar:
     if: github.ref == 'refs/heads/main'
-    needs: verificar
+    needs: [verificar, pantalla]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
