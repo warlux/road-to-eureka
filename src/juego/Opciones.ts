@@ -27,7 +27,7 @@ const CON_EL_DEDO: readonly (readonly [Signo, string])[] = [
 
 /** Las dos listas: se ve la de lo que se esté usando. */
 function listaDeControles(): HTMLElement {
-  const dedo = elemento('dl', 'teclas solo-dedo');
+  const dedo = elemento('dl', 'lista-teclas solo-dedo');
   for (const [signo, que] of CON_EL_DEDO) {
     const cual = elemento('dt');
     cual.append(dibujarSigno(signo));
@@ -39,7 +39,7 @@ function listaDeControles(): HTMLElement {
 }
 
 function listaDeTeclas(): HTMLElement {
-  const lista = elemento('dl', 'teclas solo-teclado');
+  const lista = elemento('dl', 'lista-teclas solo-teclado');
   for (const [teclas, que] of TECLAS) {
     const cuales = elemento('dt');
     // Lo que va en minúscula une dos teclas: no es una.

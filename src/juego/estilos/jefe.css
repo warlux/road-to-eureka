@@ -1,0 +1,206 @@
+/* Modo jefe. */
+
+.modo-jefe {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.modo-jefe.quieto * {
+  animation-play-state: paused;
+}
+/* Al empezar, el borde del área de juego se enciende. */
+.alerta {
+  position: absolute;
+  top: var(--area-y);
+  left: var(--area-x);
+  width: var(--area-ancho);
+  height: var(--area-alto);
+  background: radial-gradient(closest-side, #0000 60%, #ff2a1055 88%, #ff3a18b0) center / 142% 142%;
+  opacity: 0;
+}
+.alerta.suena {
+  animation: alerta 1.2s ease-in-out;
+}
+@keyframes alerta {
+  0%, 100% { opacity: 0; }
+  18%, 62% { opacity: 1; }
+  40% { opacity: 0.35; }
+}
+.vidas-jefe {
+  position: absolute;
+  top: calc(var(--area-y) + 0.75rem);
+  left: calc(var(--area-x) + var(--area-ancho) / 2);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3125rem;
+  width: min(18.75rem, var(--area-ancho) * 0.42);
+  translate: -50% calc(-100% - var(--area-y) - 1.5rem);
+  transition: translate 0.45s cubic-bezier(0.5, 0, 0.8, 0.4);
+}
+.vidas-jefe.dentro {
+  translate: -50% 0;
+  transition: translate 0.6s 0.15s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+.vida-jefe {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.3125rem 0.625rem 0.3125rem 0.375rem;
+  border-radius: 62.4375rem;
+  background: rgb(14 20 18 / 0.86);
+  box-shadow: 0 0 0 2px rgb(255 255 255 / 0.18);
+}
+.icono.jefe {
+  width: 1.875rem;
+  height: 1.875rem;
+  background-size: 1.875rem;
+  image-rendering: pixelated;
+  filter: brightness(1.25) drop-shadow(0 0 1px #000);
+}
+.tramos {
+  display: flex;
+  flex: 1;
+  gap: 0.25rem;
+}
+.tramo {
+  flex: 1;
+  height: 0.875rem;
+  border-radius: 0.25rem;
+  background: linear-gradient(#ffd98a, #ffab2e 45%, #d97a10);
+  box-shadow: inset 0 0 0 1px #0005;
+  transition: background 0.1s;
+}
+.tramo:first-child { border-radius: 0.5rem 0.25rem 0.25rem 0.5rem; }
+.tramo:last-child { border-radius: 0.25rem 0.5rem 0.5rem 0.25rem; }
+.vida-jefe[data-fase='1'] .tramo {
+  background: linear-gradient(#ffb27a, #ff7626 45%, #c94a0c);
+}
+.vida-jefe[data-fase='2'] .tramo {
+  background: linear-gradient(#ff9a8c, #f5321d 45%, #a81208);
+  animation: latir 0.5s infinite alternate;
+}
+.vida-jefe .tramo.vacio {
+  background: #39423d;
+  animation: vaciar 0.7s;
+}
+@keyframes latir {
+  to { filter: brightness(1.45); }
+}
+@keyframes vaciar {
+  0%, 30% { background: #fff; scale: 1 1.5; }
+}
+/* No se le puede volver a herir todavía. */
+.vida-jefe.protegido .tramos {
+  opacity: 0.6;
+}
+.vida-jefe.golpeada {
+  animation: golpeada 0.4s;
+}
+.vida-jefe.golpeada.enfurece {
+  animation: golpeada 0.4s, enfurece 0.9s;
+}
+@keyframes golpeada {
+  20%, 60% { translate: -0.3125rem 0; }
+  40%, 80% { translate: 0.3125rem 0; }
+}
+@keyframes enfurece {
+  0%, 40% { box-shadow: 0 0 0 3px #fff, 0 0 1.625rem 0.75rem #ff4a20; scale: 1.08; }
+}
+
+/* La cuenta del arma que va a aparecer: un aro que se llena alrededor de su dibujo. */
+.cuenta {
+  position: absolute;
+  top: calc(var(--area-y) + 4rem);
+  left: calc(var(--area-x) + var(--area-ancho) / 2);
+  display: grid;
+  place-items: center;
+  width: 3.625rem;
+  height: 3.625rem;
+  border-radius: 50%;
+  background:
+    radial-gradient(closest-side, #1a2420 76%, #0000 79%),
+    conic-gradient(#ffe27a var(--lleno, 0%), #ffffff2e 0);
+  box-shadow: 0 0 0 2px #0a0f0d, 0 2px 0.5rem #000a;
+  translate: -50% 0;
+  animation: asomar 0.25s ease-out;
+}
+.cuenta[hidden] {
+  display: none;
+}
+.cuenta .icono {
+  scale: 0.95;
+}
+.cuenta.lista {
+  background:
+    radial-gradient(closest-side, #1a2420 76%, #0000 79%),
+    conic-gradient(#ffe27a 100%, #0000 0);
+  animation: lista 0.75s ease-in both;
+}
+@keyframes asomar {
+  from { opacity: 0; scale: 0.4; }
+}
+@keyframes lista {
+  25%, 45% { opacity: 1; scale: 1.35; box-shadow: 0 0 0 3px #fff, 0 0 1.625rem 0.75rem #ffe27a; }
+  100% { opacity: 0; scale: 0.6; visibility: hidden; }
+}
+
+/* Hacia un jefe que no se ve. Un punto: sus partes se centran en él y las mueve PanelJefe. */
+.guia {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+.guia[hidden] {
+  display: none;
+}
+.guia > * {
+  position: absolute;
+  translate: -50% -50%;
+}
+.guia .aro {
+  width: 3rem;
+  height: 3rem;
+  border: 2px solid #ff8a5c;
+  border-radius: 50%;
+  background: rgb(26 14 10 / 0.82);
+  box-shadow: 0 0 0 2px #0009;
+  box-sizing: border-box;
+}
+.guia .jefe {
+  width: 2.25rem;
+  height: 2.25rem;
+  background-size: 2.25rem;
+}
+.guia .flecha {
+  width: 5.125rem;
+  height: 5.125rem;
+  rotate: var(--angulo);
+}
+.guia .flecha::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: 0;
+  width: 1.1875rem;
+  height: 1.75rem;
+  background: #ff8a5c;
+  clip-path: polygon(0 0, 100% 50%, 0 100%, 25% 50%);
+  filter: drop-shadow(0 0 1px #000);
+  translate: 0 -50%;
+}
+/* En las últimas. */
+.guia[data-fase='2'] .aro {
+  border-color: #ff4a2e;
+  background: radial-gradient(circle at 50% 85%, #b3300ccc, rgb(26 14 10 / 0.85) 62%);
+}
+.guia.laser .aro {
+  border-color: #8fc4ff;
+  box-shadow: 0 0 0.875rem 0.3125rem #3f86ff;
+}
+.guia.fuego .aro {
+  border-color: #ffd27a;
+  box-shadow: 0 0 0.875rem 0.3125rem #ff6a1a;
+}

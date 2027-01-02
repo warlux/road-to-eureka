@@ -1,0 +1,44 @@
+/* Mensajes que suben desde el carro. */
+
+.mensaje {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 1.3125rem;
+  font-weight: 800;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+  white-space: pre;
+}
+.mensaje span {
+  position: relative;
+  background: linear-gradient(#fff 35%, #ffe27a);
+  background-clip: text;
+  color: transparent;
+}
+.mensaje.pierde span {
+  background-image: linear-gradient(#ffb09c 15%, #ff2a18 70%);
+}
+.mensaje.libra span {
+  background-image: linear-gradient(#f2feff 20%, #3fc8ff 75%);
+}
+/* Lo importante se ve en otro sitio: este solo acompaña. */
+.mensaje.leve {
+  font-size: 1rem;
+}
+.mensaje.leve span {
+  background-image: linear-gradient(#fff6e8 20%, #efbd7c 80%);
+}
+/* El contorno: se lee sobre cualquier color. */
+.mensaje span::before {
+  content: attr(data-texto);
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  color: #160805;
+  -webkit-text-stroke: 0.3125rem #160805;
+  stroke-linejoin: round;
+}

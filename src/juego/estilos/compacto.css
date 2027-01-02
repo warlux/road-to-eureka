@@ -1,0 +1,38 @@
+/* Ventana pequeña: iconos y números, sin rótulos. */
+
+.compacto .elegido,
+.compacto .numero,
+.compacto .ayuda-menu {
+  display: none;
+}
+.compacto .vidas-jefe {
+  width: calc(var(--area-ancho) * 0.36);
+}
+/* Sin sitio, lo que hay en la bolsa se ve dentro del nivel. */
+.compacto .menu.local {
+  width: 96%;
+}
+.compacto .pieza-mundo.objeto {
+  display: none;
+}
+.compacto .portada .velo {
+  padding-bottom: 4%;
+}
+/* Un submenú taparía medio logo: mejor en el centro, y lo demás a oscuras. */
+.compacto .portada .velo:has(.menu:not(.principal)) {
+  place-items: center;
+  padding: 0;
+  background: rgb(6 10 9 / 0.85);
+}
+.compacto .menu.final {
+  gap: 0.6rem;
+}
+.compacto .hallados {
+  --celda: 5.2rem;
+}
+.compacto .hallados li {
+  grid-template: 2.9rem / auto auto;
+  place-content: center;
+  gap: 2px;
+  padding: 1px;
+}

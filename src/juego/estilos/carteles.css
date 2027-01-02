@@ -1,0 +1,145 @@
+/* Carteles. */
+
+/* Tabla de madera, con los colores del túnel de meta. La mueve CapaCartel. */
+.cartel {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  width: max-content;
+  min-height: 5.25rem;
+  padding: 0.5rem 1.25rem 0.625rem 7.75rem;
+  border: 0.1875rem solid #1a1208;
+  border-radius: 0.3125rem;
+  background:
+    linear-gradient(#d29a78 0.1875rem, #0000 0) no-repeat,
+    repeating-linear-gradient(#0000 0 1.5625rem, #8a563899 1.5625rem 1.6875rem),
+    #a9693f;
+  box-shadow: 0 0.25rem 0.625rem #0009;
+  color: #fff3c4;
+  font-size: max(12px, 1.4375rem);
+  font-weight: 750;
+  line-height: 1.32;
+  text-align: center;
+  text-shadow: 0 0.09375rem 0 #3b2416, 0 0 0.25rem #3b2416;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+  transform-origin: 50% -2.5rem;
+}
+.cartel p {
+  margin: 0;
+}
+/* Quien lo dice: asoma por delante de la tabla, y habla un momento. */
+.mecanico {
+  flex: none;
+  aspect-ratio: 106 / 80;
+  height: 5.5rem;
+  background: center / contain no-repeat;
+}
+.cartel .mecanico {
+  position: absolute;
+  bottom: 0;
+  left: 0.25rem;
+  transform-origin: 50% 100%;
+  animation: hablar 0.17s 7 alternate ease-in-out;
+}
+@keyframes hablar {
+  to { transform: scaleY(1.045) rotate(-1.2deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cartel .mecanico {
+    animation: none;
+  }
+}
+/* Las dos cuerdas de las que cuelga, o los dos postes. */
+.cartel::before,
+.cartel::after {
+  content: '';
+  position: absolute;
+  bottom: 100%;
+  width: 0.25rem;
+  height: 12rem;
+  border: 0 solid #1a1208;
+  border-width: 0 0.0625rem;
+  background: repeating-linear-gradient(135deg, #e8cf9a 0 0.25rem, #b99a5e 0.25rem 0.4375rem);
+}
+.cartel::before { left: 1.25rem; }
+.cartel::after { right: 1.25rem; }
+.cartel.abajo::before,
+.cartel.abajo::after {
+  top: 100%;
+  bottom: auto;
+  width: 0.5rem;
+  background: #7d4c30;
+}
+.cartel kbd {
+  display: inline-block;
+  min-width: 1.05em;
+  margin: 0 0.0625rem;
+  padding: 0 0.3125rem;
+  border: 0.0625rem solid #1a1208;
+  border-radius: 0.3125rem;
+  background: #fff;
+  box-shadow: 0 0.1875rem 0 #c9b48a, 0 0.25rem 0 #1a1208;
+  color: #1a1208;
+  font: 750 0.82em/1.35 system-ui, sans-serif;
+  text-shadow: none;
+  translate: 0 -0.0625rem;
+}
+
+/* El mecánico, al final de un nivel y en Game over: su retrato y, a la derecha, su burbuja, como la del mapa. */
+.habla {
+  z-index: 1;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 1.125rem;
+  margin: 0.25rem 0 -0.5rem;
+}
+.menu .habla .bocadillo {
+  position: relative;
+  max-width: 16rem;
+  margin: 0 0 1.375rem;
+  padding: 0.5625rem 1rem 0.6875rem;
+  border: 0.1875rem solid #1a1208;
+  border-radius: 1rem;
+  background: #fffaf0;
+  color: #33240f;
+  font-size: max(12px, 1.125rem);
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+  text-wrap: balance;
+}
+.bocadillo::before,
+.bocadillo::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: 100%;
+  width: 1.0625rem;
+  height: 1.375rem;
+  background: #1a1208;
+  clip-path: polygon(100% 0, 100% 100%, 0 62%);
+  translate: 0 -40%;
+}
+.bocadillo::after {
+  right: calc(100% - 0.25rem);
+  width: 0.875rem;
+  height: 0.9375rem;
+  background: #fffaf0;
+  translate: 0 -42%;
+}
+.habla .mecanico {
+  height: 6.5rem;
+  transform-origin: 50% 100%;
+}
+.habla:not(.por-ver:not(.visto)) .mecanico {
+  animation: hablar 0.17s 9 alternate ease-in-out;
+}
+.habla:not(.por-ver:not(.visto)) .bocadillo {
+  transform-origin: 0 60%;
+  animation: brotar 0.32s cubic-bezier(0.2, 1.6, 0.4, 1);
+}

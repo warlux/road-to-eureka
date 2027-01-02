@@ -1,0 +1,109 @@
+/* Algo oculto que se acaba de encontrar. */
+
+/* Ocupa el área de juego. Es violeta y se escribe letra a letra: nada más en el juego se anuncia así. */
+.hallazgos {
+  position: absolute;
+  top: var(--area-y);
+  left: var(--area-x);
+  width: var(--area-ancho);
+  height: var(--area-alto);
+  overflow: hidden;
+}
+.hallazgos.quieto * {
+  animation-play-state: paused;
+}
+.resplandor {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(closest-side, #0000 55%, #7a2cff66 85%, #b06bffb0);
+  background-size: 142% 142%;
+  background-position: center;
+  animation: resplandor var(--dura) both;
+}
+@keyframes resplandor {
+  0%, 100% { opacity: 0; }
+  12% { opacity: 1; }
+  30% { opacity: 0.45; }
+  45% { opacity: 0.9; }
+  80% { opacity: 0.4; }
+}
+.hallazgo {
+  position: absolute;
+  top: 5%; /* por encima del item más grande que se anuncia sobre el carro */
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  translate: -50% 0;
+  animation: irse var(--dura) both;
+}
+@keyframes irse {
+  0%, 88% { opacity: 1; scale: 1; }
+  100% { opacity: 0; scale: 1.15; }
+}
+.emblema {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 3.625rem;
+  height: 3.625rem;
+  border: 3px solid #e3c8ff;
+  border-radius: 0.875rem;
+  background: #4a1899;
+  box-shadow: 0 0 1.375rem 0.375rem #a45cff;
+  color: #fff;
+  font-size: 2.375rem;
+  font-weight: 800;
+  line-height: 1;
+  rotate: 45deg;
+  animation: emblema 0.9s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+@keyframes emblema {
+  0% { scale: 0; rotate: -315deg; }
+}
+.emblema span {
+  grid-area: 1 / 1;
+  rotate: -45deg;
+}
+.duda {
+  animation: duda 1s both;
+}
+@keyframes duda {
+  0%, 75% { opacity: 1; scale: 1; }
+  100% { opacity: 0; scale: 0 1; }
+}
+.estrella {
+  color: #8dffe9;
+  animation: estrella 0.5s 0.95s cubic-bezier(0.2, 1.8, 0.4, 1) both;
+}
+@keyframes estrella {
+  0% { opacity: 0; scale: 0; }
+}
+.rotulo {
+  margin-top: 0.25rem;
+  padding: 0.375rem 1.25rem 0.5rem;
+  border: 2px solid #b98aff;
+  border-radius: 62.4375rem;
+  background: rgb(33 11 74 / 0.92);
+  color: #f1e6ff;
+  font-size: 1.5625rem;
+  font-weight: 800;
+  white-space: pre;
+  animation: rotulo 0.35s 0.45s both;
+}
+@keyframes rotulo {
+  0% { opacity: 0; scale: 0.2 1; }
+}
+.rotulo span {
+  display: inline-block;
+  animation:
+    letra 0.35s calc(0.65s + var(--i) * 0.045s) both,
+    ola 0.7s calc(1.7s + var(--i) * 0.03s);
+}
+@keyframes letra {
+  0% { opacity: 0; translate: 0 -1.125rem; rotate: 40deg; }
+}
+@keyframes ola {
+  50% { translate: 0 -0.4375rem; color: #8dffe9; }
+}

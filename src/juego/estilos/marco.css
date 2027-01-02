@@ -1,0 +1,189 @@
+/* Pantalla ancha: los marcadores, en el marco. */
+
+.con-marco .marcadores,
+.con-marco .minimapa,
+.con-marco .accesos {
+  --separacion: 0.75rem;
+}
+.con-marco .marcadores {
+  position: absolute;
+  top: var(--area-y);
+  right: calc(100% - var(--area-x) + var(--separacion));
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  width: 12.25rem;
+  margin-top: 0.75rem;
+}
+.con-marco .estado,
+.con-marco .items {
+  position: static;
+  box-sizing: border-box;
+  transform: none;
+}
+.con-marco .items {
+  padding: 0.5rem 0.375rem 0.625rem; /* caben tres casillas por fila */
+}
+.con-marco .barra {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+/* Siempre tres líneas, si se ven las teclas: el nombre y las dos suyas. Así las casillas no se mueven al cambiar de item. */
+.con-marco .elegido {
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 0.3125rem;
+  height: 4.75rem;
+}
+.con-marco .minimapa {
+  top: calc(var(--area-y) + 0.75rem);
+  right: auto;
+  left: calc(var(--area-x) + var(--area-ancho) + var(--separacion));
+}
+.con-marco .accesos {
+  top: calc(var(--area-y) + 12.75rem);
+  right: auto;
+  left: calc(var(--area-x) + var(--area-ancho) + var(--separacion));
+}
+.con-marco .accesos button:not(:hover) {
+  background: #26332c;
+}
+
+/* El mapa abierto ocupa casi toda la ventana: lo demás estorbaría detrás. */
+.con-mapa > :not(.velo) {
+  visibility: hidden;
+}
+
+.minimapa {
+  top: calc(var(--area-y) + 0.75rem);
+  right: calc(100% - var(--area-x) - var(--area-ancho) + 0.75rem);
+  box-sizing: content-box;
+  overflow: hidden;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.accesos {
+  position: absolute;
+  top: calc(var(--area-y) + 12.75rem);
+  right: calc(100% - var(--area-x) - var(--area-ancho) + 0.75rem);
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.375rem;
+  min-width: 11.5rem;
+  white-space: nowrap;
+}
+.accesos button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3125rem;
+  height: 2rem;
+  padding: 0 0.5rem;
+  border: 0;
+  border-radius: 0.4375rem;
+  background: rgb(14 20 18 / 0.82);
+  color: #fff;
+  font: max(11px, 0.8125rem) system-ui, sans-serif;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.accesos .dibujo {
+  width: 1.125rem;
+  height: 1.125rem;
+  background: none;
+  color: inherit;
+}
+.accesos .dibujo svg {
+  width: 100%;
+  height: 100%;
+}
+.accesos .sonido {
+  min-width: 2rem;
+}
+.accesos .callado {
+  color: #8d9a93;
+  text-decoration: line-through 2px #ff7a68;
+}
+.accesos button:hover {
+  background: #34443b;
+}
+.mapa {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+}
+.mapa > canvas {
+  border: 2px solid #5a6b61;
+  border-radius: 0.625rem;
+  background: #141a17;
+}
+.leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25rem 1rem;
+  max-width: 94%;
+  padding: 0.3125rem 0.875rem;
+  border-radius: 0.5rem;
+  background: #141a17;
+  font-size: max(11px, 0.875rem);
+}
+.leyenda span {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+.leyenda span[hidden] {
+  display: none;
+}
+.leyenda canvas {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+.leyenda i {
+  width: 0.875rem;
+  height: 0.625rem;
+  border-radius: 2px;
+}
+.leyenda .punto {
+  width: 0.5625rem;
+  height: 0.5625rem;
+  border-radius: 50%;
+}
+.leyenda .rombo {
+  width: 0.5625rem;
+  height: 0.5625rem;
+  rotate: 45deg;
+}
+.leyenda .linea {
+  width: 0.25rem;
+  height: 0.875rem;
+}
+.cerrar {
+  padding: 0.375rem 1rem;
+  border: 2px solid #ffffff33;
+  border-radius: 0.5625rem;
+  background: #26332c;
+  color: #fff;
+  font: 600 max(11px, 0.9375rem) system-ui, sans-serif;
+  cursor: pointer;
+}
+.cerrar:hover {
+  border-color: #ffd21f;
+}
+
+/* Sobre el círculo que se cierra al morir. */
+.saltar {
+  position: absolute;
+  top: calc(var(--area-y) + var(--area-alto) * 0.74);
+  left: calc(var(--area-x) + var(--area-ancho) / 2);
+  translate: -50% 0;
+  color: #d5ddd8;
+  font-size: max(11px, 0.875rem);
+  animation: aparecer 300ms ease-out;
+}
+.saltar[hidden] {
+  display: none;
+}

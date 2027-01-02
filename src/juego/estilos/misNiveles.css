@@ -1,0 +1,227 @@
+/* Mis niveles (5.22). */
+
+.mis-niveles {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  box-sizing: border-box;
+  padding: 1.125rem 1.25rem 0;
+  background: linear-gradient(#0a2413e6, #0d3319d9);
+}
+.mis-niveles header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.625rem;
+}
+.mis-niveles header h1 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: 1.75rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mis-niveles header button {
+  flex: none;
+  padding: 0.5rem 0.875rem;
+  border: 2px solid #ffffff40;
+  border-radius: 0.5625rem;
+  background: #12281a;
+  color: #fff;
+  font: 600 max(11px, 0.9375rem) system-ui, sans-serif;
+  cursor: pointer;
+}
+.mis-niveles header button:focus {
+  border-color: #ffd21f;
+  outline: none;
+  background: #ffd21f;
+  color: #171300;
+}
+.mis-niveles header .callado {
+  opacity: 0.6;
+  text-decoration: line-through;
+}
+.aviso-niveles {
+  flex: none;
+  margin: 0;
+  padding: 0.5rem 0.875rem;
+  border-radius: 0.5rem;
+  background: #1c6b35;
+  overflow-wrap: anywhere;
+}
+.aviso-niveles:empty {
+  display: none;
+}
+.aviso-niveles.mal {
+  background: #8c2b1f;
+}
+.rejilla-niveles {
+  display: grid;
+  flex: 1;
+  grid-auto-rows: max-content;
+  grid-template-columns: repeat(auto-fill, minmax(13.5rem, 1fr));
+  gap: 1rem;
+  min-height: 0;
+  margin: 0 -0.5rem;
+  padding: 0.5rem 0.5rem 1.25rem;
+  overflow: hidden auto;
+  scrollbar-color: #ffd21f99 transparent;
+}
+.tarjeta {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 12.5rem;
+  padding: 0 0 0.625rem;
+  overflow: hidden;
+  border: 0.1875rem solid #fff;
+  border-radius: 0.875rem;
+  background: #fff8e6;
+  box-shadow: 0 0.25rem 0 #0006;
+  color: #2b1d0c;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: translate 0.12s, box-shadow 0.12s;
+}
+.tarjeta:focus {
+  border-color: #ffd21f;
+  outline: 0.1875rem solid #ffd21f;
+  box-shadow: 0 0.625rem 1.25rem #0009;
+  translate: 0 -0.25rem;
+}
+.tarjeta:active {
+  translate: 0 0;
+}
+.tarjeta .miniatura {
+  display: block;
+  width: 100%;
+  height: 8.75rem;
+  background: #7ccb62;
+}
+.tarjeta .rota {
+  display: grid;
+  place-items: center;
+  background: #d9b3a8;
+}
+.tarjeta strong {
+  padding: 0.5rem 0.75rem 0.125rem;
+  overflow: hidden;
+  font-size: max(12px, 1.125rem);
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tarjeta small {
+  padding: 0 0.75rem;
+  color: #6b5a3e;
+  font-size: max(11px, 0.8125rem);
+}
+.tarjeta .nota {
+  color: #a8420f;
+  font-weight: 700;
+}
+.tarjeta .completado {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  padding: 0.1875rem 0.5625rem;
+  border-radius: 1rem;
+  background: #ffd21f;
+  box-shadow: 0 2px 0 #0004;
+  color: #3b2c00;
+  font-size: max(11px, 0.8125rem);
+  font-weight: 700;
+}
+.tarjeta.crear {
+  align-items: center;
+  justify-content: center;
+  padding: 0.75rem;
+  border-style: dashed;
+  background: #1b7f37;
+  color: #fff;
+  text-align: center;
+}
+.tarjeta.crear strong {
+  max-width: 100%;
+  white-space: normal;
+}
+.crear .mas {
+  font-size: 4rem;
+  font-weight: 700;
+  line-height: 1;
+}
+/* Sin niveles, la invitación ocupa el centro. */
+.rejilla-niveles.vacia {
+  grid-template-columns: min(28rem, 100%);
+  align-content: center;
+  justify-content: center;
+}
+.vacia .crear {
+  min-height: 17.5rem;
+}
+.vacia .crear strong {
+  font-size: 1.625rem;
+}
+.invita {
+  max-width: 22rem;
+  padding-top: 0.375rem;
+  line-height: 1.4;
+}
+.portada.mis-niveles .velo {
+  place-items: center;
+  padding: 0;
+  background: rgb(6 20 10 / 0.75);
+}
+.nivel-propio h1,
+.mis-niveles .menu p {
+  overflow-wrap: anywhere;
+}
+.menu.nivel-propio h1 {
+  flex-shrink: 0;
+  font-size: 1.5rem;
+  line-height: 1.3;
+}
+/* Dos líneas como mucho. Se recorta el texto y no la barra, de la que cuelga el bordillo. */
+.nivel-propio h1 span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.menu.fallos {
+  width: min(28rem, 94%);
+}
+.menu.fallos p {
+  font-size: max(11px, 0.875rem);
+}
+/* El nombre de un nivel propio puede ser largo, y los nombres del juego no lo son. */
+.transicion strong {
+  max-width: calc(var(--area-ancho) * 0.9);
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+.compacto .mis-niveles {
+  gap: 0.5rem;
+  padding: 0.75rem 0.75rem 0;
+}
+.compacto .rejilla-niveles:not(.vacia) {
+  grid-template-columns: repeat(auto-fill, minmax(11.5rem, 1fr));
+}
+.compacto .tarjeta {
+  min-height: 10.5rem;
+}
+.compacto .tarjeta .miniatura {
+  height: 6.5rem;
+}
+.compacto .mis-niveles .menu {
+  gap: 0.5rem;
+  padding-bottom: 1rem;
+}
+.compacto .mis-niveles .menu button {
+  min-height: 2.75rem;
+}
