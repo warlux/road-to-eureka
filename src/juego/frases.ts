@@ -71,8 +71,11 @@ export const VENDEDOR = {
 export const VENDEDORA = {
   afuera: ['Hola, corazón. Adentro hay algo que te va a quedar perfecto.', '¿Vas a seguir en ese? Ven, que te enseño algo mejor.', 'Qué puntual. Te estaba esperando.'],
   saluda: ['Hola, corazón. Pasa, que mirar es gratis.', 'Tienes buen gusto. ¿Tienes también con qué pagarlo?', 'Justo pensaba en ti. Bueno, en tu cartera.'],
-  compra: ['Qué bien te queda. Se nota hasta en el aire.', 'Un placer hacer negocios contigo, corazón.'],
-  cambia: ['Buena elección. Ese color te favorece.', 'Estrénalo otra vez. Nadie se va a enterar.'],
+  /** Recién comprado uno. `{coche}` es, al llevárselo, el que se deja, y al dejarlo, el nuevo. */
+  pregunta: ['¿Te lo llevas puesto, corazón, o te lo dejo en el taller?'],
+  seLoLleva: ['Qué bien te queda. Tu {coche} te lo dejo en el taller.', 'Vete en él, corazón. Yo llevo tu {coche} al taller.'],
+  loDeja: ['Como quieras. Tu {coche} te espera en el taller.', 'Mando tu {coche} al taller. Pasa por él cuando quieras.'],
+  enElTaller: ['Ese ya es tuyo. Te espera en el taller.'],
   noAlcanza: ['Regresa cuando tu cartera esté a la altura.', 'Ay, corazón. Con eso te alcanza para el llavero.'],
   yaLoLleva: ['Ese ya lo traes puesto. Y se te ve muy bien.'],
   porVenir: ['Ese todavía viene en el barco.', 'Paciencia, corazón. Lo bueno tarda.'],

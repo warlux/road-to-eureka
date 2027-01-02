@@ -59,6 +59,7 @@ describe('tienda de items', () => {
       for (let i = 0; i < 30; i++) {
         const que = entre(8);
         p = que < 5 ? comprarItem(p, TIENDA, MERCANCIAS[que]!) : que === 5 ? reparar(p) : que === 6 ? mejorar(p, MEJORAS[entre(4)]!) : comprarCoche(p, EN_VENTA[entre(EN_VENTA.length)]!);
+        if (entre(4) === 0) p = usarCoche(p, COCHES[entre(COCHES.length)]!.deFabrica.id);
         expect(p.dinero).toBeGreaterThanOrEqual(0);
         for (const item of EN_MALETERO) {
           expect(p.bolsa[item]).toBeLessThanOrEqual(vehiculoDe(p).maletero);
@@ -169,9 +170,10 @@ describe('taller', () => {
 });
 
 describe('tienda de coches', () => {
-  test('se compra, se paga y se sale conduciéndolo; el de antes sigue siendo suyo', () => {
+  test('se compra, se paga y espera en el taller: el que se lleva no cambia hasta que se elige', () => {
     const p = comprarCoche(con(150_000), coche('utilitario'));
-    expect(p).toMatchObject({ dinero: 50_000, coche: 'utilitario', coches: { inicial: {}, utilitario: { coraza: 1 } } });
+    expect(p).toMatchObject({ dinero: 50_000, coche: 'inicial', coches: { inicial: {}, utilitario: { coraza: 1 } } });
+    expect(usarCoche(p, 'utilitario')).toMatchObject({ dinero: 50_000, coche: 'utilitario', coches: { inicial: {}, utilitario: { coraza: 1 } } });
     expect(porQueNoCoche(p, coche('utilitario'))).toBe('yaEsTuyo');
     expect(comprarCoche(p, coche('utilitario'))).toBe(p);
     expect(porQueNoCoche(p, coche('familiar'))).toBe('noAlcanza');
@@ -202,6 +204,10 @@ describe('tienda de coches', () => {
       expect(VENDEDORA.pista, c.nombre).toHaveProperty(c.deFabrica.id);
     }
     expect(EN_VENTA.every((c) => c.puesto > 1 && c.puesto <= PUESTOS)).toBe(true);
+  });
+
+  test('cada coche tiene su nombre, y ninguno se repite', () => {
+    expect(COCHES.map((c) => c.nombre)).toEqual(['Carcacha', 'Pulga', 'Trotamundos', 'Mastodonte', 'Salamandra']);
   });
 
   test('cuesta siempre más que el anterior', () => {
@@ -239,7 +245,9 @@ test('para probar, el dinero y las piezas se piden en la dirección; nunca quita
 
 test('quienes atienden hablan en frases enteras: cortas, sin dos puntos y sin nada vacío', () => {
   const textos = (v: unknown): string[] => (typeof v === 'string' ? [v] : Object.values(v as object).flatMap(textos));
-  for (const frase of textos([VENDEDOR, VENDEDORA, TALLER])) {
+  const masLargo = COCHES.map((c) => c.nombre).sort((a, b) => b.length - a.length)[0]!;
+  for (const escrita of textos([VENDEDOR, VENDEDORA, TALLER])) {
+    const frase = escrita.replace('{coche}', masLargo);
     expect(frase.length, frase).toBeLessThanOrEqual(72);
     expect(frase, frase).not.toContain(':');
     expect(frase, frase).toMatch(/[.?!]$/);

@@ -246,16 +246,11 @@ function tapado(ctx: Ctx, color: string, pliegue: string): void {
   for (const p of [[-70, -36, -76, -8], [-36, -56, -46, -10], [-6, -66, -8, -12], [26, -58, 34, -10], [62, -38, 70, -8]]) linea(pliegue, 2.4, p);
 }
 
-/** Lona roja, atada: está a la venta, pero falta su pieza. */
+/** Lona roja: está a la venta, pero falta su pieza. */
 export function pintarConLona(ctx: Ctx): void {
-  const { linea } = pinceles(ctx);
   // Más grande que una sombra: al quitarla, no puede asomar nada del coche.
   ctx.scale(1.14, 1.08);
   tapado(ctx, '#c9382c', '#94241b');
-  linea(TINTA, 6.4, [-64, -40, -58, -4]);
-  linea('#f0d79a', 3, [-64, -40, -58, -4]);
-  linea(TINTA, 6.4, [52, -42, 60, -4]);
-  linea('#f0d79a', 3, [52, -42, 60, -4]);
 }
 
 /** Una sombra: todavía no ha llegado. */

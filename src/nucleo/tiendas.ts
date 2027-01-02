@@ -4,7 +4,7 @@ import { siguienteAzar } from './azar.ts';
 import { COCHES, cocheDe, precioMejora, PRECIO_REPARAR, type Coche, type Mejora } from './coches.ts';
 import { EN_MALETERO, type Mercancia } from './items.ts';
 import { alcanzables, type Completados, type Overworld } from './overworld.ts';
-import { cocheNuevo, usarCoche, vehiculoDe, type Existencias, type Partida } from './partida.ts';
+import { cocheNuevo, vehiculoDe, type Existencias, type Partida } from './partida.ts';
 
 export const PRECIO_ITEM: Readonly<Record<Mercancia, number>> = { salto: 10_000, escudo: 20_000, sierra: 30_000, tnt: 30_000, permiso: 50_000 };
 /** En el orden en que se enseña. */
@@ -120,9 +120,9 @@ export function porQueNoCoche(partida: Partida, coche: Coche): NoSeVende | null 
   return partida.dinero < coche.precio ? 'noAlcanza' : null;
 }
 
-/** Se compra y se sale conduciéndolo. El de antes sigue siendo suyo, con lo que no haya cabido en el nuevo. */
+/** Se compra, y espera en el taller. Llevárselo puesto es cosa aparte: `usarCoche`. */
 export function comprarCoche(partida: Partida, coche: Coche): Partida {
   if (porQueNoCoche(partida, coche)) return partida;
   const { id } = coche.deFabrica;
-  return usarCoche({ ...pagar(partida, coche.precio), coches: { ...partida.coches, [id]: cocheNuevo(id) } }, id);
+  return { ...pagar(partida, coche.precio), coches: { ...partida.coches, [id]: cocheNuevo(id) } };
 }

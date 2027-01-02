@@ -78,7 +78,7 @@ Un golpe pasa por este orden: **escudo** encendido (anula el golpe entero) → *
 
 ### 3.3 Coches
 
-**Propuesta: se conservan todos los comprados,** cada uno con su coraza y sus mejoras. Se cambia de coche en un taller o en la tienda de coches.
+**Propuesta: se conservan todos los comprados,** cada uno con su coraza y sus mejoras. Solo se cambia de coche en un taller. En la tienda, al comprar uno, la vendedora pregunta si se lo lleva puesto; el otro acaba siempre en el taller.
 
 Primera entrega. `Mejoras` dice cuántas admite cada coche de cada clase; un 0 es que no se ofrece.
 
@@ -199,8 +199,9 @@ Decidido por el autor al verlo:
 - **El de los items** anda desvelado y nada le corre prisa. **La de los coches** es elegante, con mucho encanto, y le interesa más la cartera que quien la lleva; no se la sexualiza.
 - **En el mapa, al parar delante,** quien atiende dice algo desde la puerta, como el mecánico en su escuela. En el taller se le oye, pero no se le ve: está debajo de un coche.
 - **Una sola pantalla de tienda** para las tres: quien vende, su frase, lo que ofrece y el dinero. Con teclado, ratón y dedo, y según D46, limpia.
-- **La de coches y el taller** llevan a la izquierda la lista de coches, de arriba abajo; en medio, el elegido, pequeño, y cada atributo en su fila, y a la derecha, quien atiende. Cada atributo es una barra que termina en diagonal, y **entera es lo más que se puede llegar a tener en el juego,** así que a un coche mejorado del todo no tiene por qué llenársele. En amarillo, lo que hay. En el taller, en azul, lo que suma la mejora siguiente; lo que ya no se puede mejorar queda apagado. En la tienda, a rayas celestes, hasta dónde llega con todas las mejoras, y con una flecha, cuánto gana o pierde frente al que se lleva.
-- **Cuántos se llevan de cada item** se ve sin palabras: los sitios del maletero, llenos o vacíos.
+- **La de coches y el taller** llevan a la izquierda la lista de coches, de arriba abajo; en medio, el elegido, pequeño, y cada atributo en su fila, y a la derecha, quien atiende. Cada atributo es una barra que se corta en diagonal, sin contorno, y **entera es lo más que se puede llegar a tener en el juego,** así que a un coche mejorado del todo no tiene por qué llenársele. En amarillo, lo que hay; en celeste pálido, hasta dónde llega con todas las mejoras. En el taller, además, en azul, lo que suma la mejora siguiente; lo que ya no se puede mejorar queda apagado. En la tienda, una flecha dice cuánto gana o pierde frente al que se lleva.
+- **Sin leyendas** (pedido por el autor): es un juego, no un tablero de datos. Lo que no se entienda sin explicarlo se dibuja de otra forma.
+- **Cuántos se llevan de cada item** se ve sin palabras: una barra que se llena, y en verde cuando no cabe otro.
 - **En el mapa,** arriba, la coraza que queda, «2/3», junto a las vidas: no vuelve sola, así que hay que saberlo antes de entrar.
 - **Marcador:** la coraza va debajo de la energía, con el cuadro azul que en v1 era el estabilizador. Sin coraza posible no sale. Con un celular de pie, si entre las dos pasan de 4, sale una de cada con su número.
 
@@ -254,7 +255,7 @@ Todo se ve solo con `?dev` hasta T13.2, con su propia partida (`partida:dev`). S
   **Hecho, a falta de que lo pruebe el autor.** Desde arriba en `pintor/coches.ts`, para el mapa y los niveles, y de perfil en `pintor/perfiles.ts`, para las pantallas.
 - [ ] **T12.4 Tienda de coches.** *(O, high)* Con su vendedora, la lona, las piezas y las sombras.
   Aceptación: visto bueno del autor; sin la pieza no se puede comprar aunque sobre dinero.
-  **Hecho, a falta de que lo pruebe el autor.** Comprar uno se celebra a pantalla completa (`juego/Estreno.ts`): entra rodando, dice su nombre y caen papelitos; se salta al pulsar. Al comprar un coche se sale conduciéndolo, y el de antes sigue siendo suyo. Los números se comparan con los del que se lleva. Para probar sin jugarlo todo, `?dev&abierto&dinero=5000000&piezas`.
+  **Hecho, a falta de que lo pruebe el autor.** Comprar uno se celebra a pantalla completa (`juego/Estreno.ts`): entra rodando, dice su nombre y caen papelitos; se salta al pulsar. Después pregunta si se lo lleva puesto o lo deja en el taller; si se sale sin contestar, está en el taller. Los números se comparan con los del que se lleva. Para probar sin jugarlo todo, `?dev&abierto&dinero=5000000&piezas`.
 
 ### Fase 13 — Equilibrio
 

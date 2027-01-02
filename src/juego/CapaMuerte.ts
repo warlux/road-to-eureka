@@ -42,15 +42,16 @@ export class CapaMuerte {
     this.#abriendo = 0;
   }
 
-  /** `t`: ms desde que murió, o `null` si está vivo. `x`, `y`: centro del círculo. `ancho`, `alto`: área de juego. En px. */
-  pintar(t: number | null, x: number, y: number, ancho: number, alto: number, lado: number, delta: number): void {
+  /** `t`: ms desde que murió, o `null` si está vivo. `x`, `y`: centro del círculo. `ancho`, `alto`: área de juego. En px. `cerca`: cuánto se ha acercado la vista. */
+  pintar(t: number | null, x: number, y: number, ancho: number, alto: number, lado: number, delta: number, cerca = 1): void {
     if (this.#abriendo !== null) this.#abriendo += delta;
     if (this.#abriendo !== null && this.#abriendo >= MUERTE.abreMs) this.#abriendo = null;
     const abierto = this.#abriendo === null ? 1 : tramo(this.#abriendo, 0, MUERTE.abreMs);
     const oscuro = t === null ? 1 - abierto : tramo(t, MUERTE.oscureceDesde, MUERTE.oscureceHasta);
     this.#velo.setVisible(oscuro > 0).setSize(ancho, alto).setAlpha(oscuro * MUERTE.oscuridad);
 
-    const radio = (t === null ? ABIERTO * abierto : radioIris(t)) * lado;
+    // De cerca el círculo también se vería más grande: se encoge, aunque no tanto, y queda encuadrado el coche.
+    const radio = ((t === null ? ABIERTO * abierto : radioIris(t)) * lado) / (1 + 0.62 * (cerca - 1));
     this.#iris.clear();
     if (radio >= ABIERTO * lado) return;
     this.#iris.fillStyle(COLOR);

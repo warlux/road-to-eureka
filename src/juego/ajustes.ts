@@ -80,7 +80,7 @@ export const RAMPA_VIVA = { cicloMs: 320, brilloMs: 120 } as const;
 
 // Choques (5.9). El aturdimiento y el rebote son reglas: están en `constantes.ts` del núcleo.
 /** El obstáculo se ve entero durante `verMs` y después se deshace. */
-export const OBSTACULO = { verMs: 160, caerMs: 520, explosionMs: 520, romperMs: 450, humoMs: 1300, manchaMs: 2200 } as const;
+export const OBSTACULO = { verMs: 160, caerMs: 520, explosionMs: 520, romperMs: 450, humoMs: 1300 } as const;
 /** Sacudida de la cámara. `golpe`: desplazamiento máximo, en casillas; `fuerte` y `muerte` lo multiplican, con más de 1 de daño y al estallar el carro. */
 export const SACUDIDA = { ms: 260, golpe: 0.035, fuerte: 1.6, muerte: 2.6 } as const;
 /** El carro parpadea en blanco y se tambalea. `tambaleo` en radianes. */
@@ -126,13 +126,14 @@ export const A_LA_VISTA = { hasta: 1, fundido: 0.5, cercaDelCarro: 0.2 } as cons
 
 /**
  * Muerte, en ms desde que ocurre; dura `MUERTE_MS`, que es una regla y está en el núcleo. Al caer, gira `vueltas` y
- * encoge durante `caidaMs`; sin energía, estalla en `estallaMs`. El círculo se cierra desde `cierraDesde`, se detiene
- * con `foco` casillas de radio entre `focoDesde` y `focoHasta`, y acaba de cerrarse al final. En el inicio se abre en `abreMs`.
+ * encoge durante `caidaMs`; sin energía, estalla en `estallaMs`, y la vista se acerca `acerca` veces al coche averiado. El círculo se cierra desde
+ * `cierraDesde`, se detiene con `foco` casillas de radio entre `focoDesde` y `focoHasta`, y acaba de cerrarse al final. En el inicio se abre en
+ * `abreMs`.
  */
 export const MUERTE = {
-  caidaMs: 1050, vueltas: 2.5, estallaMs: 420,
+  caidaMs: 1050, vueltas: 2.5, estallaMs: 130, acerca: 4.4, acercaDesde: 420, acercaHasta: 1250,
   oscureceDesde: 100, oscureceHasta: 700, oscuridad: 0.62,
-  cierraDesde: 850, focoDesde: 1500, focoHasta: 1900, foco: 0.55, abreMs: 480,
+  cierraDesde: 850, focoDesde: 1400, focoHasta: 1950, foco: 0.55, abreMs: 480,
 } as const;
 
 // Lo que se consigue (5.9).

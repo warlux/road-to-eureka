@@ -3000,35 +3000,16 @@ html:not(.con-dedo) .solo-dedo {
   font-weight: 800;
   line-height: 1.15;
 }
-/* Los sitios del maletero: se llenan con lo que se lleva. */
-.local .sitios {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 0.1875rem;
-  width: 100%;
-  height: 1.5rem;
-  margin-bottom: 0.25rem;
+/* Lo que se lleva en el maletero. Lleno, en verde. */
+.local .maletero {
+  width: 82%;
+  margin-bottom: 0.375rem;
 }
-/* Con muchos, se encogen todos por igual. */
-.local .sitios i {
-  display: grid;
-  flex: 0 1 1.5rem;
-  box-sizing: border-box;
-  place-items: center;
-  min-width: 0;
-  aspect-ratio: 1;
-  border: 2px dashed #cdbb8c;
-  border-radius: 0.375rem;
+.local .medidor.maletero .hay {
+  --color: linear-gradient(#ffb25e 0 45%, #f08a1c 45%);
 }
-.local .sitios .si {
-  border: 2px solid var(--local-oscuro);
-  background: color-mix(in srgb, var(--local) 30%, #fffaf0);
-}
-.local .sitios .icono {
-  width: 100%;
-  height: 100%;
-  background-size: 225%;
+.local .medidor.lleno-del-todo .hay {
+  --color: linear-gradient(#63cf80 0 45%, #2f9f50 45%);
 }
 .local .vitrina {
   position: relative;
@@ -3048,17 +3029,23 @@ html:not(.con-dedo) .solo-dedo {
   margin-bottom: 0.875rem;
   background-size: 11rem;
 }
+/* Cuántos le quedan a la tienda, en una esquina. */
 .local .quedan {
   position: absolute;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  padding: 0.125rem 0;
-  border-radius: 0 0 0.75rem 0.75rem;
-  background: #fffaf0e6;
+  top: 0.3125rem;
+  right: 0.3125rem;
+  padding: 0.0625rem 0.5rem;
+  border-radius: 1rem;
+  background: #fffaf0;
   color: var(--tinta);
-  font-size: max(11px, 0.875rem);
-  font-weight: 700;
+  font-size: max(12px, 1rem);
+  font-weight: 800;
+}
+.local .agotado .quedan {
+  top: auto;
+  right: 50%;
+  bottom: 0.4375rem;
+  translate: 50% 0;
 }
 .local .agotado .vitrina .icono {
   filter: grayscale(1);
@@ -3098,6 +3085,30 @@ html:not(.con-dedo) .solo-dedo {
 }
 .local .exhibe {
   position: relative;
+}
+/* La coraza, pieza a pieza: las que faltan se ven huecas. */
+.local .piezas-coraza {
+  display: flex;
+  gap: 0.25rem;
+}
+.local .piezas-coraza .icono.falta {
+  background-color: #0003;
+  background-image: none !important;
+  box-shadow: inset 0 0 0 2px #fff9;
+}
+.local .eleccion {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+.menu.local .llevar.dejar:not(.apagado) {
+  border-color: var(--canto);
+  background: #fff;
+  box-shadow: 0 0.3125rem 0 var(--canto);
+  color: var(--tinta);
+}
+.menu.local .llevar > .dibujo {
+  background: none;
 }
 .local .llevar > .icono {
   width: 2.25rem;
@@ -3166,7 +3177,7 @@ html:not(.con-dedo) .solo-dedo {
 /* Sin la sombra de los demás iconos: con fondo, le dibujaría un borde alrededor. */
 .local .atributo > .icono,
 .local .atributo > .dibujo,
-.menu.local .reparar > .icono {
+.local .piezas-coraza .icono {
   width: 1.875rem;
   height: 1.875rem;
   border-radius: 0.5rem;
@@ -3186,47 +3197,53 @@ html:not(.con-dedo) .solo-dedo {
 .local .al-maximo {
   justify-self: end;
 }
-/* La barra termina en diagonal. Su contorno rodea todo el largo: entera es lo más que se puede tener en el juego. */
+/* La barra se corta en diagonal, y entre una parte y la siguiente se ve lo de detrás. Sin contorno: es el color el que tiene que verse. */
 .local .medidor {
-  --corte: 0.5625rem;
-  --borde: #4a3a20;
-  --contorno: drop-shadow(0.09375rem 0 0 var(--borde)) drop-shadow(-0.09375rem 0 0 var(--borde)) drop-shadow(0 0.09375rem 0 var(--borde)) drop-shadow(0 -0.09375rem 0 var(--borde));
+  --corte: 0.9375rem;
+  --hueco: 0.1875rem;
 
   position: relative;
-  height: 1rem;
-  filter: var(--contorno);
+  height: 1.375rem;
 }
-.local .medidor i,
-.local .medidor i::before {
+.local .medidor i {
   position: absolute;
-  inset: 0 auto 0 0;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--de) - var(--corte));
+  width: calc(var(--a) - var(--de) + var(--corte) - var(--hueco));
+  background: var(--color);
+  clip-path: polygon(var(--corte) 0, 100% 0, calc(100% - var(--corte)) 100%, 0 100%);
+}
+.local .medidor .primera {
+  left: 0;
+  width: calc(var(--a) - var(--hueco));
+  border-radius: 0.1875rem 0 0 0.1875rem;
   clip-path: polygon(0 0, 100% 0, calc(100% - var(--corte)) 100%, 0 100%);
 }
-.local .medidor .fondo {
+.local .medidor .cierra {
+  width: calc(var(--a) - var(--de) + var(--corte));
+}
+.local .medidor .primera.cierra {
   width: 100%;
-  background: #e8dcbd;
 }
-/* Cada parte acaba en una raya oscura, menos si llega al final: ahí ya está el contorno. */
-.local .medidor i:not(.fondo) {
-  background: var(--borde);
+.local .medidor .fondo {
+  --color: #e6dabb;
 }
-.local .medidor i:not(.fondo)::before {
-  content: '';
-  right: 0.125rem;
-  background: var(--color);
-}
-.local .medidor .entera::before {
-  right: 0;
-}
-.local :is(.medidor, .claves) .hay {
-  --color: linear-gradient(#ffe588, #ffc21a 50%, #eda600);
+.local .medidor .hay {
+  --color: linear-gradient(#ffdc4d 0 45%, #ffb800 45%);
 }
 .local .medidor .gana {
-  --color: linear-gradient(#9fdcff, #2f95f5 50%, #1869cf);
+  --color: linear-gradient(#5cbcff 0 45%, #1f86ee 45%);
 }
-/* Lo que todavía no es, pero puede ser. */
-.local :is(.medidor, .claves) .potencial {
-  --color: repeating-linear-gradient(120deg, #a9d8fb 0 0.1875rem, #d6eefe 0.1875rem 0.4375rem);
+/* Hasta dónde se le puede mejorar. */
+.local .medidor .limite {
+  --color: #b5dbf7;
+}
+.local .medidor .crece {
+  animation: crecer 0.55s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes crecer {
+  from { width: max(0rem, calc(var(--antes) - var(--hueco))); filter: brightness(1.35); }
 }
 .local .cuanto {
   display: flex;
@@ -3257,34 +3274,6 @@ html:not(.con-dedo) .solo-dedo {
 }
 .local .peor {
   color: #b3231b;
-}
-.local .claves {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.125rem 1rem;
-  color: var(--suave);
-  font-size: max(11px, 0.875rem);
-  font-weight: 600;
-}
-.local .claves span {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3125rem;
-}
-.local .claves i {
-  font-style: normal;
-}
-.local .claves i:not(.flechas) {
-  width: 1.25rem;
-  height: 0.6875rem;
-  box-sizing: border-box;
-  border: 0.09375rem solid #4a3a20;
-  border-radius: 0.125rem;
-  background: var(--color);
-}
-.local .claves .flechas {
-  letter-spacing: -0.1em;
 }
 /* Lo que no se puede mejorar está para saberlo, en segundo plano. */
 .menu.local .quieto {
@@ -3405,9 +3394,11 @@ html:not(.con-dedo) .solo-dedo {
   clip-path: polygon(0 0, 100% 0, calc(100% - var(--corte)) 100%, 0 100%);
   animation: reflejo 0.8s calc(var(--tras) + 0.45s) both;
 }
-.local .destapa :is(.claves),
 .local .destapa + .llevar {
-  animation: entrar-atributo 0.5s 2.45s both;
+  animation: asomar-precio 0.45s 2.35s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+@keyframes asomar-precio {
+  from { opacity: 0; scale: 0.85; }
 }
 @keyframes entrar-atributo {
   0% { background: #ffe27a00; opacity: 0; translate: -1rem 0; }

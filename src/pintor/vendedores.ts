@@ -311,23 +311,37 @@ export function pintarVendedora(ctx: Ctx): void {
     ctx.quadraticCurveTo(0, -84, 6, -93);
   });
   oval('#ffd75e', 0, -87.4, 1.6, 1.9, 1.1);
-  // De la otra mano cuelga una llave, con su aro.
+  // Entre el índice y el pulgar sujeta una llave de coche por su aro: cuelga recta, con su cabeza negra.
+  for (const [color, ancho] of [[TINTA, 3.4], ['#dfe5e8', 1.5]] as const) linea(color, ancho, () => ctx.arc(-38.4, -91.6, 3.3, 0, 2 * Math.PI));
   ctx.save();
-  ctx.translate(1.5, -3);
-  for (const [color, ancho] of [[TINTA, 3.8], ['#cfd6da', 1.6]] as const) linea(color, ancho, () => ctx.arc(-41.5, -94, 4.6, 0, 2 * Math.PI));
-  forma('#ffcf3f', () => {
-    ctx.moveTo(-45.5, -79);
-    ctx.lineTo(-45.5, -63);
-    ctx.lineTo(-42.5, -60);
-    ctx.lineTo(-42.5, -79);
+  ctx.translate(-38.4, -88.2);
+  ctx.rotate(0.1);
+  forma('#e9eef0', () => {
+    ctx.moveTo(-1.7, 9);
+    ctx.lineTo(-1.7, 20);
+    ctx.lineTo(0, 22);
+    ctx.lineTo(1.7, 20);
+    ctx.lineTo(1.7, 18.4);
+    ctx.lineTo(3.4, 17.4);
+    ctx.lineTo(1.7, 16);
+    ctx.lineTo(3.4, 14.4);
+    ctx.lineTo(1.7, 13);
+    ctx.lineTo(1.7, 9);
     ctx.closePath();
-    ctx.rect(-48.6, -67.5, 3.4, 2.8);
-    ctx.rect(-48.6, -72.5, 3.4, 2.8);
-  }, 1.5);
-  oval('#ffcf3f', -44, -83, 5.2, 5.6, 1.7);
-  oval('#fff6ef', -44, -84.6, 1.7, 1.7, 1.2);
+  }, 1.4);
+  forma('#3a3340', () => ctx.roundRect(-4.4, 0, 8.8, 10.4, [3.6, 3.6, 2.4, 2.4]), 1.6);
+  oval('#ffcf3f', 0, 5.4, 1.9, 1.9, 1);
   ctx.restore();
-  oval(piel, -33.6, -94.6, 4.2, 4.5, 1.8);
+  // La mano, con el índice y el pulgar cerrados sobre el aro.
+  for (const [ancho, color] of [[5.2, TINTA], [2.6, piel]] as const) linea(color, ancho, () => {
+    ctx.moveTo(-33.5, -96.4);
+    ctx.quadraticCurveTo(-37, -98.4, -38.8, -94.8);
+  });
+  oval(piel, -32.8, -94, 4.2, 4.5, 1.8);
+  for (const y of [-95.2, -93, -90.9]) linea(sombra, 1, () => {
+    ctx.moveTo(-35.6, y);
+    ctx.lineTo(-33.4, y + 0.4);
+  });
   oval(piel, 15.4, -52, 3.9, 3.7, 1.8);
   // La cabeza, un poco ladeada.
   ctx.save();

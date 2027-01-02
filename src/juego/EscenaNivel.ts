@@ -39,12 +39,13 @@ import { Bucle, DELTA_MAX_MS } from './bucle.ts';
 import { esMomento } from './avisos.ts';
 import { hundirse } from './agua.ts';
 import { CapaAgua } from './CapaAgua.ts';
+import { CapaAveria } from './CapaAveria.ts';
 import { CapaCombate } from './CapaCombate.ts';
 import { CapaCompuertas } from './CapaCompuertas.ts';
 import { CapaEscudo } from './CapaEscudo.ts';
 import { CapaItems } from './CapaItems.ts';
 import { CapaLadrones } from './CapaLadrones.ts';
-import { CapaMuerte } from './CapaMuerte.ts';
+import { CapaMuerte, tramo } from './CapaMuerte.ts';
 import { CapaNiebla } from './CapaNiebla.ts';
 import { CapaRestos } from './CapaRestos.ts';
 import { CapaSenales } from './CapaSenales.ts';
@@ -150,6 +151,7 @@ export class EscenaNivel extends Phaser.Scene {
   ultimaMuerte: Casilla | null = null;
   #muerte!: CapaMuerte;
   #agua!: CapaAgua;
+  #averia!: CapaAveria;
   readonly #movimientoReducido = window.matchMedia('(prefers-reduced-motion: reduce)');
   /** El carro ya ha volado en pedazos. */
   #estallado = false;
@@ -193,6 +195,7 @@ export class EscenaNivel extends Phaser.Scene {
     this.#senales = new CapaSenales(this, this.nivel, this.#laberinto, { suelo: CAPA.senal, topes: CAPA.tope });
     this.#niebla = new CapaNiebla(this, this.#laberinto, { bajo: CAPA.niebla, sobre: CAPA.nieblaEncima });
     this.#agua = new CapaAgua(this, CAPA.carroMuerto);
+    this.#averia = new CapaAveria(this, CAPA.carroMuerto);
     this.#muerte = new CapaMuerte(this, { velo: CAPA.velo, iris: CAPA.iris });
     this.#puerta = this.add
       .rectangle(0, 0, 1, 1, Phaser.Display.Color.HexStringToColor(ESTILO_V1.puerta).color)
@@ -224,6 +227,7 @@ export class EscenaNivel extends Phaser.Scene {
     this.#muerte.limpiar();
     if (abre) this.#muerte.reaparecer();
     this.#agua.limpiar();
+    this.#averia.limpiar();
     this.#momento = 0;
     this.#senales.limpiar();
     this.#niebla.limpiar();
@@ -625,7 +629,8 @@ export class EscenaNivel extends Phaser.Scene {
       y += ((bajo.y + 0.5) * this.#lado - centroY) * s;
     }
     const mecha = t !== null && !cae ? Math.min(1, t / MUERTE.estallaMs) : 0;
-    if (mecha === 1 && !this.#estallado && !fin) this.#efectos.estallarCarro(this.centroCarro.x, this.centroCarro.y);
+    const { id } = estado.jugador.vehiculo;
+    if (mecha === 1 && !this.#estallado && !fin) this.#efectos.estallarCarro(this.centroCarro.x, this.centroCarro.y, TONO_COCHE[id] ?? TONO_COCHE.inicial!);
     this.#estallado = mecha === 1;
     this.#carro.clearTint().setVisible(mecha < 1 && caida < 1 && agua?.opacidad !== 0);
     if (this.#efectos.carroBlanco || (mecha > 0 && Math.floor(mecha * 8) % 2)) this.#carro.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
@@ -641,9 +646,14 @@ export class EscenaNivel extends Phaser.Scene {
       .setRotation(giro)
       .setScale(escala * this.#talla * (1 + VUELO_ESCALA * alza) * (1 - caida ** 1.7) * (1 + 0.35 * mecha ** 2) * (agua?.escala ?? 1))
       .setDepth(muerto(estado) ? CAPA.carroMuerto : vuelo ? CAPA.carroVuelo : CAPA.carro);
+    if (mecha === 1) this.#averia.pintar(t! - MUERTE.estallaMs, this.#carro.texture.key, x, y, giro, escala, this.#lado, quieto);
+    else this.#averia.limpiar();
+    // De cerca se ve cómo ha quedado. El carro está en el centro de la vista, así que no se mueve de su sitio.
+    const cerca = mecha === 1 && !quieto ? 1 + (MUERTE.acerca - 1) * tramo(t!, MUERTE.acercaDesde, MUERTE.acercaHasta) : 1;
+    if (this.#posa === null) this.cameras.main.setZoom(cerca);
     if (agua) this.#agua.pintar(t!, x, y, this.#lado, quieto);
     else this.#agua.limpiar();
-    this.#muerte.pintar(t, x - camaraX, y - camaraY, width, height, this.#lado, delta);
+    this.#muerte.pintar(t, x - camaraX, y - camaraY, width, height, this.#lado, delta, cerca);
     if (muerto(estado)) this.#escudo.limpiar();
     else this.#escudo.pintar(estado.escudoActivo, { x, y, escala: this.#carro.scale / this.#talla, giro: this.#giro, capa: this.#carro.depth }, this.centroCarro, delta);
     this.#sombra

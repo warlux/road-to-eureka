@@ -105,6 +105,7 @@ export class Local {
     const fiesta = this.#fiesta;
     if (!fiesta || fiesta.caja.classList.contains('sale') || (!ya && performance.now() - fiesta.empezo < FIESTA.minimoMs)) return;
     fiesta.caja.classList.add('sale');
+    this.#quietoHasta = performance.now() + FIESTA.saleMs + 250; // que lo que se pulse para saltarla no elija nada
     window.clearTimeout(fiesta.reloj);
     window.setTimeout(() => {
       if (this.#fiesta === fiesta) this.#quitarFiesta();
