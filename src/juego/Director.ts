@@ -3,7 +3,7 @@
 import type * as Phaser from 'phaser';
 import portada from '../datos/portada.json';
 import { leerNivel, sePuedeEmpezar, type Nivel } from '../nucleo/nivel.ts';
-import { empezarViaje, sePuedeEntrar, sinBarreras, type NodoMundo, type Overworld } from '../nucleo/overworld.ts';
+import { empezarViaje, lugarDe, sePuedeEntrar, sinBarreras, type NodoMundo, type Overworld } from '../nucleo/overworld.ts';
 import { abandonar, anotarHuella, anotarPieza, anotarSecretos, comoSeDejo, completar, costoGrua, estaCompletado, gastarPermiso, haAvanzado, jugadorDe, llamarGrua, partidaNueva, practicar, quedaAlgo, secretosDe, sinSuPieza, trasGameOver, visitar, type Partida } from '../nucleo/partida.ts';
 import { jugadorInicial, type Jugador } from '../nucleo/sim/estado.ts';
 import { llegaMercancia } from '../nucleo/tiendas.ts';
@@ -20,7 +20,7 @@ import { EscenaNivel, type Fotograma } from './EscenaNivel.ts';
 import { FichaMundo } from './FichaMundo.ts';
 import { CLAVE_PARTIDA, CLAVE_PARTIDA_DEV, Guardado } from './guardado.ts';
 import type { DatosFinal } from './final.ts';
-import { deEstas, DESPEDIDA, VENDEDOR } from './frases.ts';
+import { deEstas, DESPEDIDA, TALLER, VENDEDOR } from './frases.ts';
 import { Interfaz, type Riesgo } from './Interfaz.ts';
 import { MisNiveles } from './MisNiveles.ts';
 import { DIRECCION_EDITOR_DEV, direccionEditor, ETAPA_2, PARAMETRO_MIS_NIVELES, PARAMETRO_NOTA, segunEtapa } from './modo.ts';
@@ -325,6 +325,8 @@ export class Director {
       if (n.tipo === 'parte') this.#sonido.sonar('viajar', { deMenu: true });
       if (n.tipo === 'remolca') this.#sonido.sonar('grua', { deMenu: true });
       if (n.tipo === 'caminoAbierto') this.#sonido.sonar('caminoAbierto', { deMenu: true });
+      if (n.tipo === 'taller') this.#sonido.sonar('ponTaller', { deMenu: true });
+      if (n.tipo === 'hablaTaller') this.#ficha.recado('mecanico', TALLER.estrena);
       if (n.tipo === 'inaugura') {
         this.#sonido.sonar('abreTienda', { deMenu: true });
         this.#partida = visitar(this.#partida, n.nodo);
@@ -388,7 +390,7 @@ export class Director {
     if (!(escena instanceof EscenaMundo) || this.#transicion.enMarcha || !escena.parada) return;
     const nodo = escena.parada;
     if (nodo.casa && !escena.entra(nodo)) return; // todavía está abriendo
-    if (nodo.lugar) this.#visitar(nodo, escena);
+    if (lugarDe(nodo, this.#partida.completados)) this.#visitar(nodo, escena);
     else if (sePuedeEntrar(this.#mundo, nodo, this.#partida.completados)) void this.#entrar(nodo, escena);
     else if (nodo.proximamente) this.#negar('Este nivel aún no está listo');
     else if (!this.#partida.permisos || !ETAPA_2) this.#negar('Ya lo has completado');

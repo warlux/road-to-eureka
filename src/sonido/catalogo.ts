@@ -531,6 +531,15 @@ const RECETAS = {
       { onda: 'ruido', tono: 0.8, vol: 0.08, dura: 460, ataque: 60, filtro: { tipo: 'bandpass', hz: [1800, 380], q: 0.9 } },
     ],
   },
+  ponTaller: {
+    que: 'El mecánico clava el poste de su taller en la escuela de manejo',
+    capas: [
+      { onda: 'triangle', tono: [170, 80], vol: 0.2, dura: 130 },
+      { onda: 'ruido', tono: [0.3, 0.15], vol: 0.14, dura: 260, filtro: { tipo: 'lowpass', hz: [700, 200] } },
+      { onda: 'triangle', tono: [200, 95], vol: 0.18, desde: 190, dura: 130 },
+      ...notas([67, 72, 76, 79], 95, 190, { onda: 'triangle', vol: 0.16 }, { desde: 340, ultima: 420 }),
+    ],
+  },
   abreTienda: {
     que: 'Una tienda abre por primera vez: se sacude el portón, sube y se encienden las luces',
     capas: [

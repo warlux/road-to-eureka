@@ -208,9 +208,13 @@ export function pintarSitio(ctx: Ctx, lugar: Lugar, lado: 'E' | 'O', estado?: Es
   ctx.restore();
 }
 
-/** El letrero del taller que hay en la escuela de manejo, en su poste. `x`, `y`: donde se clava. */
-export function posteTaller(ctx: Ctx, x: number, y: number): void {
-  const [alto, radio] = [44, 20];
+/** Lo que ocupa el poste del taller. `x`, `y`: donde se clava. `letrero`: lo que queda su centro por encima. */
+export const POSTE = { ancho: 56, alto: 88, x: 26, y: 80, letrero: 54, radio: 20 } as const;
+
+/** El letrero del taller que hay en la escuela de manejo, en su poste. Con el origen en la esquina de su dibujo. */
+export function pintarPoste(ctx: Ctx): void {
+  const { x, y, letrero: sube, radio } = POSTE;
+  const alto = 44;
   ctx.fillStyle = 'rgba(60, 35, 10, 0.35)';
   ctx.beginPath();
   ctx.ellipse(x + 4, y + 1, 11, 4, 0, 0, 2 * Math.PI);
@@ -219,5 +223,5 @@ export function posteTaller(ctx: Ctx, x: number, y: number): void {
   ctx.fillRect(x - 4, y - alto, 8, alto + 1);
   ctx.fillStyle = ASPECTO.taller.tejado;
   ctx.fillRect(x - 2, y - alto, 4, alto - 1);
-  letrero(ctx, x, y - alto - radio * 0.5, radio, llaveDeTuercas, ASPECTO.taller.tejado);
+  letrero(ctx, x, y - sube, radio, llaveDeTuercas, ASPECTO.taller.tejado);
 }

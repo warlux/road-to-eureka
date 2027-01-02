@@ -1,7 +1,7 @@
 // La primera visita a una tienda o a un taller (etapa 2, sección 4): cómo abre y que solo pase una vez.
 import { describe, expect, test } from 'vitest';
 import { escribirPartida, leerPartida } from '../src/juego/guardado.ts';
-import { inauguracion } from '../src/juego/inauguracion.ts';
+import { inauguracion, OBRA, obra } from '../src/juego/inauguracion.ts';
 import { MUNDO_DEV } from '../src/juego/niveles.ts';
 import { partidaNueva, visitar } from '../src/nucleo/partida.ts';
 import { ABIERTA, CERRADA } from '../src/pintor/casa.ts';
@@ -46,6 +46,23 @@ describe.each([['con quien atienda', true], ['el taller, en el que no sale nadie
     expect(pasos.at(-1)!.sale).toBe(1);
     for (const { puerta } of pasos) expect(puerta).toBe(1);
   });
+});
+
+test('en la escuela, el poste del taller sale cuando la vista ya ha llegado, y se queda un rato a la vista', () => {
+  const momentos = [];
+  for (let t = 0; !momentos.at(-1)?.acaba; t += 1000 / 60) momentos.push({ t, ...obra(t) });
+  for (const { t, poste } of momentos) {
+    if (t < OBRA.vaMs) expect(poste, `${t}`).toBe(0);
+    if (t > OBRA.vaMs + OBRA.clavaMs) expect(poste, `${t}`).toBe(1);
+    expect(poste).toBeGreaterThanOrEqual(0);
+    expect(poste).toBeLessThan(1.2);
+  }
+  expect(momentos.at(-1)).toMatchObject({ polvo: null, brillo: null });
+  expect(momentos.at(-1)!.t).toBeLessThan(3000);
+  // El mecánico habla con el poste ya clavado y brillando, y antes de que la vista se vaya.
+  expect(OBRA.hablaMs).toBeGreaterThan(OBRA.vaMs + OBRA.clavaMs + 800);
+  expect(OBRA.hablaMs).toBeLessThan(OBRA.vaMs + OBRA.clavaMs + OBRA.miraMs);
+  expect(duracion(CATALOGO.ponTaller)).toBeLessThan(OBRA.clavaMs + OBRA.miraMs);
 });
 
 test('solo se abre la primera vez, y se recuerda al guardar', () => {

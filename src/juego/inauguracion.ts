@@ -20,6 +20,32 @@ export interface MomentoInauguracion {
 const entre = (t: number, desde: number, dura: number): number | null => (t < desde || t >= desde + dura ? null : (t - desde) / dura);
 const tope = (v: number): number => Math.min(1, Math.max(0, v));
 
+/**
+ * La obra de la escuela de manejo: al completar el primer nivel, el mecánico clava el poste de su taller. La vista va hasta allí en `vaMs`, el poste
+ * sale en `clavaMs` y se mira `miraMs` antes de volver al carro. El mecánico habla a los `hablaMs`, cuando ya se ha visto: en una pantalla pequeña, lo que
+ * dice tapa la escuela.
+ */
+export const OBRA = { vaMs: 700, clavaMs: 420, miraMs: 1500, hablaMs: 2100 } as const;
+
+export interface MomentoObra {
+  /** Lo que asoma el poste, de 0 a 1; se pasa un poco y se asienta. */
+  readonly poste: number;
+  readonly polvo: number | null;
+  readonly brillo: number | null;
+  readonly acaba: boolean;
+}
+
+export function obra(t: number): MomentoObra {
+  const { vaMs, clavaMs, miraMs } = OBRA;
+  const u = tope((t - vaMs) / clavaMs) - 1;
+  return {
+    poste: 1 + 2.9 * u ** 3 + 1.9 * u ** 2,
+    polvo: entre(t, vaMs, polvoMs),
+    brillo: entre(t, vaMs + clavaMs * 0.7, brilloMs),
+    acaba: t >= vaMs + clavaMs + miraMs,
+  };
+}
+
 /** A los `t` ms de empezar. `atiende`: hay quien salga a la puerta. */
 export function inauguracion(t: number, atiende: boolean): MomentoInauguracion {
   // Sube deprisa, se pasa un poco y se asienta.

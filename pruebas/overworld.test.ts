@@ -7,7 +7,7 @@ import { nivelesDelMapa } from '../src/juego/nivelesDelMapa.ts';
 import { menuEscuela } from '../src/juego/pantallas.ts';
 import { escribirNivel } from '../src/nucleo/nivel.ts';
 import {
-  alcanzables, avanzarViaje, camino, empezarViaje, ErrorOverworld, estadoNodo, leerOverworld, NODO, nodoDe, partir, posicionViaje,
+  alcanzables, avanzarViaje, camino, empezarViaje, ErrorOverworld, estadoNodo, leerOverworld, lugarDe, NODO, nodoDe, partir, posicionViaje,
   salidasAbiertas, segunNiveles, sePuedeEntrar, sinBarreras, sinDesarrollo, tramosCerrados, type Viaje,
 } from '../src/nucleo/overworld.ts';
 import { LADOS, OPUESTO, VECINO, type Lado } from '../src/nucleo/pistas.ts';
@@ -140,6 +140,8 @@ describe('datos', () => {
     ['lado desconocido', conN1({ salidas: { X: { a: 'n0' } } }), 'nodo n1, salidas: lado desconocido "X"'],
     ['nivel sin nombre', conN1({ nombre: undefined }), 'nodo n1, nombre: va en los nodos con nivel o con lugar, y solo en ellos'],
     ['lugar desconocido', conN1({ lugar: 'bar' }), 'nodo n1, lugar: no se conoce "bar"'],
+    ['lugar por venir sin lugar', conN1({ lugarTras: 'n1' }), 'nodo n1, lugarTras: se esperaba un nivel en un nodo con lugar y hay "n1"'],
+    ['lugar tras un nivel que no está', conN1({ lugar: 'taller', lugarTras: 'n99' }), 'nodo n1, lugarTras: ningún nodo tiene el nivel "n99"'],
     ['casa sin lugar', conN1({ casa: 'E' }), 'nodo n1, casa: se esperaba "E" u "O" en un nodo con lugar y hay "E"'],
     ['casa hacia arriba', conN1({ lugar: 'items', casa: 'N' }), 'nodo n1, casa: se esperaba "E" u "O" en un nodo con lugar y hay "N"'],
   ])('rechaza %s', (_, datos, mensaje) => {
@@ -343,9 +345,15 @@ describe('tiendas y talleres (etapa 2, sección 4)', () => {
     }
   });
 
+  test('la escuela no es taller hasta completar el Nivel 1; los demás sitios lo son siempre', () => {
+    expect([[], ['autoescuela', 'n0'], ['n1']].map((c) => lugarDe(nodo('p0'), c))).toEqual([undefined, undefined, 'taller']);
+    expect(['items', 'taller2', 'coches'].map((id) => lugarDe(nodo(id), []))).toEqual(['items', 'taller', 'coches']);
+    expect(lugarDe(nodo('n1'), ['n1'])).toBeUndefined();
+  });
+
   test('el taller de la escuela está abierto aunque a la escuela le falte su nivel', () => {
     const sin = segunNiveles(leerOverworld(json), (id) => id === 'n1');
-    expect(sePuedeEntrar(sin, nodoDe(sin, 'p0'), [])).toBe(true);
+    expect([[], ['n1']].map((c) => sePuedeEntrar(sin, nodoDe(sin, 'p0'), c))).toEqual([false, true]);
   });
 
   test('el carro se para en ellos, y en los cruces espera a que se elija; las esquinas las toma solo', () => {

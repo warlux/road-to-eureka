@@ -14,7 +14,7 @@
   ],
   "plazas": [[1340, 2040], [1740, 1560]],
   "nodos": [
-    { "id": "p0", "x": 1186, "y": 3190, "nivel": "autoescuela", "lugar": "taller", "nombre": "Escuela de manejo", "repetible": true, "practica": true, "salidas": { "O": { "a": "cruce" } } },
+    { "id": "p0", "x": 1186, "y": 3190, "nivel": "autoescuela", "lugar": "taller", "lugarTras": "n1", "nombre": "Escuela de manejo", "repetible": true, "practica": true, "salidas": { "O": { "a": "cruce" } } },
     { "id": "n1", "x": 970, "y": 2810, "nivel": "n1", "nombre": "Nivel 1", "salidas": { "N": { "a": "p1", "tras": "n1" }, "O": { "a": "n0" }, "S": { "a": "cruce" } } },
     { "id": "n0", "x": 570, "y": 2810, "nivel": "n0", "nombre": "Arena del jefe", "desarrollo": true, "salidas": { "E": { "a": "n1" } } },
     { "id": "p1", "x": 970, "y": 2590, "salidas": { "S": { "a": "n1" }, "O": { "a": "n2" } } },

@@ -180,7 +180,7 @@ Decidido por el autor al verlo:
 
 | Sitio | Dónde | Se llega |
 |---|---|---|
-| Taller 1 | En la Escuela de manejo | Desde el principio |
+| Taller 1 | En la Escuela de manejo | Tras el Nivel 1 |
 | **Tienda de items** | Junto al camino, antes del primer circuito | Tras el Nivel 2 |
 | Niveles 3 y 4 | Primer circuito, uno a cada lado | Tras el Nivel 2 |
 | Taller 2 | En el tramo entre los dos circuitos | Tras el Nivel 3 o el 4 |
@@ -188,9 +188,10 @@ Decidido por el autor al verlo:
 | Niveles 5 y 6, por venir | Segundo circuito, igual | Tras el Nivel 3 o el 4 |
 
 - Las tiendas usan la casa de la escuela con otros colores y otro letrero (`pintor/casa.ts` y `pintor/sitios.ts`): azul el taller, con una llave de tuercas; naranja la tienda de items, con un salto; magenta la de coches, con un deportivo. Miden un 80 % de la escuela, con su patio de tierra y el camino hasta la carretera.
-- Un nodo del mapa puede llevar un sitio (`lugar`) en vez de un nivel, y `casa` dice a qué lado queda. Su casilla es azul, para no confundirla con un nivel. La escuela lleva los dos, y se elige al entrar; un poste con la llave de tuercas dice que ahí también hay taller.
+- Un nodo del mapa puede llevar un sitio (`lugar`) en vez de un nivel, y `casa` dice a qué lado queda. Su casilla es azul, para no confundirla con un nivel. La escuela lleva los dos, y se elige al entrar.
 - Pulsar en la casa es lo mismo que pulsar en su casilla.
 - **Cerradas hasta la primera visita** (pedido por el autor): se ven desde el principio, también sin `?dev`, con la puerta abajo, las luces apagadas y sin nadie fuera. La primera vez que se llega, el portón se sacude y sube, se encienden las luces, brilla el letrero y quien atiende sale a su sitio (`juego/inauguracion.ts`, `visitados` en la partida). Hasta que termina no se puede entrar. La escuela no: está abierta siempre.
+- **La escuela no es taller desde el principio** (le gustó así al autor). Al volver al mapa tras completar el Nivel 1, la vista va hasta ella, sale del suelo el poste con la llave de tuercas y el mecánico lo cuenta (`lugarTras` en el nodo, `obra` en `juego/inauguracion.ts`). Hasta entonces, entrar en ella es practicar, sin menú.
 - En una bifurcación el carro se para y espera a que se elija; las esquinas las toma solo.
 - **Basta con uno de los dos niveles para seguir.** La valla de cada rama está a la salida de su nivel. Con uno solo completado, donde se unen las ramas no se para: sigue hacia el taller. El otro nivel queda para cuando se quiera.
 - Del segundo circuito en adelante la carretera está dibujada, pero aún no se pasa. Ahí irán los niveles que falten, y las dos plazas quedan libres para algo especial.

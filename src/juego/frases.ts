@@ -93,6 +93,8 @@ export const VENDEDORA = {
 
 /** El mecánico, en su taller. Desde el mapa se le oye, pero no se le ve: está debajo de un coche. */
 export const TALLER = {
+  /** Al poner su poste en la escuela, tras el primer nivel. */
+  estrena: '¡Abrí mi taller en la escuela! Pásate cuando quieras mejorar tu coche.',
   afuera: ['¡Pasa! Estoy aquí abajo, debajo de un coche.', '¡Ya te oí llegar! Ese motor pide cariño.', '¡Entra, entra! Y pásame la llave del doce.'],
   saluda: ['A ver, cuéntame qué le hiciste.', 'Súbelo a la rampa, que lo reviso.', 'Este coche todavía tiene mucho camino.'],
   abollado: ['Uy, a esa coraza le faltan pedazos. Te la dejo lista.', 'Alguien anduvo chocando. Ven, lo arreglamos.'],
