@@ -1,6 +1,7 @@
 // Un nivel por dentro: los marcadores, el escudo, perder una vida y el GAME OVER.
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest';
-import { alMapa, conPartida, entrar, estado, malColocado, poner } from './juego.ts';
+import type { Partida } from '../../src/nucleo/partida.ts';
+import { alMapa, conPartida, enMapa, entrar, estado, malColocado, poner } from './juego.ts';
 import { Navegador, VENTANAS, type Pantalla } from './navegador.ts';
 
 let n: Navegador;
@@ -46,7 +47,7 @@ test('el escudo: se enciende, late al final, se acaba y se recarga', async () =>
   expect(p.errores).toEqual([]);
 });
 
-test('sin energía el coche estalla y se pierde una vida; sin vidas, llega la grúa', async () => {
+test('sin energía el coche estalla y se pierde una vida; sin vidas, la grúa lo lleva a casa', async () => {
   const p = await n.pagina({ ruta: '?dev', ventana: VENTANAS.pequena, guardado: conPartida({ nodo: 'n1', vidas: 1, dinero: 100_000, bolsa: { ...BOLSA, escudo: 0 } }) });
   await alMapa(p);
   await entrar(p);
@@ -65,5 +66,13 @@ test('sin energía el coche estalla y se pierde una vida; sin vidas, llega la gr
   await p.avanzar(1000);
   expect(await p.texto('.velo:not([hidden]) .menu')).toMatch(/GAME OVER.*Continuar.*20\.000 monedas.*Terminar la partida/);
   expect(await malColocado(p, '.velo:not([hidden]) .menu')).toEqual([]);
+
+  await p.pulsar('Continuar');
+  await enMapa(p);
+  await p.avanzar(6000); // lo que tarda en traerlo
+  expect(await p.guardado<Partida>('partida:dev')).toMatchObject({ nodo: 'cruce', vidas: 3, dinero: 80_000 });
+  await p.tecla('ArrowUp', 100);
+  await p.avanzar(1500);
+  expect(await p.guardado<Partida>('partida:dev')).toMatchObject({ nodo: 'n1' });
   expect(p.errores).toEqual([]);
 });

@@ -31,6 +31,8 @@ son normativas: si el código Java y el plan difieren, manda el plan.
 4. Una tarea termina cuando `npm run verificar` pasa y se cumplen sus criterios.
    Si algo no se pudo comprobar, se dice.
    Lo que se vea, se mira también en pantalla, y si es una ventana o un flujo nuevo, lleva su prueba en `pruebas/pantalla`.
+   Los estilos del juego van en `src/juego/estilos`, un archivo por pantalla; lo que dibujan el mapa y los niveles, en piezas: una por cosa (`SitiosMundo.ts`, `CapaEscudo.ts`),
+   y la escena solo las coordina. Las cuentas, aparte y sin Phaser (`cuerpoCarro.ts`), con su prueba.
 5. Identificadores del dominio en español, como en el original (`pista`, `bloque`, `puerta`).
 6. En `src/nucleo` y `herramientas/` se importa con la extensión `.ts` (así `node herramientas/x.ts` corre sin nada más).
 7. Si una tarea falla dos veces, no seguir probando: subir de esfuerzo o de modelo (sección 8).

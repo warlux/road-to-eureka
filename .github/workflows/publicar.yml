@@ -1,22 +1,20 @@
-# Publica el juego en GitHub Pages con cada cambio que llega a main (plan, T9.3). Si algo no pasa, no se publica nada
-# y sigue en línea la versión anterior.
+# Comprueba cada rama que se sube y publica el juego en GitHub Pages con cada cambio que llega a main (plan, T9.3). Si algo no
+# pasa, no se publica nada y sigue en línea la versión anterior.
 name: Publicar
 
 on:
   push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: publicar
+  group: publicar-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   verificar:
-    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -33,10 +31,12 @@ jobs:
       # Abren el juego en el Chrome que ya traen estos equipos.
       - run: npm run pantalla -- --test-timeout=180000
       - uses: actions/upload-pages-artifact@v5
+        if: github.ref == 'refs/heads/main'
         with:
           path: dist
 
   publicar:
+    if: github.ref == 'refs/heads/main'
     needs: verificar
     runs-on: ubuntu-latest
     timeout-minutes: 10
