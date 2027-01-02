@@ -12,13 +12,15 @@
     "dev": "vite",
     "build": "vite build",
     "test": "vitest run",
+    "pantalla": "vitest run -c vitest.pantalla.config.ts",
     "tipos": "tsc --noEmit",
-    "verificar": "npm run tipos && npm run test && npm run build"
+    "verificar": "npm run tipos && npm run test && npm run build && npm run pantalla"
   },
   "dependencies": {
     "phaser": "4.3.0"
   },
   "devDependencies": {
+    "playwright-core": "1.66.1",
     "typescript": "7.1.2",
     "vite": "8.4.6",
     "vitest": "5.1.2"

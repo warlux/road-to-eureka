@@ -1,0 +1,28 @@
+/* De un mundo a otro. */
+
+.transicion {
+  position: absolute;
+  z-index: 3;
+  top: var(--area-y);
+  left: var(--area-x);
+  display: grid;
+  place-items: center;
+  width: var(--area-ancho);
+  height: var(--area-alto);
+  overflow: hidden;
+}
+.transicion[hidden] {
+  display: none;
+}
+.transicion .hueco {
+  position: absolute;
+  border-radius: 50%;
+  box-shadow: 0 0 0 300vmax #05080a;
+  translate: -50% -50%;
+}
+.transicion strong {
+  position: relative;
+  color: #ffd21f;
+  font: 800 2.375rem system-ui, sans-serif;
+  opacity: 0;
+}

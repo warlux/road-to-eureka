@@ -1,0 +1,68 @@
+/* Vidas, energía, dinero y llantas. */
+
+.estado {
+  top: calc(var(--area-y) + 0.75rem);
+  left: calc(var(--area-x) + 0.75rem);
+  min-width: 8.125rem;
+  padding: 0.5rem 0.875rem 0.375rem 0.625rem;
+}
+.estado .fila {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  height: 2rem;
+}
+.estado .icono {
+  width: 1.75rem;
+  height: 1.75rem;
+  background-size: 3.875rem;
+}
+.estado .icono.carro,
+.estado .icono.unidad {
+  background-size: 1.5rem;
+  image-rendering: pixelated;
+}
+/* El carro, la energía y la coraza, oscuros, se perderían sobre el fondo del panel. */
+.estado .icono.carro,
+.estado .icono.unidad {
+  filter: brightness(1.35) drop-shadow(0 0 1px #fffc);
+}
+.estado .icono.vacia {
+  filter: grayscale(1) brightness(1.4);
+  opacity: 0.35;
+}
+.estado .fila[hidden],
+.estado .cuantas {
+  display: none;
+}
+.valor {
+  font-size: max(11px, 1.1875rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.valor.falta {
+  color: #ff9d8f;
+}
+.ultima {
+  color: #ffb4a8;
+  font-weight: 700;
+}
+
+/* La vida que se acaba de perder: destella, cae y se apaga. */
+.estado .perdida {
+  animation: perder 1.3s 0.35s both;
+}
+.estado .ultima.perdida {
+  animation-name: agotar;
+}
+@keyframes agotar {
+  12%, 36% { scale: 1.15; color: #fff; }
+  0%, 24%, 48% { scale: 1; color: #ff5a45; }
+  100% { opacity: 0.25; }
+}
+@keyframes perder {
+  0%, 24%, 48% { translate: 0; filter: brightness(1.35) drop-shadow(0 0 1px #fffc); }
+  12%, 36% { scale: 1.5; filter: brightness(3) drop-shadow(0 0 0.375rem #ff5a45); }
+  60% { translate: 0 -0.375rem; scale: 1.2; rotate: 0deg; opacity: 1; }
+  100% { translate: 0 1.25rem; scale: 0.7; rotate: 100deg; opacity: 0; }
+}

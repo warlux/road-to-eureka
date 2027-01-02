@@ -1,0 +1,46 @@
+/* Viaje por el túnel de meta. */
+
+/* Tapa justo el área de juego, por debajo de los marcadores, que se apartan mientras dura. */
+.viaje {
+  position: absolute;
+  top: var(--area-y);
+  left: var(--area-x);
+  width: var(--area-ancho);
+  height: var(--area-alto);
+  overflow: hidden;
+  pointer-events: auto;
+}
+.viaje[hidden] {
+  display: none;
+}
+.viaje > canvas {
+  width: 100%;
+  height: 100%;
+  opacity: var(--funde, 1);
+}
+.viaje.en-blanco {
+  pointer-events: none;
+}
+.viaje.en-blanco > canvas {
+  display: none;
+}
+.viaje > .blanco {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: #fff;
+}
+.viaje > .saltar {
+  top: auto;
+  bottom: 4%;
+  left: 50%;
+  text-shadow: 0 1px 3px #000;
+}
+.interfaz > :not(.viaje),
+.marcadores > * {
+  transition: opacity 260ms;
+}
+.interfaz.en-viaje > :not(.viaje),
+.interfaz.en-viaje > .marcadores > * {
+  opacity: 0;
+}

@@ -1,0 +1,278 @@
+/* Mapa del mundo. */
+
+.mundo {
+  animation: aparecer 0.25s;
+}
+/* Ocupa el área de juego: por aquí se pulsan los nodos. */
+.mundo .suelo {
+  position: absolute;
+  top: var(--area-y);
+  left: var(--area-x);
+  width: var(--area-ancho);
+  height: var(--area-alto);
+  overflow: hidden;
+}
+.mundo .suelo {
+  pointer-events: auto;
+}
+.mundo .suelo {
+  cursor: grab;
+  touch-action: none;
+}
+.mundo .suelo.sobre {
+  cursor: pointer;
+}
+.mundo .suelo.arrastra {
+  cursor: grabbing;
+}
+/* Arriba, lo que se lleva y el menú. Abajo, el nombre del nivel en el que se está. */
+.barra-mundo {
+  position: absolute;
+  top: var(--area-y);
+  left: var(--area-x);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  box-sizing: border-box;
+  width: var(--area-ancho);
+  height: 3.25rem;
+  padding: 0 0.875rem;
+  background: rgb(14 20 18 / 0.88);
+}
+.lleva {
+  display: flex;
+  gap: 0.8125rem;
+}
+.pieza-mundo {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  height: 2rem;
+  font-size: max(11px, 1.125rem);
+  font-variant-numeric: tabular-nums;
+}
+.pieza-mundo .icono {
+  width: 1.75rem;
+  height: 1.75rem;
+  background-size: 3.875rem;
+}
+/* Los objetos, sobre el mismo fondo claro que en su casilla dentro del nivel: muchos son oscuros. */
+.pieza-mundo.objeto .icono {
+  border-radius: 0.375rem;
+  background-color: #9fb09c;
+}
+.pieza-mundo.permiso .dibujo {
+  width: 1.625rem;
+  height: 1.625rem;
+  border-radius: 0.3125rem;
+  background: #f6e7bd;
+  color: #4a3710;
+}
+.pieza-mundo .carro,
+.pieza-mundo .coraza {
+  background-size: 1.625rem;
+  image-rendering: pixelated;
+  filter: brightness(1.35) drop-shadow(0 0 1px #fffc);
+}
+.donde {
+  position: absolute;
+  bottom: calc(100% - var(--area-y) - var(--area-alto));
+  left: calc(var(--area-x) + var(--area-ancho) / 2);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.625rem;
+  box-sizing: border-box;
+  min-width: 17rem;
+  height: 3.5rem;
+  padding: 0 1.75rem;
+  border: 0;
+  border-radius: 1rem 1rem 0 0;
+  background: rgb(14 20 18 / 0.88);
+  color: #ffd84d;
+  font: 800 1.5rem/1 system-ui, sans-serif;
+  cursor: pointer;
+  pointer-events: auto;
+  translate: -50% 0;
+  transition: translate 0.18s ease-out, visibility 0.18s;
+}
+/* En marcha, o en un sitio sin nivel, no hay nada que nombrar. */
+.donde.fuera {
+  visibility: hidden;
+  translate: -50% 100%;
+}
+.donde strong {
+  font-weight: 800;
+  white-space: nowrap;
+}
+.donde small {
+  color: #c8d2cc;
+  font-size: max(11px, 0.875rem);
+  font-weight: 600;
+}
+.donde .dibujo {
+  width: 1.625rem;
+  height: 1.625rem;
+  border-radius: 50%;
+  background: #1f9d3a;
+  color: #fff;
+}
+.donde .dibujo svg {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+.donde .dibujo.papel {
+  margin-left: 0.25rem;
+  border-radius: 0.3125rem;
+  background: #f6e7bd;
+  color: #4a3710;
+}
+.donde .marcas {
+  margin: 0 0 0 0.25rem;
+}
+.donde.proximamente {
+  color: #e3e8e5;
+}
+.barra-mundo .accesos {
+  position: static;
+  min-width: 0;
+}
+.barra-mundo .accesos button {
+  background: #ffffff1f;
+}
+.barra-mundo .accesos button:hover {
+  background: #ffffff3d;
+}
+.mundo .teclas {
+  top: auto;
+  right: auto;
+  bottom: calc(100% - var(--area-y) - var(--area-alto) + 0.75rem);
+  left: calc(var(--area-x) + 0.75rem);
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.5rem 0.875rem;
+  align-items: center;
+  margin: 0 0 0.5rem;
+  font-size: max(11px, 0.9375rem);
+  text-align: left;
+}
+.mundo .teclas kbd {
+  min-width: 0.6875rem;
+  color: #fff;
+  text-align: center;
+}
+.mundo .teclas[hidden],
+.mundo .teclas [hidden] {
+  display: none;
+}
+/* Lo que dice el mecánico en el mapa. Su punta queda sobre él, y ella, a la izquierda: a la derecha está la casa. */
+.burbuja {
+  position: absolute;
+  width: max-content;
+  max-width: 21rem;
+  pointer-events: none;
+  translate: -84% calc(-100% - 1.125rem);
+  transform-origin: 84% 110%;
+  animation: brotar 0.32s cubic-bezier(0.2, 1.6, 0.4, 1), flotar 2.6s 0.32s infinite alternate ease-in-out;
+}
+.burbuja[hidden] {
+  display: none;
+}
+.burbuja p {
+  position: relative;
+  margin: 0;
+  padding: 0.6875rem 1.125rem 0.8125rem;
+  border: 0.1875rem solid #1a1208;
+  border-radius: 1.125rem;
+  background: #fffaf0;
+  box-shadow: 0 0.25rem 0 #0005;
+  color: #33240f;
+  font-size: max(12px, 1.1875rem);
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+  text-wrap: balance;
+  white-space: pre-line;
+}
+/* La punta: una oscura y, encima, otra del color de dentro. */
+/* A la puerta de una casa: más estrecha, y hacia el lado de afuera, que así no tapa el coche. */
+.burbuja:is([data-casa='E'], [data-casa='O']) {
+  max-width: 15.5rem;
+}
+.burbuja[data-casa='E'] {
+  translate: -16% calc(-100% - 1.125rem);
+  transform-origin: 16% 110%;
+}
+.burbuja[data-casa='E'] p::before,
+.burbuja[data-casa='E'] p::after {
+  left: 16%;
+  scale: -1 1;
+}
+.burbuja p::before,
+.burbuja p::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 84%;
+  width: 1.625rem;
+  height: 1.125rem;
+  background: #1a1208;
+  clip-path: polygon(0 0, 100% 0, 42% 100%);
+  translate: -50% 0;
+}
+.burbuja p::after {
+  top: calc(100% - 0.25rem);
+  width: 1.125rem;
+  height: 0.9375rem;
+  background: #fffaf0;
+}
+@keyframes brotar {
+  from { opacity: 0; scale: 0.6; }
+}
+@keyframes flotar {
+  to { transform: translateY(-0.25rem); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .burbuja {
+    animation: none;
+  }
+}
+/* Por qué no se puede, un momento. */
+.motivo {
+  position: absolute;
+  bottom: calc(100% - var(--area-y) - var(--area-alto) + 4.25rem);
+  left: calc(var(--area-x) + var(--area-ancho) / 2);
+  padding: 0.4375rem 1rem;
+  border-radius: 0.5625rem;
+  background: #fff6dc;
+  box-shadow: 0 0.1875rem 0 #0006;
+  color: #8f1a13;
+  font-size: max(11px, 1.0625rem);
+  font-weight: 700;
+  white-space: nowrap;
+  translate: -50% 0;
+}
+.motivo:not(.visto) {
+  visibility: hidden;
+}
+.volver-coche {
+  position: absolute;
+  bottom: calc(100% - var(--area-y) - var(--area-alto) + 1rem);
+  left: calc(var(--area-x) + var(--area-ancho) / 2);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1.125rem;
+  border: 0;
+  border-radius: 0.5625rem;
+  background: rgb(14 20 18 / 0.88);
+  color: #fff;
+  font: 700 max(11px, 1rem) system-ui, sans-serif;
+  cursor: pointer;
+  pointer-events: auto;
+  translate: -50% 0;
+}
+.volver-coche[hidden] {
+  display: none;
+}
