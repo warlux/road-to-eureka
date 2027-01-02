@@ -10,7 +10,7 @@ const RETRATOS: Readonly<Record<Quien, { readonly x: number; readonly y: number;
   mecanico: { x: -48, y: -MECANICO.alto - 2, ancho: 106, alto: 80, pintar: pintarMecanico },
   vendedor: { x: -55, y: -VENDEDOR.alto - 2, ancho: 112, alto: 84.5, pintar: pintarVendedor },
   // Algo más lejos que los otros, para que se le vea el talle.
-  vendedora: { x: -62, y: -VENDEDORA.alto - 1, ancho: 126, alto: 95, pintar: pintarVendedora },
+  vendedora: { x: -63, y: -VENDEDORA.alto - 1, ancho: 126, alto: 95, pintar: pintarVendedora },
 };
 /** Se ve hasta el triple de grande que en px de página. */
 const DETALLE = 4;

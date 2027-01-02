@@ -2756,7 +2756,10 @@ html:not(.con-dedo) .solo-dedo {
   --local: #f08a1c;
   --local-oscuro: #b8660a;
 
-  width: min(56rem, 96%);
+  /* Nunca más ancha que el juego, salvo con un celular tumbado, donde no cabría. */
+  --cabe: min(96%, max(var(--area-ancho) * 0.95, 560px));
+
+  width: min(56rem, var(--cabe));
   max-height: 96cqh;
   padding-bottom: 1.125rem;
   border-color: var(--local-oscuro);
@@ -2818,13 +2821,13 @@ html:not(.con-dedo) .solo-dedo {
 }
 /* Con una lista: a la izquierda, entre qué se elige; en medio, lo elegido, y a la derecha, quien atiende. */
 .menu.local:is(:has(.con-lista), :has(.estante > :nth-child(5))) {
-  width: min(62rem, 96%);
+  width: min(62rem, var(--cabe));
 }
 .local .con-lista {
   /* Siempre igual de alta: si no, la lista se movería al pasar de un coche a otro. */
   flex: 0 1 27.25rem;
-  grid-template-columns: minmax(max-content, 12rem) 1fr 13rem;
-  gap: 1.25rem;
+  grid-template-columns: minmax(max-content, 10.5rem) 1fr 12rem;
+  gap: 1rem;
 }
 .local .lista {
   display: flex;
@@ -3098,7 +3101,9 @@ html:not(.con-dedo) .solo-dedo {
 }
 /* Recién comprado, solo se ve esto. */
 .local .con-lista:has(.pregunta) {
-  grid-template-columns: 1fr 13rem;
+  /* Lo que ocuparía el botón de salir, que no está: así la ventana no cambia de alto. */
+  flex-basis: 31.35rem;
+  grid-template-columns: 1fr 12rem;
 }
 .local .lista:empty {
   display: none;
@@ -3203,8 +3208,8 @@ html:not(.con-dedo) .solo-dedo {
 .menu.local .atributo {
   display: grid;
   /* Con la letra al mínimo, los números ocupan más de lo que les toca. */
-  --cifra: max(3.75rem, 2.875em);
-  --precio: max(6.5rem, 5.75em);
+  --cifra: max(3.5rem, 2.875em);
+  --precio: max(5.75rem, 5.5em);
 
   grid-template-columns: 1.875rem max(5.25rem, 4.75em) 1fr var(--cifra) max(2.25rem, 1.875em);
   align-items: center;
@@ -3647,6 +3652,7 @@ html:not(.con-dedo) .solo-dedo {
     grid-template-columns: 4.25rem 1fr;
   }
   .local .con-lista:has(.pregunta) {
+    flex-basis: auto;
     grid-template-columns: 1fr;
   }
   .local .con-lista .atiende {

@@ -5,7 +5,7 @@ import { TINTA, type Ctx } from './casa.ts';
 
 /** Lo que ocupan: `x` es la mitad de su ancho. */
 export const VENDEDOR = { x: 46, alto: 166 } as const;
-export const VENDEDORA = { x: 52, alto: 146 } as const;
+export const VENDEDORA = { x: 40, alto: 146 } as const;
 
 type Trazo = () => void;
 
@@ -31,8 +31,8 @@ function pinceles(ctx: Ctx) {
     ctx.stroke();
   };
   /** Un brazo o una pierna: una línea gruesa con su contorno. */
-  const miembro = (color: string, ancho: number, puntos: readonly number[], borde = 4.4): void => {
-    for (const [a, c] of [[ancho + borde, TINTA], [ancho, color]] as const) linea(c, a, () => {
+  const miembro = (color: string, ancho: number, puntos: readonly number[]): void => {
+    for (const [a, c] of [[ancho + 4.4, TINTA], [ancho, color]] as const) linea(c, a, () => {
       ctx.moveTo(puntos[0]!, puntos[1]!);
       ctx.quadraticCurveTo(puntos[2]!, puntos[3]!, puntos[4]!, puntos[5]!);
     });
@@ -235,9 +235,8 @@ export function pintarVendedora(ctx: Ctx): void {
       ctx.closePath();
     }, 1.7);
   }
-  // Una mano en la cadera, con el codo hacia fuera: entre el brazo y el talle queda aire.
-  miembro(piel, 4.6, [12.5, -86, 36, -73, 16.5, -53]);
-  miembro(piel, 4.6, [-12.5, -86, -34, -71, -33.5, -90]);
+  // Los brazos en jarras, con las manos detrás de la cadera: entre ellos y el talle queda aire.
+  for (const s of [-1, 1]) miembro(piel, 4.6, [s * 12.5, -86, s * 37, -72, s * 11, -51]);
   forma(piel, () => {
     ctx.moveTo(-4, -95);
     ctx.quadraticCurveTo(-12.6, -93.6, -14.6, -87);
@@ -311,48 +310,6 @@ export function pintarVendedora(ctx: Ctx): void {
     ctx.quadraticCurveTo(0, -84, 6, -93);
   });
   oval('#ffd75e', 0, -87.4, 1.6, 1.9, 1.1);
-  // Las llaves del coche cuelgan de su aro, hacia fuera, lejos del brazo.
-  for (const [color, ancho] of [[TINTA, 3.4], ['#dfe5e8', 1.5]] as const) linea(color, ancho, () => ctx.arc(-44.4, -88.4, 3.6, 0, 2 * Math.PI));
-  ctx.save();
-  ctx.translate(-44.6, -85);
-  ctx.rotate(0.07);
-  forma('#e9eef0', () => {
-    ctx.moveTo(-1.7, 9);
-    ctx.lineTo(-1.7, 19);
-    ctx.lineTo(0, 21);
-    ctx.lineTo(1.7, 19);
-    ctx.lineTo(1.7, 17.6);
-    ctx.lineTo(3.4, 16.6);
-    ctx.lineTo(1.7, 15.2);
-    ctx.lineTo(3.4, 13.6);
-    ctx.lineTo(1.7, 12.4);
-    ctx.lineTo(1.7, 9);
-    ctx.closePath();
-  }, 1.4);
-  forma('#3a3340', () => ctx.roundRect(-4.4, 0, 8.8, 10.4, [3.6, 3.6, 2.4, 2.4]), 1.6);
-  oval('#ffcf3f', 0, 5.4, 1.9, 1.9, 1);
-  ctx.restore();
-  // La mano cae desde la muñeca: el pulgar por debajo y el índice por encima, que pellizcan el aro, y los otros dedos recogidos.
-  const dedo = (ancho: number, puntos: readonly number[]): void => miembro(piel, ancho, puntos, 3);
-  dedo(3, [-35.6, -91.6, -38.6, -89.2, -42.2, -90]);
-  forma(piel, () => {
-    ctx.moveTo(-30.2, -89.2);
-    ctx.bezierCurveTo(-29.8, -94.6, -31, -100, -35.6, -100.4);
-    ctx.bezierCurveTo(-40.4, -100.6, -41, -96.4, -39.6, -93.6);
-    ctx.bezierCurveTo(-38.8, -91.6, -37, -90.4, -36.7, -88.6);
-  }, 1.8);
-  dedo(3.2, [-36.4, -98.2, -42.6, -99.4, -43.6, -92.6]);
-  forma(piel, () => ctx.ellipse(-35.4, -96, 3.5, 3.4, 0, 0, 2 * Math.PI), 0);
-  linea(sombra, 1.1, () => {
-    ctx.moveTo(-38.4, -95.2);
-    ctx.quadraticCurveTo(-36.4, -94.6, -35.6, -95.6);
-    ctx.moveTo(-37.4, -92.6);
-    ctx.quadraticCurveTo(-35.6, -92.2, -34.8, -93.2);
-  });
-  // Uñas rojas.
-  oval(labios, -43.6, -92.6, 1.05, 1.4, 0, 0.1);
-  oval(labios, -42, -90, 1.3, 1, 0, 0.1);
-  oval(piel, 15.4, -52, 3.9, 3.7, 1.8);
   // La cabeza, un poco ladeada.
   ctx.save();
   ctx.translate(0, -100);
