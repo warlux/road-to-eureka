@@ -206,12 +206,11 @@ function ayudas(r: ResumenHud, cantidad: number): HTMLElement[] {
   return [...(cantidad && !(r.elegido === 'escudo' && r.escudoActivo) ? [tecla('Espacio', r.elegido === 'escudo' ? 'encender' : 'usar')] : []), ...(casillasLlenas(r) > 1 ? [tecla('Q', 'cambiar')] : [])];
 }
 
-/** La sombra que se retira en redondo, como las agujas de un reloj, con los segundos que faltan. La dibuja `.recarga`, dentro de `donde`. */
+/** La sombra que se retira en redondo, como las agujas de un reloj. La dibuja `.recarga`, dentro de `donde`. */
 export function mostrarRecarga(donde: HTMLElement, falta: number): void {
   donde.classList.toggle('recargando', falta > 0);
   if (!falta) return;
   donde.style.setProperty('--recarga', (falta / ESCUDO_ESPERA_MS).toFixed(3));
-  donde.style.setProperty('--segundos', String(Math.ceil(falta / 1000)));
 }
 
 function destello(donde: HTMLElement, clase: string): void {

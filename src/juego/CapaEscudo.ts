@@ -3,6 +3,7 @@
 import * as Phaser from 'phaser';
 import { PISTA } from '../nucleo/constantes.ts';
 import { ESCUDO } from './ajustes.ts';
+import { aguanteDelEscudo } from './parpadeo.ts';
 import { claveMancha, crearManchas } from './Sellos.ts';
 
 const CRISTAL = 'escudo-cristal';
@@ -73,7 +74,7 @@ export class CapaEscudo {
   #rodado = 0;
   #ms = 0;
   #antes: { readonly x: number; readonly y: number } | null = null;
-  /** Lo que le queda de fuerza mientras se vence, de 0 a 1. */
+  /** Cuánto se ve, de 0 a 1: en los últimos segundos parpadea. */
   #aguante = 1;
 
   constructor(escena: Phaser.Scene) {
@@ -111,11 +112,8 @@ export class CapaEscudo {
     const t = this.#luz;
     // Se abre pasándose un poco; al apagarlo se hincha y se desvanece.
     const tamano = encendido ? 0.3 + 0.7 * (1 + 2.4 * (t - 1) ** 3 + 1.4 * (t - 1) ** 2) : 1 + 0.3 * (1 - t);
-    // En los últimos segundos se va desvaneciendo, con latidos lentos que se notan cada vez más. Al apagarse sigue desde donde estaba.
-    if (encendido) {
-      const v = Math.min(1, queda / ESCUDO.desvaneceMs);
-      this.#aguante = (0.32 + 0.68 * v) * (1 - 0.45 * (1 - v) * (0.5 - 0.5 * Math.cos((2 * Math.PI * (ESCUDO.desvaneceMs - Math.min(queda, ESCUDO.desvaneceMs))) / ESCUDO.lateMs)));
-    }
+    // Al apagarse sigue desde donde estaba.
+    if (encendido) this.#aguante = aguanteDelEscudo(queda);
     const fuerza = (encendido ? Math.min(1, t * 1.6) : t) * this.#aguante;
     const pulso = 1 + 0.018 * Math.sin(this.#ms * 0.006);
     const radio = ESCUDO.radio * tamano * pulso * escala;

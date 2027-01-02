@@ -30,11 +30,14 @@ function pinceles(ctx: Ctx) {
     ctx.lineWidth = ancho;
     ctx.stroke();
   };
-  /** Un brazo o una pierna: una línea gruesa con su contorno. */
-  const miembro = (color: string, ancho: number, puntos: readonly number[]): void => {
+  /** Un brazo o una pierna: una línea gruesa con su contorno. `doblado`: con el codo en ángulo, no en curva. */
+  const miembro = (color: string, ancho: number, puntos: readonly number[], doblado = false): void => {
     for (const [a, c] of [[ancho + 4.4, TINTA], [ancho, color]] as const) linea(c, a, () => {
       ctx.moveTo(puntos[0]!, puntos[1]!);
-      ctx.quadraticCurveTo(puntos[2]!, puntos[3]!, puntos[4]!, puntos[5]!);
+      if (doblado) {
+        ctx.lineTo(puntos[2]!, puntos[3]!);
+        ctx.lineTo(puntos[4]!, puntos[5]!);
+      } else ctx.quadraticCurveTo(puntos[2]!, puntos[3]!, puntos[4]!, puntos[5]!);
     });
   };
   return { forma, oval, linea, miembro };
@@ -235,9 +238,9 @@ export function pintarVendedora(ctx: Ctx): void {
       ctx.closePath();
     }, 1.7);
   }
-  // Pose de modelo: un brazo en jarras, con la mano detrás de la cadera, y el otro suelto, con la suya detrás de la falda.
-  miembro(piel, 4.6, [12.5, -86, 38, -72, 11, -51]);
-  miembro(piel, 4.6, [-12.6, -86, -25.5, -62, -13, -36]);
+  // Pose de modelo: un brazo en jarras, con el codo en ángulo y la mano detrás de la cadera, y el otro suelto, con la suya detrás de la falda.
+  miembro(piel, 4.6, [13, -86, 32, -69, 10, -53], true);
+  miembro(piel, 4.6, [-12.6, -86, -23, -63, -15, -36]);
   forma(piel, () => {
     ctx.moveTo(-4, -95);
     ctx.quadraticCurveTo(-12.6, -93.6, -14.6, -87);
