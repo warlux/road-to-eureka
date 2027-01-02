@@ -1,5 +1,5 @@
 // Daño, muerte y reaparición (plan, 4.4 y 6.3; plan de la etapa 2, 3.1).
-import { ATURDIDO_DISPARO_MS, ATURDIDO_JEFE_MS, INVENCIBLE_MS, MUERTE_MS, MUERTE_SALTABLE_MS, pasos } from '../constantes.ts';
+import { ATURDIDO_DISPARO_MS, ATURDIDO_JEFE_MS, ESCUDO_ESPERA_MS, INVENCIBLE_MS, MUERTE_MS, MUERTE_SALTABLE_MS, pasos } from '../constantes.ts';
 import { terminar, type Entrada, type EstadoSim, type Jugador, type Mundo, type Origen, type SoloLectura } from './estado.ts';
 import { activarBloque, posicionInicial } from './laberinto.ts';
 import type { TipoDanio } from '../vehiculos.ts';
@@ -43,8 +43,7 @@ export function recibirDanio(mundo: Mundo, unidades: number, origen: Origen): bo
     estado.invencibleHasta = estado.paso + 1 + aturdimiento + pasos(INVENCIBLE_MS);
   }
   if (estado.escudoActivo) {
-    estado.escudoActivo = false;
-    jugador.bolsa.escudo--;
+    perderEscudo(mundo);
     eventos.push({ tipo: 'escudoGastado', origen });
     return false;
   }
@@ -54,6 +53,20 @@ export function recibirDanio(mundo: Mundo, unidades: number, origen: Origen): bo
   eventos.push({ tipo: 'golpe', origen, unidades: llegan, ...(coraza && { coraza }) });
   if (jugador.energia === 0) morir(mundo);
   return true;
+}
+
+/** Gastado por un golpe o vencido, da igual: se apaga y hay que esperar para encender otro. */
+function perderEscudo({ estado }: Mundo): void {
+  estado.escudoActivo = false;
+  estado.escudoListoEn = estado.paso + pasos(ESCUDO_ESPERA_MS);
+}
+
+/** Se le ha acabado el tiempo. Corre siempre, también en el aire o muerto. */
+export function vencerEscudo(mundo: Mundo): void {
+  const { estado, eventos } = mundo;
+  if (!estado.escudoActivo || estado.paso < estado.escudoHasta) return;
+  perderEscudo(mundo);
+  eventos.push({ tipo: 'escudo', encendido: false });
 }
 
 /** Muere sin que el escudo, la coraza ni la energía cuenten. Tras una pausa reaparece, o termina la partida. */

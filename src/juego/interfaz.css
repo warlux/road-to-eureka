@@ -254,6 +254,53 @@ kbd {
     0 0 0 2px #000,
     0 0 0.75rem 0.3125rem #3fe0ff;
 }
+/* Hasta poder usarlo otra vez: una sombra que se va retirando en redondo, desde las doce, con los segundos que faltan. */
+.recarga {
+  display: none;
+  position: absolute;
+  inset: 0;
+  place-items: center;
+  border-radius: 0.25rem;
+  background: conic-gradient(#0000 calc((1 - var(--recarga, 0)) * 1turn), #fff9 0 calc((1 - var(--recarga, 0)) * 1turn + 4deg), #060b0acc 0);
+  pointer-events: none;
+}
+.recargando .recarga {
+  display: grid;
+}
+/* Cuántos quedan se sigue viendo. */
+.recargando .cantidad {
+  z-index: 1;
+}
+.recarga::after {
+  counter-reset: quedan var(--segundos, 0);
+  content: counter(quedan);
+  color: #ffe14d;
+  font-size: max(16px, 1.625rem);
+  font-style: normal;
+  font-weight: 900;
+  text-shadow: 0 0 3px #000, 0 0 3px #000, 0 2px 2px #000;
+}
+.usar .recarga {
+  border-radius: 50%;
+}
+.usar .recarga::after {
+  font-size: 34px;
+}
+/* Ya se puede. */
+.recargada {
+  animation: recargada 0.5s ease-out;
+}
+@keyframes recargada {
+  0% { box-shadow: 0 0 0 2px #000, 0 0 1rem 0.5rem #c8f6ff; filter: brightness(1.9); }
+}
+/* Todavía no. */
+.bloqueada {
+  animation: bloqueada 0.28s;
+}
+@keyframes bloqueada {
+  25% { translate: -0.1875rem 0; }
+  75% { translate: 0.1875rem 0; }
+}
 
 .golpe {
   animation: golpe 0.45s;

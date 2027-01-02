@@ -30,9 +30,9 @@ export const CONTORNO_ITEM = { color: '#1a1208', grosor: 1.5 } as const;
 export const ITEM_APAGADO = { opacidad: 0.8, tinte: 0xa8a8a8 } as const;
 /**
  * Bola de energía del escudo, de `radio` px de mundo. `rueda`: lo que giran sus placas respecto a rodar de verdad, que marearía;
- * `reposo`: lo que giran con el carro parado, en rad/s.
+ * `reposo`: lo que giran con el carro parado, en rad/s. Se va desvaneciendo en los últimos `desvaneceMs`, y entonces late una vez cada `lateMs`.
  */
-export const ESCUDO = { color: 0x3fc8ff, radio: 19, rueda: 0.45, reposo: 0.5, abreMs: 260, cierraMs: 190, reflejoMs: 2100, placas: 14 } as const;
+export const ESCUDO = { desvaneceMs: 5000, lateMs: 800, color: 0x3fc8ff, radio: 19, rueda: 0.45, reposo: 0.5, abreMs: 260, cierraMs: 190, reflejoMs: 2100, placas: 14 } as const;
 /** Vaivén de la sierra activa: fracción de su distancia al carro y rad por paso. */
 export const SIERRA = { vaiven: 0.12, ritmo: 1.9, avisoPasos: 30 } as const;
 export const DESCUBRIR_MS = 200;

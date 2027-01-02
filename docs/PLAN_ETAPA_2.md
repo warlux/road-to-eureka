@@ -52,6 +52,7 @@ El dinero ya se recoge, pero no sirve para nada. Con esta etapa sirve para elegi
 
 Un golpe pasa por este orden: **escudo** encendido (anula el golpe entero) → **resistencia** (resta 1) → **coraza** → **energía**. El abismo lo ignora todo, como ahora.
 
+- El escudo se gasta al encenderlo y dura un golpe o 20 s; después hay que esperar 3 s para encender otro (plan de migración, 6.2). Los 20 s son para empezar: se ajustan en T13.1.
 - Si a la coraza le falta para cubrir el golpe, lo que sobre va a la energía: 2 de daño con 1 de coraza quitan 1 y 1.
 - Al perder una vida la energía vuelve entera. La coraza, no.
 - `recibirDanio` ya es la única vía para dañar al jugador: ahí entra todo.

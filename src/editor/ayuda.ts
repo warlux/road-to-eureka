@@ -145,7 +145,7 @@ export const OBJETOS: Readonly<Record<ItemNivel, string>> = {
   moneda: 'Da un poco de dinero. En fila, enseñan el camino.',
   diamante: 'Vale por diez monedas: un buen premio para un rincón difícil.',
   salto: 'Va a la bolsa. Al usarlo, el carro pasa por encima de lo que tenga delante; desde una rampa, llega mucho más lejos.',
-  escudo: 'Va a la bolsa. Encendido, aguanta un golpe entero y se gasta. De una caída no salva.',
+  escudo: 'Va a la bolsa. Se gasta al encenderlo: aguanta un golpe entero o dura 20 segundos. De una caída no salva.',
   sierra: 'Va a la bolsa. Durante un instante corta un obstáculo, rompe un puente o hiere al jefe.',
   tnt: 'Va a la bolsa. Se deja en el suelo y estalla al rato: hiere al jefe, y también a quien no se aparte.',
   llanta: 'Arregla un pinchazo y devuelve velocidad al carro. Si no le falta ninguna, se queda en la pista.',

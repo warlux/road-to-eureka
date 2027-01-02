@@ -57,7 +57,7 @@ export const VENDEDOR = {
   llegoMercancia: ['Me llegó una caja a la tienda. No sé qué es, pero se ve bueno.', 'Hay cosas nuevas en la tienda. Me las encontré al despertar.'],
   compra: {
     salto: ['Saltas y no miras para abajo. A mí me funciona.', 'Con eso vuelas. Un ratito, pero vuelas.'],
-    escudo: ['Enciéndelo antes del golpe, no después. Ya lo comprobé.', 'Con ese no te enteras de nada. Como yo los lunes.'],
+    escudo: ['Enciéndelo antes del golpe, no después. Ya lo comprobé.', 'Te aguanta un golpe o veinte segundos, lo que llegue antes.'],
     sierra: ['Corta hasta un puente. No te pares encima, créeme.', 'Ojo con los dedos. Yo cuento los míos cada mañana.'],
     tnt: ['La dejas y te vas. Rápido, eso sí.', 'Hace un ruidazo. Hasta a mí me despierta.'],
     permiso: ['Ese papel lo busca medio mundo. Yo lo usaba de separador.'],

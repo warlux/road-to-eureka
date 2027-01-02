@@ -237,7 +237,7 @@ const RECETAS = {
     capas: [{ onda: 'ruido', tono: [1, 0.3], vol: 0.36, dura: 240, filtro: { tipo: 'bandpass', hz: [2800, 700] } }, { onda: 'sawtooth', tono: [340, 80], vol: 0.13, dura: 160 }],
   },
   escudoSi: { que: 'Encender el escudo', capas: [{ onda: 'triangle', tono: [380, 1020], vol: 0.24, dura: 260, aguanta: 0.4 }, { onda: 'sine', tono: 1530, vol: 0.07, desde: 150, dura: 260 }] },
-  escudoNo: { que: 'Apagar el escudo', capas: [{ onda: 'triangle', tono: [820, 330], vol: 0.2, dura: 220 }] },
+  escudoNo: { que: 'El escudo se vence', capas: [{ onda: 'triangle', tono: [820, 330], vol: 0.2, dura: 220 }] },
   tunel: {
     que: 'Abrir un túnel con la llave',
     capas: [

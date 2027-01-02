@@ -73,6 +73,8 @@ export class CapaEscudo {
   #rodado = 0;
   #ms = 0;
   #antes: { readonly x: number; readonly y: number } | null = null;
+  /** Lo que le queda de fuerza mientras se vence, de 0 a 1. */
+  #aguante = 1;
 
   constructor(escena: Phaser.Scene) {
     crearManchas(escena);
@@ -94,8 +96,9 @@ export class CapaEscudo {
     this.#ver(false);
   }
 
-  /** `carro`: su centro en casillas; de lo que se mueve sale lo que rueda. */
-  pintar(encendido: boolean, { x, y, escala, giro, capa }: DondeEscudo, carro: { readonly x: number; readonly y: number }, delta: number): void {
+  /** `queda`: ms hasta que se venza, o 0 si no hay ninguno encendido. `carro`: su centro en casillas; de lo que se mueve sale lo que rueda. */
+  pintar(queda: number, { x, y, escala, giro, capa }: DondeEscudo, carro: { readonly x: number; readonly y: number }, delta: number): void {
+    const encendido = queda > 0;
     this.#luz = Math.min(1, Math.max(0, this.#luz + (encendido ? delta / ESCUDO.abreMs : -delta / ESCUDO.cierraMs)));
     const avance = this.#antes ? Math.hypot(carro.x - this.#antes.x, carro.y - this.#antes.y) * PISTA : 0;
     this.#antes = { x: carro.x, y: carro.y };
@@ -108,7 +111,12 @@ export class CapaEscudo {
     const t = this.#luz;
     // Se abre pasándose un poco; al apagarlo se hincha y se desvanece.
     const tamano = encendido ? 0.3 + 0.7 * (1 + 2.4 * (t - 1) ** 3 + 1.4 * (t - 1) ** 2) : 1 + 0.3 * (1 - t);
-    const fuerza = encendido ? Math.min(1, t * 1.6) : t;
+    // En los últimos segundos se va desvaneciendo, con latidos lentos que se notan cada vez más. Al apagarse sigue desde donde estaba.
+    if (encendido) {
+      const v = Math.min(1, queda / ESCUDO.desvaneceMs);
+      this.#aguante = (0.32 + 0.68 * v) * (1 - 0.45 * (1 - v) * (0.5 - 0.5 * Math.cos((2 * Math.PI * (ESCUDO.desvaneceMs - Math.min(queda, ESCUDO.desvaneceMs))) / ESCUDO.lateMs)));
+    }
+    const fuerza = (encendido ? Math.min(1, t * 1.6) : t) * this.#aguante;
     const pulso = 1 + 0.018 * Math.sin(this.#ms * 0.006);
     const radio = ESCUDO.radio * tamano * pulso * escala;
     // Recién encendido, un fogonazo.

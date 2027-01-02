@@ -1,4 +1,5 @@
 // Panel de vidas, energía, coraza y dinero, y barra de items (plan, T4.3). HTML sobre el canvas del juego.
+import { ESCUDO_ESPERA_MS } from '../nucleo/constantes.ts';
 import { ITEMS, SELECTOR, type ItemContable, type ItemId } from '../nucleo/items.ts';
 import { REBOSA_CADA_MS } from './ajustes.ts';
 import { elemento, icono } from './dom.ts';
@@ -88,6 +89,18 @@ export class Hud {
     destello(this.destino(item).closest('.casilla') as HTMLElement, 'rebosa');
   }
 
+  /** Lo que falta para poder encender otro escudo, en ms. */
+  recargar(falta: number): void {
+    const estaba = this.#barra.classList.contains('recargando');
+    mostrarRecarga(this.#barra, falta);
+    if (estaba && !falta) destello(this.destino('escudo').closest('.casilla') as HTMLElement, 'recargada');
+  }
+
+  /** Se ha querido encender sin poder. */
+  bloqueado(): void {
+    destello(this.destino('escudo').closest('.casilla') as HTMLElement, 'bloqueada');
+  }
+
   /** Empieza otra partida: lo que cambie respecto a la anterior no es una novedad. */
   olvidar(): void {
     this.#anterior = null;
@@ -124,7 +137,7 @@ export class Hud {
         const encendido = item === 'escudo' && r.escudoActivo;
         const casilla = elemento('div', 'casilla');
         casilla.classList.toggle('activa', item === r.elegido);
-        casilla.classList.toggle('sin', cantidad === 0);
+        casilla.classList.toggle('sin', cantidad === 0 && !encendido);
         casilla.classList.toggle('encendido', encendido);
         casilla.title = lleno ? `${NOMBRES[item]}: no caben más` : NOMBRES[item];
         casilla.append(elemento('span', 'numero solo-ayuda', String(i + 1)));
@@ -132,7 +145,7 @@ export class Hud {
           partirCasilla(casilla, cantidad, r.fantasmas);
           return casilla;
         }
-        casilla.append(icono(encendido ? imagenEscudoEncendido : IMAGENES_ITEMS[item]), ...(cantidad ? [cuenta(cantidad, lleno)] : []));
+        casilla.append(icono(encendido ? imagenEscudoEncendido : IMAGENES_ITEMS[item]), ...(cantidad ? [cuenta(cantidad, lleno)] : []), ...(item === 'escudo' ? [elemento('i', 'recarga')] : []));
         return casilla;
       }),
     );
@@ -189,12 +202,20 @@ function rotulo(r: ResumenHud): HTMLElement[] {
 
 /** Las teclas, junto al item elegido. */
 function ayudas(r: ResumenHud, cantidad: number): HTMLElement[] {
-  const usar = r.elegido === 'escudo' ? (r.escudoActivo ? 'apagar' : 'encender') : 'usar';
-  return [...(cantidad ? [tecla('Espacio', usar)] : []), ...(casillasLlenas(r) > 1 ? [tecla('Q', 'cambiar')] : [])];
+  // Con uno encendido no se puede usar otro.
+  return [...(cantidad && !(r.elegido === 'escudo' && r.escudoActivo) ? [tecla('Espacio', r.elegido === 'escudo' ? 'encender' : 'usar')] : []), ...(casillasLlenas(r) > 1 ? [tecla('Q', 'cambiar')] : [])];
+}
+
+/** La sombra que se retira en redondo, como las agujas de un reloj, con los segundos que faltan. La dibuja `.recarga`, dentro de `donde`. */
+export function mostrarRecarga(donde: HTMLElement, falta: number): void {
+  donde.classList.toggle('recargando', falta > 0);
+  if (!falta) return;
+  donde.style.setProperty('--recarga', (falta / ESCUDO_ESPERA_MS).toFixed(3));
+  donde.style.setProperty('--segundos', String(Math.ceil(falta / 1000)));
 }
 
 function destello(donde: HTMLElement, clase: string): void {
-  donde.classList.remove('golpe', 'abolla', 'sube', 'baja', 'llega', 'roban', 'rebosa');
+  donde.classList.remove('golpe', 'abolla', 'sube', 'baja', 'llega', 'roban', 'rebosa', 'recargada', 'bloqueada');
   void donde.offsetWidth; // para que la animación empiece otra vez
   donde.classList.add(clase);
 }

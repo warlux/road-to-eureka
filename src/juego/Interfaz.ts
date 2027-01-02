@@ -1,7 +1,7 @@
 // Une el HUD, los menús, el mapa y sus teclas con la escena del nivel (plan, T4.3 a T4.5).
 import { pasosMuerto } from '../nucleo/sim/danio.ts';
 import type { Fin } from '../nucleo/sim/estado.ts';
-import { MUERTE_SALTABLE_MS, pasos, PISTA } from '../nucleo/constantes.ts';
+import { MUERTE_SALTABLE_MS, PASO_MS, pasos, PISTA } from '../nucleo/constantes.ts';
 import { hayMecha } from '../nucleo/sim/proyectiles.ts';
 import { sierraActiva } from '../nucleo/sim/recoger.ts';
 import { Cambios, enApuros, sonidosDe, volumenApuros } from '../sonido/eventos.ts';
@@ -212,11 +212,14 @@ export class Interfaz {
     this.#sim = escena.sim;
     this.#hud.mostrar(estado);
     this.#saltar.hidden = estado.fin !== null || (pasosMuerto(estado) ?? 0) < pasos(MUERTE_SALTABLE_MS);
-    this.#mandos.mostrar(resumenHud(estado), !this.#saltar.hidden);
+    const recarga = Math.max(0, estado.escudoListoEn - estado.paso) * PASO_MS;
+    this.#hud.recargar(recarga);
+    this.#mandos.mostrar(resumenHud(estado), !this.#saltar.hidden, recarga);
     for (const e of estado.fin ? [] : eventos) {
       const botin = e.tipo === 'robado' ? botinDe(e) : null;
       if (botin?.length) this.#botin.robado(botin);
       this.#mensajes.ocurre(e, botin ? textoDelRobo(botin.length) : 0);
+      if (e.tipo === 'escudoBloqueado') this.#hud.bloqueado();
       if (e.tipo === 'noCabe' && e.item !== 'llanta') this.#hud.advertir(e.item);
       if (e.tipo === 'secretoEncontrado') this.#hallazgo.encontrado();
       if (e.tipo === 'itemRecogido') this.#avisos.recogido(e.item, this.#enPagina(escena, { x: e.x / PISTA, y: e.y / PISTA }));

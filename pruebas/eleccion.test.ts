@@ -66,15 +66,11 @@ describe('se elige solo cuando es evidente', () => {
     expect(c.estado.seleccionado).toBe('sierra');
   });
 
-  test('el escudo que absorbe el golpe también cuenta', () => {
-    const c = con({ escudo: 1 }, ['llanta']);
-    c.usar();
-    expect(c.estado.seleccionado).toBe('escudo');
-    c.mundo.estado.jugador.bolsa.escudo = 0;
-    c.mundo.estado.escudoActivo = false;
-    c.paso();
+  test('el último escudo se gasta al encenderlo: con él encendido ya no hay nada elegido', () => {
+    const c = con({ escudo: 1, salto: 1 }, ['llanta']);
+    c.usarItem('escudo');
 
-    expect(c.estado.seleccionado).toBeNull();
+    expect(c.estado).toMatchObject({ seleccionado: null, escudoActivo: true });
   });
 });
 

@@ -1,5 +1,5 @@
 // Items: uso de la bolsa, sierra y efecto de lo que hay en el centro de la pista (plan, 6.2).
-import { PISTA, pasos, SIERRA_CAJA, SIERRA_DESPLAZAMIENTO, SIERRA_MS, ZONA_CENTRAL } from '../constantes.ts';
+import { ESCUDO_MS, PISTA, pasos, SIERRA_CAJA, SIERRA_DESPLAZAMIENTO, SIERRA_MS, ZONA_CENTRAL } from '../constantes.ts';
 import { contiene, intersecta, type Caja } from '../geometria.ts';
 import { EN_MALETERO, ITEMS, seGana, SELECTOR, type ItemContable, type ItemId } from '../items.ts';
 import { cajaItem } from '../muros.ts';
@@ -17,7 +17,7 @@ import { saltar } from './vuelo.ts';
 /** Qué hace cada item al usarlo. Devuelve `true` si se gasta una unidad. */
 const USOS: Partial<Record<ItemContable, (mundo: Mundo) => boolean>> = {
   salto: saltar,
-  escudo: alternarEscudo,
+  escudo: encenderEscudo,
   sierra: encenderSierra,
   llaveN: abrirTunel,
   tnt: ponerTnt,
@@ -75,11 +75,16 @@ function porQueNoAbre({ laberinto, estado: { actual, tunelesAbiertos } }: Mundo)
   return laberinto.pistas[actual]!.tipo === 'tunel' ? 'tunelAbierto' : 'sinTunel';
 }
 
-/** Encenderlo no lo gasta: lo hace el golpe que absorbe. */
-function alternarEscudo({ estado, eventos }: Mundo): boolean {
-  estado.escudoActivo = !estado.escudoActivo;
-  eventos.push({ tipo: 'escudo', encendido: estado.escudoActivo });
-  return false;
+/** Se gasta al encenderlo, y no se puede apagar. Hasta perder ese, y unos segundos después, no se enciende otro. */
+function encenderEscudo({ estado, eventos }: Mundo): boolean {
+  if (estado.escudoActivo || estado.paso < estado.escudoListoEn) {
+    eventos.push({ tipo: 'escudoBloqueado', por: estado.escudoActivo ? 'encendido' : 'espera' });
+    return false;
+  }
+  estado.escudoActivo = true;
+  estado.escudoHasta = estado.paso + pasos(ESCUDO_MS);
+  eventos.push({ tipo: 'escudo', encendido: true });
+  return true;
 }
 
 /** Solo abre con el carro entero en el centro de una boca cerrada. Todas piden la llave normal; las de la fantasma son de la etapa 2 (4.4). */
@@ -257,7 +262,8 @@ function ganar(estado: EstadoSim, que: Ganable, cantidad: number): void {
 }
 
 /**
- * Quita lo ganado en el nivel. Lo que ya se usó no se descuenta: por eso puede llegar a 0 (6.2).
+ * Quita lo ganado en el nivel. Lo que ya se usó no se descuenta: por eso puede llegar a 0 (6.2). Tampoco se lleva el escudo encendido, que ya está
+ * gastado.
  * La llave normal no la toca, como en v1: sin ella el nivel podría quedarse sin salida. Las llantas tampoco: van puestas en el carro.
  */
 function robar({ estado, eventos }: Mundo): void {
@@ -268,7 +274,6 @@ function robar({ estado, eventos }: Mundo): void {
     sumar(estado, que, -estado.ganado[que]);
     estado.ganado[que] = 0;
   }
-  if (jugador.bolsa.escudo === 0) estado.escudoActivo = false;
   const items: Partial<Record<ItemContable, number>> = {};
   for (const item of Object.keys(jugador.bolsa) as ItemContable[]) if (jugador.bolsa[item] < antes.bolsa[item]) items[item] = antes.bolsa[item] - jugador.bolsa[item];
   eventos.push({ tipo: 'robado', dinero: antes.dinero - jugador.dinero, items });

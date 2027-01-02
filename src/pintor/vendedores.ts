@@ -235,8 +235,9 @@ export function pintarVendedora(ctx: Ctx): void {
       ctx.closePath();
     }, 1.7);
   }
-  // Los brazos en jarras, con las manos detrás de la cadera: entre ellos y el talle queda aire.
-  for (const s of [-1, 1]) miembro(piel, 4.6, [s * 12.5, -86, s * 37, -72, s * 11, -51]);
+  // Pose de modelo: un brazo en jarras, con la mano detrás de la cadera, y el otro suelto, con la suya detrás de la falda.
+  miembro(piel, 4.6, [12.5, -86, 38, -72, 11, -51]);
+  miembro(piel, 4.6, [-12.6, -86, -25.5, -62, -13, -36]);
   forma(piel, () => {
     ctx.moveTo(-4, -95);
     ctx.quadraticCurveTo(-12.6, -93.6, -14.6, -87);

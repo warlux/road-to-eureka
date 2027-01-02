@@ -60,7 +60,7 @@ export class BotJefe {
     const { estado } = c;
     if (muerto(estado)) return void c.paso({ usarItem: true });
     if (estado.vuelo) return void c.paso();
-    if (this.#conEscudos && !estado.escudoActivo && estado.jugador.bolsa.escudo > 0) return this.#usar('escudo');
+    if (this.#conEscudos && !estado.escudoActivo && estado.paso >= estado.escudoListoEn && estado.jugador.bolsa.escudo > 0) return this.#usar('escudo');
     if (!estado.jefes.length) return this.#salir();
 
     const jefe = estado.jefes[0]!;

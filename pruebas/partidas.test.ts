@@ -9,7 +9,7 @@ import { ITEMS, seGana, SELECTOR, type ItemId } from '../src/nucleo/items.ts';
 import { limites, resumenMapa, ventanaMapa, type Limites } from '../src/nucleo/mapa.ts';
 import { ejeTunel, type Nivel, type PistaNivel } from '../src/nucleo/nivel.ts';
 import { LADOS, OPUESTO, solidosFijos, VECINO, type Lado } from '../src/nucleo/pistas.ts';
-import { MUERTE_MS, MUERTE_SALTABLE_MS, pasos as enPasos, PISTA, REBOTE_PX } from '../src/nucleo/constantes.ts';
+import { ESCUDO_ESPERA_MS, ESCUDO_MS, MUERTE_MS, MUERTE_SALTABLE_MS, pasos as enPasos, PISTA, REBOTE_PX } from '../src/nucleo/constantes.ts';
 import { aturdido, rebotando } from '../src/nucleo/sim/choque.ts';
 import { estaLleno, sierraActiva } from '../src/nucleo/sim/recoger.ts';
 import { muerto, pasosMuerto } from '../src/nucleo/sim/danio.ts';
@@ -211,6 +211,23 @@ function vigilarArmas(c: Conductor, nuevos: readonly Evento[], fallo: (motivo: s
 }
 const SIN_ARMAS = new WeakMap<Conductor, number>();
 
+/** Cómo estaba el escudo en el paso anterior. */
+const ESCUDOS = new WeakMap<object, { readonly activo: boolean; readonly hasta: number; readonly listoEn: number }>();
+
+/** Cada escudo encendido se ha gastado al encenderlo, dura lo suyo como mucho, y entre perder uno y encender otro pasa la espera entera. */
+function vigilarEscudo({ estado }: Conductor, nuevos: readonly Evento[], fallo: (motivo: string) => never): void {
+  const { paso, escudoActivo: activo, escudoHasta: hasta, escudoListoEn: listoEn } = estado;
+  const antes = ESCUDOS.get(estado) ?? { activo: false, hasta: 0, listoEn: 0 };
+  const enciende = nuevos.some((e) => e.tipo === 'escudo' && e.encendido);
+  const pierde = nuevos.some((e) => e.tipo === 'escudoGastado' || (e.tipo === 'escudo' && !e.encendido));
+  if (enciende !== nuevos.some((e) => e.tipo === 'itemUsado' && e.item === 'escudo')) fallo('Escudo encendido sin gastarlo');
+  if (enciende && (antes.activo || paso < antes.listoEn)) fallo('Escudo encendido antes de tiempo');
+  if (activo !== (enciende || antes.activo) && !pierde) fallo('Escudo que cambia solo');
+  if (pierde && (activo || listoEn !== paso + enPasos(ESCUDO_ESPERA_MS))) fallo('Escudo perdido sin espera');
+  if (activo && (paso >= hasta || hasta > paso + enPasos(ESCUDO_MS) || (!enciende && hasta !== antes.hasta))) fallo('Escudo con otro tiempo');
+  ESCUDOS.set(estado, { activo, hasta, listoEn });
+}
+
 /** Lo elegido en el paso anterior, y cuántos había de cada cosa. */
 const ELEGIAN = new WeakMap<object, { readonly elegido: string | null; readonly cuantos: Readonly<Record<string, number>> }>();
 
@@ -403,14 +420,14 @@ function vigilar(c: Conductor, entrada: Partial<Entrada>, nuevos: readonly Event
   vigilarSierra(c, nuevos, fallo);
   vigilarVuelo(c, nuevos, fallo);
   if (![carro.x, carro.y].every(Number.isFinite)) fallo('Posición no válida');
-  const { jugador, ganado, escudoActivo } = estado;
+  const { jugador, ganado } = estado;
   const contadores = [...Object.values(jugador.bolsa), ...Object.values(ganado), jugador.dinero, jugador.vidas, jugador.energia];
   if (contadores.some((n) => !(n >= 0))) fallo('Contador en negativo');
   if (jugador.energia > jugador.vehiculo.energiaMax) fallo('Energía por encima del máximo');
   if (!(jugador.coraza >= 0 && jugador.coraza <= jugador.vehiculo.corazaMax)) fallo('Coraza que no cabe');
   if (nuevos.some((e) => e.tipo === 'resistido' && !jugador.vehiculo.resistencias.length)) fallo('Resiste sin resistencias');
   if (jugador.energia === 0 && !muerto(estado)) fallo('Vivo sin energía');
-  if (escudoActivo && jugador.bolsa.escudo === 0) fallo('Escudo encendido sin tener ninguno');
+  vigilarEscudo(c, nuevos, fallo);
   if (vuelo) {
     const entre = (v: number, a: number, b: number): boolean => v >= Math.min(a, b) && v <= Math.max(a, b);
     const { desde, hasta } = vuelo;

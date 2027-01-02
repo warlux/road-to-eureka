@@ -1,6 +1,7 @@
 // Los mandos en la pantalla para jugar con el dedo (plan, 5.27): una palanca que sale donde se apoya el pulgar izquierdo y, a la derecha,
 // el botón de usar. Escriben en `Teclas`, como el teclado: el juego no sabe con qué se conduce.
 import { elemento, icono } from './dom.ts';
+import { mostrarRecarga } from './Hud.ts';
 import { IMAGENES_ITEMS } from './imagenesItems.ts';
 import type { ResumenHud } from './resumenHud.ts';
 import type { Teclas } from './teclas.ts';
@@ -37,7 +38,8 @@ export class Mandos {
   }
 
   /** El botón enseña lo que se va a usar. `saltable`: con él se sigue tras perder una vida. */
-  mostrar({ elegido, items, escudoActivo }: ResumenHud, saltable: boolean): void {
+  mostrar({ elegido, items, escudoActivo }: ResumenHud, saltable: boolean, recarga: number): void {
+    mostrarRecarga(this.#usar, elegido === 'escudo' && !saltable ? recarga : 0);
     const firma = JSON.stringify([elegido, items, escudoActivo, saltable]);
     if (firma === this.#firma) return;
     this.#firma = firma;
@@ -45,7 +47,7 @@ export class Mandos {
     this.#usar.classList.toggle('vacio', !elegido && !saltable);
     this.#usar.classList.toggle('encendido', elegido === 'escudo' && escudoActivo);
     this.#usar.replaceChildren(
-      ...(saltable ? [elemento('span', 'seguir', 'Seguir')] : elegido ? [icono(IMAGENES_ITEMS[elegido]), ...(cantidad ? [elemento('span', `cantidad${lleno ? ' tope' : ''}`, String(cantidad))] : [])] : []),
+      ...(saltable ? [elemento('span', 'seguir', 'Seguir')] : elegido ? [icono(IMAGENES_ITEMS[elegido]), ...(cantidad ? [elemento('span', `cantidad${lleno ? ' tope' : ''}`, String(cantidad))] : []), ...(elegido === 'escudo' ? [elemento('i', 'recarga')] : [])] : []),
     );
   }
 }
