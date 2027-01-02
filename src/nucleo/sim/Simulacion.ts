@@ -3,7 +3,7 @@ import { CARRO, FRENO_SIN_LLANTAS, PASOS_POR_SEGUNDO, TRAMO_MAX, VELOCIDAD_MINIM
 import { moverEje, type Caja } from '../geometria.ts';
 import type { Nivel } from '../nivel.ts';
 import { aturdido, rebotando, rebotar } from './choque.ts';
-import { avanzarMuerte, llantasQueFaltan, morir, muerto } from './danio.ts';
+import { avanzarMuerte, llantasQueFaltan, morir, muerto, vencerEscudo } from './danio.ts';
 import type { Antes, Entrada, EstadoSim, Evento, Jugador, Mundo, SoloLectura } from './estado.ts';
 import { moverCompuertas } from './compuertas.ts';
 import { rearmar } from './rearme.ts';
@@ -61,6 +61,7 @@ export class Simulacion {
     carro.previa = { x: carro.x, y: carro.y };
     if (this.#rendicion) morir(mundo);
     this.#rendicion = false;
+    vencerEscudo(mundo);
     const estabaMuerto = muerto(estado);
     if (!avanzarMuerte(mundo, entrada)) {
       // También en el aire: ahí se puede elegir, pero no usar.
@@ -121,6 +122,7 @@ function estadoInicial(laberinto: Laberinto, jugador: Jugador, semilla: number, 
     azar: semilla,
     jugador: { ...jugador, vehiculo: { ...jugador.vehiculo }, bolsa: { ...jugador.bolsa } },
     seleccionado: null,
+    seQuedoSin: false,
     carro: { x, y, w: CARRO, h: CARRO, previa: { x, y }, mira: 'N' },
     topes: [],
     vuelo: null,
@@ -139,6 +141,8 @@ function estadoInicial(laberinto: Laberinto, jugador: Jugador, semilla: number, 
     reboteDesde: 0,
     sierraHasta: 0,
     escudoActivo: false,
+    escudoHasta: 0,
+    escudoListoEn: 0,
     itemsGastados: { ...antes?.gastados },
     fijos: Object.keys(antes?.gastados ?? {}).map(Number),
     conoceFantasma: jugador.bolsa.llaveFantasma > 0,

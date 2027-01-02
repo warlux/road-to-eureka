@@ -188,6 +188,8 @@ export interface EstadoSim {
   jugador: Jugador;
   /** Item que se usa al pulsar la tecla. Siempre es uno que se tiene; `null` si no se tiene ninguno (5.13). */
   seleccionado: ItemContable | null;
+  /** Gastó el último del que llevaba elegido, y aún no ha elegido otro. */
+  seQuedoSin: boolean;
   carro: Carro;
   /** Lados hacia los que se ha empujado en este paso sin avanzar nada (5.9). Vacío en vuelo, muerto o aturdido. */
   topes: Lado[];
@@ -218,8 +220,12 @@ export interface EstadoSim {
   reboteDesde: number;
   /** Primer paso en el que la sierra ya no está activa. */
   sierraHasta: number;
-  /** Absorbe el próximo golpe. Se gasta entonces, no al encenderlo. */
+  /** Absorbe el próximo golpe. Ya está gastado: se descuenta al encenderlo. */
   escudoActivo: boolean;
+  /** Primer paso en el que se vence. Solo cuenta con él encendido. */
+  escudoHasta: number;
+  /** Primer paso en el que se puede encender otro. */
+  escudoListoEn: number;
   /**
    * Items que ya no actúan, por su pista. Los permanentes vuelven a actuar al activarse su bloque; hasta
    * entonces, los usados se siguen viendo y los que destruyó la sierra, no.
@@ -283,7 +289,10 @@ export type Evento =
   | { readonly tipo: 'itemDestruido'; readonly item: ItemId; readonly x: number; readonly y: number }
   /** `x`, `y`: su casilla. */
   | { readonly tipo: 'secretoEncontrado'; readonly de: 'pista' | 'item'; readonly pista: number; readonly x: number; readonly y: number }
+  /** Se enciende, o se vence sin que nada lo haya golpeado. */
   | { readonly tipo: 'escudo'; readonly encendido: boolean }
+  /** Se ha querido encender otro, pero ya hay uno, o no han pasado los segundos de espera desde que se perdió. */
+  | { readonly tipo: 'escudoBloqueado'; readonly por: 'encendido' | 'espera' }
   | { readonly tipo: 'escudoGastado'; readonly origen: Origen }
   /** `unidades`: las que ha recibido. De ellas, `coraza` se las ha llevado la coraza; si no hay ninguna, no está. */
   | { readonly tipo: 'golpe'; readonly origen: Origen; readonly unidades: number; readonly coraza?: number }

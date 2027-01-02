@@ -15,7 +15,9 @@ import { esCarga } from '../nucleo/sim/proyectiles.ts';
 import { cajaSierra, sierraActiva } from '../nucleo/sim/recoger.ts';
 import { crearLaberinto, type Laberinto } from '../nucleo/sim/laberinto.ts';
 import { Simulacion } from '../nucleo/sim/Simulacion.ts';
+import { VEHICULO_V1 } from '../nucleo/vehiculos.ts';
 import type { Sonido } from '../sonido/catalogo.ts';
+import { TONO_COCHE } from '../pintor/coches.ts';
 import { ESTILO_V1 } from '../pintor/estilo.ts';
 import { GIRO, LARGO_TUNEL, pintarPista, pintarTablero, pintarTunel, type AspectoTunel, type Destino } from '../pintor/pintor.ts';
 import {
@@ -37,17 +39,19 @@ import { Bucle, DELTA_MAX_MS } from './bucle.ts';
 import { esMomento } from './avisos.ts';
 import { hundirse } from './agua.ts';
 import { CapaAgua } from './CapaAgua.ts';
+import { CapaAveria } from './CapaAveria.ts';
 import { CapaCombate } from './CapaCombate.ts';
 import { CapaCompuertas } from './CapaCompuertas.ts';
 import { CapaEscudo } from './CapaEscudo.ts';
 import { CapaItems } from './CapaItems.ts';
 import { CapaLadrones } from './CapaLadrones.ts';
-import { CapaMuerte } from './CapaMuerte.ts';
+import { CapaMuerte, tramo } from './CapaMuerte.ts';
 import { CapaNiebla } from './CapaNiebla.ts';
 import { CapaRestos } from './CapaRestos.ts';
 import { CapaSenales } from './CapaSenales.ts';
 import { Efectos } from './Efectos.ts';
 import { dibujoEn } from './imagenesItems.ts';
+import { LADO_COCHE, pintarCocheNivel } from './imagenCoche.ts';
 import imagenCarro from './imagenes/carro.png';
 import imagenCesped from './imagenes/cesped.png';
 import imagenSierra from './imagenes/sierra.png';
@@ -63,7 +67,7 @@ export interface OpcionesNivel {
   /** Como está al entrar al nivel. Se pide otra vez al reiniciar, y no se modifica. */
   readonly jugador: () => Jugador;
   /** Cómo se dejó, si se vuelve a un nivel completado. También se pide al reiniciar. */
-  readonly antes?: () => Antes;
+  readonly antes?: () => Antes | null;
   /** Se llama una vez por paso. */
   readonly leerEntrada: () => Entrada;
   /** Mientras devuelva `true`, la escena se queda quieta. */
@@ -136,6 +140,8 @@ export class EscenaNivel extends Phaser.Scene {
   #sombra!: Imagen;
   #sierra!: Imagen;
   #carro!: Imagen;
+  /** Px de mundo de cada px de la imagen del coche. */
+  #talla = 1;
   #escudo!: CapaEscudo;
   /** Centro del carro tal como se dibuja, en casillas. */
   centroCarro = { x: 0, y: 0 };
@@ -145,6 +151,7 @@ export class EscenaNivel extends Phaser.Scene {
   ultimaMuerte: Casilla | null = null;
   #muerte!: CapaMuerte;
   #agua!: CapaAgua;
+  #averia!: CapaAveria;
   readonly #movimientoReducido = window.matchMedia('(prefers-reduced-motion: reduce)');
   /** El carro ya ha volado en pedazos. */
   #estallado = false;
@@ -188,6 +195,7 @@ export class EscenaNivel extends Phaser.Scene {
     this.#senales = new CapaSenales(this, this.nivel, this.#laberinto, { suelo: CAPA.senal, topes: CAPA.tope });
     this.#niebla = new CapaNiebla(this, this.#laberinto, { bajo: CAPA.niebla, sobre: CAPA.nieblaEncima });
     this.#agua = new CapaAgua(this, CAPA.carroMuerto);
+    this.#averia = new CapaAveria(this, CAPA.carroMuerto);
     this.#muerte = new CapaMuerte(this, { velo: CAPA.velo, iris: CAPA.iris });
     this.#puerta = this.add
       .rectangle(0, 0, 1, 1, Phaser.Display.Color.HexStringToColor(ESTILO_V1.puerta).color)
@@ -196,9 +204,7 @@ export class EscenaNivel extends Phaser.Scene {
     this.#sombra = this.add.image(0, 0, 'carro').setTint(0).setTintMode(Phaser.TintModes.FILL).setAlpha(0.35);
     this.#sombra.setDepth(CAPA.sombraVuelo);
     this.#sierra = this.add.image(0, 0, 'sierra').setDepth(CAPA.carro);
-    // El dibujo ocupa las filas 2 a 16 de 20: así gira sobre su centro.
-    this.#carro = this.add.image(0, 0, 'carro').setOrigin(0.5, 0.475);
-    this.#sombra.setOrigin(0.5, 0.475);
+    this.#carro = this.add.image(0, 0, 'carro');
     this.#escudo = new CapaEscudo(this);
 
     this.scale.on(Phaser.Scale.Events.RESIZE, this.#encuadrar, this);
@@ -214,12 +220,14 @@ export class EscenaNivel extends Phaser.Scene {
   empezar(abre = false): void {
     const { nivel, jugador, antes } = this.#opciones;
     this.sim = new Simulacion(nivel, jugador(), Date.now(), antes?.());
+    this.#ponerCoche(this.sim.estado.jugador.vehiculo.id);
     this.#bucle = new Bucle();
     this.#estallado = false;
     this.ultimaMuerte = null;
     this.#muerte.limpiar();
     if (abre) this.#muerte.reaparecer();
     this.#agua.limpiar();
+    this.#averia.limpiar();
     this.#momento = 0;
     this.#senales.limpiar();
     this.#niebla.limpiar();
@@ -233,6 +241,20 @@ export class EscenaNivel extends Phaser.Scene {
     this.#giro = GIRO[this.sim.estado.carro.mira];
     this.#firma = '';
     this.#pintarLaberinto(false);
+  }
+
+  /** El dibujo del coche con el que se entra. El inicial es el de v1, a 20 px; los demás se pintan aquí, con más detalle y el mismo tamaño. */
+  #ponerCoche(id: string): void {
+    const suyo = id !== VEHICULO_V1.id;
+    const clave = suyo ? `carro-${id}` : 'carro';
+    if (suyo && !this.textures.exists(clave)) {
+      const textura = this.textures.createCanvas(clave, LADO_COCHE, LADO_COCHE)!;
+      pintarCocheNivel(textura.getContext(), id);
+      textura.refresh();
+    }
+    this.#talla = suyo ? CARRO / LADO_COCHE : 1;
+    // Todos ocupan las filas 2 a 16 de 20: así giran sobre su centro.
+    for (const imagen of [this.#carro, this.#sombra]) imagen.setTexture(clave).setOrigin(0.5, 0.475);
   }
 
   /** Rueda por una rampa. */
@@ -299,7 +321,7 @@ export class EscenaNivel extends Phaser.Scene {
       this.cameras.main.setZoom(1);
       const bordillos = bordesDelCamino(this.#laberinto, estado, { x: origen.x + centro.x, y: origen.y + centro.y }, 900).map((b) => girarCaja(giro, { ...b, x: b.x - origen.x, y: b.y - origen.y }));
       const salida: Salida = { rumbo: giro.rumbo, guinada: giro.guinada, carro: giro.punto(centro), alto: height / escala };
-      listo({ rumbo: salida.rumbo, cerca: suelos[0]!, lejos: suelos[1]!, bordillos, techo: girarImagen(this.#techoSuelto(this.#laberinto.tuneles[estado.actual]!), giro), carro: this.textures.get('carro').getSourceImage() as HTMLImageElement }, salida);
+      listo({ rumbo: salida.rumbo, cerca: suelos[0]!, lejos: suelos[1]!, bordillos, techo: girarImagen(this.#techoSuelto(this.#laberinto.tuneles[estado.actual]!), giro), carro: this.#carro.texture.getSourceImage() as HTMLImageElement, tono: TONO_COCHE[estado.jugador.vehiculo.id] ?? TONO_COCHE.inicial! }, salida);
     };
     this.game.events.on(Phaser.Core.Events.POST_RENDER, foto);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.game.events.off(Phaser.Core.Events.POST_RENDER, foto));
@@ -607,7 +629,8 @@ export class EscenaNivel extends Phaser.Scene {
       y += ((bajo.y + 0.5) * this.#lado - centroY) * s;
     }
     const mecha = t !== null && !cae ? Math.min(1, t / MUERTE.estallaMs) : 0;
-    if (mecha === 1 && !this.#estallado && !fin) this.#efectos.estallarCarro(this.centroCarro.x, this.centroCarro.y);
+    const { id } = estado.jugador.vehiculo;
+    if (mecha === 1 && !this.#estallado && !fin) this.#efectos.estallarCarro(this.centroCarro.x, this.centroCarro.y, TONO_COCHE[id] ?? TONO_COCHE.inicial!);
     this.#estallado = mecha === 1;
     this.#carro.clearTint().setVisible(mecha < 1 && caida < 1 && agua?.opacidad !== 0);
     if (this.#efectos.carroBlanco || (mecha > 0 && Math.floor(mecha * 8) % 2)) this.#carro.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
@@ -621,18 +644,23 @@ export class EscenaNivel extends Phaser.Scene {
       .setAlpha(queda > 0 && !muerto(estado) && !fin && Math.floor(queda / PARPADEO.ms) % 2 ? PARPADEO.opacidad : (agua?.opacidad ?? 1))
       .setPosition(x, y)
       .setRotation(giro)
-      .setScale(escala * (1 + VUELO_ESCALA * alza) * (1 - caida ** 1.7) * (1 + 0.35 * mecha ** 2) * (agua?.escala ?? 1))
+      .setScale(escala * this.#talla * (1 + VUELO_ESCALA * alza) * (1 - caida ** 1.7) * (1 + 0.35 * mecha ** 2) * (agua?.escala ?? 1))
       .setDepth(muerto(estado) ? CAPA.carroMuerto : vuelo ? CAPA.carroVuelo : CAPA.carro);
+    if (mecha === 1) this.#averia.pintar(t! - MUERTE.estallaMs, this.#carro.texture.key, x, y, giro, escala, this.#lado, quieto);
+    else this.#averia.limpiar();
+    // De cerca se ve cómo ha quedado. El carro está en el centro de la vista, así que no se mueve de su sitio.
+    const cerca = mecha === 1 && !quieto ? 1 + (MUERTE.acerca - 1) * tramo(t!, MUERTE.acercaDesde, MUERTE.acercaHasta) : 1;
+    if (this.#posa === null) this.cameras.main.setZoom(cerca);
     if (agua) this.#agua.pintar(t!, x, y, this.#lado, quieto);
     else this.#agua.limpiar();
-    this.#muerte.pintar(t, x - camaraX, y - camaraY, width, height, this.#lado, delta);
+    this.#muerte.pintar(t, x - camaraX, y - camaraY, width, height, this.#lado, delta, cerca);
     if (muerto(estado)) this.#escudo.limpiar();
-    else this.#escudo.pintar(estado.escudoActivo, { x, y, escala: this.#carro.scale, giro: this.#giro, capa: this.#carro.depth }, this.centroCarro, delta);
+    else this.#escudo.pintar(estado.escudoActivo ? Math.max(1, (estado.escudoHasta - estado.paso + 1 - alfa) * PASO_MS) : 0, { x, y, escala: this.#carro.scale / this.#talla, giro: this.#giro, capa: this.#carro.depth }, this.centroCarro, delta);
     this.#sombra
       .setVisible(vuelo !== null)
       .setPosition(x + VUELO_SOMBRA * alza * escala, y + VUELO_SOMBRA * alza * escala)
       .setRotation(giro)
-      .setScale(escala);
+      .setScale(escala * this.#talla);
 
     this.#compuertas.pintar(estado, this.#lado, delta);
     this.#senales.pintar(estado, this.#lado, x, y, delta);

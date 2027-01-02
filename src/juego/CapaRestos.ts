@@ -1,7 +1,9 @@
 // Dibuja lo que queda tras el golpe (plan, T5.7): va por encima de la pista y por debajo de todo lo que está vivo.
 import type * as Phaser from 'phaser';
 import { JEFE_CAJA, PISTA } from '../nucleo/constantes.ts';
+import { ejeDelCamino } from '../nucleo/muros.ts';
 import type { PistaNivel } from '../nucleo/nivel.ts';
+import type { Tablero } from '../nucleo/pistas.ts';
 import type { EstadoSim, SoloLectura } from '../nucleo/sim/estado.ts';
 import { GIRO } from '../pintor/pintor.ts';
 import { pintarResto, VARIANTES, type Resto } from '../pintor/restos.ts';
@@ -57,7 +59,7 @@ export class CapaRestos {
       const encendido = estadoBloque(estado, p.bloque) === 'activo';
       ficha.opacidad = encendido ? 1 : ITEM_APAGADO.opacidad;
       ficha.imagen
-        .setTexture(this.#textura(resto, (p.x * 7 + p.y * 3) % VARIANTES))
+        .setTexture(this.#textura(resto, (p.x * 7 + p.y * 3) % VARIANTES, ejeDelCamino(p)))
         .setPosition(p.x * lado, p.y * lado)
         .setTint(encendido ? 0xffffff : ITEM_APAGADO.tinte)
         .setAlpha(this.#nuevos.has(i) ? 0 : ficha.opacidad);
@@ -120,7 +122,9 @@ export class CapaRestos {
     }
   }
 
-  #textura(resto: Resto, variante: number): string {
-    return this.#texturas(`resto:${resto}:${variante}`, 1, (ctx, d) => pintarResto(ctx, resto, variante, d));
+  #textura(resto: Resto, variante: number, camino: Tablero | null = null): string {
+    // Solo el del peaje cambia con el camino.
+    const eje = resto === 'cadena' || resto === 'peajeRoto' ? camino : null;
+    return this.#texturas(`resto:${resto}:${variante}:${eje}`, 1, (ctx, d) => pintarResto(ctx, resto, variante, d, eje));
   }
 }

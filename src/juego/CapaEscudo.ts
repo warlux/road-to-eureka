@@ -3,6 +3,7 @@
 import * as Phaser from 'phaser';
 import { PISTA } from '../nucleo/constantes.ts';
 import { ESCUDO } from './ajustes.ts';
+import { finDelEscudo } from './finEscudo.ts';
 import { claveMancha, crearManchas } from './Sellos.ts';
 
 const CRISTAL = 'escudo-cristal';
@@ -73,6 +74,8 @@ export class CapaEscudo {
   #rodado = 0;
   #ms = 0;
   #antes: { readonly x: number; readonly y: number } | null = null;
+  /** Cambia en los últimos segundos. */
+  #aspecto = finDelEscudo(Infinity);
 
   constructor(escena: Phaser.Scene) {
     crearManchas(escena);
@@ -94,8 +97,9 @@ export class CapaEscudo {
     this.#ver(false);
   }
 
-  /** `carro`: su centro en casillas; de lo que se mueve sale lo que rueda. */
-  pintar(encendido: boolean, { x, y, escala, giro, capa }: DondeEscudo, carro: { readonly x: number; readonly y: number }, delta: number): void {
+  /** `queda`: ms hasta que se venza, o 0 si no hay ninguno encendido. `carro`: su centro en casillas; de lo que se mueve sale lo que rueda. */
+  pintar(queda: number, { x, y, escala, giro, capa }: DondeEscudo, carro: { readonly x: number; readonly y: number }, delta: number): void {
+    const encendido = queda > 0;
     this.#luz = Math.min(1, Math.max(0, this.#luz + (encendido ? delta / ESCUDO.abreMs : -delta / ESCUDO.cierraMs)));
     const avance = this.#antes ? Math.hypot(carro.x - this.#antes.x, carro.y - this.#antes.y) * PISTA : 0;
     this.#antes = { x: carro.x, y: carro.y };
@@ -106,9 +110,11 @@ export class CapaEscudo {
     this.#rodado += (avance < 20 ? (avance / ESCUDO.radio) * ESCUDO.rueda : 0) + (delta / 1000) * ESCUDO.reposo;
 
     const t = this.#luz;
-    // Se abre pasándose un poco; al apagarlo se hincha y se desvanece.
-    const tamano = encendido ? 0.3 + 0.7 * (1 + 2.4 * (t - 1) ** 3 + 1.4 * (t - 1) ** 2) : 1 + 0.3 * (1 - t);
-    const fuerza = encendido ? Math.min(1, t * 1.6) : t;
+    // Al vencerse sigue desde donde estaba.
+    if (encendido) this.#aspecto = finDelEscudo(queda);
+    // Se abre pasándose un poco; al vencerse se hincha y se deshace.
+    const tamano = this.#aspecto.tamano * (encendido ? 0.3 + 0.7 * (1 + 2.4 * (t - 1) ** 3 + 1.4 * (t - 1) ** 2) : 1 + 0.35 * (1 - t * t));
+    const fuerza = (encendido ? Math.min(1, t * 1.6) : t) * this.#aspecto.fuerza;
     const pulso = 1 + 0.018 * Math.sin(this.#ms * 0.006);
     const radio = ESCUDO.radio * tamano * pulso * escala;
     // Recién encendido, un fogonazo.

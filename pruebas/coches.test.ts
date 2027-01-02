@@ -4,7 +4,7 @@ import { describe, expect, test } from 'vitest';
 import { cocheDePrueba } from '../src/juego/cochePrueba.ts';
 import { analizar } from '../src/nucleo/analisis.ts';
 import { COCHE_INICIAL, cocheDe, COCHES, MEJORAS, precioMejora, PUESTOS, SIN_MEJORAS, TOPES, vehiculoCon, type Mejoras } from '../src/nucleo/coches.ts';
-import { VELOCIDAD_CARRO, VELOCIDAD_JEFE } from '../src/nucleo/constantes.ts';
+import { CARRO, VELOCIDAD_CARRO, VELOCIDAD_JEFE } from '../src/nucleo/constantes.ts';
 import { leerNivel } from '../src/nucleo/nivel.ts';
 import { jugadorInicial, type Jugador } from '../src/nucleo/sim/estado.ts';
 import { velocidadCarro } from '../src/nucleo/sim/Simulacion.ts';
@@ -26,11 +26,11 @@ describe('catálogo', () => {
       f.id, precio, pieza, f.energiaMax, f.corazaMax, f.llantas, Math.round((100 * f.velocidad) / VELOCIDAD_CARRO), f.maletero, MEJORAS.map((m) => admite[m]).join(' '), f.resistencias.join(),
     ]);
     expect(tabla).toEqual([
-      ['inicial', 0, false, 3, 0, 4, 100, 3, '1 0 2 0', ''],
-      ['utilitario', 100_000, false, 3, 1, 4, 110, 3, '1 1 3 0', ''],
-      ['familiar', 160_000, false, 4, 1, 4, 100, 4, '1 1 3 1', ''],
-      ['todoterreno', 250_000, false, 4, 2, 6, 75, 4, '1 2 3 0', ''],
-      ['llamas', 4_300_000, true, 5, 4, 4, 120, 3, '1 2 4 0', 'fuego'],
+      ['inicial', 0, null, 3, 0, 4, 100, 3, '1 0 2 0', ''],
+      ['utilitario', 100_000, null, 3, 1, 4, 110, 3, '1 1 3 0', ''],
+      ['familiar', 160_000, null, 4, 1, 4, 100, 4, '1 1 3 1', ''],
+      ['todoterreno', 250_000, null, 4, 2, 6, 75, 4, '1 2 3 0', ''],
+      ['llamas', 4_300_000, 'n4', 5, 4, 4, 120, 3, '1 2 4 0', 'fuego'],
     ]);
   });
 
@@ -102,6 +102,11 @@ describe('llantas', () => {
       expect(va(v, n), `${nombre} con ${n}`).toBeLessThanOrEqual(v.velocidad);
     }
   });
+});
+
+test('dentro de un nivel, todos ocupan y chocan igual', () => {
+  const corto = leerNivel(readFileSync('src/datos/niveles/n1.json', 'utf8').replaceAll('\r\n', '\n'));
+  for (const [nombre, v] of TODOS) expect(new Conductor(corto, jugadorInicial({}, v)).estado.carro, nombre).toMatchObject({ w: CARRO, h: CARRO });
 });
 
 describe('todos los niveles se completan con cualquiera', () => {

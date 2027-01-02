@@ -409,7 +409,7 @@ Pedidas por el autor tras jugar la fase 4. Dos ideas las ordenan: que el jugador
 - **Contra qué he chocado.** El obstáculo no desaparece al tocarlo: se queda a la vista, reacciona a su manera (la bomba estalla, el muro se agrieta y cae en ladrillos, los clavos pinchan) y se deshace en algo más de medio segundo. Con un destello en el carro y una sacudida leve de la cámara, que no se aplica si el sistema pide movimiento reducido.
 - **Lo que consigo.** El item sube sobre el carro, ampliado y con su nombre y cantidad («Salto +1», «+100.000»), se queda ahí alrededor de un segundo aunque el carro siga, y luego vuela hasta su casilla, que se ilumina. Hoy duraba 0,35 s y se perdía si a la vez se descubría un bloque: el aviso va por encima de todo.
 - **Momentos especiales.** Con una llave, un diamante o la primera llave fantasma, el juego se detiene un instante (unos 350 ms) mientras el item brilla. Es una pausa de la vista, que deja de dar pasos: la simulación no cambia y sigue siendo determinista.
-- **Escudo encendido.** Una bola acorazada de energía azul, como el ataque cargado de Armored Armadillo en Mega Man X, con dibujo propio. Sus placas ruedan en la dirección en la que se conduce. Borde y relleno son tenues, a petición del autor: lo que manda es el carro. Se abre con un fogonazo, se desvanece al apagarlo y, al absorber un golpe, revienta en placas. Todo hecho por código (`CapaEscudo.ts`).
+- **Escudo encendido.** Una bola acorazada de energía azul, como el ataque cargado de Armored Armadillo en Mega Man X, con dibujo propio. Sus placas ruedan en la dirección en la que se conduce. Borde y relleno son tenues, a petición del autor: lo que manda es el carro. Se abre con un fogonazo, late en sus últimos 5 segundos, primero despacio y cada vez más deprisa, mientras se va difuminando (`finEscudo.ts`), y, al absorber un golpe, revienta en placas. Hasta que se pueda encender otro, una sombra se retira en redondo de su casilla y del botón de usar, sin números. Todo hecho por código (`CapaEscudo.ts`).
 - **Detalles de la primera versión.** Aturdido se puede cambiar de item, pero no usarlo. El rebote mide hasta 8 px y no sale de la pista ni entra en la zona que lanza de una rampa. Con el escudo encendido, los `clavos` no aturden pero quitan la llanta sin gastar el escudo, como hasta ahora. Los `clavos` se quedan en su sitio, porque son permanentes. El aviso acompaña al carro; lo recogido seguido del mismo item se suma en un solo aviso, y uno distinto despide al anterior.
 
 **Segunda ronda, tras volver a jugar.** Donde difiera de lo anterior, manda esto.
@@ -421,7 +421,7 @@ Pedidas por el autor tras jugar la fase 4. Dos ideas las ordenan: que el jugador
 - **Casilla de llaves (T4.8).** Cuadrada y del mismo tamaño que las demás, también con las dos llaves. Si la diagonal no queda bien a ese tamaño, se parte de otra forma: importa que se lean las dos cantidades.
 - **Última muerte en el mapa (T4.8).** Una marca pequeña donde se perdió la última vida, en el minimapa y en el mapa abierto. Solo si esa casilla se ha descubierto o se ha caído en ella. Se conserva al reintentar el nivel.
 - **Detalles de la segunda ronda (T4.8).** La boca de un túnel cerrado y las barandas de un puente cuentan como pared: tope negro. La niebla va por debajo de las pistas, así que no tapa nada conocido, y no se pone sobre un abismo en el que ya se ha caído. La casilla de llaves se parte en horizontal, la normal arriba. La última muerte es un aspa; si se muere en una casilla sin descubrir, desaparece la anterior y no se pone otra.
-- **Morir, con más drama (T4.9).** Dura unos 2,2 s (`MUERTE_MS`). La causa se entiende: caer en un abismo es girar y encoger hasta desaparecer; quedarse sin energía, estallar. La escena se oscurece y se cierra en círculo sobre el carro, se ve perder la vida en el marcador, y vuelve a abrirse en el inicio. Pasado el primer segundo se puede saltar con la tecla de usar item, porque quien muere mucho no quiere esperar siempre lo mismo.
+- **Morir, con más drama (T4.9).** Dura unos 2,2 s (`MUERTE_MS`). La causa se entiende: caer en un abismo es girar y encoger hasta desaparecer; quedarse sin energía, estallar, y la vista se acerca al coche averiado, partido en dos y humeando (pedido por el autor al probar la etapa 2). La escena se oscurece y se cierra en círculo sobre el carro, se ve perder la vida en el marcador, y vuelve a abrirse en el inicio. Pasado el primer segundo se puede saltar con la tecla de usar item, porque quien muere mucho no quiere esperar siempre lo mismo.
 - **Detalles de la segunda ronda (T4.9).** El segundo se cuenta en pasos del núcleo, y la tecla que salta la muerte no usa el item. Quien cae es arrastrado al centro del hueco. La vida se ve caer del marcador durante la muerte, aunque se descuenta al reaparecer. La escena se abre en el inicio con el carro ya al mando. Tras la última vida se queda cerrada, detrás del GAME OVER.
 
 **Tercera ronda.** Donde difiera de lo anterior, manda esto.
@@ -495,7 +495,7 @@ Pedido por el autor; se adelanta desde la fase 9. Efectos cortos con carácter d
 | Conseguir | moneda (en cadena, cada una un poco más aguda), diamante, item, llave, llave fantasma, secreto |
 | Chocar | bomba, muro, muro grande, clavos y su vuelta a salir, y un toque muy leve al topar con una pared, solo al empezar a tocarla |
 | Perder | peaje, ladrón al acecho, al robar y sin nada que robar, golpe absorbido por el escudo, caer al abismo, hundirse en el agua, estallar, GAME OVER |
-| Usar | salto, rampa, salto largo, aterrizar, sierra mientras corta, romper con ella, escudo encendido y apagado, abrir un túnel, cambiar de item, usar algo sin tenerlo |
+| Usar | salto, rampa, salto largo, aterrizar, sierra mientras corta, romper con ella, escudo encendido y vencido, abrir un túnel, cambiar de item, usar algo sin tenerlo |
 | Modo jefe | empezar, volver a él, cambio de fase, la cuenta de un arma y su aparición, las compuertas al cerrarse y al abrirse, cortar al jefe y las chispas si no se le puede herir, lo que quedaba en el aire al apagarse |
 | Combate | láser, bola de fuego, mortero al avisar y al estallar, dejar una TNT, su mecha y su explosión, recibir un proyectil, chocar con el jefe, jefe herido y jefe derrotado |
 | Camino | descubrir un bloque, puerta que se cierra, romper un puente, reaparecer, nivel completo |
@@ -516,7 +516,7 @@ Pedido por el autor; se adelanta desde la fase 9. Efectos cortos con carácter d
 Pedido por el autor tras jugar la fase 5: con prisa, pasar por casillas vacías cuesta caro.
 
 - **Solo se elige lo que se tiene.** `Q` salta las casillas con 0. Sin nada en la bolsa no hay nada elegido (`seleccionado: null`), y ninguna casilla se resalta.
-- **Se elige solo cuando es evidente.** Al coger algo sin tener nada elegido, queda elegido. Al gastar el último, pasa al siguiente que se tenga.
+- **Se elige solo cuando es evidente.** Al empezar, y al coger algo con la bolsa vacía, queda elegido. Al gastar el último del elegido **no queda ninguno** (pedido por el autor al probar la etapa 2; antes pasaba al siguiente que se tuviera, y era fácil usarlo sin querer). Así sigue, aunque se coja otra cosa, hasta que se elija con `Q`, que va al primero que se tenga, o con su tecla.
 - **Directo.** Las teclas `1` a `5` eligen cada casilla, si no está vacía. La casilla enseña su número, pequeño.
 - La casilla de llaves cuenta como llena con cualquiera de las dos llaves.
 - **Detalles de la primera versión (T5.4).** También valen `1` a `5` del teclado numérico. Elegir una casilla vacía no hace nada, y usar sin nada elegido solo avisa con su sonido. Con una sola casilla llena no se ofrece `Q`.
@@ -776,10 +776,12 @@ Zona de contacto: el centro de la pista (30–70). «Permanente» = se rearma al
 | `pasarNivel` | Completa el nivel | sí | no |
 | `jefe1` | No se recoge: marca dónde aparece el jefe | no | no |
 | `cartel` | No se recoge: se lee al pasar (5.23). No es de v1 | sí | no |
+| `permiso` | Un permiso de chatarrería más al completar el nivel (etapa 2, 3.8). No va a la bolsa. No es de v1 | no | no |
+| `pieza` | La pieza única de un coche, que se guarda al encontrarla (etapa 2, 3.6). No va a la bolsa. No es de v1 | no | no |
 
 Uso de items (orden del selector: salto, escudo, sierra, tnt, llaves; la llave fantasma comparte casilla con la normal y no se anuncia, ver 5.9):
 
-- `escudo`: enciende o apaga. Encendido, absorbe un golpe completo, se gasta uno y se apaga.
+- `escudo`: lo enciende, y se gasta en ese momento. Absorbe un golpe completo o se vence a los 20 s (`ESCUDO_MS`), lo que llegue antes. No se puede apagar. Mientras dura no se puede encender otro, y desde que se pierde, por lo uno o por lo otro, hay que esperar 3 s (`ESCUDO_ESPERA_MS`). **Diferencia con v1**, a petición del autor: allí se encendía y se apagaba sin gastarse, y solo lo gastaba el golpe.
 - `sierra`: gasta una y dura 1500 ms. No se puede encadenar mientras esté activa. Al romper un obstáculo o un puente se apaga, como en v1; también al herir a un jefe (5.14).
 - `tnt`: deja una carga. Daña al jefe (1 por explosión) y también al jugador.
 - `llaveN`: abre túneles y se gasta (5.5). **Diferencia con v1**, donde no se gastaba.
@@ -798,7 +800,7 @@ Uso de items (orden del selector: salto, escudo, sierra, tnt, llaves; la llave f
 - **Mientras el jugador está muerto o el nivel ha terminado, nadie ataca**, y los jefes se quedan quietos. Lo que ya estaba en el aire sigue su curso, sin dañar al jugador. **Diferencia con v1**.
 - **Detalles de la primera versión (T5.2).** Antes de cada ataque hay su espera, también del primero; en v1 los tres salían en el primer instante. Las puertas no frenan al jefe. Sin ruta hasta el carro, va a la pista alcanzable más cercana y espera allí; con el carro en un brazo de su misma pista, va a por él. En un puente no cambia de eje, y a distinta altura no se choca. Aturdido por él no se recogen items hasta recuperarse, pero sí se cae en un abismo. Medido en n0 con Node 26: 0,001 ms de media por paso y 0,3 ms el peor.
 - Al reaparecer se activa el bloque de inicio, sin puerta.
-- Entre morir y reaparecer, o el GAME OVER, hay una pausa de 2200 ms (`MUERTE_MS`), que se puede terminar usando item a partir de los 1000 (5.9). Con 3 vidas se juega 4 veces, como en v1. Un escudo encendido sigue encendido; la sierra se apaga.
+- Entre morir y reaparecer, o el GAME OVER, hay una pausa de 2200 ms (`MUERTE_MS`), que se puede terminar usando item a partir de los 1000 (5.9). Con 3 vidas se juega 4 veces, como en v1. Un escudo encendido sigue encendido, con su tiempo corriendo; la sierra se apaga.
 - Cada entrada a un nivel crea una `Simulacion` nueva (corrige L5). Reiniciar desde la pausa devuelve la bolsa a como estaba al entrar, para que no sirva para acumular items.
 
 ### 6.4 Overworld

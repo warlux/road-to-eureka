@@ -9,6 +9,8 @@ import type { Sello } from './sellos.ts';
 export interface Pieza {
   readonly nombre: string;
   readonly sello: Sello;
+  /** Solo sirve en los niveles del juego: en uno propio no hay partida a la que le valga. */
+  readonly soloDelJuego?: true;
 }
 
 export interface Pestana {
@@ -62,6 +64,8 @@ export const CATALOGO: readonly Pestana[] = [
       objeto('Llanta', 'llanta'),
       objeto('Llave', 'llaveN'),
       objeto('Llave fantasma', 'llaveFantasma'),
+      { ...objeto('Permiso de chatarrería', 'permiso'), soloDelJuego: true },
+      { ...objeto('Pieza única', 'pieza'), soloDelJuego: true },
       objeto('Bomba', 'bomba'),
       objeto('Muro', 'muro'),
       objeto('Muro grande', 'muroGrande'),

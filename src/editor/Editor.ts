@@ -257,7 +257,7 @@ export class Editor {
         this.#enElAire = null;
         this.#lienzo.refrescar();
       },
-    });
+    }, propio);
     this.#lienzo = new Lienzo(this.#doc.nivel, imagenes, {
       empezar: (boton, punto) => this.#empezar(boton, casillaDe(punto)),
       dobleClic: (punto) => {

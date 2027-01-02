@@ -1,5 +1,6 @@
 // Items, daño, muerte y reaparición (plan, 6.2 y 6.3).
 import { describe, expect, test } from 'vitest';
+import { pasos } from '../src/nucleo/constantes.ts';
 import type { ItemContable, ItemId } from '../src/nucleo/items.ts';
 import type { Nivel, PistaNivel } from '../src/nucleo/nivel.ts';
 import { muerto } from '../src/nucleo/sim/danio.ts';
@@ -92,24 +93,25 @@ describe('tabla de items', () => {
     expect(gastado.estado.jugador).toEqual(inicial);
   });
 
-  test('robar el último escudo lo apaga: no puede absorber nada más', () => {
+  test('el ladrón no se lleva el escudo encendido, que ya está gastado, y sigue protegiendo', () => {
     const c = conductor(recta('escudo', 'robaObjetos', 'muro')).hastaPista('E', 2, 0);
     c.usarItem('escudo');
-    expect(c.estado.escudoActivo).toBe(true);
+    expect(c.estado.jugador.bolsa.escudo).toBe(0);
     cruzar(c);
 
-    expect(c.estado.escudoActivo).toBe(false);
-    expect(c.estado.jugador).toMatchObject({ energia: 2, bolsa: { escudo: 0 } });
+    expect(c.tipos()).toContain('robado');
+    expect(c.tipos()).toContain('escudoGastado');
+    expect(c.estado.jugador).toMatchObject({ energia: 3, bolsa: { escudo: 0 } });
   });
 
-  test('un abismo mata y el escudo no protege ni se gasta', () => {
+  test('un abismo mata aunque haya un escudo encendido', () => {
     const pistas = [pista(0, 0, 'E'), pista(1, 0, 'NSEO', { tipo: 'abismo' })];
     const c = conductor(pistas, { bolsa: { escudo: 1 } });
     c.usarItem('escudo');
     c.hasta('E', () => muerto(c.estado));
 
-    expect(c.estado.jugador).toMatchObject({ energia: 3, bolsa: { escudo: 1 } });
-    expect(c.tipos()).toEqual(['escudo', 'muerte']);
+    expect(c.estado.jugador).toMatchObject({ energia: 3, bolsa: { escudo: 0 } });
+    expect(c.tipos()).toEqual(['escudo', 'itemUsado', 'muerte']);
   });
 
   test('jefe1 y las bocas de túnel no se recogen', () => {
@@ -309,15 +311,34 @@ describe('items permanentes', () => {
 });
 
 describe('escudo', () => {
-  test('se enciende y se apaga sin gastarse', () => {
-    const c = conductor(recta(), { bolsa: { escudo: 1 } });
+  test('se gasta al encenderlo, y con él encendido ni se apaga ni se gasta otro', () => {
+    const c = conductor(recta(), { bolsa: { escudo: 2 } });
     c.usarItem('escudo');
-    expect(c.estado.escudoActivo).toBe(true);
-    c.usar();
+    expect(c.estado).toMatchObject({ escudoActivo: true, jugador: { bolsa: { escudo: 1 } } });
+    expect(c.usar()).toEqual([{ tipo: 'escudoBloqueado', por: 'encendido' }]);
+    expect(c.estado).toMatchObject({ escudoActivo: true, jugador: { bolsa: { escudo: 1 } } });
+  });
 
-    expect(c.estado.escudoActivo).toBe(false);
-    expect(c.estado.jugador.bolsa.escudo).toBe(1);
-    expect(c.eventos).toEqual([{ tipo: 'escudo', encendido: true }, { tipo: 'escudo', encendido: false }]);
+  test('si nada lo golpea dura 20 segundos justos; vencido es como gastado: 3 segundos hasta poder encender otro', () => {
+    const c = conductor(recta(), { bolsa: { escudo: 2 } });
+    c.usarItem('escudo');
+    c.mover('', pasos(20_000) - 1);
+    expect(c.estado.escudoActivo).toBe(true);
+    expect(c.paso()).toEqual([{ tipo: 'escudo', encendido: false }]);
+    expect(c.estado).toMatchObject({ escudoActivo: false, jugador: { energia: 3, bolsa: { escudo: 1 } } });
+    for (let n = 1; n < pasos(3000); n++) expect(c.usar(), `${n}`).toEqual([{ tipo: 'escudoBloqueado', por: 'espera' }]);
+    expect(c.usar()).toEqual([{ tipo: 'escudo', encendido: true }, { tipo: 'itemUsado', item: 'escudo' }]);
+    expect(c.estado).toMatchObject({ escudoActivo: true, jugador: { bolsa: { escudo: 0 } } });
+  });
+
+  test('gastado por un golpe también hay que esperar, y mientras tanto no protege', () => {
+    const c = conductor(recta('muro', 'muro'), { bolsa: { escudo: 2 } });
+    c.usarItem('escudo');
+    c.hasta('E', () => c.tipos().includes('escudoGastado'));
+    expect(c.estado.escudoListoEn).toBe(c.estado.paso + pasos(3000));
+    expect(c.usar()).toContainEqual({ tipo: 'escudoBloqueado', por: 'espera' });
+    cruzar(c);
+    expect(c.estado.jugador).toMatchObject({ energia: 2, bolsa: { escudo: 1 } });
   });
 
   test('sin escudos no se enciende', () => {
@@ -336,7 +357,7 @@ describe('escudo', () => {
     cruzar(c);
 
     expect(c.estado.jugador).toMatchObject({ energia: 2, bolsa: { escudo: 1 } });
-    expect(c.tipos()).toEqual(['escudo', 'itemRecogido', 'escudoGastado', 'itemRecogido', 'golpe']);
+    expect(c.tipos()).toEqual(['escudo', 'itemUsado', 'itemRecogido', 'escudoGastado', 'itemRecogido', 'golpe']);
   });
 });
 
@@ -411,7 +432,7 @@ describe('muerte y reaparición (6.3)', () => {
     expect(c.mover('E', 5).estado.paso).toBe(paso);
   });
 
-  test('morir apaga la sierra y deja el escudo como estaba', () => {
+  test('morir apaga la sierra; el escudo encendido sigue, con su tiempo corriendo', () => {
     const c = conductor(recta('muro', 'abismo'), { bolsa: { sierra: 1, escudo: 1 } });
     // `abismo` como item no existe en los niveles, pero la tabla le da el mismo efecto.
     c.hasta('E', (c) => c.estado.jugador.energia === 2).mover('E', 25);

@@ -1,5 +1,6 @@
-// Todo lo que dice el mecánico, menos los carteles, que están en cada nivel (plan, 5.25). Sin DOM: para cambiar lo que dice basta con
-// este archivo. Habla como una persona: frases cortas y enteras, sin dos puntos. Nunca reprocha nada.
+// Todo lo que dicen el mecánico, menos los carteles, que están en cada nivel (plan, 5.25), y quienes atienden las tiendas (etapa 2, sección 5).
+// Sin DOM: para cambiar lo que dicen basta con este archivo. Hablan como personas: frases cortas y enteras, sin dos puntos. El mecánico nunca
+// reprocha nada.
 import type { DatosFinal } from './final.ts';
 
 /** En el mapa, al llegar a su escuela, y al volver después de haberla terminado. */
@@ -44,6 +45,76 @@ export const GRUA = {
   ],
   gratis: ['¿Ni una moneda? Bueno, esta va por la casa.', 'Esa cartera está más vacía que mi cafetera. Hoy te llevo gratis.', 'Ya me pagarás con una buena historia. ¡Sube!'],
 } as const;
+
+// ---------- Tiendas y taller ----------
+
+/** El de los items: un desvelado al que nada le corre prisa. `afuera`: lo que dice en el mapa a quien para delante. */
+export const VENDEDOR = {
+  afuera: ['¿Qué onda? Pasa, la puerta está abierta desde ayer.', 'Ey, tengo saltos, escudos y mucho sueño. ¿Entras?', 'Pásale. Creo que hoy sí abrimos.'],
+  novedad: ['Ey, llegó algo nuevo. Ven a ver qué es.'],
+  saluda: ['¿Qué onda? Mira con calma, aquí nadie tiene prisa.', 'Llegaste justo cuando me iba a despertar.', '¿Ya amaneció? Bueno, tú ve lo que quieras.', 'Agarra lo que te guste. Bueno, y luego lo pagas.'],
+  sinEscudo: ['¿Andas sin escudo? Qué valiente. Yo me llevaría uno.', 'Sin escudo, ¿eh? Yo tampoco encuentro el mío.'],
+  llegoMercancia: ['Me llegó una caja a la tienda. No sé qué es, pero se ve bueno.', 'Hay cosas nuevas en la tienda. Me las encontré al despertar.'],
+  compra: {
+    salto: ['Saltas y no miras para abajo. A mí me funciona.', 'Con eso vuelas. Un ratito, pero vuelas.'],
+    escudo: ['Enciéndelo antes del golpe, no después. Ya lo comprobé.', 'Te aguanta un golpe o veinte segundos, lo que llegue antes.'],
+    sierra: ['Corta hasta un puente. No te pares encima, créeme.', 'Ojo con los dedos. Yo cuento los míos cada mañana.'],
+    tnt: ['La dejas y te vas. Rápido, eso sí.', 'Hace un ruidazo. Hasta a mí me despierta.'],
+    permiso: ['Ese papel lo busca medio mundo. Yo lo usaba de separador.'],
+  },
+  noAlcanza: ['Te falta un poco. Tranquilo, de aquí no me muevo.', 'Todavía no te alcanza. Cuando sea, yo sigo aquí.'],
+  noCabe: ['Ya no te cabe otro. Viaja ligero, como yo.'],
+  agotado: ['De eso ya no queda. O no me acuerdo de dónde lo puse.'],
+} as const;
+
+/** La de los coches: elegante, con mucho encanto, y le interesa más la cartera que quien la lleva. */
+export const VENDEDORA = {
+  afuera: ['¡Hola, corazón! Pasa a ver los coches.', '¿Todavía manejas ese coche? Ven, tengo mejores.', 'Pasa, corazón. Tengo coches para todos los bolsillos.'],
+  saluda: ['Hola, corazón. Pasa, que mirar es gratis.', 'Tienes buen gusto. ¿Tienes también con qué pagarlo?', 'Justo pensaba en ti. Bueno, en tu cartera.'],
+  /** Recién comprado uno. `{coche}` es, al llevárselo, el que se deja, y al dejarlo, el nuevo. */
+  pregunta: ['Es todo tuyo, corazón. ¿Qué hacemos con él?'],
+  seLoLleva: ['Qué bien te queda. Tu {coche} te lo dejo en el taller.', 'Vete en él, corazón. Yo llevo tu {coche} al taller.'],
+  loDeja: ['Como quieras. Tu {coche} te espera en el taller.', 'Mando tu {coche} al taller. Pasa por él cuando quieras.'],
+  enElTaller: ['Ese ya es tuyo. Te espera en el taller.'],
+  noAlcanza: ['Regresa cuando tu cartera esté a la altura.', 'Ay, corazón. Con eso te alcanza para el llavero.'],
+  yaLoLleva: ['Ese ya lo traes puesto. Y se te ve muy bien.'],
+  porVenir: ['Ese todavía viene en el barco.', 'Paciencia, corazón. Lo bueno tarda.'],
+  presenta: {
+    utilitario: 'Pequeño, rápido y barato. Un buen primer coche, corazón.',
+    familiar: 'Para quien viaja cargado. Le cabe hasta lo que no necesitas.',
+    todoterreno: 'Lento, sí. Pero a ese no lo asusta ningún muro.',
+    llamas: 'Eso no es un coche, corazón. Es una declaración.',
+  } as Readonly<Record<string, string>>,
+  /** Dónde está la pieza única de cada coche: una pista, no un mapa. */
+  pista: { llamas: 'Ese no se vende sin su pieza. Dicen que se cayó debajo de un puente.' } as Readonly<Record<string, string>>,
+  conPieza: ['¿Esa es la pieza? Dámela, corazón, y le quito la lona.', 'No me digas de dónde la sacaste. Solo dámela.'],
+  destapa: ['Ahí lo tienes. Ya puedes cerrar la boca, corazón.', 'Un trato es un trato. Míralo bien, que mirar sigue siendo gratis.'],
+} as const;
+
+/** El mecánico, en su taller. Desde el mapa se le oye, pero no se le ve: está debajo de un coche. */
+export const TALLER = {
+  /** Al poner su poste en la escuela, tras el primer nivel. */
+  estrena: '¡Abrí mi taller en la escuela! Pásate cuando quieras mejorar tu coche.',
+  afuera: ['¡Pasa! Estoy aquí abajo, debajo de un coche.', '¡Ya te oí llegar! Ese motor pide cariño.', '¡Entra, entra! Y pásame la llave del doce.'],
+  saluda: ['A ver, cuéntame qué le hiciste.', 'Súbelo a la rampa, que lo reviso.', 'Este coche todavía tiene mucho camino.'],
+  abollado: ['Uy, a esa coraza le faltan pedazos. Te la dejo lista.', 'Alguien anduvo chocando. Ven, lo arreglamos.'],
+  repara: ['Listo. Como nuevo, o casi.', 'Ya quedó. Ahora sí, a la carretera.'],
+  reparaAlgo: ['Hasta donde alcanzó. Algo es algo.'],
+  entero: ['Esa coraza está perfecta. No le muevas.'],
+  mejora: {
+    energia: ['Ahora aguanta un golpe más. No lo tomes como reto.'],
+    coraza: ['Una placa más. A ver quién la abolla.'],
+    velocidad: ['Ahora sí corre. Acuérdate de frenar.'],
+    maletero: ['Cabe más. Hasta yo cabría.'],
+  },
+  cambia: ['Buen coche. Trátalo bien.', 'Este ya te extrañaba.'],
+  puesto: ['Ese es el que traes. Aquí te espera la rampa.'],
+  tope: ['A este ya no le cabe ni un tornillo más.'],
+  noAlcanza: ['Con eso no me alcanza ni para los tornillos.', 'Junta un poco más y lo hacemos bien.'],
+} as const;
+
+/** Una de esas frases, que no sea la de la vez anterior. `suerte`, de 0 a 1. */
+export const deEstas = (lista: readonly string[], suerte: number, anterior = ''): string => (lista.length > 1 ? una(lista, suerte, anterior) : lista[0]!);
 
 /** `suerte`, de 0 a 1, elige una frase. No repite la de la vez anterior. */
 function una(lista: readonly string[], suerte: number, anterior: string): string {

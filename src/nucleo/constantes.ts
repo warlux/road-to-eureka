@@ -142,6 +142,12 @@ export const INVENCIBLE_MS = 1000;
 export const REBOTE_PX = 8;
 export const REBOTE_MS = 100;
 
+// Escudo.
+/** Lo que dura encendido si nada lo golpea antes. */
+export const ESCUDO_MS = 20_000;
+/** Lo que hay que esperar para encender otro desde que se pierde, gastado o vencido. */
+export const ESCUDO_ESPERA_MS = 3000;
+
 // Jugador inicial. La energía y las llantas son las del vehículo; el resto de la bolsa empieza en 0.
 export const VIDAS_INICIALES = 3;
 /** Parte de la velocidad que se pierde sin ninguna llanta, lleve las que lleve el coche. Cada una que falta quita la suya (6.2). */

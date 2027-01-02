@@ -237,7 +237,7 @@ const RECETAS = {
     capas: [{ onda: 'ruido', tono: [1, 0.3], vol: 0.36, dura: 240, filtro: { tipo: 'bandpass', hz: [2800, 700] } }, { onda: 'sawtooth', tono: [340, 80], vol: 0.13, dura: 160 }],
   },
   escudoSi: { que: 'Encender el escudo', capas: [{ onda: 'triangle', tono: [380, 1020], vol: 0.24, dura: 260, aguanta: 0.4 }, { onda: 'sine', tono: 1530, vol: 0.07, desde: 150, dura: 260 }] },
-  escudoNo: { que: 'Apagar el escudo', capas: [{ onda: 'triangle', tono: [820, 330], vol: 0.2, dura: 220 }] },
+  escudoNo: { que: 'El escudo se vence', capas: [{ onda: 'triangle', tono: [820, 330], vol: 0.2, dura: 220 }] },
   tunel: {
     que: 'Abrir un túnel con la llave',
     capas: [
@@ -467,6 +467,46 @@ const RECETAS = {
       { onda: 'ruido', tono: 0.7, vol: 0.06, dura: 460, ataque: 120, filtro: { tipo: 'bandpass', hz: [380, 1100], q: 0.8 } },
     ],
   },
+  comprar: {
+    que: 'Comprar en una tienda: dos monedas que caen en la caja',
+    capas: [...notas([79, 84], 70, 110, { onda: 'triangle', vol: 0.2 }, { ultima: 260 }), ...notas([91], 0, 160, { onda: 'sine', vol: 0.1 }, { desde: 150 })],
+  },
+  reparar: {
+    que: 'El mecánico repara: tres golpes de martillo, suaves',
+    capas: [0, 150, 300].flatMap((desde): Capa[] => [
+      { onda: 'triangle', tono: [420, 300], vol: 0.2, dura: 90, desde },
+      { onda: 'ruido', tono: 1, vol: 0.08, dura: 60, desde, filtro: { tipo: 'bandpass', hz: [1800, 900], q: 1.2 } },
+    ]),
+  },
+  mejorar: {
+    que: 'Una mejora puesta: un tornillo que aprieta y un acorde que sube',
+    capas: [
+      { onda: 'ruido', tono: [0.8, 1.3], vol: 0.07, dura: 240, filtro: { tipo: 'bandpass', hz: [900, 2200], q: 3 } },
+      ...notas([67, 72, 76, 79], 75, 150, { onda: 'triangle', vol: 0.18 }, { desde: 220, ultima: 420 }),
+    ],
+  },
+  estrenar: {
+    que: 'Un coche nuevo: arranca y toca la bocina',
+    capas: [
+      { onda: 'sawtooth', tono: [55, 120], vol: 0.1, dura: 520, filtro: { tipo: 'lowpass', hz: [300, 900] } },
+      ...notas([69, 73, 76, 81], 90, 160, { onda: 'triangle', vol: 0.18 }, { desde: 380, ultima: 520 }),
+    ],
+  },
+  cocheNuevo: {
+    que: 'Un coche recién comprado: llega, toca la bocina y suena una fanfarria corta',
+    capas: [
+      { onda: 'sawtooth', tono: [130, 62], vol: 0.1, dura: 950, ataque: 60, filtro: { tipo: 'lowpass', hz: [900, 320] } },
+      ...notas([69, 69], 150, 110, { onda: 'triangle', vol: 0.17 }, { desde: 820, ultima: 180 }),
+      ...notas([72, 76, 79, 84], 95, 190, { onda: 'triangle', vol: 0.16 }, { desde: 1080, ultima: 520 }),
+    ],
+  },
+  destapar: {
+    que: 'Se quita la lona de un coche: la tela que corre y un brillo que sube',
+    capas: [
+      { onda: 'ruido', tono: [0.5, 1.5], vol: 0.13, desde: 150, dura: 700, ataque: 260, filtro: { tipo: 'bandpass', hz: [420, 2600], q: 0.8 } },
+      ...notas([76, 81, 85, 88, 93], 100, 220, { onda: 'sine', vol: 0.13 }, { desde: 850, ultima: 600 }),
+    ],
+  },
   grua: {
     que: 'La grúa arranca con el carro a cuestas: dos toques de bocina y un motor con sus años',
     capas: [
@@ -489,6 +529,24 @@ const RECETAS = {
     capas: [
       ...notas([72, 67, 64], 85, 130, { onda: 'triangle', vol: 0.18 }, { ultima: 340 }),
       { onda: 'ruido', tono: 0.8, vol: 0.08, dura: 460, ataque: 60, filtro: { tipo: 'bandpass', hz: [1800, 380], q: 0.9 } },
+    ],
+  },
+  ponTaller: {
+    que: 'El mecánico clava el poste de su taller en la escuela de manejo',
+    capas: [
+      { onda: 'triangle', tono: [170, 80], vol: 0.2, dura: 130 },
+      { onda: 'ruido', tono: [0.3, 0.15], vol: 0.14, dura: 260, filtro: { tipo: 'lowpass', hz: [700, 200] } },
+      { onda: 'triangle', tono: [200, 95], vol: 0.18, desde: 190, dura: 130 },
+      ...notas([67, 72, 76, 79], 95, 190, { onda: 'triangle', vol: 0.16 }, { desde: 340, ultima: 420 }),
+    ],
+  },
+  abreTienda: {
+    que: 'Una tienda abre por primera vez: se sacude el portón, sube y se encienden las luces',
+    capas: [
+      ...[0, 90, 175].map((desde): Capa => ({ onda: 'triangle', tono: [190, 120], vol: 0.13, desde, dura: 70 })),
+      { onda: 'ruido', tono: [0.22, 0.42], vol: 0.2, desde: 250, dura: 580, ataque: 70, aguanta: 0.6, filtro: { tipo: 'bandpass', hz: [320, 760], q: 1.2 } },
+      { onda: 'triangle', tono: [150, 96], vol: 0.16, desde: 790, dura: 150 },
+      ...notas([72, 76, 79, 84], 95, 190, { onda: 'triangle', vol: 0.16 }, { desde: 830, ultima: 380 }),
     ],
   },
   caminoAbierto: {

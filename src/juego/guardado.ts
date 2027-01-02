@@ -3,7 +3,7 @@ import { COCHES, MEJORAS, SIN_MEJORAS, type Mejora } from '../nucleo/coches.ts';
 import type { ItemContable } from '../nucleo/items.ts';
 import { alcanzables, type Overworld } from '../nucleo/overworld.ts';
 import { LADOS } from '../nucleo/pistas.ts';
-import { garajeInicial, partidaNueva, type CochePropio, type Cuantos, type Garaje, type Huella, type Partida } from '../nucleo/partida.ts';
+import { garajeInicial, partidaNueva, type CochePropio, type Cuantos, type Existencias, type Garaje, type Huella, type Partida } from '../nucleo/partida.ts';
 
 export const CLAVE_PARTIDA = 'partida';
 /** La del modo de desarrollo, para no mezclarla con la de jugar. */
@@ -37,17 +37,19 @@ const esHuella = (v: unknown): v is Huella =>
 /** Lo que tiene que ver con los coches (etapa 2). Lo que falta, porque la partida es de antes, es lo de una nueva. `null` si no se entiende. */
 function leerGaraje(datos: Objeto, items: readonly string[]): Garaje | null {
   const nuevo = garajeInicial();
-  const { coche = nuevo.coche, coches = nuevo.coches, piezas = nuevo.piezas, taller = nuevo.taller, existencias = nuevo.existencias, permisos = nuevo.permisos, huellas = nuevo.huellas } = datos;
-  if (typeof coche !== 'string' || !esObjeto(coches) || !sonTextos(piezas) || !esObjeto(existencias) || !esCantidad(permisos) || !esObjeto(huellas) || !Object.values(huellas).every(esHuella)) return null;
-  const guardado = leerCuantos(taller, items);
-  const tiendas = Object.entries(existencias).map(([tienda, hay]) => [tienda, leerCuantos(hay, items)] as const);
-  if (!guardado || tiendas.some(([, hay]) => !hay)) return null;
+  const { coche = nuevo.coche, coches = nuevo.coches, piezas = nuevo.piezas, destapados = nuevo.destapados, taller = {}, existencias = nuevo.existencias, novedades = nuevo.novedades, visitados = nuevo.visitados, permisos = nuevo.permisos, huellas = nuevo.huellas } = datos;
+  if (typeof coche !== 'string' || !esObjeto(coches) || !sonTextos(piezas) || !sonTextos(destapados) || !sonTextos(novedades) || !sonTextos(visitados) || !esObjeto(existencias) || !esCantidad(permisos) || !esObjeto(huellas) || !Object.values(huellas).every(esHuella)) return null;
+  const enTaller = leerCuantos(taller, items);
+  const tiendas = Object.entries(existencias).map(([tienda, hay]) => [tienda, leerCuantos(hay, [...items, 'permiso'])] as const);
+  if (!enTaller || tiendas.some(([, hay]) => !hay)) return null;
   // Un coche que ya no está en el catálogo se olvida.
   const propios: Record<string, CochePropio> = { ...nuevo.coches };
   for (const { deFabrica: { id } } of COCHES) {
     if (!Object.hasOwn(coches, id)) continue;
     const suyo = coches[id];
     if (!esObjeto(suyo) || !esCantidad(suyo.coraza) || !esObjeto(suyo.mejoras)) return null;
+    const guarda = leerCuantos(suyo.guarda ?? {}, items);
+    if (!guarda) return null;
     const puestas = suyo.mejoras;
     const mejoras: Record<Mejora, number> = { ...SIN_MEJORAS };
     for (const m of MEJORAS) {
@@ -55,14 +57,22 @@ function leerGaraje(datos: Objeto, items: readonly string[]): Garaje | null {
       if (!esCantidad(n)) return null;
       mejoras[m] = n;
     }
-    propios[id] = { coraza: suyo.coraza, mejoras };
+    propios[id] = { coraza: suyo.coraza, mejoras, ...(Object.keys(guarda).length > 0 && { guarda }) };
+  }
+  const suCoche = Object.hasOwn(propios, coche) ? coche : nuevo.coche;
+  if (Object.keys(enTaller).length) {
+    // Antes, lo que no cabía se quedaba en el taller. Ahora espera en otro de sus coches.
+    const otro = Object.keys(propios).find((id) => id !== suCoche) ?? suCoche;
+    propios[otro] = { ...propios[otro]!, guarda: enTaller };
   }
   return {
-    coche: Object.hasOwn(propios, coche) ? coche : nuevo.coche,
+    coche: suCoche,
     coches: propios,
     piezas: [...new Set(piezas)],
-    taller: guardado,
-    existencias: Object.fromEntries(tiendas) as Record<string, Cuantos>,
+    destapados: [...new Set(destapados)],
+    existencias: Object.fromEntries(tiendas) as Record<string, Existencias>,
+    novedades: [...new Set(novedades)],
+    visitados: [...new Set(visitados)],
     permisos,
     huellas: huellas as Record<string, Huella>,
   };

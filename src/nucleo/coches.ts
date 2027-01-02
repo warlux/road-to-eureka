@@ -15,8 +15,8 @@ export interface Coche {
   readonly puesto: number;
   /** Cada coche, unas 1,6 veces el anterior. El inicial no se vende: 0. */
   readonly precio: number;
-  /** Además del dinero pide su pieza única (3.6). */
-  readonly pieza: boolean;
+  /** El nivel en el que está escondida su pieza única, sin la que no se vende (3.6). `null` si no pide ninguna. */
+  readonly pieza: string | null;
   /** Sin mejoras. Su `id` es también el del coche. */
   readonly deFabrica: Vehiculo;
   /** Las mejoras que admite. 0: ni se ofrece. */
@@ -40,25 +40,28 @@ type Admite = readonly [energia: number, coraza: number, velocidad: number, male
 const coche = (
   id: string, nombre: string, puesto: number, precio: number,
   [energiaMax, corazaMax, llantas, velocidad, maletero]: Numeros, [energia, coraza, masVelocidad, masMaletero]: Admite,
-  { pieza = false, resistencias = [] }: { readonly pieza?: boolean; readonly resistencias?: readonly Resistencia[] } = {},
+  { pieza = null, resistencias = [] }: { readonly pieza?: string | null; readonly resistencias?: readonly Resistencia[] } = {},
 ): Coche => ({
   nombre, puesto, precio, pieza,
   deFabrica: { id, energiaMax, llantas, potenciaSalto: 0, velocidad: porCiento(velocidad), corazaMax, resistencias, maletero },
   admite: { energia, coraza, velocidad: masVelocidad, maletero: masMaletero },
 });
 
-export const COCHE_INICIAL: Coche = { nombre: 'Inicial', puesto: 1, precio: 0, pieza: false, deFabrica: VEHICULO_V1, admite: { energia: 1, coraza: 0, velocidad: 2, maletero: 0 } };
+export const COCHE_INICIAL: Coche = { nombre: 'Carcacha', puesto: 1, precio: 0, pieza: null, deFabrica: VEHICULO_V1, admite: { energia: 1, coraza: 0, velocidad: 2, maletero: 0 } };
 
 export const COCHES: readonly Coche[] = [
   COCHE_INICIAL,
   //                                                          energía, coraza, llantas, velocidad %, maletero · mejoras: energía, coraza, velocidad, maletero
-  coche('utilitario', 'Utilitario', 2, 100_000, [3, 1, 4, 110, 3], [1, 1, 3, 0]),
-  coche('familiar', 'Familiar', 3, 160_000, [4, 1, 4, 100, 4], [1, 1, 3, 1]),
-  coche('todoterreno', 'Todoterreno', 4, 250_000, [4, 2, 6, 75, 4], [1, 2, 3, 0]),
-  coche('llamas', 'Deportivo en llamas', 10, 4_300_000, [5, 4, 4, 120, 3], [1, 2, 4, 0], { pieza: true, resistencias: ['fuego'] }),
+  coche('utilitario', 'Pulga', 2, 100_000, [3, 1, 4, 110, 3], [1, 1, 3, 0]),
+  coche('familiar', 'Trotamundos', 3, 160_000, [4, 1, 4, 100, 4], [1, 1, 3, 1]),
+  coche('todoterreno', 'Mastodonte', 4, 250_000, [4, 2, 6, 75, 4], [1, 2, 3, 0]),
+  coche('llamas', 'Salamandra', 10, 4_300_000, [5, 4, 4, 120, 3], [1, 2, 4, 0], { pieza: 'n4', resistencias: ['fuego'] }),
 ];
 
 export const cocheDe = (id: string): Coche | undefined => COCHES.find((c) => c.deFabrica.id === id);
+
+/** La velocidad, como se enseña: en puntos, 20 los del inicial. Cada mejora suma uno. */
+export const puntosDeVelocidad = ({ velocidad }: Vehiculo): number => Math.round((20 * velocidad) / VELOCIDAD_CARRO);
 
 /** Lo que suma cada mejora. */
 const SUMA = { energia: 1, coraza: 1, velocidad: porCiento(5), maletero: 1 } as const;

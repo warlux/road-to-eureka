@@ -19,6 +19,7 @@ const TIEMPOS: [number, number][] = [
   [3000, 180],
   [3100, 186],
   [5000, 300],
+  [20_000, 1200],
 ];
 
 describe('pasos', () => {

@@ -8,8 +8,8 @@ const nueva = partidaNueva('cruce');
 const avanzada: Partida = {
   nodo: 'n2', vidas: 1, dinero: 125_000, bolsa: { ...nueva.bolsa, salto: 3, llanta: 2, llaveFantasma: 1 }, completados: ['n0', 'n1'], secretos: { n1: ['9,24'] },
   coche: 'todoterreno', coches: { ...nueva.coches, todoterreno: { coraza: 1, mejoras: { energia: 1, coraza: 2, velocidad: 0, maletero: 0 } } },
-  piezas: ['llamas'], taller: { tnt: 2 }, existencias: { items1: { salto: 2, escudo: 0 }, items2: {} },
-  permisos: 2, huellas: {
+  piezas: ['llamas'], destapados: ['llamas'], existencias: { items1: { salto: 2, escudo: 0 }, items2: {} },
+  novedades: ['items'], visitados: ['items', 'coches'], permisos: 2, huellas: {
     n1: { gastado: { '9,24': 'usado', '4,34': 'destruido' }, zonas: ['0', '4'], puentes: ['17,34'], huecos: ['8,30'], vencidos: [] },
     n0: { gastado: {}, zonas: ['0'], puentes: [], huecos: [], vencidos: [{ casa: '4,8', x: 330.5, y: 812, mira: 'E' }] },
   },
@@ -60,7 +60,7 @@ describe('coches (etapa 2)', () => {
   test('una partida de la 0.2 se lee sin perder nada, con el coche de siempre, y se puede seguir guardando', () => {
     const { version: _, ...antes } = JSON.parse(DE_022) as Partida & { version: number };
     const leida = partida(DE_022);
-    expect(leida).toEqual({ ...antes, coche: 'inicial', coches: { inicial: { coraza: 0, mejoras: { energia: 0, coraza: 0, velocidad: 0, maletero: 0 } } }, piezas: [], taller: {}, existencias: {}, permisos: 0, huellas: {} });
+    expect(leida).toEqual({ ...antes, coche: 'inicial', coches: { inicial: { coraza: 0, mejoras: { energia: 0, coraza: 0, velocidad: 0, maletero: 0 } } }, piezas: [], destapados: [], existencias: {}, novedades: [], visitados: [], permisos: 0, huellas: {} });
     expect(partida(escribirPartida(leida))).toEqual(leida);
     const { salto, llanta, dinero, energia } = { ...jugadorDe(leida), ...jugadorDe(leida).bolsa };
     expect({ salto, llanta, dinero, energia }).toEqual({ salto: 5, llanta: 4, dinero: 115_000, energia: 3 });
@@ -74,6 +74,13 @@ describe('coches (etapa 2)', () => {
   test('el inicial está siempre, y una mejora que no existía al guardar es que no se tiene', () => {
     const p = partida(con({ coches: { todoterreno: { coraza: 1, mejoras: { energia: 1, turbo: 3 } } } }));
     expect(p.coches).toEqual({ ...nueva.coches, todoterreno: { coraza: 1, mejoras: { energia: 1, coraza: 0, velocidad: 0, maletero: 0 } } });
+  });
+
+  test('lo que antes se dejaba en el taller espera ahora en otro de sus coches', () => {
+    const coches = { todoterreno: { coraza: 1, mejoras: {} } };
+    expect(partida(con({ coche: 'todoterreno', coches, taller: { tnt: 2, nave: 1 } })).coches.inicial).toMatchObject({ guarda: { tnt: 2 } });
+    expect(partida(con({ coche: 'inicial', coches, taller: { tnt: 2 } })).coches.todoterreno).toMatchObject({ guarda: { tnt: 2 } });
+    expect(partida(con({ coche: 'todoterreno', coches, taller: {} })).coches.inicial).not.toHaveProperty('guarda');
   });
 
   test('si se baja lo que admite un coche, no se lleva más de lo que puede', () => {
@@ -107,7 +114,7 @@ describe('datos que no valen', () => {
     ['sin bolsa', con({ bolsa: undefined })], ['bolsa con texto', con({ bolsa: { salto: 'muchos' } })], ['completados que no es lista', con({ completados: 'n1' })],
     ['completados con números', con({ completados: [1] })], ['secretos sin lista', con({ secretos: { n1: 2 } })], ['sin secretos', con({ secretos: null })],
     ['coche que no es texto', con({ coche: 3 })], ['coches en lista', con({ coches: [] })], ['coche sin coraza', con({ coches: { inicial: { mejoras: {} } } })], ['coraza negativa', con({ coches: { llamas: { coraza: -1, mejoras: {} } } })],
-    ['mejoras como texto', con({ coches: { llamas: { coraza: 1, mejoras: { energia: 'x' } } } })], ['piezas con números', con({ piezas: [1] })], ['taller con texto', con({ taller: { tnt: 'x' } })], ['existencias sin cantidades', con({ existencias: { items1: 4 } })],
+    ['mejoras como texto', con({ coches: { llamas: { coraza: 1, mejoras: { energia: 'x' } } } })], ['piezas con números', con({ piezas: [1] })], ['destapados con números', con({ destapados: [1] })], ['taller con texto', con({ taller: { tnt: 'x' } })], ['maletero con texto', con({ coches: { llamas: { coraza: 1, mejoras: {}, guarda: { tnt: 'x' } } } })], ['existencias sin cantidades', con({ existencias: { items1: 4 } })],
     ['permisos negativos', con({ permisos: -1 })], ['huellas en lista', con({ huellas: [] })],
     ...Object.entries({ gastado: { '9,24': 'perdido' }, zonas: [4], puentes: 'x', huecos: null, vencidos: [{ casa: '4,8', x: 1, y: 2, mira: 'arriba' }] }).map(([que, v]) => [`huella con ${que} raro`, con({ huellas: { n1: { ...avanzada.huellas.n1, [que]: v } } })] as [string, string]),
   ])('%s: se dice que no se puede leer, sin romper nada', (_, texto) => {

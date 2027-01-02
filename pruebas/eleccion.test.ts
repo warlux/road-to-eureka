@@ -35,29 +35,42 @@ describe('se elige solo cuando es evidente', () => {
     expect(c.estado.seleccionado).toBe('tnt');
   });
 
-  test('al gastar el último pasa al siguiente que se tenga, y al final a nada', () => {
+  test('al gastar el último no queda ninguno elegido, y seguir pulsando no gasta otra cosa', () => {
     const c = con({ sierra: 1, tnt: 2, salto: 1 });
     c.usarItem('tnt');
     expect(c.estado.seleccionado).toBe('tnt');
     c.usar();
-    expect(c.estado.seleccionado).toBe('salto'); // tras la TNT, da la vuelta
-    c.usar('E');
-    expect(c.estado.seleccionado).toBe('sierra');
-    c.aterrizar();
-    c.usar();
-
     expect(c.estado.seleccionado).toBeNull();
+    for (let n = 0; n < 5; n++) expect(c.usar()).toEqual([{ tipo: 'usoVacio', item: null }]);
+    expect(c.estado.jugador.bolsa).toMatchObject({ sierra: 1, tnt: 0, salto: 1 });
+    // Q va al primero que se tenga, y cada tecla, al suyo.
+    c.paso({ siguienteItem: true });
+    expect(c.estado.seleccionado).toBe('salto');
+    c.usar('E');
+    c.aterrizar();
+    expect(c.estado.seleccionado).toBeNull();
+    c.paso({ elegir: 'sierra' });
+    expect(c.estado.seleccionado).toBe('sierra');
   });
 
-  test('el escudo que absorbe el golpe también cuenta', () => {
-    const c = con({ escudo: 1 }, ['llanta']);
-    c.usar();
-    expect(c.estado.seleccionado).toBe('escudo');
+  test('sin nada elegido pero con algo en la bolsa, coger otra cosa no la elige; con la bolsa vacía, sí', () => {
+    const c = con({ escudo: 1, salto: 1 }, ['tnt', 'sierra']);
+    c.paso({ elegir: 'escudo' });
     c.mundo.estado.jugador.bolsa.escudo = 0;
-    c.mundo.estado.escudoActivo = false;
-    c.paso();
-
+    c.hastaPista('E', 2, 0);
+    expect(c.estado.jugador.bolsa.tnt).toBe(1);
     expect(c.estado.seleccionado).toBeNull();
+    Object.assign(c.mundo.estado.jugador.bolsa, { tnt: 0, salto: 0 });
+    c.paso();
+    c.hastaPista('E', 3, 0);
+    expect(c.estado.seleccionado).toBe('sierra');
+  });
+
+  test('el último escudo se gasta al encenderlo: con él encendido ya no hay nada elegido', () => {
+    const c = con({ escudo: 1, salto: 1 }, ['llanta']);
+    c.usarItem('escudo');
+
+    expect(c.estado).toMatchObject({ seleccionado: null, escudoActivo: true });
   });
 });
 

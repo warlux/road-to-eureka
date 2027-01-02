@@ -56,6 +56,13 @@ describe('restos', () => {
     expect(dibujoDe(c.nivel.pistas, c.estado, 1)).toBe('clavos');
   });
 
+  test('un peaje cruza siempre el camino: en uno de norte a sur va tumbado, también ya pagado', () => {
+    const c = new Conductor(nivel([pista(0, 0, 'S'), pista(0, 1, 'NS', { item: 'peaje' }), pista(0, 2, 'N')]), conVida());
+    expect(dibujoDe(c.nivel.pistas, c.estado, 1)).toBe('peaje-V');
+    c.hasta('S', () => c.estado.itemsGastados[1] !== undefined);
+    expect(dibujoDe(c.nivel.pistas, c.estado, 1)).toBe('peajePagado-V');
+  });
+
   test('las púas usadas dejan de verse, y el peaje pagado conserva sus postes', () => {
     const [clavos, peaje] = [tocar('clavos'), tocar('peaje')];
     expect(dibujoDe(clavos.nivel.pistas, clavos.estado, 1)).toBeNull();

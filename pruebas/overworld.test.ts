@@ -7,7 +7,7 @@ import { nivelesDelMapa } from '../src/juego/nivelesDelMapa.ts';
 import { menuEscuela } from '../src/juego/pantallas.ts';
 import { escribirNivel } from '../src/nucleo/nivel.ts';
 import {
-  alcanzables, avanzarViaje, camino, empezarViaje, ErrorOverworld, estadoNodo, leerOverworld, NODO, nodoDe, partir, posicionViaje,
+  alcanzables, avanzarViaje, camino, empezarViaje, ErrorOverworld, estadoNodo, leerOverworld, lugarDe, NODO, nodoDe, partir, posicionViaje,
   salidasAbiertas, segunNiveles, sePuedeEntrar, sinBarreras, sinDesarrollo, tramosCerrados, type Viaje,
 } from '../src/nucleo/overworld.ts';
 import { LADOS, OPUESTO, VECINO, type Lado } from '../src/nucleo/pistas.ts';
@@ -31,16 +31,19 @@ function llegar(viaje: Viaje, completados: readonly string[] = []): { nodos: str
 }
 
 describe('datos', () => {
-  test('sin el modo de desarrollo son los de la sección 6.4, y nada de la etapa 2', () => {
+  test('sin el modo de desarrollo son los de la sección 6.4 y, de la etapa 2, solo las tiendas y el taller del camino', () => {
     const juego = sinDesarrollo(mundo);
     expect(Object.fromEntries(juego.nodos.map((n) => [n.id, [n.x, n.y, Object.entries(n.salidas).map(([l, s]) => `${l}${s.a}${s.tras ? ` tras ${s.tras}` : ''}`).join()]]))).toEqual({
       p0: [1186, 3190, 'Ocruce'],
       n1: [970, 2810, 'Np1 tras n1,Scruce'],
       p1: [970, 2590, 'Sn1,On2'],
-      n2: [570, 2590, 'Ep1'],
+      n2: [570, 2590, 'Nitems tras n2,Ep1'],
+      items: [570, 2290, 'Sn2'],
+      taller2: [570, 1340, 'Ncoches'],
+      coches: [570, 1020, 'Staller2'],
       cruce: [970, 3190, 'Nn1,Ep0'],
     });
-    expect(juego.nodos.filter((n) => n.lugar || n.casa)).toEqual([]);
+    expect(juego.nodos.filter((n) => n.lugar || n.casa).map((n) => [n.id, n.lugar, n.casa])).toEqual([['items', 'items', 'E'], ['taller2', 'taller', 'E'], ['coches', 'coches', 'O']]);
     expect(nodoDe(juego, 'p0')).toEqual({ id: 'p0', x: 1186, y: 3190, nivel: 'autoescuela', nombre: 'Escuela de manejo', repetible: true, practica: true, salidas: { O: { a: 'cruce' } } });
   });
 
@@ -53,9 +56,20 @@ describe('datos', () => {
     for (const id of NIVELES.keys()) expect(MUNDO_DEV.nodos.some((n) => n.nivel === id), id).toBe(true);
   });
 
+  test('sin el modo de desarrollo, las tiendas y el taller se ven pero no se llega: el Nivel 2 aún está por venir', () => {
+    for (const hechos of [[], ['n1'], ['autoescuela', 'n1']]) {
+      for (const id of ['items', 'taller2', 'coches']) {
+        const sitio = nodoDe(MUNDO, id);
+        expect(estadoNodo(MUNDO, sitio, hechos), id).toBe('cerrado');
+        expect(sePuedeEntrar(MUNDO, sitio, hechos), id).toBe(false);
+        expect(camino(MUNDO, MUNDO.inicio, id, hechos), id).toBeNull();
+      }
+    }
+  });
+
   test('sin el modo de desarrollo no queda rastro de n0', () => {
     expect(MUNDO).toEqual(sinDesarrollo(MUNDO_DEV));
-    expect(MUNDO.nodos.map((n) => n.id)).toEqual(['p0', 'n1', 'p1', 'n2', 'cruce']);
+    expect(MUNDO.nodos.map((n) => n.id)).toEqual(['p0', 'n1', 'p1', 'n2', 'items', 'taller2', 'coches', 'cruce']);
     expect(JSON.stringify(MUNDO)).not.toContain('n0');
     expect(leerOverworld({ version: 1, ...MUNDO })).toEqual(MUNDO); // sigue siendo un mapa válido
     expect(camino(MUNDO, 'n1', 'n2', ['n1'])).toEqual(['N', 'O']);
@@ -126,6 +140,8 @@ describe('datos', () => {
     ['lado desconocido', conN1({ salidas: { X: { a: 'n0' } } }), 'nodo n1, salidas: lado desconocido "X"'],
     ['nivel sin nombre', conN1({ nombre: undefined }), 'nodo n1, nombre: va en los nodos con nivel o con lugar, y solo en ellos'],
     ['lugar desconocido', conN1({ lugar: 'bar' }), 'nodo n1, lugar: no se conoce "bar"'],
+    ['lugar por venir sin lugar', conN1({ lugarTras: 'n1' }), 'nodo n1, lugarTras: se esperaba un nivel en un nodo con lugar y hay "n1"'],
+    ['lugar tras un nivel que no está', conN1({ lugar: 'taller', lugarTras: 'n99' }), 'nodo n1, lugarTras: ningún nodo tiene el nivel "n99"'],
     ['casa sin lugar', conN1({ casa: 'E' }), 'nodo n1, casa: se esperaba "E" u "O" en un nodo con lugar y hay "E"'],
     ['casa hacia arriba', conN1({ lugar: 'items', casa: 'N' }), 'nodo n1, casa: se esperaba "E" u "O" en un nodo con lugar y hay "N"'],
   ])('rechaza %s', (_, datos, mensaje) => {
@@ -141,7 +157,7 @@ describe('qué está abierto', () => {
     expect(salidasAbiertas(nodo('n1'), [])).toEqual(['S', 'O']);
     expect(salidasAbiertas(nodo('n1'), ['n1'])).toEqual(['N', 'S', 'O']);
     expect(tramosCerrados(mundo, []).map(({ nodo: n, lado, tras }) => [n.id, lado, tras])).toEqual([['n1', 'N', 'n1'], ['n2', 'N', 'n2'], ['n3', 'N', 'n3'], ['n4', 'N', 'n4'], ['b2', 'E', 'n4'], ['b2', 'O', 'n3']]);
-    expect(tramosCerrados(sinDesarrollo(mundo), ['n1'])).toEqual([]);
+    expect(tramosCerrados(sinDesarrollo(mundo), ['n1']).map(({ nodo: n, lado, tras }) => [n.id, lado, tras])).toEqual([['n2', 'N', 'n2']]);
     expect(estados([])).toEqual({ p0: 'abierto', n1: 'abierto', n0: 'abierto', n2: 'cerrado', n3: 'cerrado', n4: 'cerrado', n5: 'cerrado', n6: 'cerrado' });
     expect(estados(['n1'])).toEqual({ p0: 'abierto', n1: 'completado', n0: 'abierto', n2: 'proximamente', n3: 'cerrado', n4: 'cerrado', n5: 'cerrado', n6: 'cerrado' });
   });
@@ -329,9 +345,15 @@ describe('tiendas y talleres (etapa 2, sección 4)', () => {
     }
   });
 
+  test('la escuela no es taller hasta completar el Nivel 1; los demás sitios lo son siempre', () => {
+    expect([[], ['autoescuela', 'n0'], ['n1']].map((c) => lugarDe(nodo('p0'), c))).toEqual([undefined, undefined, 'taller']);
+    expect(['items', 'taller2', 'coches'].map((id) => lugarDe(nodo(id), []))).toEqual(['items', 'taller', 'coches']);
+    expect(lugarDe(nodo('n1'), ['n1'])).toBeUndefined();
+  });
+
   test('el taller de la escuela está abierto aunque a la escuela le falte su nivel', () => {
     const sin = segunNiveles(leerOverworld(json), (id) => id === 'n1');
-    expect(sePuedeEntrar(sin, nodoDe(sin, 'p0'), [])).toBe(true);
+    expect([[], ['n1']].map((c) => sePuedeEntrar(sin, nodoDe(sin, 'p0'), c))).toEqual([false, true]);
   });
 
   test('el carro se para en ellos, y en los cruces espera a que se elija; las esquinas las toma solo', () => {

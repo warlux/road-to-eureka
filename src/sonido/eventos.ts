@@ -34,6 +34,8 @@ export const SONIDO_DE_ITEM: Readonly<Record<ItemId, Eleccion>> = {
   pasarNivel: MUDO,
   jefe1: MUDO,
   cartel: MUDO, // suena al leerse, que no es un evento: `Interfaz`
+  permiso: 'llave',
+  pieza: 'llaveFantasma',
 };
 
 const SONIDO_DE_GOLPE: Readonly<Partial<Record<Origen, Sonido>>> = { laser: 'impacto', bolaFuego: 'impacto', mortero: 'impacto', tnt: 'impacto', jefe: 'contacto' };
@@ -71,6 +73,7 @@ export const SONIDO_DE_EVENTO: TablaEventos = {
   itemDestruido: 'romper',
   secretoEncontrado: 'secreto',
   escudo: (e) => (e.encendido ? 'escudoSi' : 'escudoNo'),
+  escudoBloqueado: 'vacio',
   escudoGastado: 'escudoGolpe',
   // Un obstáculo ya suena al tocarlo. La coraza se oye además, o en vez del disparo.
   golpe: (e) => (e.coraza ? 'chapa' : (SONIDO_DE_GOLPE[e.origen] ?? MUDO)),

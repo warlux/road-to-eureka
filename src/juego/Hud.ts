@@ -1,4 +1,5 @@
 // Panel de vidas, energía, coraza y dinero, y barra de items (plan, T4.3). HTML sobre el canvas del juego.
+import { ESCUDO_ESPERA_MS } from '../nucleo/constantes.ts';
 import { ITEMS, SELECTOR, type ItemContable, type ItemId } from '../nucleo/items.ts';
 import { REBOSA_CADA_MS } from './ajustes.ts';
 import { elemento, icono } from './dom.ts';
@@ -61,6 +62,7 @@ export class Hud {
   /** Donde se ve cuánto se tiene de `item`. */
   destino(item: ItemId): HTMLElement {
     if (ITEMS[item].efecto.tipo === 'dinero') return this.#dinero.previousElementSibling as HTMLElement;
+    if (ITEMS[item].efecto.tipo === 'hallazgo') return this.#barra; // se guarda con lo demás, pero no tiene marcador
     if (item === 'llanta') return this.#llantas.previousElementSibling as HTMLElement;
     const casilla = this.#barra.children[SELECTOR.indexOf(item === 'llaveFantasma' ? 'llaveN' : (item as ItemContable))]!;
     return (casilla.querySelector(item === 'llaveFantasma' ? '.icono.segunda' : '.icono') ?? casilla) as HTMLElement;
@@ -68,6 +70,7 @@ export class Hud {
 
   /** Destello en la casilla de lo que acaba de llegar. */
   iluminar(item: ItemId): void {
+    if (ITEMS[item].efecto.tipo === 'hallazgo') return;
     const donde = this.destino(item);
     destello((donde.closest('.casilla') ?? donde.nextElementSibling) as HTMLElement, donde.closest('.casilla') ? 'llega' : 'sube');
   }
@@ -84,6 +87,18 @@ export class Hud {
     if (ahora - (this.#advertidas.get(item) ?? -Infinity) < REBOSA_CADA_MS) return;
     this.#advertidas.set(item, ahora);
     destello(this.destino(item).closest('.casilla') as HTMLElement, 'rebosa');
+  }
+
+  /** Lo que falta para poder encender otro escudo, en ms. */
+  recargar(falta: number): void {
+    const estaba = this.#barra.classList.contains('recargando');
+    mostrarRecarga(this.#barra, falta);
+    if (estaba && !falta) destello(this.destino('escudo').closest('.casilla') as HTMLElement, 'recargada');
+  }
+
+  /** Se ha querido encender sin poder. */
+  bloqueado(): void {
+    destello(this.destino('escudo').closest('.casilla') as HTMLElement, 'bloqueada');
   }
 
   /** Empieza otra partida: lo que cambie respecto a la anterior no es una novedad. */
@@ -122,7 +137,7 @@ export class Hud {
         const encendido = item === 'escudo' && r.escudoActivo;
         const casilla = elemento('div', 'casilla');
         casilla.classList.toggle('activa', item === r.elegido);
-        casilla.classList.toggle('sin', cantidad === 0);
+        casilla.classList.toggle('sin', cantidad === 0 && !encendido);
         casilla.classList.toggle('encendido', encendido);
         casilla.title = lleno ? `${NOMBRES[item]}: no caben más` : NOMBRES[item];
         casilla.append(elemento('span', 'numero solo-ayuda', String(i + 1)));
@@ -130,7 +145,7 @@ export class Hud {
           partirCasilla(casilla, cantidad, r.fantasmas);
           return casilla;
         }
-        casilla.append(icono(encendido ? imagenEscudoEncendido : IMAGENES_ITEMS[item]), ...(cantidad ? [cuenta(cantidad, lleno)] : []));
+        casilla.append(icono(encendido ? imagenEscudoEncendido : IMAGENES_ITEMS[item]), ...(cantidad ? [cuenta(cantidad, lleno)] : []), ...(item === 'escudo' ? [elemento('i', 'recarga')] : []));
         return casilla;
       }),
     );
@@ -171,9 +186,15 @@ function partirCasilla(casilla: HTMLElement, normales: number, fantasmas: number
   }
 }
 
+function tecla(nombre: string, que: string): HTMLElement {
+  const span = elemento('span', 'ayuda');
+  span.append(elemento('kbd', '', nombre), ` ${que}`);
+  return span;
+}
+
 /** Nombre del item elegido y sus teclas. Con la bolsa vacía no hay nada que decir. */
 function rotulo(r: ResumenHud): HTMLElement[] {
-  if (!r.elegido) return [];
+  if (!r.elegido) return casillasLlenas(r) ? [tecla('Q', 'elegir')] : [];
   const { cantidad } = r.items.find((i) => i.item === r.elegido)!;
   const nombre = r.elegido === 'llaveN' && r.fantasmas !== null ? 'Llaves' : `${NOMBRES[r.elegido]} × ${cantidad}`;
   return [elemento('strong', '', nombre), ...ayudas(r, cantidad)];
@@ -181,17 +202,19 @@ function rotulo(r: ResumenHud): HTMLElement[] {
 
 /** Las teclas, junto al item elegido. */
 function ayudas(r: ResumenHud, cantidad: number): HTMLElement[] {
-  const usar = r.elegido === 'escudo' ? (r.escudoActivo ? 'apagar' : 'encender') : 'usar';
-  const tecla = (nombre: string, que: string): HTMLElement => {
-    const span = elemento('span', 'ayuda');
-    span.append(elemento('kbd', '', nombre), ` ${que}`);
-    return span;
-  };
-  return [...(cantidad ? [tecla('Espacio', usar)] : []), ...(casillasLlenas(r) > 1 ? [tecla('Q', 'cambiar')] : [])];
+  // Con uno encendido no se puede usar otro.
+  return [...(cantidad && !(r.elegido === 'escudo' && r.escudoActivo) ? [tecla('Espacio', r.elegido === 'escudo' ? 'encender' : 'usar')] : []), ...(casillasLlenas(r) > 1 ? [tecla('Q', 'cambiar')] : [])];
+}
+
+/** La sombra que se retira en redondo, como las agujas de un reloj. La dibuja `.recarga`, dentro de `donde`. */
+export function mostrarRecarga(donde: HTMLElement, falta: number): void {
+  donde.classList.toggle('recargando', falta > 0);
+  if (!falta) return;
+  donde.style.setProperty('--recarga', (falta / ESCUDO_ESPERA_MS).toFixed(3));
 }
 
 function destello(donde: HTMLElement, clase: string): void {
-  donde.classList.remove('golpe', 'abolla', 'sube', 'baja', 'llega', 'roban', 'rebosa');
+  donde.classList.remove('golpe', 'abolla', 'sube', 'baja', 'llega', 'roban', 'rebosa', 'recargada', 'bloqueada');
   void donde.offsetWidth; // para que la animación empiece otra vez
   donde.classList.add(clase);
 }

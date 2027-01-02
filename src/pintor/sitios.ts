@@ -1,7 +1,7 @@
 // Las tiendas y los talleres del mapa del mundo (etapa 2, sección 4): la misma casa que la escuela, más pequeña, con sus colores y su
 // letrero, un patio de tierra y el camino que lo une a la carretera. En px del mapa.
 import type { Lugar } from '../nucleo/overworld.ts';
-import { CASA, disco, letrero, LETRERO, pintarCasa, TINTA, type AspectoCasa, type Ctx } from './casa.ts';
+import { CASA, disco, letrero, LETRERO, pintarCasa, TINTA, type AspectoCasa, type Ctx, type EstadoCasa } from './casa.ts';
 import { azar, TIERRA } from './tierra.ts';
 
 /** La casa respecto a la de la escuela, que es la principal. */
@@ -15,6 +15,10 @@ export const CASA_SITIO = {
   desde: CASA_EN.x - (CASA.ancho * TALLA) / 2, hasta: CASA_EN.x + (CASA.ancho * TALLA) / 2,
   arriba: CASA_EN.suelo - (CASA.alto + LETRERO.asoma) * TALLA, abajo: CASA_EN.suelo + 30,
 } as const;
+
+/** Desde el centro del nodo: el umbral, en medio de su puerta, y el centro del letrero. Hacia la izquierda si la casa queda a ese lado. */
+export const PUERTA_SITIO = { x: CASA_EN.x, y: CASA_EN.suelo } as const;
+export const LETRERO_SITIO = { x: CASA_EN.x, y: CASA_SITIO.arriba + LETRERO.radio * TALLA, radio: LETRERO.radio * TALLA } as const;
 
 /** Una llave de tuercas, que es lo que se reconoce de un taller. */
 export function llaveDeTuercas(ctx: Ctx): void {
@@ -189,7 +193,7 @@ function tierra(ctx: Ctx): void {
 }
 
 /** `lado`: hacia dónde queda la casa desde su nodo. El origen, en la esquina del dibujo. */
-export function pintarSitio(ctx: Ctx, lugar: Lugar, lado: 'E' | 'O'): void {
+export function pintarSitio(ctx: Ctx, lugar: Lugar, lado: 'E' | 'O', estado?: EstadoCasa): void {
   const s = lado === 'E' ? 1 : -1;
   ctx.save();
   ctx.translate(s > 0 ? SITIO.x : SITIO.ancho - SITIO.x, SITIO.y);
@@ -200,13 +204,17 @@ export function pintarSitio(ctx: Ctx, lugar: Lugar, lado: 'E' | 'O'): void {
   // La casa no se da la vuelta: su sombra y su letrero son siempre iguales.
   ctx.translate(s * CASA_EN.x, CASA_EN.suelo);
   ctx.scale(TALLA, TALLA);
-  pintarCasa(ctx, -CASA.ancho / 2, 0, ASPECTO[lugar]);
+  pintarCasa(ctx, -CASA.ancho / 2, 0, ASPECTO[lugar], estado);
   ctx.restore();
 }
 
-/** El letrero del taller que hay en la escuela de manejo, en su poste. `x`, `y`: donde se clava. */
-export function posteTaller(ctx: Ctx, x: number, y: number): void {
-  const [alto, radio] = [44, 20];
+/** Lo que ocupa el poste del taller. `x`, `y`: donde se clava. `letrero`: lo que queda su centro por encima. */
+export const POSTE = { ancho: 56, alto: 88, x: 26, y: 80, letrero: 54, radio: 20 } as const;
+
+/** El letrero del taller que hay en la escuela de manejo, en su poste. Con el origen en la esquina de su dibujo. */
+export function pintarPoste(ctx: Ctx): void {
+  const { x, y, letrero: sube, radio } = POSTE;
+  const alto = 44;
   ctx.fillStyle = 'rgba(60, 35, 10, 0.35)';
   ctx.beginPath();
   ctx.ellipse(x + 4, y + 1, 11, 4, 0, 0, 2 * Math.PI);
@@ -215,5 +223,5 @@ export function posteTaller(ctx: Ctx, x: number, y: number): void {
   ctx.fillRect(x - 4, y - alto, 8, alto + 1);
   ctx.fillStyle = ASPECTO.taller.tejado;
   ctx.fillRect(x - 2, y - alto, 4, alto - 1);
-  letrero(ctx, x, y - alto - radio * 0.5, radio, llaveDeTuercas, ASPECTO.taller.tejado);
+  letrero(ctx, x, y - sube, radio, llaveDeTuercas, ASPECTO.taller.tejado);
 }

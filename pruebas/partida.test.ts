@@ -86,15 +86,19 @@ describe('coches', () => {
     expect(completar(luego, 'n1', { ...otra.estado.jugador, coraza: 0 })).toBe(luego);
   });
 
-  test('al cambiar de coche, lo que no cabe se queda en el taller, y lo de allí que sí cabe se lleva', () => {
+  test('al cambiar de coche, lo que no cabe se queda en el de antes, y espera ahí hasta que se vuelve a él', () => {
     const coches = { ...nueva.coches, familiar: cocheNuevo('familiar') };
     const p = con({ coche: 'familiar', coches, bolsa: { ...nueva.bolsa, salto: 4, tnt: 2, llaveFantasma: 7 } });
     const conInicial = usarCoche(p, 'inicial');
-    expect(conInicial).toEqual({ ...p, coche: 'inicial', bolsa: { ...p.bolsa, salto: 3 }, taller: { salto: 1 } });
+    expect(conInicial).toEqual({ ...p, coche: 'inicial', bolsa: { ...p.bolsa, salto: 3 }, coches: { ...coches, familiar: { ...coches.familiar, guarda: { salto: 1 } } } });
     expect(usarCoche(conInicial, 'familiar')).toEqual(p);
-    // Lo que había en el taller no se pierde aunque siga sin caber.
-    const lleno = { ...p, taller: { salto: 5, escudo: 1 } };
-    expect(usarCoche(lleno, 'inicial')).toMatchObject({ bolsa: { salto: 3, escudo: 1 }, taller: { salto: 6 } });
+    // Pasar por otro no se lo lleva: sigue en el familiar.
+    const conTres = { ...conInicial, coches: { ...conInicial.coches, utilitario: cocheNuevo('utilitario') } };
+    const enOtro = usarCoche(conTres, 'utilitario');
+    expect(enOtro.bolsa.salto).toBe(3);
+    expect(enOtro.coches.familiar!.guarda).toEqual({ salto: 1 });
+    // Si por el camino se han gastado, al volver están los que quedan y el que esperaba.
+    expect(usarCoche({ ...enOtro, bolsa: { ...enOtro.bolsa, salto: 1 } }, 'familiar')).toMatchObject({ bolsa: { salto: 2 }, coche: 'familiar' });
   });
 
   test('a uno que no se tiene, o al que ya se lleva, no se cambia', () => {

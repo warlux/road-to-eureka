@@ -2,25 +2,29 @@
 // Todo se coloca en px de pantalla, como en `EscenaNivel`: `#escala` son los px de pantalla de cada px del mapa.
 import * as Phaser from 'phaser';
 import {
-  avanzarViaje, camino, estadoNodo, NODO, nodoDe, partir, posicionViaje, salidasAbiertas, sePuedeEntrar, tramosCerrados,
-  type Completados, type EstadoNodo, type Llegada, type NodoMundo, type Overworld, type Viaje,
+  avanzarViaje, camino, estadoNodo, lugarDe, NODO, nodoDe, partir, posicionViaje, salidasAbiertas, sePuedeEntrar, tramosCerrados,
+  type Completados, type EstadoNodo, type Llegada, type Lugar, type NodoMundo, type Overworld, type Viaje,
 } from '../nucleo/overworld.ts';
 import { VECINO, type Lado } from '../nucleo/pistas.ts';
 import { pintarCarreteras } from '../pintor/carretera.ts';
-import { CARRO_MUNDO, pintarCarroMundo } from '../pintor/carroMundo.ts';
+import { CARRO_MUNDO } from '../pintor/carroMundo.ts';
 import { CASA_RUSTICA, pintarCasaRustica } from '../pintor/casaRustica.ts';
+import { pintarCoche } from '../pintor/coches.ts';
 import { ESCUELA, pintarEscuela } from '../pintor/escuela.ts';
 import { MUJER, NINO, pintarMujer, pintarNino } from '../pintor/familia.ts';
 import { GRUA, pintarGrua } from '../pintor/grua.ts';
 import { MECANICO, pintarMecanico } from '../pintor/mecanico.ts';
 import { apagar } from '../pintor/paisaje.ts';
 import { PERRO, pintarPerro, POSTURAS_PERRO, type PosturaPerro } from '../pintor/perro.ts';
-import { CASA_SITIO, pintarSitio, SITIO } from '../pintor/sitios.ts';
+import { ABIERTA, CERRADA, type EstadoCasa } from '../pintor/casa.ts';
+import { CASA_SITIO, LETRERO_SITIO, pintarPoste, pintarSitio, POSTE, PUERTA_SITIO, SITIO } from '../pintor/sitios.ts';
+import { pintarVendedor, pintarVendedora, VENDEDOR, VENDEDORA } from '../pintor/vendedores.ts';
 import { azar } from '../pintor/tierra.ts';
 import { GIRO } from '../pintor/pintor.ts';
 import { MUNDO_VISTA } from './ajustes.ts';
 import { Bienvenida, BIENVENIDA_CASA } from './bienvenida.ts';
 import { DELTA_MAX_MS } from './bucle.ts';
+import { INAUGURACION, inauguracion, OBRA, obra } from './inauguracion.ts';
 import type { Remolque } from './remolque.ts';
 import imagenNodo from './imagenes/mundo/nodo.png';
 import imagenNodoCompletado from './imagenes/mundo/nodoCompletado.png';
@@ -34,6 +38,12 @@ export interface OpcionesMundo {
   readonly vistos: Completados;
   /** La grúa trae el carro hasta donde empieza el `viaje`. Mientras, no se puede conducir. */
   readonly remolque?: Remolque | null;
+  /** El coche que se lleva: puede cambiar en un taller. */
+  readonly coche: () => string;
+  /** Nodos de las tiendas a las que ha llegado algo que aún no se ha visto. */
+  readonly novedades: () => readonly string[];
+  /** Nodos de las tiendas y los talleres que ya han abierto: a los demás no se ha llegado nunca. */
+  readonly visitados: () => readonly string[];
   /** Dirección pulsada, o `null`. */
   readonly leerLado: () => Lado | null;
   /** Direcciones que se mantienen pulsadas, para mover la vista. */
@@ -48,16 +58,23 @@ export type NovedadMundo =
   /** Quiere ir por donde aún no se puede. */
   | { readonly tipo: 'cerrado'; readonly tras: string }
   | { readonly tipo: 'caminoAbierto' }
+  /** Una tienda o un taller abre por primera vez. */
+  | { readonly tipo: 'inaugura'; readonly nodo: string }
+  /** La escuela de manejo ya es también un taller: el poste sale ahora, y un poco después lo cuenta el mecánico. */
+  | { readonly tipo: 'taller' | 'hablaTaller' }
   /** La grúa arranca con el carro detrás. */
   | { readonly tipo: 'remolca' };
 
-const CAPA = { mapa: 0, decorado: 0.5, mecanico: 0.6, humo: 0.7, tramo: 1, nodo: 2, marca: 3, flechas: 4, barrera: 5, carro: 6, grua: 7, cable: 7.5 };
-const COLOR = { oro: 0xffd21f, oscuro: 0x1a1208, rojo: 0xb30d17, blanco: 0xf4f4f4, verde: 0x1f9d3a, gris: 0x39434a };
+const CAPA = { mapa: 0, decorado: 0.5, brillo: 0.55, mecanico: 0.6, humo: 0.7, tramo: 1, nodo: 2, marca: 3, flechas: 4, barrera: 5, carro: 6, grua: 7, cable: 7.5 };
+const COLOR = { oro: 0xffd21f, oscuro: 0x1a1208, rojo: 0xb30d17, blanco: 0xf4f4f4, verde: 0x1f9d3a, gris: 0x39434a, polvo: 0xe9d3a4 };
 const CENTRO = NODO / 2;
 /** Lo que no viene de una imagen se dibuja al doble, para que se vea nítido también en una pantalla grande. */
 const DETALLE = 2;
 /** Lo que mide el mecánico respecto a su dibujo. */
 const TALLA_MECANICO = 0.55;
+/** Quien espera a la puerta de cada tienda: su talla, y su sitio desde el nodo si la casa queda a su derecha. El mecánico está en su escuela. */
+const A_LA_PUERTA = { talla: 0.43, x: 212, y: 52 } as const;
+const QUIEN_ATIENDE = { items: { clave: 'vendedor', ...VENDEDOR, pintar: pintarVendedor }, coches: { clave: 'vendedora', ...VENDEDORA, pintar: pintarVendedora }, taller: null } as const;
 /** Del centro de la carretera al final del sendero de la casa, que no llega a tocarla. */
 const HASTA_LA_CASA = 54;
 /** Lo que mide la casa respecto a su dibujo. Es paisaje: más pequeña que la escuela, que está a la misma distancia. */
@@ -73,7 +90,18 @@ const PERRO_CORRE = {
   pasoMs: 105, colaMs: 170,
 } as const;
 
+/** Quien atiende sale de dentro: en la puerta se ve así de pequeño y de oscuro, y llega a su sitio dando `pasos`. */
+const AL_SALIR = { talla: 0.42, sombra: 0x4a3d36, aclara: 0.35, pasos: 3, brinco: 5 } as const;
+
 type Imagen = Phaser.GameObjects.Image;
+
+/** Una tienda o un taller junto al camino. */
+interface Sitio {
+  readonly nodo: NodoMundo;
+  readonly pintar: (estado: EstadoCasa) => void;
+  /** Quien atiende, y dónde espera, en px del mapa. */
+  readonly persona: { readonly imagen: Imagen; readonly x: number; readonly y: number } | null;
+}
 
 export class EscenaMundo extends Phaser.Scene {
   readonly #opciones: OpcionesMundo;
@@ -82,7 +110,18 @@ export class EscenaMundo extends Phaser.Scene {
   #fondo!: Imagen;
   /** Lo que hay junto a la carretera: la escuela de manejo, su mecánico y la casa de la que se sale. */
   #decorados: { readonly imagen: Imagen; readonly x: number; readonly y: number; readonly escala: number }[] = [];
-  #mecanico: Imagen | null = null;
+  /** De dónde sale lo que dice quien atiende en cada nodo, en px del mapa: de encima de su cabeza, o del tejado si está dentro. */
+  readonly #bocas = new Map<string, { readonly x: number; readonly y: number }>();
+  #sitios: Sitio[] = [];
+  /** El que está abriendo por primera vez, y los ms que lleva. */
+  #inaugura: { readonly sitio: Sitio; t: number } | null = null;
+  #brillos!: Phaser.GameObjects.Graphics;
+  /** El poste del taller de la escuela, y dónde se clava, en px del mapa. */
+  #poste: { readonly imagen: Imagen; readonly x: number; readonly y: number } | null = null;
+  /** Ms desde que empezó la obra, o `null` si no la hay. */
+  #obra: number | null = null;
+  /** Quienes esperan de pie: se les nota respirar. */
+  #respiran: Imagen[] = [];
   /** Quienes despiden al que se va, con los dos dibujos de cada uno. */
   #familia: { readonly imagen: Imagen; readonly quieto: string; readonly saluda: string }[] = [];
   #perro: { readonly imagen: Imagen; readonly x: number; readonly y: number } | null = null;
@@ -96,6 +135,7 @@ export class EscenaMundo extends Phaser.Scene {
   #flechas!: Phaser.GameObjects.Graphics;
   #barreras!: Phaser.GameObjects.Graphics;
   #carro!: Imagen;
+  #coche = '';
   #grua: Imagen | null = null;
   /** El cable y el destello de la luz de la grúa. */
   #cable!: Phaser.GameObjects.Graphics;
@@ -143,18 +183,43 @@ export class EscenaMundo extends Phaser.Scene {
     const practica = this.#opciones.mundo.nodos.find((n) => n.practica);
     if (practica) {
       const [x, y] = [practica.x + CENTRO - ESCUELA.x, practica.y + CENTRO - ESCUELA.y];
-      const taller = practica.lugar === 'taller';
-      this.#decorar(this.#dibujo(taller ? 'escuela-taller' : 'escuela', ESCUELA.ancho, ESCUELA.alto, (ctx) => pintarEscuela(ctx, taller)).setOrigin(0).setDepth(CAPA.decorado), x, y);
-      this.#mecanico = this.#dibujo('mecanico', 2 * MECANICO.x, MECANICO.alto, (ctx) => {
+      this.#decorar(this.#dibujo('escuela', ESCUELA.ancho, ESCUELA.alto, pintarEscuela).setOrigin(0).setDepth(CAPA.decorado), x, y);
+      const mecanico = this.#dibujo('mecanico', 2 * MECANICO.x, MECANICO.alto, (ctx) => {
         ctx.translate(MECANICO.x, MECANICO.alto);
         pintarMecanico(ctx);
       }).setOrigin(0.5, 1).setDepth(CAPA.mecanico);
-      this.#decorar(this.#mecanico, x + ESCUELA.mecanico.x, y + ESCUELA.mecanico.y, TALLA_MECANICO);
+      this.#respiran.push(mecanico);
+      this.#decorar(mecanico, x + ESCUELA.mecanico.x, y + ESCUELA.mecanico.y, TALLA_MECANICO);
+      const { completados, vistos } = this.#opciones;
+      if (lugarDe(practica, completados)) {
+        const poste = this.#dibujo('poste-taller', POSTE.ancho, POSTE.alto, pintarPoste).setOrigin(POSTE.x / POSTE.ancho, POSTE.y / POSTE.alto).setDepth(CAPA.mecanico);
+        this.#poste = { imagen: poste, x: x + ESCUELA.poste.x, y: y + ESCUELA.poste.y };
+        this.#decorar(poste, this.#poste.x, this.#poste.y);
+        if (!lugarDe(practica, vistos) && !this.#movimientoReducido.matches) this.#obra = 0;
+      }
+      this.#bocas.set(practica.id, { x: x + ESCUELA.mecanico.x, y: y + ESCUELA.mecanico.y - MECANICO.alto * TALLA_MECANICO });
     }
-    for (const { lugar, casa, x, y } of this.#opciones.mundo.nodos) {
+    for (const nodo of this.#opciones.mundo.nodos) {
+      const { id, lugar, casa, x, y } = nodo;
       if (!lugar || !casa) continue;
-      const dibujo = this.#dibujo(`sitio-${lugar}-${casa}`, SITIO.ancho, SITIO.alto, (ctx) => pintarSitio(ctx, lugar, casa));
+      const { dibujo, pintar } = this.#dibujoSitio(id, lugar, casa);
       this.#decorar(dibujo.setOrigin(0).setDepth(CAPA.decorado), x + CENTRO - (casa === 'E' ? SITIO.x : SITIO.ancho - SITIO.x), y + CENTRO - SITIO.y);
+      const quien = QUIEN_ATIENDE[lugar];
+      const s = casa === 'E' ? 1 : -1;
+      if (!quien) {
+        this.#bocas.set(id, { x: x + CENTRO + s * (CASA_SITIO.desde + CASA_SITIO.hasta) / 2, y: y + CENTRO + CASA_SITIO.arriba });
+        this.#sitios.push({ nodo, pintar, persona: null });
+        continue;
+      }
+      const persona = this.#dibujo(quien.clave, 2 * quien.x, quien.alto, (ctx) => {
+        ctx.translate(quien.x, quien.alto);
+        quien.pintar(ctx);
+      }).setOrigin(0.5, 1).setDepth(CAPA.mecanico);
+      const pies = { x: x + CENTRO + s * A_LA_PUERTA.x, y: y + CENTRO + A_LA_PUERTA.y };
+      this.#decorar(persona, pies.x, pies.y, A_LA_PUERTA.talla);
+      this.#bocas.set(id, { x: pies.x, y: pies.y - quien.alto * A_LA_PUERTA.talla });
+      this.#respiran.push(persona);
+      this.#sitios.push({ nodo, pintar, persona: { imagen: persona, ...pies } });
     }
     // Una partida empieza a la puerta de casa.
     const inicio = nodoDe(this.#opciones.mundo, this.#opciones.mundo.inicio);
@@ -174,12 +239,13 @@ export class EscenaMundo extends Phaser.Scene {
       this.#chimenea = { x: x + CASA_RUSTICA.humo.x * TALLA_CASA, y: y + CASA_RUSTICA.humo.y * TALLA_CASA };
     }
     const capa = (depth: number) => this.add.graphics().setDepth(depth);
+    this.#brillos = capa(CAPA.brillo);
     this.#humo = capa(CAPA.humo);
     this.#tramos = capa(CAPA.tramo);
     this.#marcas = capa(CAPA.marca);
     this.#flechas = capa(CAPA.flechas);
     this.#barreras = capa(CAPA.barrera);
-    this.#carro = this.#dibujo('mundo-carro', CARRO_MUNDO, CARRO_MUNDO, pintarCarroMundo).setDepth(CAPA.carro);
+    this.#carro = this.#dibujoCoche(this.#opciones.coche()).setDepth(CAPA.carro);
     this.#cable = capa(CAPA.cable);
     if (this.#remolque) this.#grua = this.#dibujo('grua', GRUA.ancho, GRUA.alto, pintarGrua).setDepth(CAPA.grua);
   }
@@ -208,6 +274,29 @@ export class EscenaMundo extends Phaser.Scene {
       textura.refresh();
     }
     return this.add.image(0, 0, clave);
+  }
+
+  /** La casa de un sitio, que se vuelve a pintar cuando cambia: al abrir. */
+  #dibujoSitio(id: string, lugar: Lugar, casa: 'E' | 'O'): { readonly dibujo: Imagen; readonly pintar: Sitio['pintar'] } {
+    const clave = `sitio-${id}`;
+    let pintado = '';
+    const dibujo = this.#dibujo(clave, SITIO.ancho, SITIO.alto, () => {});
+    const pintar = (estado: EstadoCasa): void => {
+      const firma = `${estado.puerta.toFixed(3)} ${estado.luz.toFixed(3)}`;
+      if (firma === pintado) return;
+      pintado = firma;
+      const textura = this.textures.get(clave) as Phaser.Textures.CanvasTexture;
+      const ctx = textura.getContext();
+      ctx.clearRect(0, 0, SITIO.ancho, SITIO.alto); // ya está a escala
+      pintarSitio(ctx, lugar, casa, estado);
+      textura.refresh();
+    };
+    return { dibujo, pintar };
+  }
+
+  #dibujoCoche(id: string): Imagen {
+    this.#coche = id;
+    return this.#dibujo(`mundo-${id}`, CARRO_MUNDO, CARRO_MUNDO, (ctx) => pintarCoche(ctx, id));
   }
 
   #dibujoPerro(postura: PosturaPerro): Imagen {
@@ -239,13 +328,18 @@ export class EscenaMundo extends Phaser.Scene {
     return this.#opciones.viaje;
   }
 
-  /** La gorra del mecánico, en px de la página respecto a la esquina del canvas: de ahí sale lo que dice. */
-  get mecanicoEnPagina(): { x: number; y: number } | null {
-    if (!this.#mecanico) return null;
-    const { x, y, displayHeight } = this.#mecanico;
+  /** Ya ha abierto del todo. Lo que no es una tienda ni un taller junto al camino está siempre abierto. */
+  #abierto({ id, casa }: NodoMundo): boolean {
+    return !casa || (this.#inaugura?.sitio.nodo.id !== id && this.#opciones.visitados().includes(id));
+  }
+
+  /** De dónde sale lo que dice quien atiende en ese nodo, en px de la página respecto a la esquina del canvas. `null` si no atiende nadie. */
+  bocaEnPagina(nodo: NodoMundo): { x: number; y: number } | null {
+    const boca = this.#bocas.get(nodo.id);
+    if (!boca || !this.#abierto(nodo)) return null;
     const { scrollX, scrollY } = this.cameras.main;
     const { zoom } = this.scale;
-    return { x: (x - scrollX) * zoom, y: (y - displayHeight - scrollY) * zoom };
+    return { x: (boca.x * this.#escala - scrollX) * zoom, y: (boca.y * this.#escala - scrollY) * zoom };
   }
 
   /** Mientras no se ha visto abrirse, el camino sigue pareciendo cerrado. */
@@ -259,7 +353,7 @@ export class EscenaMundo extends Phaser.Scene {
 
   /** Se puede jugar su nivel, o visitar su lugar, ahora. */
   entra(nodo: NodoMundo): boolean {
-    return sePuedeEntrar(this.#opciones.mundo, nodo, this.completadosVisibles);
+    return sePuedeEntrar(this.#opciones.mundo, nodo, this.completadosVisibles) && this.#abierto(nodo);
   }
 
   /** Nodo con nivel o con lugar en el que está parado el carro. */
@@ -299,6 +393,11 @@ export class EscenaMundo extends Phaser.Scene {
     const { ancho, alto } = this.#opciones.mundo;
     const [medioX, medioY] = [this.scale.width / this.#escala / 2, this.scale.height / this.#escala / 2];
     return { x: Phaser.Math.Clamp(x, medioX, ancho - medioX), y: Phaser.Math.Clamp(y, medioY, alto - medioY) };
+  }
+
+  /** Está enseñando algo: cómo se abre un camino o una tienda, o la grúa. */
+  get ocupado(): boolean {
+    return this.#abriendo !== null || this.#remolque !== null || this.#inaugura !== null || this.#obra !== null;
   }
 
   /** La grúa todavía lo lleva. */
@@ -375,6 +474,13 @@ export class EscenaMundo extends Phaser.Scene {
       if (antes < 0 && this.#abriendo >= 0) novedades.push({ tipo: 'caminoAbierto' });
       if (this.#abriendo > MUNDO_VISTA.barreraMs + MUNDO_VISTA.estelaMs) this.#abriendo = null;
     }
+    if (this.#obra !== null && this.#abriendo === null) {
+      const antes = this.#obra;
+      this.#obra += delta;
+      for (const [ms, tipo] of [[OBRA.vaMs, 'taller'], [OBRA.hablaMs, 'hablaTaller']] as const) if (antes < ms && this.#obra >= ms) novedades.push({ tipo });
+      if (obra(this.#obra).acaba) this.#obra = null;
+    }
+    this.#inaugurar(delta, novedades);
 
     for (const llegada of avanzarViaje(mundo, viaje, delta, completados)) {
       novedades.push({ tipo: 'llega', ...llegada });
@@ -397,6 +503,21 @@ export class EscenaMundo extends Phaser.Scene {
     return novedades;
   }
 
+  /** Parado por primera vez ante una tienda o un taller, abre. Si el carro se va antes, termina de abrir igual. */
+  #inaugurar(delta: number, novedades: NovedadMundo[]): void {
+    const { parada } = this;
+    if (!this.#inaugura && parada && !this.ocupado && !this.#abierto(parada)) {
+      const sitio = this.#sitios.find((s) => s.nodo === parada);
+      if (sitio) this.#inaugura = { sitio, t: -INAUGURACION.esperaMs };
+    }
+    if (!this.#inaugura) return;
+    const antes = this.#inaugura.t;
+    this.#inaugura.t += delta;
+    const { sitio, t } = this.#inaugura;
+    if (antes < 0 && t >= 0) novedades.push({ tipo: 'inaugura', nodo: sitio.nodo.id });
+    if (t >= 0 && (this.#movimientoReducido.matches || inauguracion(t, sitio.persona !== null).acaba)) this.#inaugura = null;
+  }
+
   #panear(delta: number): void {
     const { dx, dy } = this.#opciones.leerPaneo();
     const d = (MUNDO_VISTA.paneo * delta) / 1000 / (dx && dy ? Math.SQRT2 : 1);
@@ -409,13 +530,16 @@ export class EscenaMundo extends Phaser.Scene {
     const e = (this.#escala = height / MUNDO_VISTA.alto);
     this.#fondo.setScale(e);
     for (const { imagen, x, y, escala } of this.#decorados) imagen.setPosition(x * e, y * e).setScale(escala * e);
+    this.#dibujarSitios(e);
     this.#saludar(delta);
     this.#correrPerro(e);
     this.#animarDecorado(e);
 
     const carro = this.#posicion;
-    const dentro = this.#dentro(this.#libre ?? carro);
-    const sigue = this.#camara && !this.#movimientoReducido.matches ? 1 - Math.exp(-delta / MUNDO_VISTA.camaraMs) : 1;
+    // Con el carro parado, la vista va a ver la obra, que queda a la derecha: a la izquierda habla el mecánico. En cuanto se mueve, vuelve con él.
+    const mira = this.#obra !== null && this.#abriendo === null && !viaje.hacia ? { x: this.#poste!.x - 260, y: this.#poste!.y } : null;
+    const dentro = this.#dentro(this.#libre ?? mira ?? carro);
+    const sigue = this.#camara && !this.#movimientoReducido.matches ? 1 - Math.exp(-delta / (MUNDO_VISTA.camaraMs * (mira ? 1.6 : 1))) : 1;
     const camara = (this.#camara ??= { ...dentro });
     camara.x += (dentro.x - camara.x) * sigue;
     camara.y += (dentro.y - camara.y) * sigue;
@@ -426,6 +550,11 @@ export class EscenaMundo extends Phaser.Scene {
     );
 
     this.#giro = this.remolcado ? this.#remolque!.carro.angulo : Phaser.Math.Angle.RotateTo(this.#giro, GIRO[viaje.mira], (MUNDO_VISTA.giro * delta) / 1000);
+    const coche = this.#opciones.coche();
+    if (coche !== this.#coche) {
+      this.#dibujoCoche(coche).destroy(); // solo hace falta su textura
+      this.#carro.setTexture(`mundo-${coche}`);
+    }
     this.#carro.setPosition(carro.x * e, carro.y * e).setScale(e / DETALLE).setRotation(this.#giro);
     this.#dibujarGrua(e);
     this.#dibujarNodos(e);
@@ -451,6 +580,61 @@ export class EscenaMundo extends Phaser.Scene {
     }
     const brillo = 0.16 + 0.12 * Math.sin(this.#t / 130);
     for (const radio of [22, 13]) g.fillStyle(0xffb02e, brillo * alfa).fillCircle(...desde({ x, y }, angulo, GRUA.luz - 7), radio * e);
+  }
+
+  /** Las tiendas y los talleres: cerrados y sin nadie hasta la primera visita, y cómo abren en ella. */
+  #dibujarSitios(e: number): void {
+    const g = this.#brillos.clear();
+    for (const { nodo, pintar, persona } of this.#sitios) {
+      const abre = this.#inaugura?.sitio.nodo === nodo && this.#inaugura.t >= 0 ? inauguracion(this.#inaugura.t, persona !== null) : null;
+      const abierto = this.#abierto(nodo);
+      pintar(abre?.casa ?? (abierto ? ABIERTA : CERRADA));
+      persona?.imagen.setVisible(abierto || abre?.sale != null).setTint(0xffffff);
+      if (!abre) continue;
+      const s = nodo.casa === 'E' ? 1 : -1;
+      const [x, y] = [nodo.x + CENTRO + s * PUERTA_SITIO.x, nodo.y + CENTRO + PUERTA_SITIO.y];
+      if (abre.polvo !== null) this.#polvareda(g, x, y, abre.polvo, e);
+      if (abre.brillo !== null) this.#resplandor(g, x, nodo.y + CENTRO + LETRERO_SITIO.y, abre.brillo, e);
+      if (persona && abre.sale !== null) this.#salir(persona, x, y, abre.sale, e);
+    }
+    if (this.#obra === null) return;
+    const { imagen, x, y } = this.#poste!;
+    const { poste, polvo, brillo } = obra(this.#obra);
+    imagen.setVisible(poste > 0).setScale(imagen.scaleX, imagen.scaleY * poste);
+    if (polvo !== null) this.#polvareda(g, x, y, polvo, e);
+    if (brillo !== null) this.#resplandor(g, x, y - POSTE.letrero, brillo, e, POSTE.radio);
+  }
+
+  /** Nubes de polvo que se apartan del umbral al subir el portón. */
+  #polvareda(g: Phaser.GameObjects.Graphics, x: number, y: number, p: number, e: number): void {
+    for (let i = 0; i < 8; i++) {
+      const lado = i % 2 ? 1 : -1;
+      const lejos = (8 + 5 * i) * (0.5 + 0.9 * (1 - (1 - p) ** 2));
+      g.fillStyle(COLOR.polvo, 0.75 * (1 - p) ** 1.3).fillCircle((x + lado * lejos) * e, (y + 2 - (5 + 2 * azar(i + 40)) * p) * e, (3 + 5 * azar(i + 20) + 4 * p) * e);
+    }
+  }
+
+  /** Un aro y unos rayos que salen de un letrero. */
+  #resplandor(g: Phaser.GameObjects.Graphics, x: number, y: number, p: number, e: number, desdeRadio: number = LETRERO_SITIO.radio): void {
+    const sale = 1 - (1 - p) ** 2;
+    const radio = desdeRadio + 26 * sale;
+    g.lineStyle(7 * (1 - p) * e, COLOR.oro, 0.9 * (1 - p)).strokeCircle(x * e, y * e, radio * e);
+    for (let i = 0; i < 10; i++) {
+      const a = (2 * Math.PI * (i + 0.5)) / 10;
+      const [desde, hasta] = [radio + 5, radio + 5 + 15 * Math.sin(Math.PI * p)];
+      g.lineStyle(4 * e, COLOR.oro, 1 - p).lineBetween((x + Math.cos(a) * desde) * e, (y + Math.sin(a) * desde) * e, (x + Math.cos(a) * hasta) * e, (y + Math.sin(a) * hasta) * e);
+    }
+  }
+
+  /** Viene desde el fondo de la casa, `x`, `y`, hasta donde espera. */
+  #salir({ imagen, x: hastaX, y: hastaY }: NonNullable<Sitio['persona']>, x: number, y: number, p: number, e: number): void {
+    const va = 1 - (1 - p) ** 1.6;
+    const brinco = AL_SALIR.brinco * Math.abs(Math.sin(AL_SALIR.pasos * Math.PI * p));
+    const claro = Phaser.Display.Color.Interpolate.ColorWithColor(Phaser.Display.Color.ValueToColor(AL_SALIR.sombra), Phaser.Display.Color.ValueToColor(0xffffff), 1, Math.min(1, p / AL_SALIR.aclara));
+    imagen
+      .setPosition((x + (hastaX - x) * va) * e, (y + (hastaY - y) * va - brinco) * e)
+      .setScale(imagen.scale * (AL_SALIR.talla + (1 - AL_SALIR.talla) * va))
+      .setTint(Phaser.Display.Color.GetColor(claro.r, claro.g, claro.b));
   }
 
   /** Con el carro parado en el inicio, su familia lo saluda de vez en cuando. */
@@ -504,11 +688,11 @@ export class EscenaMundo extends Phaser.Scene {
       .setFlipX(corre && n % 2 === 0);
   }
 
-  /** El mecánico respira hondo, y de la chimenea sale humo. */
+  /** El mecánico y los vendedores respiran hondo, y de la chimenea sale humo. */
   #animarDecorado(e: number): void {
     const g = this.#humo.clear();
     if (this.#movimientoReducido.matches) return;
-    if (this.#mecanico) this.#mecanico.scaleY *= 1 + 0.018 * Math.sin(this.#t / 520);
+    this.#respiran.forEach((quien, i) => (quien.scaleY *= 1 + 0.018 * Math.sin(this.#t / 520 + 2 * i)));
     if (!this.#chimenea) return;
     const { x, y } = this.#chimenea;
     const NUBES = 4;
@@ -542,7 +726,17 @@ export class EscenaMundo extends Phaser.Scene {
         g.fillStyle(COLOR.blanco).fillCircle(cx, cy, 17 * e).fillStyle(COLOR.verde).fillCircle(cx, cy, 14 * e);
         g.lineStyle(4.5 * e, COLOR.blanco).beginPath().moveTo(cx - 7 * e, cy).lineTo(cx - 2 * e, cy + 5.5 * e).lineTo(cx + 7.5 * e, cy - 5.5 * e).strokePath();
       }
+      if (nodo.casa && this.#opciones.novedades().includes(nodo.id)) this.#hayAlgoNuevo(g, nodo, e);
     }
+  }
+
+  /** Una señal junto al letrero de la tienda, que se mece despacio: ha llegado algo. */
+  #hayAlgoNuevo(g: Phaser.GameObjects.Graphics, nodo: NodoMundo, e: number): void {
+    const lado = nodo.casa === 'E' ? 1 : -1;
+    const mece = this.#movimientoReducido.matches ? 0 : 2.5 * Math.sin(this.#t / 420);
+    const [x, y] = [(nodo.x + CENTRO + lado * (CASA_SITIO.desde + CASA_SITIO.hasta) / 2 + 27) * e, (nodo.y + CENTRO + CASA_SITIO.arriba + 8 + mece) * e];
+    g.fillStyle(COLOR.oscuro).fillCircle(x, y, 15 * e).fillStyle(COLOR.rojo).fillCircle(x, y, 12.5 * e);
+    g.fillStyle(COLOR.blanco).fillRoundedRect(x - 2.2 * e, y - 8 * e, 4.4 * e, 9.5 * e, 2 * e).fillCircle(x, y + 5.6 * e, 2.5 * e);
   }
 
   #candado(g: Phaser.GameObjects.Graphics, x: number, y: number, e: number): void {

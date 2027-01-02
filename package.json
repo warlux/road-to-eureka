@@ -1,7 +1,7 @@
 {
   "name": "road-to-eureka",
   "private": true,
-  "version": "0.2.5",
+  "version": "0.3.0",
   "description": "Juego de laberintos para navegador: un auto descubre el mapa zona a zona hasta llegar al túnel EUREKA.",
   "author": "Warlux",
   "type": "module",

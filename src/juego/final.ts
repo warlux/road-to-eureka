@@ -12,7 +12,7 @@ export interface DatosFinal {
   readonly nota?: string;
 }
 
-const ORDEN = ['diamante', 'moneda', 'salto', 'escudo', 'sierra', 'tnt', 'llanta', 'llaveN', 'llaveFantasma'] as const satisfies readonly ItemId[];
+const ORDEN = ['diamante', 'moneda', 'salto', 'escudo', 'sierra', 'tnt', 'llanta', 'llaveN', 'llaveFantasma', 'permiso', 'pieza'] as const satisfies readonly ItemId[];
 export type Hallado = (typeof ORDEN)[number];
 
 /** Lo encontrado, en su orden. De lo que no, ni se habla. */

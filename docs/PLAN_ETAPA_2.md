@@ -34,7 +34,7 @@ El dinero ya se recoge, pero no sirve para nada. Con esta etapa sirve para elegi
 | E12 | **Maletero:** cada coche lleva un número limitado de items |
 | E13 | La tienda de items vende saltos, sierras, TNT y escudos. **Nunca llaves.** Cada tienda trae sus existencias, que no se reponen |
 | E14 | Tres clases de sitio: tienda de items, tienda de coches y taller. Están en el mapa, y hay **varios talleres** para no ir y venir |
-| E15 | El taller lo lleva el mecánico. La tienda de items, un flaco moreno con gorra, diligente y preocupado. La de coches, una rubia glamurosa e interesada |
+| E15 | El taller lo lleva el mecánico. La tienda de items, un moreno muy flaco y muy largo, con gorra, despreocupado, de pelo ondulado, buena sonrisa y cara de recién levantado. La de coches, una rubia glamurosa e interesada, joven y coqueta, con el pelo suelto y un vestido rojo ceñido al talle |
 | E16 | La primera tienda, después del Nivel 2. La de coches, después del 3 o del 4 |
 | E17 | **Los niveles no se repiten,** salvo con un item raro, el **permiso de chatarrería**: deja volver a jugar un nivel ya pasado, donde ya no está lo que se recogió, salvo la llave para EUREKA |
 | E18 | Primera entrega: **4 coches nuevos**. Los demás salen como una sombra genérica, «Próximamente» |
@@ -52,6 +52,7 @@ El dinero ya se recoge, pero no sirve para nada. Con esta etapa sirve para elegi
 
 Un golpe pasa por este orden: **escudo** encendido (anula el golpe entero) → **resistencia** (resta 1) → **coraza** → **energía**. El abismo lo ignora todo, como ahora.
 
+- El escudo se gasta al encenderlo y dura un golpe o 20 s; después hay que esperar 3 s para encender otro (plan de migración, 6.2). Los 20 s son para empezar: se ajustan en T13.1.
 - Si a la coraza le falta para cubrir el golpe, lo que sobre va a la energía: 2 de daño con 1 de coraza quitan 1 y 1.
 - Al perder una vida la energía vuelve entera. La coraza, no.
 - `recibirDanio` ya es la única vía para dañar al jugador: ahí entra todo.
@@ -74,22 +75,25 @@ Un golpe pasa por este orden: **escudo** encendido (anula el golpe entero) → *
 - Las llaves no ocupan sitio. Las negras se quedan en su nivel (E24); la fantasma se conserva de un nivel a otro, como ahora.
 - Un límite en total sería peligroso: con el maletero lleno de saltos no se podría recoger la sierra que hace falta para salir.
 - El maletero más pequeño es de 3. El analizador avisa si un nivel obliga a llevar más de 3 iguales a la vez.
-- Al cambiar a un coche con menos sitio, lo que no quepa se queda guardado en el taller.
+- Al cambiar a un coche con menos sitio, lo que no quepa **se queda en el de antes** (pedido por el autor; primero iba al taller) y espera ahí hasta que se vuelva a él. En el taller se ve junto a cada coche lo que guarda.
 
 ### 3.3 Coches
 
-**Propuesta: se conservan todos los comprados,** cada uno con su coraza y sus mejoras. Se cambia de coche en un taller o en la tienda de coches.
+**Propuesta: se conservan todos los comprados,** cada uno con su coraza y sus mejoras. Solo se cambia de coche en un taller. En la tienda, al comprar uno, la vendedora pregunta si se lo lleva puesto; el otro acaba siempre en el taller.
 
 Primera entrega. `Mejoras` dice cuántas admite cada coche de cada clase; un 0 es que no se ofrece.
 
 | Coche | Precio | Energía | Coraza | Llantas | Velocidad | Maletero | Mejoras (energía · coraza · velocidad · maletero) |
 |---|---|---|---|---|---|---|---|
-| Inicial | — | 3 | 0 | 4 | 100 % | 3 | 1 · **0** · 2 · 0 |
-| Utilitario | 100 000 | 3 | 1 | 4 | 110 % | 3 | 1 · 1 · 3 · 0 |
-| Familiar | 160 000 | 4 | 1 | 4 | 100 % | 4 | 1 · 1 · 3 · 1 |
-| Todoterreno | 250 000 | 4 | 2 | 6 | 75 % | 4 | 1 · 2 · 3 · 0 |
-| Deportivo en llamas | 4 300 000 y su pieza | 5 | 4 | 4 | 120 % | 3 | 1 · 2 · 4 · 0. Resiste al fuego |
+| Carcacha, el inicial | — | 3 | 0 | 4 | 100 % | 3 | 1 · **0** · 2 · 0 |
+| Pulga, el utilitario | 100 000 | 3 | 1 | 4 | 110 % | 3 | 1 · 1 · 3 · 0 |
+| Trotamundos, el familiar | 160 000 | 4 | 1 | 4 | 100 % | 4 | 1 · 1 · 3 · 1 |
+| Mastodonte, el todoterreno | 250 000 | 4 | 2 | 6 | 75 % | 4 | 1 · 2 · 3 · 0 |
+| Salamandra, el deportivo en llamas | 4 300 000 y su pieza | 5 | 4 | 4 | 120 % | 3 | 1 · 2 · 4 · 0. Resiste al fuego |
 
+- **Su nombre** es lo que lee quien juega; lo que es cada uno, y su `id` en el código, no cambia.
+- **La velocidad se enseña en puntos,** no en porcentaje: 20 los del inicial, 1 por cada 5 %. Así son números enteros, y cada mejora suma uno.
+- **Dentro de un nivel todos miden lo mismo** que el inicial, 12 × 15 px, y todos chocan como un cuadro de 20. Por el mapa y en las pantallas, cada uno con su tamaño.
 - Los cinco que faltan hasta 10 van entre el todoterreno y el de fuego. El de hielo es el penúltimo.
 - **Precio:** cada coche, 1,6 veces el anterior, redondeado.
 - **Topes para siempre,** con mejoras incluidas: 6 de energía, 6 de coraza y 140 % de velocidad, casi la de un disparo del jefe.
@@ -130,12 +134,12 @@ Los tres coches cotidianos suman 510 000: tras el Nivel 4 se pueden tener los tr
 - Solo a tiendas a las que ya se puede llegar. Si aún no hay ninguna, no llega nada ni se avisa.
 - Propuesta de reparto: salto 40 %, escudo 25 %, TNT 20 %, sierra 15 %. Muy de vez en cuando, en su lugar, un permiso de chatarrería.
 - Se decide y se guarda en el mismo instante en que se completa el nivel. Así, cerrar y abrir el juego no cambia lo que ha tocado.
-- **El aviso** sale al volver al mapa y lo da el vendedor de la gorra, preocupado como siempre, por ejemplo «Me acaba de llegar mercancía. Te aparté lo mejor, por si acaso». La tienda lleva una marca en el mapa hasta que se entra en ella.
+- **El aviso** sale al volver al mapa y lo da el vendedor de la gorra, a su manera, por ejemplo «Me llegó una caja a la tienda. No sé qué es, pero se ve bueno». La tienda lleva una marca en el mapa hasta que se entra en ella.
 
 ### 3.6 Piezas únicas
 
 - Son secretos (5.11 del otro plan): se guardan al encontrarlas, aunque el nivel no se complete.
-- El coche se ve en la tienda tapado con una lona, con su precio, y la vendedora da una pista de dónde está la pieza. Al traerla, la lona se quita.
+- El coche se ve en la tienda tapado con una lona, sin precio ni atributos, y la vendedora da una pista de dónde está la pieza. Al traerla hay que **entregarla**: la lona se quita a la vista, los atributos salen uno a uno y desde entonces se ve lo que cuesta (pedido por el autor).
 - Las sombras de «Próximamente» son otra cosa: iguales todas, sin precio ni pista.
 - Quien complete un nivel sin encontrar su pieza puede volver por ella con un permiso de chatarrería (3.8).
 
@@ -176,7 +180,7 @@ Decidido por el autor al verlo:
 
 | Sitio | Dónde | Se llega |
 |---|---|---|
-| Taller 1 | En la Escuela de manejo | Desde el principio |
+| Taller 1 | En la Escuela de manejo | Tras el Nivel 1 |
 | **Tienda de items** | Junto al camino, antes del primer circuito | Tras el Nivel 2 |
 | Niveles 3 y 4 | Primer circuito, uno a cada lado | Tras el Nivel 2 |
 | Taller 2 | En el tramo entre los dos circuitos | Tras el Nivel 3 o el 4 |
@@ -184,8 +188,10 @@ Decidido por el autor al verlo:
 | Niveles 5 y 6, por venir | Segundo circuito, igual | Tras el Nivel 3 o el 4 |
 
 - Las tiendas usan la casa de la escuela con otros colores y otro letrero (`pintor/casa.ts` y `pintor/sitios.ts`): azul el taller, con una llave de tuercas; naranja la tienda de items, con un salto; magenta la de coches, con un deportivo. Miden un 80 % de la escuela, con su patio de tierra y el camino hasta la carretera.
-- Un nodo del mapa puede llevar un sitio (`lugar`) en vez de un nivel, y `casa` dice a qué lado queda. Su casilla es azul, para no confundirla con un nivel. La escuela lleva los dos, y se elige al entrar; un poste con la llave de tuercas dice que ahí también hay taller.
+- Un nodo del mapa puede llevar un sitio (`lugar`) en vez de un nivel, y `casa` dice a qué lado queda. Su casilla es azul, para no confundirla con un nivel. La escuela lleva los dos, y se elige al entrar.
 - Pulsar en la casa es lo mismo que pulsar en su casilla.
+- **Cerradas hasta la primera visita** (pedido por el autor): se ven desde el principio, también sin `?dev`, con la puerta abajo, las luces apagadas y sin nadie fuera. La primera vez que se llega, el portón se sacude y sube, se encienden las luces, brilla el letrero y quien atiende sale a su sitio (`juego/inauguracion.ts`, `visitados` en la partida). Hasta que termina no se puede entrar. La escuela no: está abierta siempre.
+- **La escuela no es taller desde el principio** (le gustó así al autor). Al volver al mapa tras completar el Nivel 1, la vista va hasta ella, sale del suelo el poste con la llave de tuercas y el mecánico lo cuenta (`lugarTras` en el nodo, `obra` en `juego/inauguracion.ts`). Hasta entonces, entrar en ella es practicar, sin menú.
 - En una bifurcación el carro se para y espera a que se elija; las esquinas las toma solo.
 - **Basta con uno de los dos niveles para seguir.** La valla de cada rama está a la salida de su nivel. Con uno solo completado, donde se unen las ramas no se para: sigue hacia el taller. El otro nivel queda para cuando se quiera.
 - Del segundo circuito en adelante la carretera está dibujada, pero aún no se pasa. Ahí irán los niveles que falten, y las dos plazas quedan libres para algo especial.
@@ -193,21 +199,24 @@ Decidido por el autor al verlo:
 ## 5. Personajes y pantallas
 
 - **Quien vende habla** con las mismas burbujas y el mismo tono que el mecánico: frases cortas, sin dos puntos, español latinoamericano.
-- **El de los items** se preocupa por quien compra y no quiere que salga sin escudo. **La de los coches** es elegante, con mucho encanto, y le interesa más la cartera que quien la lleva; no se la sexualiza.
+- **El de los items** anda desvelado y nada le corre prisa. **La de los coches** es elegante, con mucho encanto, y le interesa más la cartera que quien la lleva; no se la sexualiza.
+- **En el mapa, al parar delante,** quien atiende dice algo desde la puerta, como el mecánico en su escuela. En el taller se le oye, pero no se le ve: está debajo de un coche.
 - **Una sola pantalla de tienda** para las tres: quien vende, su frase, lo que ofrece y el dinero. Con teclado, ratón y dedo, y según D46, limpia.
-- **La de coches** enseña uno cada vez, grande, y cómo cambian sus números respecto al que se lleva.
+- **La de coches y el taller** llevan a la izquierda la lista de coches, de arriba abajo; en medio, el elegido, pequeño, y cada atributo en su fila, y a la derecha, quien atiende. Cada atributo es una barra que se corta en diagonal, sin contorno, y **entera es lo más que se puede llegar a tener en el juego,** así que a un coche mejorado del todo no tiene por qué llenársele. En amarillo, lo que hay; en celeste pálido, hasta dónde llega con todas las mejoras. En el taller, además, en azul, lo que suma la mejora siguiente; lo que ya no se puede mejorar queda apagado. En la tienda, una flecha dice cuánto gana o pierde frente al que se lleva.
+- **Sin leyendas** (pedido por el autor): es un juego, no un tablero de datos. Lo que no se entienda sin explicarlo se dibuja de otra forma.
+- **Cuántos se llevan de cada item** se ve sin palabras: una barra que se llena, y en verde cuando no cabe otro.
 - **En el mapa,** arriba, la coraza que queda, «2/3», junto a las vidas: no vuelve sola, así que hay que saberlo antes de entrar.
 - **Marcador:** la coraza va debajo de la energía, con el cuadro azul que en v1 era el estabilizador. Sin coraza posible no sale. Con un celular de pie, si entre las dos pasan de 4, sale una de cada con su número.
 
 ## 6. Tareas
 
-Todo se ve solo con `?dev` hasta T13.2, con su propia partida (`partida:dev`). S = Sonnet 5.6, O = Opus 5.6.
+Todo se ve solo con `?dev` hasta T13.2, con su propia partida (`partida:dev`), salvo las casas de las tiendas y del taller del camino: salen en el mapa de todos, cerradas, y no se llega a ellas mientras el Nivel 2 esté por venir. S = Sonnet 5.6, O = Opus 5.6.
 
 ### Fase 10 — Reglas
 
 - [x] **T10.1 Coraza, resistencias y tipos de daño.** *(O, high)* 3.1, en el núcleo y en el marcador.
   Aceptación: pruebas de cada orden y de cada tipo; con el coche inicial, todas las partidas grabadas dan lo mismo que antes.
-  **Hecho y probado por el autor.** Con el coche inicial, 6003 partidas al azar (14 millones de pasos) van igual que antes, paso a paso. Mientras no haya tiendas, el coche se pide en la dirección, `?dev&coraza=3&resiste=fuego` (`juego/cochePrueba.ts`, que se quita en T12.4).
+  **Hecho y probado por el autor.** Con el coche inicial, 6003 partidas al azar (14 millones de pasos) van igual que antes, paso a paso. Mientras no haya tiendas, el coche se pide en la dirección, `?dev&coraza=3&resiste=fuego` (`juego/cochePrueba.ts`, que se quita en T13.2).
 - [x] **T10.2 Coches y mejoras como datos.** *(O, medium)* 3.3 y 3.4, sin dibujos nuevos. Llantas y freno según el coche.
   Aceptación: ningún coche con todas sus mejoras pasa de los topes; todos los niveles se pueden completar con cualquiera de ellos.
   **Hecho y probado por el autor.** El catálogo y los precios están en `nucleo/coches.ts`. Con cada coche, con mejoras y sin ellas, un piloto completa todos los niveles, también sin ninguna llanta, y gana a los jefes. La primera propuesta, del 94 % al 110 %, no se notaba al conducir; las de ahora son las que eligió el autor tras probarlas. Con el inicial, 7159 partidas al azar (16,7 millones de pasos) van igual que antes. Se prueban en la dirección, `?dev&coche=todoterreno&mejorado`.
@@ -231,24 +240,31 @@ Todo se ve solo con `?dev` hasta T13.2, con su propia partida (`partida:dev`). S
   **Hecho y probado por el autor.** Están en `datos/overworld.json` como nodos de desarrollo, con los de los Niveles 3 a 6, que aún no existen. Al entrar, cada sitio dice que todavía no ha abierto, hasta que lleguen sus pantallas (fase 12). Mientras no haya Niveles 2 a 4, se llega con `?dev&abierto`, que abre todos los caminos sin dar nada por completado.
 - [ ] **T11.2 Niveles 2, 3 y 4 provisionales.** *(S, medium)* Sencillos, con el dinero de 3.5, una pieza en el 4 y un permiso de chatarrería escondido, que es un objeto nuevo para el núcleo y para el editor.
   Aceptación: el analizador no da avisos importantes, y se completan con el coche inicial.
+  **Hecho, a falta de que lo pruebe el autor.** El 2 enseña la rampa con salto y tiene un ladrón. El 3 tiene peaje, púas, un puente, un túnel con llave y, al fondo, un permiso. El 4, más difícil, tiene un jefe y, debajo de un puente que hay que romper con la sierra, la pieza del deportivo. Se pueden volver a hacer enteros en el editor: el permiso y la pieza salen en Objetos al editar los del juego, no en Mis niveles. El nodo del 2 es `provisional`: en la web sigue por venir hasta T13.2.
 
 ### Fase 12 — Tiendas
 
-- [ ] **T12.1 Pantalla de tienda y tienda de items.** *(O, high)* Con su vendedor.
+- [x] **T12.1 Pantalla de tienda y tienda de items.** *(O, high)* Con su vendedor.
   Aceptación: visto bueno del autor; no se puede gastar lo que no se tiene ni pasar del maletero o de las existencias.
+  **Hecho y probado por el autor.** Las reglas de los tres locales están en `nucleo/tiendas.ts`; el marco, en `juego/Local.ts`, y lo que enseña cada uno, en `juego/Locales.ts`. Cada cosa tiene su botón con el precio, que compra sin preguntar. Lo que no se puede comprar también se pulsa, y el vendedor dice por qué. Las frases, en `juego/frases.ts`.
 - [ ] **T12.1.1 Existencias nuevas.** *(O, medium)* El reparto de 3.5, el aviso y la marca en el mapa.
   Aceptación: la misma partida da siempre lo mismo; no llega nada a una tienda a la que aún no se puede ir.
-- [ ] **T12.2 Taller.** *(O, high)* Reparar, mejorar y cambiar de coche.
+  **Hecho, a falta de que lo pruebe el autor.** Un permiso cuesta 50 000 y llega el 4 % de las veces. A la tienda que se acaba de abrir no llega nada: ya trae lo suyo.
+- [x] **T12.2 Taller.** *(O, high)* Reparar, mejorar y cambiar de coche.
   Aceptación: visto bueno del autor; cada precio se ve antes de pagar.
-- [ ] **T12.3 Los 4 coches, dibujados.** *(O, high)* En el nivel por los cuatro lados y saltando, en el mapa y en la tienda. Dibujos propios.
+  **Hecho y probado por el autor.** Se cambia de coche en la lista de la izquierda, y el elegido sube a la rampa. Si el dinero no alcanza para reparar todo, repara lo que puede. Una placa nueva viene puesta.
+- [x] **T12.3 Los 4 coches, dibujados.** *(O, high)* En el nivel por los cuatro lados y saltando, en el mapa y en la tienda. Dibujos propios.
   Aceptación: visto bueno del autor; se distinguen a primera vista a su tamaño en el nivel.
-- [ ] **T12.4 Tienda de coches.** *(O, high)* Con su vendedora, la lona, las piezas y las sombras.
+  **Hecho y probado por el autor.** Desde arriba en `pintor/coches.ts`, para el mapa y los niveles, y de perfil en `pintor/perfiles.ts`, para las pantallas.
+- [x] **T12.4 Tienda de coches.** *(O, high)* Con su vendedora, la lona, las piezas y las sombras.
   Aceptación: visto bueno del autor; sin la pieza no se puede comprar aunque sobre dinero.
+  **Hecho y probado por el autor.** Comprar uno se celebra a pantalla completa (`juego/Estreno.ts`): entra rodando, dice su nombre y caen papelitos; se salta al pulsar. Después pregunta si se lo lleva o lo deja en el taller, y hasta que se conteste no hay nada más que pulsar; si se cierra la página sin contestar, está en el taller. Los números se comparan con los del que se lleva. Para probar sin jugarlo todo, `?dev&abierto&dinero=5000000&piezas`.
 
 ### Fase 13 — Equilibrio
 
 - [ ] **T13.1 Las cuentas.** *(O, medium)* Una prueba que suma lo que reparten los niveles y lo compara con los precios.
   Aceptación: falla si con todo el dinero posible no se llega al coche que se espera en cada tramo.
+  **Empezado:** `pruebas/tiendas.test.ts` comprueba los cuatro primeros niveles. El deportivo, 4 300 000, queda fuera de alcance hasta que haya más.
 - [ ] **T13.2 Jugarlo entero y publicarlo.** *(O, medium)* En computadora y en celular. Cuando los Niveles 2 a 4 sean de verdad, se quita `?dev`.
   Aceptación: visto bueno del autor.
 

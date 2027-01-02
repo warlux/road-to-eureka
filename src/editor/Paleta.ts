@@ -42,12 +42,13 @@ export class Paleta {
   /** El clic que llega al soltar un arrastre no elige la pieza. */
   #ignorarClic = false;
 
-  constructor(imagenes: Imagenes, oyentes: OyentesPaleta) {
+  /** `propio`: se edita uno de Mis niveles, y no salen las piezas que solo valen en los del juego. */
+  constructor(imagenes: Imagenes, oyentes: OyentesPaleta, propio: boolean) {
     this.#imagenes = imagenes;
     this.#oyentes = oyentes;
     const lista = elemento('div', 'pestanas');
     lista.setAttribute('role', 'tablist');
-    const paneles = CATALOGO.map((p) => this.#crearPanel(p));
+    const paneles = CATALOGO.map((p) => this.#crearPanel({ ...p, piezas: p.piezas.filter((x) => !(propio && x.soloDelJuego)) }));
     const botones = CATALOGO.map(({ nombre }, i) => {
       const boton = explicado(elemento('button', '', nombre), `pestana${nombre}` as const);
       boton.type = 'button';

@@ -1,8 +1,8 @@
 // Lo que se conserva de un nivel a otro (plan, 6.6; plan de la etapa 2, 3): progreso, bolsa, vidas, coches y sitio en el mapa. Son datos planos.
 // Cada función devuelve una partida nueva; quien la guarda decide cuándo (`src/juego/guardado.ts`).
-import { COCHE_INICIAL, cocheDe, SIN_MEJORAS, vehiculoCon, type Mejoras } from './coches.ts';
+import { COCHE_INICIAL, cocheDe, COCHES, SIN_MEJORAS, vehiculoCon, type Mejoras } from './coches.ts';
 import { JEFE_CAJA, PISTA, VIDAS_INICIALES } from './constantes.ts';
-import { EN_MALETERO, esDanino, ITEMS, seGana, type ItemContable, type ItemId } from './items.ts';
+import { EN_MALETERO, esDanino, ITEMS, seGana, type ItemContable, type ItemId, type Mercancia } from './items.ts';
 import type { Casilla, Nivel } from './nivel.ts';
 import { esHueco } from './pistas.ts';
 import { jugadorInicial, type Antes, type EstadoSim, type Gastado, type Jugador, type SoloLectura, type Vencido } from './sim/estado.ts';
@@ -13,6 +13,8 @@ export interface CochePropio {
   /** Las piezas que le quedan. No vuelven solas: hay que repararlo. */
   readonly coraza: number;
   readonly mejoras: Mejoras;
+  /** Lo que se quedó en su maletero al cambiarlo por otro con menos sitio (etapa 2, 3.2). Si falta, nada. Lo del coche que se lleva va en la `bolsa`. */
+  readonly guarda?: Cuantos;
 }
 
 /** Cómo se dejó un nivel. Las pistas van por su casilla (`"9,24"`): así sigue valiendo si se edita. */
@@ -31,6 +33,8 @@ export interface Huella {
 
 /** Cuántos hay de cada cosa. Lo que no está es que no hay. */
 export type Cuantos = Readonly<Partial<Record<ItemContable, number>>>;
+/** Lo que tiene a la venta una tienda de items. */
+export type Existencias = Readonly<Partial<Record<Mercancia, number>>>;
 
 export interface Partida {
   /** Nodo del mapa en el que está. */
@@ -51,10 +55,14 @@ export interface Partida {
   readonly coches: Readonly<Record<string, CochePropio>>;
   /** Piezas únicas encontradas, cada una por el `id` del coche que la pide (etapa 2, 3.6). */
   readonly piezas: readonly string[];
-  /** Lo que se dejó en el taller porque no cabía en el coche (etapa 2, 3.2). */
-  readonly taller: Cuantos;
+  /** Coches a los que ya se les ha entregado su pieza en la tienda: hasta entonces siguen bajo su lona. */
+  readonly destapados: readonly string[];
   /** Lo que le queda a cada tienda, por su nodo del mapa. La que no está tiene lo del principio (etapa 2, 3.5). */
-  readonly existencias: Readonly<Record<string, Cuantos>>;
+  readonly existencias: Readonly<Record<string, Existencias>>;
+  /** Tiendas a las que ha llegado algo que aún no se ha ido a ver. */
+  readonly novedades: readonly string[];
+  /** Tiendas y talleres del mapa a los que ya se ha llegado alguna vez. Los demás siguen con la puerta cerrada y sin nadie fuera (etapa 2, 4). */
+  readonly visitados: readonly string[];
   /** Permisos de chatarrería (etapa 2, 3.8). */
   readonly permisos: number;
   /** Cómo se dejó cada nivel al completarlo. */
@@ -65,11 +73,11 @@ export interface Partida {
 export const cocheNuevo = (id: string): CochePropio => ({ coraza: cocheDe(id)!.deFabrica.corazaMax, mejoras: SIN_MEJORAS });
 
 /** Lo de la partida que llega con la etapa 2. */
-export type Garaje = Pick<Partida, 'coche' | 'coches' | 'piezas' | 'taller' | 'existencias' | 'permisos' | 'huellas'>;
+export type Garaje = Pick<Partida, 'coche' | 'coches' | 'piezas' | 'destapados' | 'existencias' | 'novedades' | 'visitados' | 'permisos' | 'huellas'>;
 const INICIAL = COCHE_INICIAL.deFabrica.id;
 /** El de quien empieza, y el de las partidas de antes de que hubiera coches. */
 export const garajeInicial = (): Garaje =>
-  ({ coche: INICIAL, coches: { [INICIAL]: cocheNuevo(INICIAL) }, piezas: [], taller: {}, existencias: {}, permisos: 0, huellas: {} });
+  ({ coche: INICIAL, coches: { [INICIAL]: cocheNuevo(INICIAL) }, piezas: [], destapados: [], existencias: {}, novedades: [], visitados: [], permisos: 0, huellas: {} });
 
 export function partidaNueva(inicio: string): Partida {
   const { vidas, dinero, bolsa } = jugadorInicial();
@@ -93,37 +101,37 @@ export function jugadorDe(partida: Partida): Jugador {
   return { vehiculo, energia: vehiculo.energiaMax, coraza: Math.min(coches[coche]!.coraza, vehiculo.corazaMax), vidas, dinero, bolsa: { ...bolsa, llanta: vehiculo.llantas, llaveN: 0 } };
 }
 
-/** Cambia a otro de los que se tienen. Lo que no le quepa se queda en el taller, y lo que hubiera allí y sí le quepa se lo lleva. */
+/** Cambia a otro de los que se tienen. Todo pasa a su maletero, con lo que ya guardara, y lo que no le quepa se queda en el de antes. */
 export function usarCoche(partida: Partida, coche: string): Partida {
-  if (coche === partida.coche || !Object.hasOwn(partida.coches, coche)) return partida;
-  return acomodar({ ...partida, coche });
+  const { coche: anterior, coches } = partida;
+  if (coche === anterior || !Object.hasOwn(coches, coche)) return partida;
+  const { maletero } = vehiculoDe({ coche, coches });
+  const [{ guarda: suyo = {}, ...nuevo }, { guarda: habia = {}, ...viejo }] = [coches[coche]!, coches[anterior]!];
+  const bolsa = { ...partida.bolsa };
+  const sobra: Partial<Record<ItemContable, number>> = { ...habia };
+  for (const item of EN_MALETERO) {
+    const hay = bolsa[item] + (suyo[item] ?? 0);
+    bolsa[item] = Math.min(hay, maletero);
+    if (hay > maletero) sobra[item] = (sobra[item] ?? 0) + hay - maletero;
+  }
+  return { ...partida, coche, bolsa, coches: { ...coches, [anterior]: Object.keys(sobra).length ? { ...viejo, guarda: sobra } : viejo, [coche]: nuevo } };
 }
 
-/** Llena el maletero con lo que hay en él y en el taller, y deja allí lo demás. */
-function acomodar(partida: Partida): Partida {
-  const { maletero } = vehiculoDe(partida);
-  const bolsa = { ...partida.bolsa };
-  const taller = { ...partida.taller };
-  for (const item of EN_MALETERO) {
-    const hay = bolsa[item] + (taller[item] ?? 0);
-    bolsa[item] = Math.min(hay, maletero);
-    if (hay > maletero) taller[item] = hay - maletero;
-    else delete taller[item];
-  }
-  return { ...partida, bolsa, taller };
-}
+/** Llega a una tienda o a un taller: desde la primera vez, abre. */
+export const visitar = (partida: Partida, sitio: string): Partida => (partida.visitados.includes(sitio) ? partida : { ...partida, visitados: [...partida.visitados, sitio] });
 
 export const estaCompletado = ({ completados }: Partida, nivel: string): boolean => completados.includes(nivel);
 
 /**
  * Completa un nivel. La primera vez se conserva lo que se lleva; repetirlo no cambia nada, ni a mejor ni a peor: si no,
- * los items de un nivel repetible no se acabarían nunca. `reciclado`: ha vuelto con un permiso, y solo había lo que dejó.
+ * los items de un nivel repetible no se acabarían nunca. `reciclado`: ha vuelto con un permiso, y solo había lo que dejó. `permisos`: los
+ * que ha encontrado.
  */
-export function completar(partida: Partida, nivel: string, { vidas, dinero, bolsa, coraza }: SoloLectura<Jugador>, reciclado = false): Partida {
+export function completar(partida: Partida, nivel: string, { vidas, dinero, bolsa, coraza }: SoloLectura<Jugador>, { reciclado = false, permisos = 0 } = {}): Partida {
   const ya = estaCompletado(partida, nivel);
   if (ya && !reciclado) return partida;
   const { coche, coches } = partida;
-  return { ...partida, vidas, dinero, bolsa: { ...bolsa }, completados: ya ? partida.completados : [...partida.completados, nivel], coches: { ...coches, [coche]: { ...coches[coche]!, coraza } } };
+  return { ...partida, vidas, dinero, bolsa: { ...bolsa }, permisos: partida.permisos + permisos, completados: ya ? partida.completados : [...partida.completados, nivel], coches: { ...coches, [coche]: { ...coches[coche]!, coraza } } };
 }
 
 /** Completa un nivel de práctica: solo se apunta que se ha hecho. */
@@ -144,6 +152,24 @@ export const llamarGrua = (partida: Partida, casa: string): Partida => ({ ...par
 
 /** Antes de la etapa 2, tras un GAME OVER se vuelve a empezar con las vidas del principio, o con las que tuviera al entrar si eran más. */
 export const trasGameOver = (partida: Partida): Partida => ({ ...partida, vidas: Math.max(partida.vidas, VIDAS_INICIALES) });
+
+// Piezas únicas (etapa 2, 3.6): se guardan al encontrarlas, aunque el nivel no se complete.
+
+/** El coche que pide la pieza que hay en un nivel. */
+const cocheDeLaPieza = (nivel: string): string | undefined => COCHES.find((c) => c.pieza === nivel)?.deFabrica.id;
+
+/** Ha encontrado la de ese nivel. */
+export function anotarPieza(partida: Partida, nivel: string): Partida {
+  const coche = cocheDeLaPieza(nivel);
+  return coche === undefined || partida.piezas.includes(coche) ? partida : { ...partida, piezas: [...partida.piezas, coche] };
+}
+
+/** Cómo se entra a un nivel sin completar del que ya se tiene la pieza: igual que siempre, pero sin ella. `null` si no cambia nada. */
+export function sinSuPieza(partida: Partida, { id, pistas }: Nivel): Antes | null {
+  if (!partida.piezas.includes(cocheDeLaPieza(id) ?? '')) return null;
+  const suyas = pistas.flatMap((p, i) => (p.item === 'pieza' ? [[i, 'usado'] as const] : []));
+  return suyas.length ? { gastados: Object.fromEntries(suyas), descubiertos: [], puentesRotos: [], huecosVistos: [], vencidos: [] } : null;
+}
 
 /** Las formas en que una partida puede decir que ha encontrado cada secreto de un nivel: la de ahora y, si es el que había antes, la de entonces. */
 const secretosPosibles = ({ pistas }: Pick<Nivel, 'pistas'>): string[][] =>

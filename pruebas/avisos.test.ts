@@ -20,14 +20,16 @@ test('qué se anuncia y con qué texto', () => {
     llanta: 'Llanta +1',
     llaveN: 'Llave +1',
     llaveFantasma: 'Llave fantasma +1',
+    permiso: 'Permiso de chatarrería +1',
+    pieza: 'Pieza única',
   });
 });
 
 test('momentos especiales: llave, diamante y solo la primera llave fantasma', () => {
   const especiales = (conocia: boolean) => (Object.keys(ITEMS) as ItemId[]).filter((i) => esMomento(i, conocia));
 
-  expect(especiales(false)).toEqual(['diamante', 'llaveN', 'llaveFantasma']);
-  expect(especiales(true)).toEqual(['diamante', 'llaveN']);
+  expect(especiales(false)).toEqual(['diamante', 'llaveN', 'llaveFantasma', 'permiso', 'pieza']);
+  expect(especiales(true)).toEqual(['diamante', 'llaveN', 'permiso', 'pieza']);
 });
 
 describe('avisos en pantalla', () => {

@@ -4,6 +4,7 @@
 // pista. Medidas en px de mundo, con el origen en la esquina de la casilla.
 import { siguienteAzar } from '../nucleo/azar.ts';
 import { PISTA } from '../nucleo/constantes.ts';
+import type { Tablero } from '../nucleo/pistas.ts';
 import type { Destino } from './pintor.ts';
 
 export type Resto = 'agujeros' | 'tocones' | 'quemadura' | 'bombaRota' | 'cascotes' | 'escombros' | 'cadena' | 'peajeRoto' | 'jirones' | 'chatarra';
@@ -147,7 +148,22 @@ function oruga(ctx: Ctx, azar: Azar, x: number, y: number, giro: number, eslabon
 
 const CHAPA = { claros: ['#4c8259', '#3f7049', '#5a9066'], canto: '#1b3322' } as const;
 
-const PINTAR: Readonly<Record<Resto, (ctx: Ctx, azar: Azar) => void>> = {
+/** Lo que mide la cadena del peaje con sus dos postes en el dibujo original, y dónde queda su centro cuando va de lado a lado. */
+const BARRERA = { x: 44, y: 17, w: 8, h: 60, centro: { x: 50, y: 46 } } as const;
+
+/** Lo que cruza el camino está dibujado para uno de este a oeste: en uno de norte a sur, se gira. */
+function cruzando(ctx: Ctx, camino: Tablero | null, dibujar: () => void): void {
+  ctx.save();
+  if (camino === 'V') {
+    ctx.translate(BARRERA.centro.x, BARRERA.centro.y);
+    ctx.rotate(-Math.PI / 2);
+    ctx.translate(-BARRERA.x - BARRERA.w / 2, -BARRERA.y - BARRERA.h / 2);
+  }
+  dibujar();
+  ctx.restore();
+}
+
+const PINTAR: Readonly<Record<Resto, (ctx: Ctx, azar: Azar, camino: Tablero | null) => void>> = {
   agujeros,
 
   /** Cortadas a ras: los agujeros, y las púas por el suelo. */
@@ -212,17 +228,21 @@ const PINTAR: Readonly<Record<Resto, (ctx: Ctx, azar: Azar) => void>> = {
   },
 
   /** Pagado: la cadena está en el suelo, y se pasa por encima. */
-  cadena: (ctx, azar) => cadena(ctx, azar, 33, 63),
+  cadena: (ctx, azar, camino) => cruzando(ctx, camino, () => cadena(ctx, azar, 33, 63)),
 
-  peajeRoto(ctx, azar) {
-    cadena(ctx, azar, 41, 50, 0.9);
-    cadena(ctx, azar, 55, 62, 0.9);
+  peajeRoto(ctx, azar, camino) {
+    cruzando(ctx, camino, () => {
+      cadena(ctx, azar, 41, 50, 0.9);
+      cadena(ctx, azar, 55, 62, 0.9);
+    });
     // Los bloques de los lados, hechos añicos en su sitio.
     for (const [bx, by] of [[19, 31], [78, 31], [19, 67], [78, 67]] as const) {
       elipse(ctx, bx, by, 7, 4.5, 'rgba(24, 22, 40, 0.35)');
       for (let i = 0; i < 4; i++) trozo(ctx, bx + azar(-5, 5), by + azar(-3, 3), azar(-1, 1), [[-2.4, -1.5], [1.8, -1.9], [2.4, 1.3], [-1.6, 1.7]], i % 2 ? '#4b5288' : '#3b417a', '#1a1c3a');
     }
-    for (const y of [36, 65]) trozo(ctx, 48 + azar(-3, 3), y, azar(-1.3, 1.3), [[-3.6, -1.4], [3, -1.4], [3.6, 0], [3, 1.4], [-3.6, 1.4]], '#7b7b74', '#33332c');
+    cruzando(ctx, camino, () => {
+      for (const y of [36, 65]) trozo(ctx, 48 + azar(-3, 3), y, azar(-1.3, 1.3), [[-3.6, -1.4], [3, -1.4], [3.6, 0], [3, 1.4], [-3.6, 1.4]], '#7b7b74', '#33332c');
+    });
   },
 
   /** Un jefe vencido: su sitio quemado, las orugas fuera, el casco reventado y el cañón doblado. */
@@ -283,13 +303,13 @@ const PINTAR: Readonly<Record<Resto, (ctx: Ctx, azar: Azar) => void>> = {
   },
 };
 
-/** Pinta un resto en la casilla `d`. */
-export function pintarResto(ctx: Ctx, resto: Resto, variante: number, d: Destino): void {
+/** Pinta un resto en la casilla `d`. `camino`: el eje de su pista, que cambia el del peaje. */
+export function pintarResto(ctx: Ctx, resto: Resto, variante: number, d: Destino, camino: Tablero | null = null): void {
   const serie = { azar: 97 * (variante % VARIANTES) + 7 * RESTOS.indexOf(resto) + 1 };
   ctx.save();
   ctx.translate(d.x, d.y);
   ctx.scale(d.lado / PISTA, d.lado / PISTA);
-  PINTAR[resto](ctx, (a, b) => a + siguienteAzar(serie) * (b - a));
+  PINTAR[resto](ctx, (a, b) => a + siguienteAzar(serie) * (b - a), camino);
   ctx.restore();
 }
 
@@ -313,4 +333,21 @@ export function pintarPeaje(ctx: Ctx, cerrado: CanvasImageSource, pagado: Canvas
   const { x, y, w, h } = CADENA;
   const sube = h * Math.min(1, Math.max(0, alto));
   if (sube > 0) ctx.drawImage(cerrado, x, y + h - sube, w, sube, x * escala, (y + h - sube) * escala, w * escala, sube * escala);
+}
+
+/**
+ * El peaje de un camino de norte a sur, a partir del de uno de este a oeste: los bloques de los lados se quedan donde están, y la cadena con sus
+ * postes se tumba para que cierre el paso. `ctx` mide lo mismo que `peaje`.
+ */
+export function tumbarPeaje(ctx: Ctx, peaje: HTMLImageElement | HTMLCanvasElement): void {
+  const e = peaje.width / PISTA;
+  const trozoDe = (x: number, y: number, w: number, h: number): void => ctx.drawImage(peaje, x * e, y * e, w * e, h * e, x, y, w, h);
+  const { x, y, w, h } = BARRERA;
+  ctx.save();
+  ctx.imageSmoothingEnabled = false;
+  ctx.scale(e, e);
+  trozoDe(0, 0, x, PISTA);
+  trozoDe(x + w, 0, PISTA - x - w, PISTA);
+  cruzando(ctx, 'V', () => trozoDe(x, y, w, h));
+  ctx.restore();
 }

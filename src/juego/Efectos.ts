@@ -186,9 +186,8 @@ export class Efectos {
   }
 
   /** Explosión del combate, sin bordes: un destello, llamaradas que ruedan hacia fuera, humo y pavesas. */
-  #fogonazo(x: number, y: number, radio: number): void {
+  #fogonazo(x: number, y: number, radio: number, capa = this.#lienzo.capaCombate): void {
     const lado = this.#lienzo.lado();
-    const capa = this.#lienzo.capaCombate;
     const nube = (mancha: Mancha, r: number, color: number, alfa: number, dx = 0, dy = 0): Phaser.GameObjects.Image =>
       this.#escena.add.image((x + dx) * lado, (y + dy) * lado, claveMancha(mancha)).setTint(color).setAlpha(alfa).setRotation(entre(0, 6.28)).setScale((r * lado) / 64);
     const escala = (r: number): number => (r * lado) / 64;
@@ -275,14 +274,27 @@ export class Efectos {
     this.#chispas(x, y, 12, radio * 1.5, [0xffe27a, 0xff8a2b, 0x2a2320], capa);
   }
 
-  /** El carro, sin energía, vuela en pedazos: explosión grande, restos de su color, humo y una mancha en el suelo. */
-  estallarCarro(x: number, y: number): void {
+  /** El carro, sin energía, estalla: una bola de fuego, una onda y trozos de su color que salen volando. Lo que queda de él lo dibuja `CapaAveria`. */
+  estallarCarro(x: number, y: number, { vivo, oscuro }: { readonly vivo: string; readonly oscuro: string }): void {
     const lado = this.#lienzo.lado();
-    const mancha = this.#escena.add.circle(x * lado, y * lado, 0.2 * lado, 0x1a1410, 0.75);
-    this.#animar(mancha, { alpha: 0, ease: 'Expo.easeIn', duration: OBSTACULO.manchaMs });
-    this.#humareda(x, y);
-    this.explosion(x, y, 0.62);
-    this.#chispas(x, y, 14, 1.15, [0xd01818, 0x7a0c0c, 0x111111, 0xffb52e]);
+    const capa = this.#lienzo.capa() + 0.4;
+    this.#fogonazo(x, y, 0.8, capa);
+    for (const [grosor, color, hasta] of [[0.035, 0xffa23a, 0.95], [0.012, 0xfff3c9, 1]] as const) {
+      const onda = this.#escena.add.circle(x * lado, y * lado, hasta * lado).setStrokeStyle(grosor * lado, color, 0.7).setScale(0.15);
+      this.#animar(onda, { scale: 1, alpha: 0, ease: 'Cubic.easeOut', duration: 380 }, { capa });
+    }
+    const colores = [vivo, oscuro, vivo, '#1b1613'].map((c) => Number.parseInt(c.slice(1), 16));
+    for (let i = 0; i < 16; i++) {
+      const a = ((i + entre(-0.35, 0.35)) / 16) * 2 * Math.PI;
+      const d = entre(0.45, 1.25);
+      const [w, h] = [entre(0.03, 0.075) * lado, entre(0.02, 0.045) * lado];
+      const trozo = this.#escena.add.rectangle(x * lado, y * lado, w, h, colores[i % colores.length]!).setStrokeStyle(0.008 * lado, 0x120c0a);
+      this.#animar(trozo, {
+        x: { value: trozo.x + Math.cos(a) * d * lado, ease: 'Cubic.easeOut' }, y: { value: trozo.y + Math.sin(a) * d * lado, ease: 'Cubic.easeOut' }, rotation: entre(-9, 9),
+        alpha: { value: 0, ease: 'Expo.easeIn' }, duration: entre(620, 980),
+      }, { capa: capa + 0.1 });
+    }
+    this.#quemar(x, y, 0.5);
     this.sacudir(SACUDIDA.golpe * SACUDIDA.muerte);
   }
 
