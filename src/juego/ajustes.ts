@@ -30,10 +30,10 @@ export const CONTORNO_ITEM = { color: '#1a1208', grosor: 1.5 } as const;
 export const ITEM_APAGADO = { opacidad: 0.8, tinte: 0xa8a8a8 } as const;
 /**
  * Bola de energía del escudo, de `radio` px de mundo. `rueda`: lo que giran sus placas respecto a rodar de verdad, que marearía;
- * `reposo`: lo que giran con el carro parado, en rad/s. Al final avisa con `parpadeos`, cada uno con lo que dura: la parte `apagado` no
- * se ve, y de verse a no verse tarda `cambiaMs`.
+ * `reposo`: lo que giran con el carro parado, en rad/s. En los últimos `finMs` late `latidos` veces: `calma`
+ * es lo despacio que empieza, respecto a ir siempre igual, y `prisa`, cuánto se acelera. `cierraMs`: lo que tarda en deshacerse al vencerse.
  */
-export const ESCUDO = { parpadeos: [400, 520, 680, 880, 1120, 1400], apagado: 0.45, cambiaMs: 90, color: 0x3fc8ff, radio: 19, rueda: 0.45, reposo: 0.5, abreMs: 260, cierraMs: 190, reflejoMs: 2100, placas: 14 } as const;
+export const ESCUDO = { finMs: 5000, latidos: 10, calma: 0.4, prisa: 2.4, color: 0x3fc8ff, radio: 19, rueda: 0.45, reposo: 0.5, abreMs: 260, cierraMs: 320, reflejoMs: 2100, placas: 14 } as const;
 /** Vaivén de la sierra activa: fracción de su distancia al carro y rad por paso. */
 export const SIERRA = { vaiven: 0.12, ritmo: 1.9, avisoPasos: 30 } as const;
 export const DESCUBRIR_MS = 200;
@@ -60,6 +60,8 @@ export const EN_PRUEBA = {
   topeTamano: 16,
   /** Opacidad del tope al empujar de frente, de 0 a 1. */
   topeFuerza: 0.7,
+  /** Cómo se acaba el escudo: cuál de los `FINALES`, desde 1. */
+  finEscudo: 1,
 };
 /**
  * Límite que frena al carro, realzado con su propio color en el trozo que toca. `deslizando`: parte de su fuerza al
