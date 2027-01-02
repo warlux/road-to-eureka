@@ -531,6 +531,15 @@ const RECETAS = {
       { onda: 'ruido', tono: 0.8, vol: 0.08, dura: 460, ataque: 60, filtro: { tipo: 'bandpass', hz: [1800, 380], q: 0.9 } },
     ],
   },
+  abreTienda: {
+    que: 'Una tienda abre por primera vez: se sacude el portón, sube y se encienden las luces',
+    capas: [
+      ...[0, 90, 175].map((desde): Capa => ({ onda: 'triangle', tono: [190, 120], vol: 0.13, desde, dura: 70 })),
+      { onda: 'ruido', tono: [0.22, 0.42], vol: 0.2, desde: 250, dura: 580, ataque: 70, aguanta: 0.6, filtro: { tipo: 'bandpass', hz: [320, 760], q: 1.2 } },
+      { onda: 'triangle', tono: [150, 96], vol: 0.16, desde: 790, dura: 150 },
+      ...notas([72, 76, 79, 84], 95, 190, { onda: 'triangle', vol: 0.16 }, { desde: 830, ultima: 380 }),
+    ],
+  },
   caminoAbierto: {
     que: 'Se abre un camino nuevo en el mapa: la valla se aparta y la luz lo recorre',
     capas: [

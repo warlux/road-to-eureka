@@ -37,8 +37,8 @@ const esHuella = (v: unknown): v is Huella =>
 /** Lo que tiene que ver con los coches (etapa 2). Lo que falta, porque la partida es de antes, es lo de una nueva. `null` si no se entiende. */
 function leerGaraje(datos: Objeto, items: readonly string[]): Garaje | null {
   const nuevo = garajeInicial();
-  const { coche = nuevo.coche, coches = nuevo.coches, piezas = nuevo.piezas, destapados = nuevo.destapados, taller = {}, existencias = nuevo.existencias, novedades = nuevo.novedades, permisos = nuevo.permisos, huellas = nuevo.huellas } = datos;
-  if (typeof coche !== 'string' || !esObjeto(coches) || !sonTextos(piezas) || !sonTextos(destapados) || !sonTextos(novedades) || !esObjeto(existencias) || !esCantidad(permisos) || !esObjeto(huellas) || !Object.values(huellas).every(esHuella)) return null;
+  const { coche = nuevo.coche, coches = nuevo.coches, piezas = nuevo.piezas, destapados = nuevo.destapados, taller = {}, existencias = nuevo.existencias, novedades = nuevo.novedades, visitados = nuevo.visitados, permisos = nuevo.permisos, huellas = nuevo.huellas } = datos;
+  if (typeof coche !== 'string' || !esObjeto(coches) || !sonTextos(piezas) || !sonTextos(destapados) || !sonTextos(novedades) || !sonTextos(visitados) || !esObjeto(existencias) || !esCantidad(permisos) || !esObjeto(huellas) || !Object.values(huellas).every(esHuella)) return null;
   const enTaller = leerCuantos(taller, items);
   const tiendas = Object.entries(existencias).map(([tienda, hay]) => [tienda, leerCuantos(hay, [...items, 'permiso'])] as const);
   if (!enTaller || tiendas.some(([, hay]) => !hay)) return null;
@@ -72,6 +72,7 @@ function leerGaraje(datos: Objeto, items: readonly string[]): Garaje | null {
     destapados: [...new Set(destapados)],
     existencias: Object.fromEntries(tiendas) as Record<string, Existencias>,
     novedades: [...new Set(novedades)],
+    visitados: [...new Set(visitados)],
     permisos,
     huellas: huellas as Record<string, Huella>,
   };

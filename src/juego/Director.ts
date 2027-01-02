@@ -4,7 +4,7 @@ import type * as Phaser from 'phaser';
 import portada from '../datos/portada.json';
 import { leerNivel, sePuedeEmpezar, type Nivel } from '../nucleo/nivel.ts';
 import { empezarViaje, sePuedeEntrar, sinBarreras, type NodoMundo, type Overworld } from '../nucleo/overworld.ts';
-import { abandonar, anotarHuella, anotarPieza, anotarSecretos, comoSeDejo, completar, costoGrua, estaCompletado, gastarPermiso, haAvanzado, jugadorDe, llamarGrua, partidaNueva, practicar, quedaAlgo, secretosDe, sinSuPieza, trasGameOver, type Partida } from '../nucleo/partida.ts';
+import { abandonar, anotarHuella, anotarPieza, anotarSecretos, comoSeDejo, completar, costoGrua, estaCompletado, gastarPermiso, haAvanzado, jugadorDe, llamarGrua, partidaNueva, practicar, quedaAlgo, secretosDe, sinSuPieza, trasGameOver, visitar, type Partida } from '../nucleo/partida.ts';
 import { jugadorInicial, type Jugador } from '../nucleo/sim/estado.ts';
 import { llegaMercancia } from '../nucleo/tiendas.ts';
 import { recuentoSecretos } from '../nucleo/sim/secretos.ts';
@@ -304,6 +304,7 @@ export class Director {
       mundo: this.#mundo, viaje, completados, vistos, remolque,
       coche: () => this.#partida.coche,
       novedades: () => this.#partida.novedades,
+      visitados: () => this.#partida.visitados,
       leerLado: () => this.#teclas.leer().mira,
       leerPaneo: () => this.#teclas.leer(),
       enPausa: () => this.#transicion.enMarcha || this.#ficha.enMenu,
@@ -324,6 +325,10 @@ export class Director {
       if (n.tipo === 'parte') this.#sonido.sonar('viajar', { deMenu: true });
       if (n.tipo === 'remolca') this.#sonido.sonar('grua', { deMenu: true });
       if (n.tipo === 'caminoAbierto') this.#sonido.sonar('caminoAbierto', { deMenu: true });
+      if (n.tipo === 'inaugura') {
+        this.#sonido.sonar('abreTienda', { deMenu: true });
+        this.#partida = visitar(this.#partida, n.nodo);
+      }
       if (n.tipo === 'llega' && !n.sigue) {
         this.#sonido.sonar('nodo', { deMenu: true });
         this.#partida = { ...this.#partida, nodo: n.nodo };
@@ -382,6 +387,7 @@ export class Director {
     const escena = this.#escena;
     if (!(escena instanceof EscenaMundo) || this.#transicion.enMarcha || !escena.parada) return;
     const nodo = escena.parada;
+    if (nodo.casa && !escena.entra(nodo)) return; // todavía está abriendo
     if (nodo.lugar) this.#visitar(nodo, escena);
     else if (sePuedeEntrar(this.#mundo, nodo, this.#partida.completados)) void this.#entrar(nodo, escena);
     else if (nodo.proximamente) this.#negar('Este nivel aún no está listo');

@@ -215,12 +215,13 @@ export class FichaMundo {
     const partida = { ...actual, completados: escena.completadosVisibles };
     // Al explorar, la vista no está donde el coche: abajo queda solo el botón para volver.
     const parada = escena.explorando ? null : escena.parada;
-    const firma = JSON.stringify([{ ...partida, huellas: null }, parada?.id]); // las huellas son largas, y aquí no cambian
+    const entra = parada !== null && escena.entra(parada);
+    const firma = JSON.stringify([{ ...partida, huellas: null }, parada?.id, entra]); // las huellas son largas, y aquí no cambian
     if (firma !== this.#firma) {
       this.#firma = firma;
       this.#mostrarLoQueLleva(partida);
       this.#mostrarDonde(partida, parada, parada && escena.estadoDe(parada));
-      this.#donde.classList.toggle('entra', parada !== null && escena.entra(parada));
+      this.#donde.classList.toggle('entra', entra);
     }
     this.#hablar(escena, partida, parada);
     this.#volver.hidden = !escena.explorando;

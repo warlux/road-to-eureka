@@ -190,6 +190,7 @@ Decidido por el autor al verlo:
 - Las tiendas usan la casa de la escuela con otros colores y otro letrero (`pintor/casa.ts` y `pintor/sitios.ts`): azul el taller, con una llave de tuercas; naranja la tienda de items, con un salto; magenta la de coches, con un deportivo. Miden un 80 % de la escuela, con su patio de tierra y el camino hasta la carretera.
 - Un nodo del mapa puede llevar un sitio (`lugar`) en vez de un nivel, y `casa` dice a qué lado queda. Su casilla es azul, para no confundirla con un nivel. La escuela lleva los dos, y se elige al entrar; un poste con la llave de tuercas dice que ahí también hay taller.
 - Pulsar en la casa es lo mismo que pulsar en su casilla.
+- **Cerradas hasta la primera visita** (pedido por el autor): se ven desde el principio, también sin `?dev`, con la puerta abajo, las luces apagadas y sin nadie fuera. La primera vez que se llega, el portón se sacude y sube, se encienden las luces, brilla el letrero y quien atiende sale a su sitio (`juego/inauguracion.ts`, `visitados` en la partida). Hasta que termina no se puede entrar. La escuela no: está abierta siempre.
 - En una bifurcación el carro se para y espera a que se elija; las esquinas las toma solo.
 - **Basta con uno de los dos niveles para seguir.** La valla de cada rama está a la salida de su nivel. Con uno solo completado, donde se unen las ramas no se para: sigue hacia el taller. El otro nivel queda para cuando se quiera.
 - Del segundo circuito en adelante la carretera está dibujada, pero aún no se pasa. Ahí irán los niveles que falten, y las dos plazas quedan libres para algo especial.
@@ -208,7 +209,7 @@ Decidido por el autor al verlo:
 
 ## 6. Tareas
 
-Todo se ve solo con `?dev` hasta T13.2, con su propia partida (`partida:dev`). S = Sonnet 5.6, O = Opus 5.6.
+Todo se ve solo con `?dev` hasta T13.2, con su propia partida (`partida:dev`), salvo las casas de las tiendas y del taller del camino: salen en el mapa de todos, cerradas, y no se llega a ellas mientras el Nivel 2 esté por venir. S = Sonnet 5.6, O = Opus 5.6.
 
 ### Fase 10 — Reglas
 

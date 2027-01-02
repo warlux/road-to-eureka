@@ -171,11 +171,14 @@ export function leerOverworld(json: unknown): Overworld {
   return { ancho, alto, inicio: json.inicio as string, carreteras: carreteras as Overworld['carreteras'], plazas: plazas as Overworld['plazas'], nodos };
 }
 
-/** El mapa que se juega: sin los nodos de desarrollo ni los caminos que llevan a ellos, y, hasta que salga la etapa 2, sin sus sitios (T13.2). */
+/**
+ * El mapa que se juega: sin los nodos de desarrollo ni los caminos que llevan a ellos. Las tiendas y los talleres se ven, cerrados, porque aún no se
+ * llega hasta ellos; el de la escuela, al que sí se llegaría, no sale hasta la etapa 2 (T13.2).
+ */
 export function sinDesarrollo(mundo: Overworld): Overworld {
   const nodos = mundo.nodos.filter((n) => !n.desarrollo);
   const queda = (s: SalidaMundo): boolean => nodos.some((n) => n.id === s.a);
-  return { ...mundo, nodos: nodos.map(({ lugar: _, casa: __, provisional, ...n }) => ({ ...n, ...(provisional && { proximamente: true }), salidas: Object.fromEntries(Object.entries(n.salidas).filter(([, s]) => queda(s))) })) };
+  return { ...mundo, nodos: nodos.map(({ lugar, provisional, ...n }) => ({ ...n, ...(lugar && n.casa && { lugar }), ...(provisional && { proximamente: true }), salidas: Object.fromEntries(Object.entries(n.salidas).filter(([, s]) => queda(s))) })) };
 }
 
 /** El mapa según los niveles que hay: un nodo se puede jugar si `hay` el suyo, y si no, queda como por venir. */

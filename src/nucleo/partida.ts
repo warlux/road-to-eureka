@@ -61,6 +61,8 @@ export interface Partida {
   readonly existencias: Readonly<Record<string, Existencias>>;
   /** Tiendas a las que ha llegado algo que aún no se ha ido a ver. */
   readonly novedades: readonly string[];
+  /** Tiendas y talleres del mapa a los que ya se ha llegado alguna vez. Los demás siguen con la puerta cerrada y sin nadie fuera (etapa 2, 4). */
+  readonly visitados: readonly string[];
   /** Permisos de chatarrería (etapa 2, 3.8). */
   readonly permisos: number;
   /** Cómo se dejó cada nivel al completarlo. */
@@ -71,11 +73,11 @@ export interface Partida {
 export const cocheNuevo = (id: string): CochePropio => ({ coraza: cocheDe(id)!.deFabrica.corazaMax, mejoras: SIN_MEJORAS });
 
 /** Lo de la partida que llega con la etapa 2. */
-export type Garaje = Pick<Partida, 'coche' | 'coches' | 'piezas' | 'destapados' | 'existencias' | 'novedades' | 'permisos' | 'huellas'>;
+export type Garaje = Pick<Partida, 'coche' | 'coches' | 'piezas' | 'destapados' | 'existencias' | 'novedades' | 'visitados' | 'permisos' | 'huellas'>;
 const INICIAL = COCHE_INICIAL.deFabrica.id;
 /** El de quien empieza, y el de las partidas de antes de que hubiera coches. */
 export const garajeInicial = (): Garaje =>
-  ({ coche: INICIAL, coches: { [INICIAL]: cocheNuevo(INICIAL) }, piezas: [], destapados: [], existencias: {}, novedades: [], permisos: 0, huellas: {} });
+  ({ coche: INICIAL, coches: { [INICIAL]: cocheNuevo(INICIAL) }, piezas: [], destapados: [], existencias: {}, novedades: [], visitados: [], permisos: 0, huellas: {} });
 
 export function partidaNueva(inicio: string): Partida {
   const { vidas, dinero, bolsa } = jugadorInicial();
@@ -114,6 +116,9 @@ export function usarCoche(partida: Partida, coche: string): Partida {
   }
   return { ...partida, coche, bolsa, coches: { ...coches, [anterior]: Object.keys(sobra).length ? { ...viejo, guarda: sobra } : viejo, [coche]: nuevo } };
 }
+
+/** Llega a una tienda o a un taller: desde la primera vez, abre. */
+export const visitar = (partida: Partida, sitio: string): Partida => (partida.visitados.includes(sitio) ? partida : { ...partida, visitados: [...partida.visitados, sitio] });
 
 export const estaCompletado = ({ completados }: Partida, nivel: string): boolean => completados.includes(nivel);
 
