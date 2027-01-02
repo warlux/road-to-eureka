@@ -244,21 +244,21 @@ Todo se ve solo con `?dev` hasta T13.2, con su propia partida (`partida:dev`), s
 
 ### Fase 12 — Tiendas
 
-- [ ] **T12.1 Pantalla de tienda y tienda de items.** *(O, high)* Con su vendedor.
+- [x] **T12.1 Pantalla de tienda y tienda de items.** *(O, high)* Con su vendedor.
   Aceptación: visto bueno del autor; no se puede gastar lo que no se tiene ni pasar del maletero o de las existencias.
-  **Hecho, a falta de que lo pruebe el autor.** Las reglas de los tres locales están en `nucleo/tiendas.ts`; el marco, en `juego/Local.ts`, y lo que enseña cada uno, en `juego/Locales.ts`. Cada cosa tiene su botón con el precio, que compra sin preguntar. Lo que no se puede comprar también se pulsa, y el vendedor dice por qué. Las frases, en `juego/frases.ts`.
+  **Hecho y probado por el autor.** Las reglas de los tres locales están en `nucleo/tiendas.ts`; el marco, en `juego/Local.ts`, y lo que enseña cada uno, en `juego/Locales.ts`. Cada cosa tiene su botón con el precio, que compra sin preguntar. Lo que no se puede comprar también se pulsa, y el vendedor dice por qué. Las frases, en `juego/frases.ts`.
 - [ ] **T12.1.1 Existencias nuevas.** *(O, medium)* El reparto de 3.5, el aviso y la marca en el mapa.
   Aceptación: la misma partida da siempre lo mismo; no llega nada a una tienda a la que aún no se puede ir.
   **Hecho, a falta de que lo pruebe el autor.** Un permiso cuesta 50 000 y llega el 4 % de las veces. A la tienda que se acaba de abrir no llega nada: ya trae lo suyo.
-- [ ] **T12.2 Taller.** *(O, high)* Reparar, mejorar y cambiar de coche.
+- [x] **T12.2 Taller.** *(O, high)* Reparar, mejorar y cambiar de coche.
   Aceptación: visto bueno del autor; cada precio se ve antes de pagar.
-  **Hecho, a falta de que lo pruebe el autor.** Se cambia de coche en la lista de la izquierda, y el elegido sube a la rampa. Si el dinero no alcanza para reparar todo, repara lo que puede. Una placa nueva viene puesta.
-- [ ] **T12.3 Los 4 coches, dibujados.** *(O, high)* En el nivel por los cuatro lados y saltando, en el mapa y en la tienda. Dibujos propios.
+  **Hecho y probado por el autor.** Se cambia de coche en la lista de la izquierda, y el elegido sube a la rampa. Si el dinero no alcanza para reparar todo, repara lo que puede. Una placa nueva viene puesta.
+- [x] **T12.3 Los 4 coches, dibujados.** *(O, high)* En el nivel por los cuatro lados y saltando, en el mapa y en la tienda. Dibujos propios.
   Aceptación: visto bueno del autor; se distinguen a primera vista a su tamaño en el nivel.
-  **Hecho, a falta de que lo pruebe el autor.** Desde arriba en `pintor/coches.ts`, para el mapa y los niveles, y de perfil en `pintor/perfiles.ts`, para las pantallas.
-- [ ] **T12.4 Tienda de coches.** *(O, high)* Con su vendedora, la lona, las piezas y las sombras.
+  **Hecho y probado por el autor.** Desde arriba en `pintor/coches.ts`, para el mapa y los niveles, y de perfil en `pintor/perfiles.ts`, para las pantallas.
+- [x] **T12.4 Tienda de coches.** *(O, high)* Con su vendedora, la lona, las piezas y las sombras.
   Aceptación: visto bueno del autor; sin la pieza no se puede comprar aunque sobre dinero.
-  **Hecho, a falta de que lo pruebe el autor.** Comprar uno se celebra a pantalla completa (`juego/Estreno.ts`): entra rodando, dice su nombre y caen papelitos; se salta al pulsar. Después pregunta si se lo lleva o lo deja en el taller, y hasta que se conteste no hay nada más que pulsar; si se cierra la página sin contestar, está en el taller. Los números se comparan con los del que se lleva. Para probar sin jugarlo todo, `?dev&abierto&dinero=5000000&piezas`.
+  **Hecho y probado por el autor.** Comprar uno se celebra a pantalla completa (`juego/Estreno.ts`): entra rodando, dice su nombre y caen papelitos; se salta al pulsar. Después pregunta si se lo lleva o lo deja en el taller, y hasta que se conteste no hay nada más que pulsar; si se cierra la página sin contestar, está en el taller. Los números se comparan con los del que se lleva. Para probar sin jugarlo todo, `?dev&abierto&dinero=5000000&piezas`.
 
 ### Fase 13 — Equilibrio
 

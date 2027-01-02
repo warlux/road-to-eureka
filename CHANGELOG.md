@@ -2,6 +2,22 @@
 
 Lo que cambia en el juego, contado para quien lo juega. Lo más nuevo va arriba.
 
+## 0.3.0 · 1 de enero de 2027
+
+Un escudo que hay que saber usar, y tiendas a la vista.
+
+### Lo más nuevo
+
+- En el mapa ya se ven dos tiendas y un taller. Todavía están cerrados, pero puedes ver dónde quedan.
+- Cuando te quedas sin energía, tu coche estalla y se ve cómo quedó.
+
+### Lo que cambia
+
+- El escudo se gasta en cuanto lo enciendes y ya no se puede apagar. Aguanta un golpe o dura 20 segundos, lo que llegue antes, y al final late cada vez más rápido para avisarte.
+- Después de perder un escudo hay que esperar 3 segundos para encender otro. En su casilla ves cuánto falta.
+- Al gastar lo último que te quedaba de un objeto ya no se elige otro solo. Así no usas algo sin querer.
+- Los peajes se ven atravesados en la pista también cuando el camino va hacia arriba o hacia abajo.
+
 ## 0.2.5 · 1 de enero de 2027
 
 Un mapa más grande.
