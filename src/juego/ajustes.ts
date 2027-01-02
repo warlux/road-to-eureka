@@ -60,8 +60,6 @@ export const EN_PRUEBA = {
   topeTamano: 16,
   /** Opacidad del tope al empujar de frente, de 0 a 1. */
   topeFuerza: 0.7,
-  /** Cómo se acaba el escudo: cuál de los `FINALES`, desde 1. */
-  finEscudo: 1,
 };
 /**
  * Límite que frena al carro, realzado con su propio color en el trozo que toca. `deslizando`: parte de su fuerza al

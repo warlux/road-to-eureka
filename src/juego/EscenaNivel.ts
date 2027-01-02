@@ -23,7 +23,6 @@ import { GIRO, LARGO_TUNEL, pintarPista, pintarTablero, pintarTunel, type Aspect
 import {
   DESCUBRIR_MS,
   EN_PRUEBA,
-  ESCUDO,
   GIRO_CARRO,
   MARGEN_CESPED,
   MOMENTO_MS,
@@ -144,8 +143,6 @@ export class EscenaNivel extends Phaser.Scene {
   /** Px de mundo de cada px de la imagen del coche. */
   #talla = 1;
   #escudo!: CapaEscudo;
-  /** Lo que queda del ensayo de su final, en ms. */
-  #ensayo = 0;
   /** Centro del carro tal como se dibuja, en casillas. */
   centroCarro = { x: 0, y: 0 };
   /** Lo que se oye en este fotograma sin ser un evento de la simulación. */
@@ -270,11 +267,6 @@ export class EscenaNivel extends Phaser.Scene {
   ajustarZoom(casillas: number): void {
     this.#casillas = casillas;
     this.#encuadrar();
-  }
-
-  /** Enseña cómo se acaba el escudo, sin encender ninguno. Solo para pruebas. */
-  ensayarEscudo(): void {
-    this.#ensayo = ESCUDO.finMs + 700;
   }
 
   override update(): void {
@@ -663,8 +655,7 @@ export class EscenaNivel extends Phaser.Scene {
     else this.#agua.limpiar();
     this.#muerte.pintar(t, x - camaraX, y - camaraY, width, height, this.#lado, delta, cerca);
     if (muerto(estado)) this.#escudo.limpiar();
-    else this.#escudo.pintar(this.#ensayo || (estado.escudoActivo ? Math.max(1, (estado.escudoHasta - estado.paso + 1 - alfa) * PASO_MS) : 0), { x, y, escala: this.#carro.scale / this.#talla, giro: this.#giro, capa: this.#carro.depth }, this.centroCarro, delta);
-    this.#ensayo = Math.max(0, this.#ensayo - delta);
+    else this.#escudo.pintar(estado.escudoActivo ? Math.max(1, (estado.escudoHasta - estado.paso + 1 - alfa) * PASO_MS) : 0, { x, y, escala: this.#carro.scale / this.#talla, giro: this.#giro, capa: this.#carro.depth }, this.centroCarro, delta);
     this.#sombra
       .setVisible(vuelo !== null)
       .setPosition(x + VUELO_SOMBRA * alza * escala, y + VUELO_SOMBRA * alza * escala)

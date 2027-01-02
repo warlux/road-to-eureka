@@ -9,7 +9,6 @@ import { jugadorInicial, type EstadoSim, type Jugador } from '../nucleo/sim/esta
 import type { Simulacion } from '../nucleo/sim/Simulacion.ts';
 import { VEHICULO_V1 } from '../nucleo/vehiculos.ts';
 import { EN_PRUEBA, VISTA } from './ajustes.ts';
-import { FINALES } from './finEscudo.ts';
 import type { EscenaNivel } from './EscenaNivel.ts';
 
 declare global {
@@ -76,7 +75,7 @@ const guardarAjustes = (ajustes: Ajustes): void =>
   localStorage.setItem(CLAVE_AJUSTES, JSON.stringify(Object.fromEntries(CLAVES.filter((c) => ajustes[c] !== DE_FABRICA[c]).map((c) => [c, ajustes[c]]))));
 
 /** Panel para probar valores en vivo. Recuerda los valores al recargar. */
-function panelAjustes(ajustes: Ajustes, alCambiar: () => void, ensayar: () => void): HTMLElement {
+function panelAjustes(ajustes: Ajustes, alCambiar: () => void): HTMLElement {
   const panel = cartel({ bottom: '8px', right: '8px', pointerEvents: 'auto', whiteSpace: 'normal', width: '210px' });
   const aplicar = (): void => {
     guardarAjustes(ajustes);
@@ -112,27 +111,6 @@ function panelAjustes(ajustes: Ajustes, alCambiar: () => void, ensayar: () => vo
     mando('Tamaño del tope (px)', 'topeTamano', 4, 40, 1),
     mando('Fuerza del tope', 'topeFuerza', 0, 1, 0.05),
   ];
-  const finales = document.createElement('div');
-  finales.style.margin = '4px 0 8px';
-  finales.append('Final del escudo');
-  const opciones = FINALES.map((nombre, i) => {
-    const opcion = document.createElement('button');
-    opcion.textContent = `${i + 1}. ${nombre}`;
-    Object.assign(opcion.style, { display: 'block', width: '100%', marginTop: '3px' });
-    opcion.addEventListener('click', () => {
-      ajustes.finEscudo = i + 1;
-      marcar();
-      aplicar();
-      ensayar();
-      opcion.blur();
-    });
-    finales.append(opcion);
-    return opcion;
-  });
-  const marcar = (): void => opciones.forEach((opcion, i) => (opcion.style.outline = ajustes.finEscudo === i + 1 ? '2px solid #ffe14d' : ''));
-  marcar();
-  refrescar.push(marcar);
-  panel.append(finales);
   const boton = document.createElement('button');
   boton.textContent = 'Valores originales';
   boton.addEventListener('click', () => {
@@ -201,7 +179,7 @@ export function crearAyudas(): Ayudas {
     jugador.vehiculo = conVelocidad(jugador).vehiculo;
     escena.ajustarZoom(ajustes.casillas);
   };
-  const panel = panelAjustes(ajustes, aplicarAjustes, () => escena?.ensayarEscudo());
+  const panel = panelAjustes(ajustes, aplicarAjustes);
   panel.hidden = true;
 
   window.addEventListener('keydown', (e) => {

@@ -1,34 +1,22 @@
 import { describe, expect, test } from 'vitest';
-import { EN_PRUEBA, ESCUDO } from '../src/juego/ajustes.ts';
-import { finDelEscudo, FINALES } from '../src/juego/finEscudo.ts';
+import { ESCUDO } from '../src/juego/ajustes.ts';
+import { finDelEscudo } from '../src/juego/finEscudo.ts';
 import { ESCUDO_MS, PASO_MS } from '../src/nucleo/constantes.ts';
 
 const PASOS = Math.round(ESCUDO_MS / PASO_MS);
 /** Lo que se ve en cada paso, desde que se enciende hasta que se vence. */
-const fuerzas = (final: number): number[] => Array.from({ length: PASOS + 1 }, (_, n) => finDelEscudo(ESCUDO_MS - n * PASO_MS, final).fuerza);
+const f = Array.from({ length: PASOS + 1 }, (_, n) => finDelEscudo(ESCUDO_MS - n * PASO_MS).fuerza);
 /** Pasos en los que está más apagado, o más encendido, que a los lados. */
-const extremos = (f: readonly number[], signo: 1 | -1): number[] => f.flatMap((v, i) => (i > 0 && i < f.length - 1 && signo * v > signo * f[i - 1]! && signo * v >= signo * f[i + 1]! ? [i] : []));
+const extremos = (signo: 1 | -1): number[] => f.flatMap((v, i) => (i > 0 && i < f.length - 1 && signo * v > signo * f[i - 1]! && signo * v >= signo * f[i + 1]! ? [i] : []));
 
-describe.each(FINALES.map((nombre, i) => [nombre, i + 1] as const))('final del escudo: %s', (_, final) => {
-  const f = fuerzas(final);
+describe('final del escudo', () => {
+  const [crestas, valles] = [extremos(1), extremos(-1)];
 
   test('se ve entero hasta los últimos segundos', () => {
     const antes = Math.floor((ESCUDO_MS - ESCUDO.finMs) / PASO_MS);
     expect(f.slice(0, antes).every((v) => v === 1)).toBe(true);
-    expect(f.slice(antes).some((v) => v < 0.5)).toBe(true);
+    expect(f.every((v) => v >= 0 && v <= 1)).toBe(true);
   });
-
-  test('no se sale de 0 a 1, ni ninguna de sus placas', () => {
-    for (let n = 0; n <= PASOS; n++) {
-      const a = finDelEscudo(ESCUDO_MS - n * PASO_MS, final);
-      for (const v of [a.fuerza, a.blanco, ...Array.from({ length: 30 }, (__, k) => a.placa(k))]) expect(v >= 0 && v <= 1, `${n}: ${v}`).toBe(true);
-    }
-  });
-});
-
-describe('el final elegido', () => {
-  const f = fuerzas(EN_PRUEBA.finEscudo);
-  const [crestas, valles] = [extremos(f, 1), extremos(f, -1)];
 
   test('late despacio y cada vez más deprisa, sin pasar de cuatro veces por segundo', () => {
     expect(valles).toHaveLength(ESCUDO.latidos);

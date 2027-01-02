@@ -2,7 +2,7 @@
 // que conduce, como un armadillo hecho bola, y el carro se ve siempre por dentro.
 import * as Phaser from 'phaser';
 import { PISTA } from '../nucleo/constantes.ts';
-import { EN_PRUEBA, ESCUDO } from './ajustes.ts';
+import { ESCUDO } from './ajustes.ts';
 import { finDelEscudo } from './finEscudo.ts';
 import { claveMancha, crearManchas } from './Sellos.ts';
 
@@ -75,7 +75,7 @@ export class CapaEscudo {
   #ms = 0;
   #antes: { readonly x: number; readonly y: number } | null = null;
   /** Cambia en los últimos segundos. */
-  #aspecto = finDelEscudo(Infinity, 1);
+  #aspecto = finDelEscudo(Infinity);
 
   constructor(escena: Phaser.Scene) {
     crearManchas(escena);
@@ -111,7 +111,7 @@ export class CapaEscudo {
 
     const t = this.#luz;
     // Al vencerse sigue desde donde estaba.
-    if (encendido) this.#aspecto = finDelEscudo(queda, EN_PRUEBA.finEscudo);
+    if (encendido) this.#aspecto = finDelEscudo(queda);
     // Se abre pasándose un poco; al vencerse se hincha y se deshace.
     const tamano = this.#aspecto.tamano * (encendido ? 0.3 + 0.7 * (1 + 2.4 * (t - 1) ** 3 + 1.4 * (t - 1) ** 2) : 1 + 0.35 * (1 - t * t));
     const fuerza = (encendido ? Math.min(1, t * 1.6) : t) * this.#aspecto.fuerza;
@@ -128,8 +128,7 @@ export class CapaEscudo {
     this.#detras.fillStyle(0x04206e, 0.3).fillCircle(0, 0, radio * 0.98);
     this.#placas(radio, escala);
     this.#cometas(radio, escala);
-    const blanco = Math.max(0.75 * fogonazo, this.#aspecto.blanco);
-    if (blanco) this.#delante.fillStyle(0xffffff, blanco).fillCircle(0, 0, radio * 0.97);
+    if (fogonazo) this.#delante.fillStyle(0xffffff, 0.75 * fogonazo).fillCircle(0, 0, radio * 0.97);
   }
 
   /** `u`: vuelta desde el morro, 0, por encima, hasta la cola, π. `v`: a los lados. Con el morro hacia arriba. */
@@ -141,7 +140,6 @@ export class CapaEscudo {
     };
     const paso = (2 * Math.PI) / FRANJAS;
     const fase = this.#rodado % paso;
-    const vueltas = Math.floor(this.#rodado / paso);
     // Un reflejo que cruza la bola de lado a lado cada cierto tiempo.
     const reflejo = ((this.#ms % ESCUDO.reflejoMs) / ESCUDO.reflejoMs) * 5 - 2.5;
     for (let i = 0; i < FRANJAS; i++) {
@@ -149,9 +147,6 @@ export class CapaEscudo {
       const encima = Math.sin((u0 + u1) / 2) > 0;
       const g = encima ? this.#delante : this.#detras;
       for (let j = 0; j < 3; j++) {
-        // La misma placa conserva su número aunque ruede.
-        const suya = this.#aspecto.placa((((i + vueltas) % FRANJAS) * 3) + j);
-        if (suya < 0.01) continue;
         const [v0, v1] = [LATERALES[j]! + JUNTA / 2, LATERALES[j + 1]! - JUNTA / 2];
         const lado = (desde: Punto, hasta: Punto): Punto[] => Array.from({ length: TRAMOS + 1 }, (_, n) => punto(desde[0] + ((hasta[0] - desde[0]) * n) / TRAMOS, desde[1] + ((hasta[1] - desde[1]) * n) / TRAMOS));
         // Solo lo que queda en su mitad de la bola: así no se dobla sobre el canto.
@@ -160,20 +155,18 @@ export class CapaEscudo {
         const [morro, cola] = [lado([a, v0], [a, v1]), lado([b, v1], [b, v0])];
         const contorno = [...morro, ...lado([a, v1], [b, v1]), ...cola, ...lado([b, v0], [a, v0])].map(([px, py]) => new Phaser.Math.Vector2(px, py));
         if (!encima) {
-          g.lineStyle(0.5 * escala, 0x2b86ff, 0.2 * suya).strokePoints(contorno, true);
+          g.lineStyle(0.5 * escala, 0x2b86ff, 0.2).strokePoints(contorno, true);
           continue;
         }
         // Más densa hacia el canto; en el centro casi no tapa el carro.
         const z = Math.cos((v0 + v1) / 2) * Math.sin((a + b) / 2);
         const brillo = Math.max(0, 1 - Math.abs((v0 + v1) / 2 + 0.5 * Math.cos((a + b) / 2) - reflejo) / 0.55);
-        g.fillStyle((i + j) % 2 ? 0x1f7dff : 0x1450e0, (0.03 + 0.5 * (1 - z)) * suya).fillPoints(contorno, true);
-        // Al titilar, antes de apagarse, suelta un destello.
-        if (suya < 1) g.fillStyle(0xe6fbff, 3 * suya * (1 - suya) * (1.1 - z)).fillPoints(contorno, true);
-        if (brillo) g.fillStyle(0xc8f8ff, 0.3 * brillo * suya).fillPoints(contorno, true);
-        g.lineStyle(1.5 * escala, 0x18b4ff, 0.12 * suya).strokePoints(contorno, true);
-        g.lineStyle(0.5 * escala, 0x5cecff, (0.22 + 0.4 * (1 - z)) * suya).strokePoints(contorno, true);
+        g.fillStyle((i + j) % 2 ? 0x1f7dff : 0x1450e0, 0.03 + 0.5 * (1 - z)).fillPoints(contorno, true);
+        if (brillo) g.fillStyle(0xc8f8ff, 0.3 * brillo).fillPoints(contorno, true);
+        g.lineStyle(1.5 * escala, 0x18b4ff, 0.12).strokePoints(contorno, true);
+        g.lineStyle(0.5 * escala, 0x5cecff, 0.22 + 0.4 * (1 - z)).strokePoints(contorno, true);
         // El borde de delante, que es el que corta el aire, más vivo.
-        g.lineStyle(0.7 * escala, 0xeaffff, (0.2 + 0.4 * (1 - z)) * suya).strokePoints(morro.map(([px, py]) => new Phaser.Math.Vector2(px, py)), false);
+        g.lineStyle(0.7 * escala, 0xeaffff, 0.2 + 0.4 * (1 - z)).strokePoints(morro.map(([px, py]) => new Phaser.Math.Vector2(px, py)), false);
       }
     }
   }
