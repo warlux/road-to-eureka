@@ -11,7 +11,7 @@ import { anotarHuella, anotarSecretos, comoSeDejo, completar, gastarPermiso, jug
 import { LADOS } from '../src/nucleo/pistas.ts';
 import { jugadorInicial, type Antes, type EstadoSim, type Jugador } from '../src/nucleo/sim/estado.ts';
 import { pelear } from './botJefe.ts';
-import { Conductor, hacia, seguirRuta } from './conductor.ts';
+import { Conductor, hacia, rutaTranquila, seguirRuta } from './conductor.ts';
 import { eureka, nivel, pista } from './niveles.ts';
 
 const NIVELES = readdirSync('src/datos/niveles').filter((f) => f.endsWith('.json')).map((f) => leerNivel(readFileSync(`src/datos/niveles/${f}`, 'utf8').replaceAll('\r\n', '\n')));
@@ -90,7 +90,7 @@ describe('todos se pueden completar al volver, llevando un salto donde haga falt
     // Sin haber tocado nada, el jefe sigue ahí, y eso se juega aparte.
     for (const antes of [arrasado(n), ...(conJefe ? [] : [tras(n, new Conductor(n).mundo.estado)])]) {
       const c = volver(n, antes, jugadorInicial({ salto: 9 }));
-      seguirRuta(c, analizar(n).ruta!);
+      seguirRuta(c, rutaTranquila(n));
       expect(c.estado.fin).toBe('nivelCompleto');
     }
   });

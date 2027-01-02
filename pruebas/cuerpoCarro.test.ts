@@ -1,7 +1,7 @@
 // Cómo se ve el carro: volando, cayendo, hundiéndose, estallando y a salvo tras un golpe del jefe.
 import { describe, expect, test } from 'vitest';
 import { MUERTE, PARPADEO, VUELO_ESCALA } from '../src/juego/ajustes.ts';
-import { cuerpoCarro } from '../src/juego/cuerpoCarro.ts';
+import { cuerpoCarro, subido } from '../src/juego/cuerpoCarro.ts';
 import { MUERTE_MS, pasos } from '../src/nucleo/constantes.ts';
 import { jugadorInicial, type EstadoSim } from '../src/nucleo/sim/estado.ts';
 import { Conductor } from './conductor.ts';
@@ -28,6 +28,20 @@ test('volando crece hasta la mitad del salto y vuelve a su tamaño', () => {
   expect(en(0)).toBeCloseTo(1);
   expect(en(0.5)).toBeCloseTo(1 + VUELO_ESCALA, 2);
   expect(en(1)).toBeCloseTo(1);
+});
+
+test('al cruzar un puente por encima sube poco a poco, llega arriba en el hueco y vuelve a bajar', () => {
+  for (const tablero of ['H', 'V'] as const) {
+    const a = (d: number): number => subido(tablero, tablero === 'H' ? { x: d, y: 50 } : { x: 50, y: d });
+    expect([0, 12, 50, 88, 100].map(a)).toEqual([0, 0, 1, 0, 0]);
+    expect(a(18)).toBeGreaterThan(0);
+    expect(a(18)).toBeLessThan(a(21));
+    expect(a(30)).toBe(1);
+  }
+  const arriba = cuerpoCarro(con(), 1, { ...vivo, sobre: 1 });
+  expect(arriba.talla).toBeGreaterThan(1.05);
+  expect(arriba.talla).toBeLessThan(1.2);
+  expect({ ...arriba, alza: 0, talla: 1 }).toEqual(ENTERO);
 });
 
 describe('muerto', () => {

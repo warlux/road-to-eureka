@@ -531,6 +531,14 @@ const RECETAS = {
       { onda: 'ruido', tono: 0.8, vol: 0.08, dura: 460, ataque: 60, filtro: { tipo: 'bandpass', hz: [1800, 380], q: 0.9 } },
     ],
   },
+  tablas: {
+    que: 'Las tablas de un puente, al subirse encima',
+    varia: 0.08,
+    capas: [
+      ...[[0, 205], [62, 176], [131, 214], [190, 168]].map(([desde, hz]): Capa => ({ onda: 'triangle', tono: [hz!, hz! * 0.62], vol: 0.13, desde: desde!, dura: 52 })),
+      { onda: 'ruido', tono: [0.34, 0.2], vol: 0.07, dura: 250, ataque: 30, aguanta: 0.4, filtro: { tipo: 'bandpass', hz: [620, 330], q: 3 } },
+    ],
+  },
   ponTaller: {
     que: 'El mecánico clava el poste de su taller en la escuela de manejo',
     capas: [

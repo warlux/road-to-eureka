@@ -328,7 +328,9 @@ Unidades en píxeles de mundo. Una pista mide 100×100; el pasillo, 40; el carro
 
 - Un puente es un cruce a dos alturas. `tablero: 'H' | 'V'` indica qué eje va por arriba.
 - El eje del carro se decide **cada vez que entra** (corrige L7) y pone barandas direccionales en los dos lados del otro eje.
-- Si el carro va por el eje inferior, el tablero se dibuja encima de él y **lo tapa**: es opaco, del color de su bloque. Todo el puente se enciende o se apaga a la vez. **Diferencia con v1**, donde el tablero era transparente y solo se encendía el eje por el que se circulaba: al cruzar por debajo, los brazos de arriba cambiaban de color y volvían. Un jefe que cruza por arriba se sigue viendo.
+- **Es un puente viejo de madera (a petición del autor):** tablas torcidas y agrietadas, cuerdas a los lados y huecos por los que se ve lo oscuro de abajo, para que se sepa que es un puente y que se puede romper. El camino de abajo queda en sombra junto a él. Está en `pintor/puente.ts`, y el editor lo dibuja igual.
+- **Por arriba o por abajo.** Por arriba, el carro se ve entero, sube un poco y echa sombra, y las tablas suenan (`tablas`). Por abajo, el puente **lo tapa**: solo se adivina entre las tablas.
+- Todo el puente se enciende o se apaga a la vez. **Diferencia con v1**, donde el tablero era transparente y solo se encendía el eje por el que se circulaba: al cruzar por debajo, los brazos de arriba cambiaban de color y volvían. Un jefe que cruza por arriba se sigue viendo.
 - **Romper:** con la sierra activa, la caja de la sierra entera dentro del centro y circulando por el tablero. El puente queda `roto`, la sierra se apaga, y el carro cae al centro con el eje inferior.
 - **Puente roto por el eje del tablero:** al tocar la zona central cae al centro y pasa al eje inferior. Con un salto usado desde el brazo, mirando hacia el hueco, avanza 70 px y cruza. Es el mismo salto normal de 5.6: con el carro entero en el brazo, 70 px salvan justo el centro. Desde más atrás se queda corto y cae, y una puerta al otro lado lo recorta sin impedir el cruce.
 
@@ -498,7 +500,7 @@ Pedido por el autor; se adelanta desde la fase 9. Efectos cortos con carácter d
 | Usar | salto, rampa, salto largo, aterrizar, sierra mientras corta, romper con ella, escudo encendido y vencido, abrir un túnel, cambiar de item, usar algo sin tenerlo |
 | Modo jefe | empezar, volver a él, cambio de fase, la cuenta de un arma y su aparición, las compuertas al cerrarse y al abrirse, cortar al jefe y las chispas si no se le puede herir, lo que quedaba en el aire al apagarse |
 | Combate | láser, bola de fuego, mortero al avisar y al estallar, dejar una TNT, su mecha y su explosión, recibir un proyectil, chocar con el jefe, jefe herido y jefe derrotado |
-| Camino | descubrir un bloque, puerta que se cierra, romper un puente, reaparecer, nivel completo |
+| Camino | descubrir un bloque, puerta que se cierra, romper un puente, las tablas al pasar por encima, reaparecer, nivel completo |
 | Menús | moverse, aceptar, volver atrás, abrir y cerrar el mapa y la pausa |
 | Carteles | la tabla que baja y se balancea |
 | Final del nivel | cada objeto encontrado, el dinero que sube, los secretos |
@@ -1347,7 +1349,7 @@ Alternativa si el SVG no convence: paquetes CC0 de Kenney (carreras y tanques ce
 | D24 | En el aire se puede cambiar de item, pero no usarlo hasta aterrizar | 5.2 |
 | D25 | Al cerrar la pestaña con un nivel de la partida a medias, el navegador pide confirmación: con WASD, `Control` + `W` la cierra y el juego no lo puede impedir | 6.6 |
 | D26 | **Hito de paridad aprobado por el autor el 30 de diciembre de 2026**, con toda la lista de 10.3 | T6.4, 10.3 |
-| D27 | El tablero de un puente tapa lo que pasa por debajo, y el puente se enciende entero | 5.4 |
+| D27 | El tablero de un puente tapa lo que pasa por debajo, y el puente se enciende entero. Es de madera vieja, para que se vea que se rompe | 5.4 |
 | D28 | El validador solo avisa de lo que estropea la partida. Perder cuenta como salida. Un bloque en varios trozos, un brazo suelto o un callejón con abismo pueden ser a propósito | T1.4, T7.5 |
 | D29 | Hay secretos de pista, al entrar, y de objeto, al recogerlo | 5.11, T7.7 |
 | D30 | El editor se rediseña: claro, para 1920 × 900, con selección por objeto, pista o bloque, y panel de propiedades | 9.1, T7.7, T7.8 |

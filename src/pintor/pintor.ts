@@ -231,34 +231,6 @@ function pintarHueco(p: Pincel, tipo: 'abismo' | 'agua', estado: EstadoBloque, e
   if (estado !== 'activo') p.poligono(octogono(0.9), estilo.velo);
 }
 
-/** Tablero de un puente. Va encima del carro cuando este circula por el eje inferior, y entero lo tapa (5.4). `estado`: el de su bloque. */
-export function pintarTablero(ctx: Ctx, tablero: Tablero, roto: boolean, estado: EstadoBloque, d: Destino, estilo: Estilo = ESTILO_V1): void {
-  const p = new Pincel(ctx, d);
-  const { color, borde, rotura } = estilo.tablero;
-  const [desde, hasta] = [M - estilo.borde.grosor, F + estilo.borde.grosor];
-  // En horizontal, `a` recorre el tablero y `b` lo cruza.
-  const caja = (a: number, b: number, largo: number, ancho: number, c: string): void =>
-    p.caja(tablero === 'H' ? { x: a, y: b, w: largo, h: ancho } : { x: b, y: a, w: ancho, h: largo }, c);
-
-  if (!roto) caja(desde, M, hasta - desde, F - M, estilo.pasillo[estado === 'activo' ? 'activo' : 'descubierto']);
-  const TABLAS = 8;
-  const paso = (hasta - desde) / TABLAS;
-  const quedan = (i: number): boolean => !roto || i === 0 || i === TABLAS - 1;
-  for (let i = 0; i < TABLAS; i++) if (quedan(i)) caja(desde + i * paso + paso * 0.2, M, paso * 0.6, F - M, color);
-  // Barandas: enteras, o solo los extremos si está roto.
-  const tramos = roto ? [[desde, paso], [hasta - paso, paso]] as const : [[desde, hasta - desde]] as const;
-  for (const b of [M - 4, F]) {
-    for (const [a, largo] of tramos) {
-      caja(a, b, largo, 4, borde);
-      caja(a, b + 1, largo, 2, color);
-    }
-  }
-  if (!roto) return;
-  for (const lado of tablero === 'H' ? (['E', 'O'] as const) : (['N', 'S'] as const)) {
-    p.hacia(lado, (c) => trazo(c, zigzag(M, F, desde + paso, 4, 5), rotura, 2));
-  }
-}
-
 export interface AspectoTunel {
   /** Lleva el rótulo EUREKA. */
   readonly meta: boolean;

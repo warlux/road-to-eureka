@@ -10,8 +10,9 @@ import type { ItemId } from '../nucleo/items.ts';
 import { ejeDelCamino, esMuralla, type Muralla } from '../nucleo/muros.ts';
 import { alLargo, ejeTunel, indexar, trasLaMeta, tunelDe, type Casilla, type Nivel, type PistaNivel } from '../nucleo/nivel.ts';
 import { COMPUERTA, type FormaPista, type Lado } from '../nucleo/pistas.ts';
-import { LARGO_TUNEL, pintarPista, pintarTablero, pintarTunel, uniforme, type Destino } from '../pintor/pintor.ts';
-import { ESTILO_V1, type Estilo } from '../pintor/estilo.ts';
+import { LARGO_TUNEL, pintarPista, pintarTunel, uniforme, type Destino } from '../pintor/pintor.ts';
+import { pintarPuente } from '../pintor/puente.ts';
+import { ESTILO_V1, type Estilo, type MaderaPuente } from '../pintor/estilo.ts';
 import { pintarMuro } from '../pintor/muro.ts';
 import { tumbarPeaje } from '../pintor/restos.ts';
 import { coloresDe } from './bloques.ts';
@@ -209,13 +210,14 @@ function pintarBordillo(ctx: Ctx, x0: number, y0: number, x1: number, y1: number
   ctx.restore();
 }
 
+const maderaLisa = (c: string): MaderaPuente => ({ tablas: [c], luz: c, veta: c, canto: c, cuerda: c, poste: c });
 /** Silueta de una pista: el mismo dibujo, todo de un color. */
 const SOMBRA: Estilo = ((c) => ({
   pasillo: { activo: c, descubierto: c },
   borde: { color: c, grosor: ESTILO_V1.borde.grosor },
   flecha: { ...ESTILO_V1.flecha, color: c, barrera: c },
   rampa: { ...ESTILO_V1.rampa, color: c, brillo: c },
-  tablero: { color: c, borde: c, rotura: c },
+  puente: { ...maderaLisa(c), sombra: [c, c], apagado: maderaLisa(c) },
   tunel: { techo: c, luz: c, borde: c, boca: c, reja: c, rotulo: c },
   abismo: [c],
   agua: { fondo: c, anillos: [c], olas: c },
@@ -354,7 +356,7 @@ function pintarTextoCartel(ctx: Ctx, texto: string | undefined, { x, y, lado }: 
 
 function pintarForma(ctx: Ctx, forma: FormaPista, d: Destino, cerrados: readonly Lado[] = [], estilo: Estilo = ESTILO_V1): void {
   pintarPista(ctx, forma, uniforme('descubierto'), d, estilo, { cerrados });
-  if (forma.tablero) pintarTablero(ctx, forma.tablero, false, 'descubierto', d, estilo);
+  if (forma.tablero) pintarPuente(ctx, forma.tablero, false, 'descubierto', d, estilo);
 }
 
 /** En la esquina, que en todas las pistas queda fuera del pasillo. */

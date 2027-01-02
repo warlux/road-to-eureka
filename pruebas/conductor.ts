@@ -1,6 +1,6 @@
 // Ayudas para manejar una simulación desde las pruebas: órdenes sueltas y un bot que sigue una ruta.
-import type { PasoRuta } from '../src/nucleo/analisis.ts';
-import type { ItemContable } from '../src/nucleo/items.ts';
+import { analizar, type PasoRuta } from '../src/nucleo/analisis.ts';
+import type { ItemContable, ItemId } from '../src/nucleo/items.ts';
 import type { Casilla, Nivel } from '../src/nucleo/nivel.ts';
 import { LADOS, VECINO, type Lado } from '../src/nucleo/pistas.ts';
 import { jugadorInicial, type Entrada, type EstadoSim, type Evento, type Jugador, type Mundo } from '../src/nucleo/sim/estado.ts';
@@ -139,6 +139,12 @@ const enCentro = ({ x, y }: { x: number; y: number }): boolean =>
 
 /** Lado de `a` por el que se va hacia `b`. */
 const ladoEntre = (a: Casilla, b: Casilla): Lado => (b.x > a.x ? 'E' : b.x < a.x ? 'O' : b.y > a.y ? 'S' : 'N');
+
+const GOLPEAN: readonly (ItemId | undefined)[] = ['bomba', 'muro', 'muroGrande', 'tnt'];
+
+/** La ruta de quien ya se sabe el nivel: sin volar ni llevarse golpes. Si no hay ninguna así, la más corta. */
+export const rutaTranquila = (n: Nivel): readonly PasoRuta[] =>
+  analizar({ ...n, pistas: n.pistas.filter((p) => p.tipo !== 'rampa' && !GOLPEAN.includes(p.item)) }).ruta ?? analizar(n).ruta!;
 
 /**
  * Sigue la ruta casilla a casilla solo con las teclas. Pulsa hacia la casilla siguiente y, mientras

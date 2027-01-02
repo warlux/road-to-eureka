@@ -19,7 +19,8 @@ import { VEHICULO_V1 } from '../nucleo/vehiculos.ts';
 import type { Sonido } from '../sonido/catalogo.ts';
 import { TONO_COCHE } from '../pintor/coches.ts';
 import { ESTILO_V1 } from '../pintor/estilo.ts';
-import { GIRO, LARGO_TUNEL, pintarPista, pintarTablero, pintarTunel, type AspectoTunel, type Destino } from '../pintor/pintor.ts';
+import { GIRO, LARGO_TUNEL, pintarPista, pintarTunel, type AspectoTunel, type Destino } from '../pintor/pintor.ts';
+import { pintarPuente } from '../pintor/puente.ts';
 import {
   DESCUBRIR_MS,
   EN_PRUEBA,
@@ -45,7 +46,7 @@ import { CapaMuerte, tramo } from './CapaMuerte.ts';
 import { CapaNiebla } from './CapaNiebla.ts';
 import { CapaRestos } from './CapaRestos.ts';
 import { CapaSenales } from './CapaSenales.ts';
-import { cuerpoCarro, type CuerpoCarro } from './cuerpoCarro.ts';
+import { cuerpoCarro, subido, type CuerpoCarro } from './cuerpoCarro.ts';
 import { Efectos } from './Efectos.ts';
 import { dibujoEn } from './imagenesItems.ts';
 import { LADO_COCHE, pintarCocheNivel } from './imagenCoche.ts';
@@ -165,6 +166,8 @@ export class EscenaNivel extends Phaser.Scene {
   readonly #movimientoReducido = window.matchMedia('(prefers-reduced-motion: reduce)');
   /** El carro ya ha volado en pedazos. */
   #estallado = false;
+  /** Va por encima de un puente. */
+  #enPuente = false;
   /** Hacia dónde apunta el carro, en radianes. Sigue a la mira poco a poco. */
   #giro = 0;
 
@@ -575,7 +578,7 @@ export class EscenaNivel extends Phaser.Scene {
         const debajo = i === actual && ejePuente !== null && ejePuente !== tablero;
         this.#tableros
           .get(i)!
-          .setTexture(this.#textura(`tablero:${tablero}:${roto}:${e.centro}`, 1, (ctx, d) => pintarTablero(ctx, tablero, roto, e.centro, d)))
+          .setTexture(this.#textura(`tablero:${tablero}:${roto}:${e.centro}`, 1, (ctx, d) => pintarPuente(ctx, tablero, roto, e.centro, d)))
           .setPosition(p.x * lado, p.y * lado)
           .setDepth(debajo ? CAPA.tableroEncima : CAPA.tablero)
           .setVisible(e.centro !== 'oculto');
@@ -618,7 +621,7 @@ export class EscenaNivel extends Phaser.Scene {
     // Cae si está sobre un hueco o fuera de las pistas; si lo destruye un golpe, tiembla y estalla.
     const bajo = this.#opciones.nivel.pistas[this.#en(Math.floor((carro.x + CARRO / 2) / PISTA), Math.floor((carro.y + CARRO / 2) / PISTA)) ?? -1];
     const cae = muerto(estado) && this.hueco !== null;
-    const cuerpo = cuerpoCarro(estado, alfa, { hueco: !cae ? null : bajo?.tipo === 'agua' ? 'agua' : 'otro', quieto });
+    const cuerpo = cuerpoCarro(estado, alfa, { hueco: !cae ? null : bajo?.tipo === 'agua' ? 'agua' : 'otro', sobre: this.#subirAlPuente(), quieto });
     let { x, y } = vista;
     if (cae && bajo) {
       // Murió al tocar el borde: se lo traga el centro.
@@ -631,7 +634,7 @@ export class EscenaNivel extends Phaser.Scene {
     if (muerto(estado)) this.#escudo.limpiar();
     else this.#escudo.pintar(estado.escudoActivo ? Math.max(1, (estado.escudoHasta - estado.paso + 1 - alfa) * PASO_MS) : 0, { x, y, escala: this.#carro.scale / this.#talla, giro: this.#giro, capa: this.#carro.depth }, this.centroCarro, delta);
     this.#sombra
-      .setVisible(vuelo !== null)
+      .setVisible(cuerpo.alza > 0)
       .setPosition(x + VUELO_SOMBRA * cuerpo.alza * escala, y + VUELO_SOMBRA * cuerpo.alza * escala)
       .setRotation(giro)
       .setScale(escala * this.#talla);
@@ -641,6 +644,18 @@ export class EscenaNivel extends Phaser.Scene {
     this.#niebla.pintar(vuelo ? null : this.centroCarro, this.#lado, delta);
     this.#pintarSierra(x, y, escala, alfa);
     this.#verBajoTecho();
+  }
+
+  /** Lo que se ha subido al puente en el que está, si va por encima. Al pisarlo suenan sus tablas. */
+  #subirAlPuente(): number {
+    const { estado } = this.sim;
+    const { actual, ejePuente, puentesRotos, vuelo } = estado;
+    const p = this.#opciones.nivel.pistas[actual]!;
+    const sobre = p.tablero && ejePuente === p.tablero && !vuelo && !puentesRotos.includes(actual) && !muerto(estado)
+      ? subido(p.tablero, { x: (this.centroCarro.x - p.x) * PISTA, y: (this.centroCarro.y - p.y) * PISTA }) : 0;
+    if (sobre > 0 && !this.#enPuente) this.sonidos.push('tablas');
+    this.#enPuente = sobre > 0;
+    return sobre;
   }
 
   /** Mueve la cámara con él. Devuelve el centro del carro en el nivel y, redondeado a px enteros, dónde está la cámara y dónde se dibuja él. */

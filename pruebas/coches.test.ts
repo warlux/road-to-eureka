@@ -2,7 +2,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import { cocheDePrueba } from '../src/juego/cochePrueba.ts';
-import { analizar } from '../src/nucleo/analisis.ts';
 import { COCHE_INICIAL, cocheDe, COCHES, MEJORAS, precioMejora, PUESTOS, SIN_MEJORAS, TOPES, vehiculoCon, type Mejoras } from '../src/nucleo/coches.ts';
 import { CARRO, VELOCIDAD_CARRO, VELOCIDAD_JEFE } from '../src/nucleo/constantes.ts';
 import { leerNivel } from '../src/nucleo/nivel.ts';
@@ -10,7 +9,7 @@ import { jugadorInicial, type Jugador } from '../src/nucleo/sim/estado.ts';
 import { velocidadCarro } from '../src/nucleo/sim/Simulacion.ts';
 import { RESISTENCIAS, type Vehiculo } from '../src/nucleo/vehiculos.ts';
 import { pelear } from './botJefe.ts';
-import { Conductor, seguirRuta } from './conductor.ts';
+import { Conductor, rutaTranquila, seguirRuta } from './conductor.ts';
 import { sinJefes } from './niveles.ts';
 
 const con = (mejoras: Partial<Mejoras>): Mejoras => ({ ...SIN_MEJORAS, ...mejoras });
@@ -115,12 +114,12 @@ describe('todos los niveles se completan con cualquiera', () => {
 
   test.each(TODOS)('%s', (_, vehiculo) => {
     for (const nivel of NIVELES) {
-      const { ruta } = analizar(nivel);
+      const ruta = rutaTranquila(nivel);
       const jefes = nivel.pistas.some((p) => p.item === 'jefe1');
       // Con jefe, la llave la suelta él: eso se juega aparte.
       for (const llanta of [vehiculo.llantas, 0]) {
         const c = new Conductor(sinJefes(nivel), sale(vehiculo, { llanta, llaveN: jefes ? 1 : 0 }));
-        seguirRuta(c, ruta!);
+        seguirRuta(c, ruta);
         expect(c.estado.fin, `${nivel.id} con ${llanta} llantas`).toBe('nivelCompleto');
       }
       if (jefes) expect(pelear(new Conductor(nivel, sale(vehiculo), 7919)).gana, `${nivel.id}, con su jefe`).toBe(true);

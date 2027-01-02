@@ -3,7 +3,8 @@
 import textos from 'virtual:niveles/todos';
 import { ejeTunel, indexar, leerNivel, tunelDe, type Nivel } from '../nucleo/nivel.ts';
 import { desdeModeloV1, LADOS, MODELOS_V1, type FormaPista, type Lado } from '../nucleo/pistas.ts';
-import { LARGO_TUNEL, pintarPista, pintarTablero, pintarTunel, uniforme, type EstadoBloque, type EstadoPista } from '../pintor/pintor.ts';
+import { LARGO_TUNEL, pintarPista, pintarTunel, uniforme, type EstadoBloque, type EstadoPista } from '../pintor/pintor.ts';
+import { pintarPuente } from '../pintor/puente.ts';
 import { pintarResto, RESTOS, VARIANTES } from '../pintor/restos.ts';
 
 const lado = Number(new URLSearchParams(location.search).get('lado')) || 60;
@@ -52,7 +53,7 @@ for (const nombre of MODELOS_V1) {
   estados.forEach((estado, i) => {
     const d = { x: i * (lado + 6), y: 0, lado };
     pintarPista(ctx, forma, estado, d);
-    if (forma.tablero) pintarTablero(ctx, forma.tablero, false, estado.centro, d);
+    if (forma.tablero) pintarPuente(ctx, forma.tablero, false, estado.centro, d);
   });
 }
 
@@ -74,7 +75,7 @@ for (const tablero of ['H', 'V'] as const) {
     for (const estado of ['descubierto', 'activo'] as const) {
       const ctx = lienzo(puentes, `tablero ${tablero}, ${estado}${roto ? ', roto' : ''}`, lado, lado);
       pintarPista(ctx, forma, uniforme(estado), { x: 0, y: 0, lado });
-      pintarTablero(ctx, tablero, roto, estado, { x: 0, y: 0, lado });
+      pintarPuente(ctx, tablero, roto, estado, { x: 0, y: 0, lado });
     }
   }
 }
@@ -110,7 +111,7 @@ function pintarNivel(donde: HTMLElement, nivel: Nivel, l: number): void {
   const destino = (p: { x: number; y: number }) => ({ x: p.x * l, y: p.y * l, lado: l });
   for (const p of nivel.pistas) {
     pintarPista(ctx, p, uniforme(Number(p.bloque) % 2 ? 'activo' : 'descubierto'), destino(p));
-    if (p.tablero) pintarTablero(ctx, p.tablero, false, Number(p.bloque) % 2 ? 'activo' : 'descubierto', destino(p));
+    if (p.tablero) pintarPuente(ctx, p.tablero, false, Number(p.bloque) % 2 ? 'activo' : 'descubierto', destino(p));
   }
   nivel.pistas.forEach((p, i) => {
     if (tunelDe(nivel.pistas, en, p) === i) pintarTunel(ctx, { meta: p.item === 'tunelMeta', abierto: false, eje: ejeTunel(p) }, destino(p));

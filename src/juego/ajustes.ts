@@ -22,6 +22,8 @@ export const GIRO_CARRO = 25;
 /** Cuánto crece el carro en lo más alto de un vuelo de 750 ms. Los más cortos crecen en proporción. */
 export const VUELO_ESCALA = 0.6;
 export const VUELO_REFERENCIA_PASOS = 45;
+/** Cruzando un puente por encima: lo que sube, respecto a lo más alto de un salto, y dónde sube, en px desde el centro del puente. */
+export const SOBRE_PUENTE = { alza: 0.17, desde: 37, hasta: 27 } as const;
 /** Desplazamiento de la sombra en lo más alto, en px de mundo. */
 export const VUELO_SOMBRA = 14;
 /** Borde que separa cualquier item del pasillo, en px de mundo (9.2). */

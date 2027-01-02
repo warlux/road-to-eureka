@@ -9,13 +9,13 @@
 // brazos que no llevan a nada y sitios sin salida en los que se puede perder no son un problema. Perder cuenta como salida,
 // porque se reaparece en el inicio con lo recogido y lo abierto (6.3).
 //
-// Como el prototipo, simplifica las reglas de 5.4: en un puente sigue siempre de frente y no lo rompe
-// con la sierra.
+// Como el prototipo, simplifica las reglas de 5.4: en un puente sigue siempre de frente. Que se puede romper solo cuenta para saber a dónde se
+// llega, y solo si el nivel tiene una sierra: ni la ruta ni los encierros cuentan con ella.
 import { esArma, type ItemId } from './items.ts';
 import { alLargo, ejeTunel, esEntrada, indexar, interiorDe, tunelDe, type Buscar, type Casilla, type Nivel, type PistaNivel } from './nivel.ts';
 import { textoCasilla } from './descripcion.ts';
 import { ZONA } from './palabras.ts';
-import { esHueco, LADOS, OPUESTO, VECINO, type Lado } from './pistas.ts';
+import { esHueco, LADOS, OPUESTO, VECINO, type Lado, type Tablero } from './pistas.ts';
 import { VEHICULO_V1 } from './vehiculos.ts';
 
 export const LIMITE_ESTADOS = 200_000;
@@ -114,6 +114,8 @@ interface Reglas {
   readonly morir: boolean;
   /** Como si sobraran llaves. */
   readonly tunelesAbiertos: boolean;
+  /** Por arriba de un puente se puede caer al camino de abajo. */
+  readonly romper: boolean;
 }
 
 interface Arista {
@@ -133,6 +135,8 @@ const cuantas = (n: number, una: string, varias: string): string => (n === 1 ? `
 
 const enumerar = (cosas: readonly string[]): string =>
   cosas.length > 1 ? `${cosas.slice(0, -1).join(', ')} y ${cosas.at(-1)}` : (cosas[0] ?? '');
+
+const eje = (lado: Lado): Tablero => (VECINO[lado][0] ? 'H' : 'V');
 
 const nombreBloque = (bloque: string): string => bloque || '(sin número)';
 
@@ -154,7 +158,7 @@ interface Exploracion {
 }
 
 /** Búsqueda en anchura desde el inicio. Abrir un túnel no suma pistas a la ruta. */
-function explorar(pistas: readonly PistaNivel[], en: Buscar, inicio: number, limite: number, { morir, tunelesAbiertos }: Reglas): Exploracion {
+function explorar(pistas: readonly PistaNivel[], en: Buscar, inicio: number, limite: number, { morir, tunelesAbiertos, romper }: Reglas): Exploracion {
   const bitsLlave = new Map<number, bigint>();
   /** Túnel de cada boca: el índice de su entrada. */
   const bocas = new Map<number, number>();
@@ -225,8 +229,8 @@ function explorar(pistas: readonly PistaNivel[], en: Buscar, inicio: number, lim
       out.push({ estado, abre: true, necesitaSalto: false });
     }
     const ladoCerrado = interiorDe(p);
-    const pasa = (lado: Lado): boolean =>
-      s.puerta !== s.pista * 4 + LADOS.indexOf(lado) && !(p.tipo === 'puente' && s.por && s.por !== OPUESTO[lado]) && !(cerrada && lado === ladoCerrado);
+    const deFrente = (lado: Lado): boolean => p.tipo !== 'puente' || !s.por || s.por === OPUESTO[lado] || (romper && eje(s.por) === p.tablero && eje(lado) !== p.tablero);
+    const pasa = (lado: Lado): boolean => s.puerta !== s.pista * 4 + LADOS.indexOf(lado) && deFrente(lado) && !(cerrada && lado === ladoCerrado);
     if (morir && (jefes.get(p.bloque)?.some((bit) => (s.recogidas & bit) === 0n) || caidas[s.pista]!.some(pasa))) {
       out.push({ estado: { ...s, pista: inicio, puerta: -1, por: '' }, abre: false, necesitaSalto: false });
     }
@@ -475,17 +479,18 @@ export function analizar(nivel: Nivel, { limiteEstados = LIMITE_ESTADOS }: Opcio
   );
 
   const con = (reglas: Partial<Reglas>): Exploracion | undefined =>
-    partida === undefined ? undefined : explorar(pistas, en, partida, limiteEstados, { morir: false, tunelesAbiertos: false, ...reglas });
+    partida === undefined ? undefined : explorar(pistas, en, partida, limiteEstados, { morir: false, tunelesAbiertos: false, romper: false, ...reglas });
   const pisadas = (e: Exploracion | undefined): Set<PistaNivel> => new Set(e?.estados.map((s) => pistas[s.pista]!));
   /** La ruta que se da no pierde ninguna vida. */
   const viva = con({});
   const exploracion = con({ morir: true });
-  const alcanzadas = pisadas(exploracion);
+  const romper = pistas.some((p) => p.tablero) && pistas.some((p) => p.item === 'sierra');
+  const alcanzadas = pisadas(romper ? con({ morir: true, romper }) : exploracion);
   const parcial = exploracion?.parcial ?? false;
 
   if (exploracion && !parcial) {
     // Sin meta por falta de llaves, lo que hay tras los túneles cerrados no es otro problema.
-    const sinLlave = exploracion.ruta || !metas.length ? undefined : con({ morir: true, tunelesAbiertos: true });
+    const sinLlave = exploracion.ruta || !metas.length ? undefined : con({ morir: true, tunelesAbiertos: true, romper });
     const faltaLlave = sinLlave?.ruta !== undefined;
     if (metas.length && !exploracion.ruta) {
       avisar(

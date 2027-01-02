@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import { convertirNivel, type NivelV1 } from '../herramientas/niveles-v1.ts';
 import { analizar, type Analisis, type CodigoAviso } from '../src/nucleo/analisis.ts';
+import type { ItemId } from '../src/nucleo/items.ts';
 import { leerNivel, type Casilla, type Nivel, type PistaNivel } from '../src/nucleo/nivel.ts';
 import { LADOS } from '../src/nucleo/pistas.ts';
 import { eureka, nivel, original, pista, tunel } from './niveles.ts';
@@ -354,6 +355,18 @@ describe('encierroSinSalto', () => {
 });
 
 describe('inalcanzable', () => {
+  test('bajo un puente se llega rompiéndolo, si el nivel tiene una sierra', () => {
+    const conPuente = (item?: ItemId, tablero: 'H' | 'V' = 'H') => analizar(nivel([
+      pista(0, 1, 'E'), pista(1, 1, 'EO', { item }), pista(2, 1, 'NSEO', { tipo: 'puente', tablero }), pista(2, 2, 'N', { secreto: true }), pista(2, 0, 'S'), ...eureka(3, 1),
+    ], { inicio: { x: 0, y: 1 } }));
+    expect(afectadas(conPuente(), 'inalcanzable')).toEqual([[2, 0], [2, 2]]);
+    expect(codigos(conPuente())).toContain('secretoInalcanzable');
+    expect(codigos(conPuente('sierra'))).not.toContain('inalcanzable');
+    expect(codigos(conPuente('sierra'))).not.toContain('secretoInalcanzable');
+    // Por el camino de abajo no hay nada que romper.
+    expect(codigos(conPuente('sierra', 'V'))).toContain('inalcanzable');
+  });
+
   test('una pista aislada', () => {
     const a = analizar(nivel([...BASE, pista(9, 9, '', { bloque: '5' })]));
 
